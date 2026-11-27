@@ -794,6 +794,9 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   background: transparent;
   border: 1px dashed var(--theme-wall-virtual);
 }
+.plan-item.plan-wall.wall-under-stair {
+  z-index: calc(2 + var(--layer, 0));
+}
 .wall-tooltip {
   position: fixed;
   z-index: 1000;

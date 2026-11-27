@@ -3585,6 +3585,28 @@
           "type": "string",
           "minLength": 1,
           "description": "ID de um cômodo ou pavimento. Associa a parede ao piso do escopo para os filtros; não altera suas coordenadas, base ou altura."
+        },
+        "alignment": {
+          "type": "string",
+          "enum": [
+            "inside",
+            "center",
+            "outside"
+          ],
+          "description": "Alinhamento na borda da escada indicada por top. Padrão: inside sob escadas; center nas demais paredes."
+        },
+        "inset": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "Recuo adicional em metros para dentro da escada. Aceita expressão. Padrão: 0; exige top referenciando escada."
         }
       },
       "required": [

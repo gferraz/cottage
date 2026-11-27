@@ -275,6 +275,23 @@ A referência aceita IDs de telhados, cômodos, partes, itens ou outras referên
 
 Arquivos anteriores com `top: { under: ..., offset: ... }` continuam sendo lidos por compatibilidade. Sem deslocamento, prefira `top` diretamente com o ID ou a lista de IDs. A forma `top: ...` continua válida para cotas explícitas.
 
+Paredes independentes com `top` referenciando apenas lances e patamares ficam para dentro da borda da escada por padrão. Use `alignment: "inside"` para alinhar a face externa à borda, `"center"` para centralizar a espessura na borda ou `"outside"` para colocar a parede para fora. `inset` acrescenta um recuo para dentro, em metros, e aceita expressão; o padrão é `0`. O deslocamento se aplica aos segmentos ortogonais que acompanham a borda externa da escada, mantendo os encontros dos cantos. Segmentos internos mantêm seu caminho. Nas demais paredes, somente `alignment: "center"` e `inset: 0` são aceitos.
+
+```json5
+{
+  id: "fechamento-escada",
+  scope: "ground",
+  base: { level: "lower-flight.z0" },
+  top: "stairs-2",
+  alignment: "inside",
+  inset: 0.03, // Face externa recuada 3 cm da borda dos degraus.
+  from: ["lower-flight.x0", "lower-flight.y0"],
+  to: ["lower-flight.x0", "lower-flight.y1"]
+}
+```
+
+Na planta baixa, esse fechamento fica abaixo dos pisos dos lances e patamares, sem pintar sobre os degraus. O volume continua visível no 3D e nas elevações.
+
 Na definição de um cômodo, `"unused": true` exclui sua área da área usada (inclusive nos totais e nas exportações). A área bruta, a geometria e as regras de sobreposição são preservadas. O padrão é `false` quando o parâmetro é omitido.
 
 O padrão é quatro paredes sólidas. Use `walls` com `solid`, `open` ou `virtual`:

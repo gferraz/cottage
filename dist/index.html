@@ -856,6 +856,9 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   background: transparent;
   border: 1px dashed var(--theme-wall-virtual);
 }
+.plan-item.plan-wall.wall-under-stair {
+  z-index: calc(2 + var(--layer, 0));
+}
 .wall-tooltip {
   position: fixed;
   z-index: 1000;
@@ -10280,6 +10283,7 @@ const FloorPlanWalls = {
         : [0, 0, 1, offset - z0];
       return [{
         id,
+        stairFootprint: /\bstair-(flight|landing)\b/.test(geometry.classes ?? "") ? { x, y, w, l } : undefined,
         peakZ: Math.max(...[[x, y], [x + w, y], [x, y + l], [x + w, y + l]]
           .map(([px, py]) => -(plane[0] * px + plane[1] * py + plane[3]) / plane[2])),
         bounds: [[-1, 0, 0, x - padding], [1, 0, 0, -x - w - padding],
@@ -10318,7 +10322,28 @@ const FloorPlanWalls = {
     // Apply each object separately: the nearest underside wins in overlaps,
     // while wall portions outside its footprint keep their original height.
     undersideLimits.forEach((limit) => {
-      solids = solids.flatMap((solid) => this.roofSolids(solid, [limit]));
+      let contact = limit;
+      if (limit.stairWallContact && thickness > 0) {
+        const vertices = faces.flat();
+        const ranges = [0, 1].map(axis => [
+          Math.min(...vertices.map(point => point[axis])),
+          Math.max(...vertices.map(point => point[axis])),
+        ]);
+        contact = { ...limit, bounds: limit.bounds.map(plane => {
+          const [a, b, c, d] = plane;
+          const axis = a !== 0 && b === 0 ? 0 : b !== 0 && a === 0 ? 1 : -1;
+          if (axis < 0 || c !== 0) return plane;
+          const [low, high] = ranges[axis];
+          if (high - low > thickness + 1e-8) return plane;
+          const normal = axis === 0 ? a : b;
+          const edge = -d / normal;
+          // A stair touching the side of a wall caps its whole thickness.
+          // Keep the footprint unchanged along the length of the wall.
+          if (edge <= low + 1e-8 || edge >= high - 1e-8) return plane;
+          return [a, b, c, -normal * (normal > 0 ? high : low)];
+        }) };
+      }
+      solids = solids.flatMap((solid) => this.roofSolids(solid, [contact]));
     });
     if (basePlane) solids = solids.map((solid) => this.clipSolid(solid, basePlane.map(value => -value))).filter(solid => solid.length);
     return solids;
@@ -10398,7 +10423,8 @@ const FloorPlanWalls = {
         ids.push(upper.parts?.length ? candidate.id : ownerId);
       });
     });
-    return ids.length ? this.undersideLimits(plan, ids, padding) : [];
+    return ids.length ? this.undersideLimits(plan, ids, padding)
+      .map(limit => ({ ...limit, stairWallContact: true })) : [];
   },
 
   // Trim the lower surface in strips at every terrain-profile break.
@@ -10674,6 +10700,35 @@ const FloorPlanWalls = {
     return FloorPlanGeometryOperations.boxFaces(x0, y0, z0, x1, y1, z1);
   },
 
+  insetStairWallPath(points, footprints, thickness, alignment = "inside", inset = 0) {
+    const epsilon = 1e-7;
+    const contains = (x, y) => footprints.some(box =>
+      x > box.x + epsilon && x < box.x + box.w - epsilon &&
+      y > box.y + epsilon && y < box.y + box.l - epsilon);
+    const segments = points.slice(0, -1).map((from, index) => {
+      const to = points[index + 1];
+      const axis = Math.abs(from[0] - to[0]) < epsilon ? 0
+        : Math.abs(from[1] - to[1]) < epsilon ? 1 : -1;
+      if (axis < 0) return null;
+      const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+      const positive = [...middle], negative = [...middle];
+      positive[axis] += epsilon * 10;
+      negative[axis] -= epsilon * 10;
+      const plus = contains(...positive), minus = contains(...negative);
+      const offset = { inside: thickness / 2, center: 0, outside: -thickness / 2 }[alignment] + inset;
+      const shift = plus === minus ? 0 : (plus ? 1 : -1) * offset;
+      return { axis, coordinate: from[axis] + shift };
+    });
+    // Offset adjoining segments together so their corner stays closed.
+    return points.map((point, index) => {
+      const result = [...point];
+      for (const segment of [segments[index - 1], segments[index]]) {
+        if (segment) result[segment.axis] = segment.coordinate;
+      }
+      return result;
+    });
+  },
+
   geometryParts(wall) {
     const epsilon = 1e-9;
     return wall.path.points.slice(0, -1).flatMap((from, index) => {
@@ -10892,7 +10947,7 @@ const FloorPlanWalls = {
             wall.z0,
           ],
           size: [length, wall.thickness, wall.h],
-          classes: "plan-wall independent-wall",
+          classes: `plan-wall independent-wall${wall.stairFootprints?.length ? " wall-under-stair" : ""}`,
           showLabel: false,
         });
         element.style.transform = `rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
@@ -11009,11 +11064,12 @@ const FloorPlanWalls = {
           const state = wallStates[side];
           if (state !== "solid" && state !== "virtual") return;
           const alongX = side === "top" || side === "bottom";
+          const stairInset = /\bstair-(flight|landing)\b/.test(definition.classes ?? "") ? thickness / 2 : 0;
           const centerX = alongX
             ? null
-            : side === "left" ? geometry.x0() : geometry.x1();
+            : side === "left" ? geometry.x0() + stairInset : geometry.x1() - stairInset;
           const centerY = alongX
-            ? side === "top" ? geometry.y0() : geometry.y1()
+            ? side === "top" ? geometry.y0() + stairInset : geometry.y1() - stairInset
             : null;
           const x = alongX
             ? geometry.x0()
@@ -11193,7 +11249,7 @@ const FloorPlanWalls = {
           throw new Error("Parede independente precisa de from/to ou path.points com ao menos dois pontos");
         }
         let localOrigin = null;
-        const resolvedPoints = points.map((point) => {
+        let resolvedPoints = points.map((point) => {
           if (!Array.isArray(point) || point.length !== 2) {
             throw new Error(`Cada ponto de ${pointSource} precisa ser [x, y]`);
           }
@@ -11214,6 +11270,18 @@ const FloorPlanWalls = {
           : plan.resolve(baseDefinition?.level);
         const roofOnly = ["roofs", "roof"].includes(definition.top);
         const undersideLimits = this.undersideLimits(plan, definition.top, thickness / 2);
+        const stairFootprints = undersideLimits.map(limit => limit.stairFootprint).filter(Boolean);
+        const underStair = stairFootprints.length === undersideLimits.length && stairFootprints.length > 0;
+        const alignment = definition.alignment ?? (underStair ? "inside" : "center");
+        const inset = plan.resolve(definition.inset ?? 0);
+        if (!["inside", "center", "outside"].includes(alignment)) throw new Error("alignment precisa ser inside, center ou outside");
+        if (!Number.isFinite(inset) || inset < 0) throw new Error("inset precisa ser um número não negativo");
+        if (!underStair && (alignment !== "center" || inset !== 0)) {
+          throw new Error("alignment interno/externo e inset exigem top referenciando apenas lances ou patamares de escada");
+        }
+        if (underStair) {
+          resolvedPoints = this.insetStairWallPath(resolvedPoints, stairFootprints, thickness, alignment, inset);
+        }
         if (roofOnly && !roofLimits.length) {
           throw new Error('A parede com top: "roofs" precisa de um telhado válido acima da base');
         }
@@ -11241,6 +11309,9 @@ const FloorPlanWalls = {
           baseZ,
           top: roofOnly ? "roof" : undersideLimits.length ? definition.top : { ...definition.top, level: topZ },
           undersideLimits,
+          stairFootprints: underStair ? stairFootprints : [],
+          alignment,
+          inset,
           topZ,
           thickness,
           x: x0,

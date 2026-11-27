@@ -326,3 +326,90 @@ test('roof-height living walls expose the slab through the full wall thickness',
     }
   }
 });
+
+test('stair contact caps the full wall thickness even when its edge is offset', () => {
+  for (const axis of [0, 1]) {
+    const source = axis === 0
+      ? walls.boxFaces(-0.06, 0, 0, 0.06, 4, 3)
+      : walls.boxFaces(0, -0.06, 0, 4, 0.06, 3);
+    const limit = {
+      stairWallContact: true,
+      bounds: axis === 0
+        ? [[-1, 0, 0, -0.02], [1, 0, 0, -1], [0, -1, 0, 1], [0, 1, 0, -3]]
+        : [[-1, 0, 0, 1], [1, 0, 0, -3], [0, -1, 0, -0.02], [0, 1, 0, -1]],
+      slopes: [[0, 0, 1, -2]],
+    };
+    const before = JSON.stringify(limit);
+    const result = walls.wallSolids(source, [], false, [limit], 0.12);
+    assert.ok(Math.abs(volume(result) - 1.2) < 1e-8);
+    for (const point of result.flat(2)) {
+      const along = point[1 - axis];
+      if (along > 1 + 1e-8 && along < 3 - 1e-8) assert.ok(point[2] <= 2 + 1e-8);
+    }
+    assert.equal(JSON.stringify(limit), before);
+  }
+});
+
+test('walls under stairs offset inward on all edges and keep L corners closed', () => {
+  const footprints = [{ x: 0, y: 0, w: 2, l: 4 }];
+  const source = [[0, 0], [0, 4], [2, 4], [2, 0]];
+  const before = JSON.stringify(source);
+  const inset = walls.insetStairWallPath(source, footprints, 0.12);
+  assert.deepEqual(inset, [[0.06, 0], [0.06, 3.94], [1.94, 3.94], [1.94, 0]]);
+  assert.equal(JSON.stringify(source), before);
+  assert.deepEqual(walls.insetStairWallPath([...source].reverse(), footprints, 0.12), [...inset].reverse());
+  assert.deepEqual(walls.insetStairWallPath([[1, 0], [1, 4]], footprints, 0.12), [[1, 0], [1, 4]]);
+});
+
+test('cottage stair enclosure keeps its full thickness inside the stair boundary', () => {
+  const fs = require('node:fs');
+  const source = FloorPlanParser.parse(fs.readFileSync('cottage-left-living.json5', 'utf8'));
+  const plan = prepare(source);
+  const wall = plan.independentWalls.get('lower-flight-wall');
+  assert.ok(wall);
+  const footprints = wall.undersideLimits.map(limit => limit.stairFootprint);
+  for (const part of wall.geometryParts) {
+    assert.ok(Math.abs(Math.min(part.size[0], part.size[1]) - 0.12) < 1e-8);
+    for (const [x, y] of [[part.pos[0], part.pos[1]],
+      [part.pos[0] + part.size[0], part.pos[1] + part.size[1]]]) {
+      assert.ok(footprints.some(box => x >= box.x - 1e-8 && x <= box.x + box.w + 1e-8
+        && y >= box.y - 1e-8 && y <= box.y + box.l + 1e-8), 'wall exceeds stair footprint');
+    }
+  }
+});
+
+test('stair wall alignment and inset resolve to the expected face positions', () => {
+  for (const [alignment, inset, center] of [
+    [undefined, undefined, 0.06], ['inside', 0.03, 0.09],
+    ['center', 0, 0], ['outside', 0, -0.06], ['center', '0.01 + 0.02', 0.03],
+  ]) {
+    const plan = prepare({ z0: 0, ceiling_height: 3,
+      rooms: [stair([0, 0, 0], [1.2, 4, 3])],
+      walls: [{ id: 'enclosure', top: 'flight', base: { level: 0 }, thickness: 0.12,
+        alignment, inset, from: [0, 0], to: [0, 4] }],
+    });
+    assert.deepEqual(plan.errors, []);
+    const wall = plan.independentWalls.get('enclosure');
+    assert.ok(Math.abs(wall.path.points[0][0] - center) < 1e-8);
+    const elements = [];
+    plan.add = options => {
+      elements.push(options);
+      return { style: {}, dataset: {} };
+    };
+    walls.renderIndependentWalls(plan);
+    assert.equal(elements.length, 1);
+    assert.match(elements[0].classes, /wall-under-stair/);
+  }
+});
+
+test('invalid stair wall placement options produce wall errors', () => {
+  for (const options of [{ alignment: 'invalid' }, { inset: -0.01 }, { inset: 'missing.z0' }]) {
+    const plan = prepare({ z0: 0, ceiling_height: 3,
+      rooms: [stair([0, 0, 0], [1.2, 4, 3])],
+      walls: [{ id: 'enclosure', top: 'flight', base: { level: 0 },
+        from: [0, 0], to: [0, 4], ...options }],
+    });
+    assert.equal(plan.independentWalls.has('enclosure'), false);
+    assert.ok(plan.errors.some(error => error.category === 'wall' && error.id === 'enclosure'));
+  }
+});
