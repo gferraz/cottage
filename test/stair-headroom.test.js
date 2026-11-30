@@ -10,6 +10,53 @@ const floors = [{ id: "ground", z0: 0 }, { id: "upper", z0: 4 }];
 const analyze = (parts, levels = floors, roofs) => FloorPlanStairHeadroom.analyze(parts, levels, roofs);
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
 
+test("split-level clearance is clipped to real room floors and ignores empty levels and stair surfaces", () => {
+  const regions = FloorPlanStairHeadroom.floorRegions([
+    { floorId: "front", parts: [{ x: 0, y: 0, w: 2, l: 1, z0: 0 }] },
+    { floorId: "center", parts: [{ x: 2, y: 0, w: 2, l: 1, z0: 0.5 }] },
+    { floorId: "front", parts: [flight({ z0: 1, z1: 4, h: 3 })] },
+  ]);
+  const results = FloorPlanStairHeadroom.analyze([flight()],
+    [{ id: "front", z0: 0 }, { id: "center", z0: 0.5 }, { id: "empty", z0: -1 }], [], regions);
+  assert.deepEqual(results.map(result => result.floorId), ["front", "center"]);
+  results.forEach(result => close(result.covered.area, 2));
+  for (const result of results) for (const polygon of result.covered.polygons) {
+    assert.ok(polygon.every(point => result.floorId === "front" ? point[0] <= 2 + 1e-8 : point[0] >= 2 - 1e-8));
+  }
+  assert.equal(results[1].floorZ, 0.5);
+  assert.deepEqual(FloorPlanStairHeadroom.analyze([flight()], floors, [], []), []);
+});
+
+test("painted stair zones are disjoint across owners and selected heights without mutating analyses", () => {
+  const parts = [flight(), flight({ ownerId: "second", id: "other", x: 1, w: 2 })];
+  const input = analyze(parts, [{ id: "lower", z0: 0 }, { id: "higher", z0: 1 }]);
+  const original = structuredClone(input);
+  const regions = FloorPlanStairHeadroom.presentationRegions(input);
+  assert.equal(regions[0].floorId, "higher");
+  const polygons = regions.flatMap(result => result.covered.polygons);
+  const sum = polygons.reduce((area, polygon) => area + FloorPlanHeadroomAnalysis.area(polygon), 0);
+  const union = FloorPlanHeadroomAnalysis.union(polygons)
+    .reduce((area, polygon) => area + FloorPlanHeadroomAnalysis.area(polygon), 0);
+  close(sum, union);
+  close(sum, 4);
+  assert.deepEqual(input, original);
+  const onlySecond = FloorPlanStairHeadroom.presentationRegions(input.filter(result =>
+    result.ownerId === "second" && result.floorId === "lower"));
+  assert.equal(onlySecond.length, 1);
+  close(onlySecond[0].covered.area, 2);
+});
+
+test("room shading excludes active stair zones and restores its original bands outside layer zero", () => {
+  require("../src/views/headroom");
+  const [result] = analyze([flight()]);
+  const original = structuredClone(result);
+  const plan = { activeStairHeadroomRegions: [result] };
+  close(FloorPlanHeadroomView.presentationResult(plan, result).covered.area, 0);
+  assert.deepEqual(result, original);
+  plan.activeStairHeadroomRegions = [];
+  assert.equal(FloorPlanHeadroomView.presentationResult(plan, result), result);
+});
+
 test("stair clearance reuses roof height thresholds and partitions the flight footprint", () => {
   const input = [flight()];
   const original = structuredClone(input);
@@ -92,12 +139,17 @@ test("stair and roof presentation share band drawing, colors and the six clearan
   globalThis.document = { createElementNS: (namespace, tag) => element(tag) };
   try {
     const svg = element("svg");
-    FloorPlanHeadroomView.appendBands({ formatMeters: String }, svg, analyze([flight()])[0],
+    FloorPlanHeadroomView.appendBands({ formatMeters: String }, svg, analyze([flight({ w: 8 })])[0],
       { colors: ["low", "mid-low", "medium", "high", "blue"], label: "Sob a escada", allLabels: true });
     assert.deepEqual(svg.children.filter((child) => child.tag === "text").map((child) => child.textContent),
       ["1,3−", "1,3+", "2,1+", "2,3+", "2,85+", "3,1+"]);
     assert.deepEqual(svg.children.filter((child) => child.tag === "path").map((child) => child.attributes.fill),
       ["rgba(210, 110, 25, 0.24)", "low", "mid-low", "medium", "high", "blue"]);
+    const narrow = element("svg");
+    FloorPlanHeadroomView.appendBands({ formatMeters: String }, narrow, analyze([flight()])[0],
+      { colors: ["low", "mid-low", "medium", "high", "blue"], label: "Sob a escada", allLabels: true });
+    assert.equal(narrow.children.filter(child => child.tag === "path").length, 6);
+    assert.ok(narrow.children.filter(child => child.tag === "text").length < 6);
   } finally {
     if (previous === undefined) delete globalThis.document;
     else globalThis.document = previous;

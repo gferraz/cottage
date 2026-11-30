@@ -64,7 +64,32 @@ const FloorPlanStairHeadroom = {
     return "#b9d2eb";
   },
 
-  analyze(parts, floors, roofs = []) {
+  floorRegions(rooms) {
+    const regions = new Map();
+    for (const room of rooms) for (const part of room.parts) {
+      if (/\bstair-(?:flight|landing)\b/.test(part.classes ?? "")) continue;
+      const key = JSON.stringify([room.floorId ?? null, part.z0]);
+      if (!regions.has(key)) regions.set(key, { id: room.floorId ?? null, z0: part.z0, parts: [] });
+      regions.get(key).parts.push(part);
+    }
+    return [...regions.values()];
+  },
+
+  presentationRegions(results) {
+    const claimed = [];
+    const regions = [];
+    // When selected levels overlap in XY, show the uppermost real floor.
+    // Other stair owners on that floor share one disjoint painted region.
+    for (const result of [...results].sort((a, b) => b.floorZ - a.floorZ)) {
+      const clipped = FloorPlanHeadroomAnalysis.subtractRegions(result, claimed);
+      if (clipped.covered.area <= 1e-8) continue;
+      regions.push(clipped);
+      claimed.push(...clipped.covered.polygons);
+    }
+    return regions;
+  },
+
+  analyze(parts, floors, roofs = [], floorRegions = null) {
     const groups = new Map();
     for (const part of parts) {
       const classes = (part.classes ?? "").split(/\s+/);
@@ -88,16 +113,22 @@ const FloorPlanStairHeadroom = {
       groups.get(part.ownerId).push({ part, polygon });
     }
     const results = [];
-    for (const [ownerId, entries] of groups) for (const floor of floors) {
+    const surfaces = [...[...groups.values()].flat().map(({ polygon }) => ({ polygons: [polygon] })), ...roofs];
+    for (const [ownerId, entries] of groups) for (const floor of floorRegions ?? floors) {
       const z0 = Number(floor.z0 ?? 0);
       const overhead = entries.filter(({ polygon }) => polygon.some((point) => point[2] > z0 + 1e-8));
       if (!overhead.length) continue;
-      const analysis = FloorPlanHeadroomAnalysis.analyzeRoom({ z0,
-        parts: overhead.map(({ part }) => part) },
-      [...overhead.map(({ polygon }) => ({ polygons: [polygon] })), ...roofs], []);
+      const footprints = floorRegions ? overhead.flatMap(({ part }) => floor.parts.flatMap(region => {
+        const x = Math.max(part.x, region.x), y = Math.max(part.y, region.y);
+        const x1 = Math.min(part.x + part.w, region.x + region.w);
+        const y1 = Math.min(part.y + part.l, region.y + region.l);
+        return x1 - x > 1e-8 && y1 - y > 1e-8 ? [{ x, y, w: x1 - x, l: y1 - y }] : [];
+      })) : overhead.map(({ part }) => part);
+      if (!footprints.length) continue;
+      const analysis = FloorPlanHeadroomAnalysis.analyzeRoom({ z0, parts: footprints }, surfaces, []);
       if (analysis.covered.area <= 1e-10) continue;
       results.push({ ownerId, floorId: floor.id ?? null, floorZ: z0,
-        parts: overhead.map(({ part }) => part), ...analysis });
+        parts: footprints, ...analysis });
     }
     return results;
   },

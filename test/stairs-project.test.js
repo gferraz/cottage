@@ -26,7 +26,8 @@ test('first-class stairs keep access and clearance analyses without room area or
   assert.equal(plan.references.get('access').z1(), 3);
   assert.equal(plan.stairConnectivity.nodes.length, 1);
   assert.equal(plan.derivedZones.length, 2);
-  assert.ok(plan.stairHeadroomResults.some(r => r.ownerId === 'access'));
+  // There is no room floor below this exterior access flight.
+  assert.ok(!plan.stairHeadroomResults.some(r => r.ownerId === 'access'));
   const rows = FloorPlanModel.floorRows(plan.model.floors, plan.roomDefinitions, plan.roomReferences);
   assert.deepEqual(rows.map(r => r.count), [1, 1]);
   assert.deepEqual(rows.map(r => r.area), [16, 16]);

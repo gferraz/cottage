@@ -9973,6 +9973,21 @@ const FloorPlanHeadroomAnalysis = {
     return FloorPlanGeometryOperations.union(polygons);
   },
 
+  subtractRegions(result, cutters) {
+    const subtract = (region) => {
+      let polygons = region.polygons;
+      for (const cutter of cutters) polygons = polygons.flatMap(polygon => this.subtract(polygon, cutter));
+      const area = polygons.reduce((sum, polygon) => sum + this.area(polygon), 0);
+      const largest = polygons.reduce((best, polygon) => this.area(polygon) > this.area(best) ? polygon : best, []);
+      return { ...region, polygons, area,
+        ...(Object.hasOwn(region, "labelPosition") ? { labelPosition: largest.length && area > 1e-8
+          ? [0, 1].map(axis => largest.reduce((sum, point) => sum + point[axis], 0) / largest.length) : null } : {}),
+      };
+    };
+    return { ...result, covered: subtract(result.covered),
+      areas: result.areas.map(subtract), bands: result.bands.map(subtract) };
+  },
+
   calculate(parts, surfaces, floorZ, deductions = [], thresholds = this.thresholds) {
     // Use the same intersected underside polygons as the 3D roof. Thickness
     // grows above this reference surface, as in solidSurface(). Retained lower
@@ -10048,7 +10063,26 @@ window.FloorPlanHeadroomAnalysis = FloorPlanHeadroomAnalysis;
 
 // Render precomputed regions; visibility affects presentation only.
 const FloorPlanHeadroomView = {
+  presentationResult(plan, result) {
+    const cutters = (plan.activeStairHeadroomRegions ?? []).flatMap(region => region.covered.polygons);
+    return cutters.length ? FloorPlanHeadroomAnalysis.subtractRegions(result, cutters) : result;
+  },
+
+  updateStairRegions(plan) {
+    for (const room of plan.roomElements ?? []) {
+      const result = plan.headroomResults?.get(room.dataset.id);
+      if (!result) continue;
+      for (const svg of room.querySelectorAll?.(":scope > .headroom-zone") ?? []) {
+        svg.replaceChildren();
+        this.appendBands(plan, svg, this.presentationResult(plan, result), {
+          colors: FloorPlanHeadroom.colors, label: room.dataset.label,
+        });
+      }
+    }
+  },
+
   appendBands(plan, svg, result, { colors, label, allLabels = false }) {
+    const annotations = [];
     result.bands.forEach(({ height, polygons: band, area: bandArea, labelPosition }, index) => {
       const area = index === 0 ? bandArea : result.areas[index - 1].area;
       const path = document.createElementNS(svg.namespaceURI, "path");
@@ -10060,12 +10094,19 @@ const FloorPlanHeadroomView = {
         : `${label}: altura ≥ ${plan.formatMeters(height)} m — ${plan.formatMeters(area)} m²`;
       path.append(title);
       svg.append(path);
-      if (labelPosition && (allLabels || height < 2.85)) {
+      if (labelPosition && bandArea > 1e-6 && (allLabels || height < 2.85)) {
+        const text = allLabels && height === 0 ? "1,3−" : `${height.toLocaleString("pt-BR")}+`;
+        const width = text.length * 0.09;
+        // Labels use a 0.14 m font. Narrow adjacent bands still keep their
+        // colors and descriptions, but must not print text over another label.
+        if (annotations.some(other => Math.abs(labelPosition[0] - other.x) < (width + other.width) / 2 + 0.04
+          && Math.abs(labelPosition[1] - other.y) < 0.18)) return;
+        annotations.push({ x: labelPosition[0], y: labelPosition[1], width });
         const annotation = document.createElementNS(svg.namespaceURI, "text");
         annotation.setAttribute("class", "headroom-height-label");
         annotation.setAttribute("x", labelPosition[0]);
         annotation.setAttribute("y", labelPosition[1]);
-        annotation.textContent = allLabels && height === 0 ? "1,3−" : `${height.toLocaleString("pt-BR")}+`;
+        annotation.textContent = text;
         svg.append(annotation);
       }
     });
@@ -10087,7 +10128,7 @@ const FloorPlanHeadroomView = {
       svg.setAttribute("viewBox", `${room.x0()} ${room.y0()} ${room.w()} ${room.l()}`);
       svg.setAttribute("preserveAspectRatio", "none");
       svg.setAttribute("overflow", "hidden");
-      this.appendBands(plan, svg, result, { colors, label: room.dataset.label });
+      this.appendBands(plan, svg, this.presentationResult(plan, result), { colors, label: room.dataset.label });
       room.append(svg);
     }
   },
@@ -15783,7 +15824,32 @@ const FloorPlanStairHeadroom = {
     return "#b9d2eb";
   },
 
-  analyze(parts, floors, roofs = []) {
+  floorRegions(rooms) {
+    const regions = new Map();
+    for (const room of rooms) for (const part of room.parts) {
+      if (/\bstair-(?:flight|landing)\b/.test(part.classes ?? "")) continue;
+      const key = JSON.stringify([room.floorId ?? null, part.z0]);
+      if (!regions.has(key)) regions.set(key, { id: room.floorId ?? null, z0: part.z0, parts: [] });
+      regions.get(key).parts.push(part);
+    }
+    return [...regions.values()];
+  },
+
+  presentationRegions(results) {
+    const claimed = [];
+    const regions = [];
+    // When selected levels overlap in XY, show the uppermost real floor.
+    // Other stair owners on that floor share one disjoint painted region.
+    for (const result of [...results].sort((a, b) => b.floorZ - a.floorZ)) {
+      const clipped = FloorPlanHeadroomAnalysis.subtractRegions(result, claimed);
+      if (clipped.covered.area <= 1e-8) continue;
+      regions.push(clipped);
+      claimed.push(...clipped.covered.polygons);
+    }
+    return regions;
+  },
+
+  analyze(parts, floors, roofs = [], floorRegions = null) {
     const groups = new Map();
     for (const part of parts) {
       const classes = (part.classes ?? "").split(/\s+/);
@@ -15807,16 +15873,22 @@ const FloorPlanStairHeadroom = {
       groups.get(part.ownerId).push({ part, polygon });
     }
     const results = [];
-    for (const [ownerId, entries] of groups) for (const floor of floors) {
+    const surfaces = [...[...groups.values()].flat().map(({ polygon }) => ({ polygons: [polygon] })), ...roofs];
+    for (const [ownerId, entries] of groups) for (const floor of floorRegions ?? floors) {
       const z0 = Number(floor.z0 ?? 0);
       const overhead = entries.filter(({ polygon }) => polygon.some((point) => point[2] > z0 + 1e-8));
       if (!overhead.length) continue;
-      const analysis = FloorPlanHeadroomAnalysis.analyzeRoom({ z0,
-        parts: overhead.map(({ part }) => part) },
-      [...overhead.map(({ polygon }) => ({ polygons: [polygon] })), ...roofs], []);
+      const footprints = floorRegions ? overhead.flatMap(({ part }) => floor.parts.flatMap(region => {
+        const x = Math.max(part.x, region.x), y = Math.max(part.y, region.y);
+        const x1 = Math.min(part.x + part.w, region.x + region.w);
+        const y1 = Math.min(part.y + part.l, region.y + region.l);
+        return x1 - x > 1e-8 && y1 - y > 1e-8 ? [{ x, y, w: x1 - x, l: y1 - y }] : [];
+      })) : overhead.map(({ part }) => part);
+      if (!footprints.length) continue;
+      const analysis = FloorPlanHeadroomAnalysis.analyzeRoom({ z0, parts: footprints }, surfaces, []);
       if (analysis.covered.area <= 1e-10) continue;
       results.push({ ownerId, floorId: floor.id ?? null, floorZ: z0,
-        parts: overhead.map(({ part }) => part), ...analysis });
+        parts: footprints, ...analysis });
     }
     return results;
   },
@@ -15839,10 +15911,16 @@ window.FloorPlanStairHeadroom = FloorPlanStairHeadroom;
 
 const FloorPlanStairHeadroomView = {
   render(plan) {
-    for (const result of plan.stairHeadroomResults ?? []) {
-      if (plan.hiddenStairs?.has(result.ownerId)) continue;
+    const candidates = (plan.stairHeadroomResults ?? []).filter(result => {
+      if (plan.hiddenStairs?.has(result.ownerId)) return false;
       if (plan.selectedFloorIds ? !plan.selectedFloorIds.has(String(result.floorId))
-        : !plan.showAllFloors && result.floorId !== (plan.currentFloorId ?? null)) continue;
+        : !plan.showAllFloors && result.floorId !== (plan.currentFloorId ?? null)) return false;
+      const layers = (plan.stairConnectivity?.nodes ?? []).filter(node => node.ownerId === result.ownerId)
+        .map(node => plan.stairSourceLayers?.get(FloorPlanOverlapAnalysis.partKey(node.ownerId, node.partId)) ?? 0);
+      return this.isVisible(0, layers);
+    });
+    plan.stairHeadroomRegions = FloorPlanStairHeadroom.presentationRegions(candidates);
+    for (const [index, result] of plan.stairHeadroomRegions.entries()) {
       const sourceLayers = (plan.stairConnectivity?.nodes ?? [])
         .filter((node) => node.ownerId === result.ownerId)
         .map((node) => plan.stairSourceLayers?.get(
@@ -15855,6 +15933,7 @@ const FloorPlanStairHeadroomView = {
       const element = plan.add({ pos: [x, y, result.floorZ], size: [w, l, 0],
         classes: "stair-headroom-zone", showLabel: false });
       element.dataset.stairHeadroomOwner = result.ownerId;
+      element.dataset.stairHeadroomIndex = String(index);
       element.dataset.floorId = result.floorId ?? "";
       element.setAttribute("aria-label", "Altura livre sob a escada");
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -15874,6 +15953,7 @@ const FloorPlanStairHeadroomView = {
   updateVisibility(plan) {
     const nodes = plan.stairConnectivity?.nodes ?? [];
     let anyVisible = false;
+    const activeRegions = [];
     plan.root.querySelectorAll(".stair-headroom-zone").forEach((element) => {
       const ownerId = element.dataset.stairHeadroomOwner;
       const sourceNodes = nodes.filter((node) => node.ownerId === ownerId);
@@ -15887,9 +15967,13 @@ const FloorPlanStairHeadroomView = {
           : plan.stairSourceLayers?.get(FloorPlanOverlapAnalysis.partKey(ownerId, node.partId)) ?? 0;
       });
       const visible = this.isVisible(plan.layerCutoff, layers);
+      const result = plan.stairHeadroomRegions?.[Number(element.dataset.stairHeadroomIndex)];
+      if (visible && result) activeRegions.push(result);
       anyVisible ||= visible;
       element.classList.toggle("layer-hidden", !visible);
     });
+    plan.activeStairHeadroomRegions = activeRegions;
+    window.FloorPlanHeadroomView?.updateStairRegions(plan);
     const legend = plan.root.ownerDocument?.querySelector("#comfort-legend");
     if (legend) legend.hidden = !anyVisible && !plan.root.querySelector(".headroom-zone");
   },
@@ -16005,7 +16089,10 @@ const FloorPlanProject = {
       { depth: config.stair_access_depth ?? 1.2 });
     const overheadSurfaces = [...FloorPlanRoofGeometry.intersectingSurfaces(plan),
       ...FloorPlanHeadroomAnalysis.slabSurfaces(plan.allSlabs)];
-    plan.stairHeadroomResults = FloorPlanStairHeadroom.analyze(stairParts, model.floors, overheadSurfaces);
+    const floorRegions = FloorPlanStairHeadroom.floorRegions(plan.allRooms
+      .filter(room => !plan.invalidRoomIds.has(room.id))
+      .map(room => ({ floorId: room.floorId, parts: plan.getRoomGeometry(room.id).normalizedParts })));
+    plan.stairHeadroomResults = FloorPlanStairHeadroom.analyze(stairParts, model.floors, overheadSurfaces, floorRegions);
     plan.stairAboveHeadroom = FloorPlanStairHeadroom.above(stairParts, overheadSurfaces);
     plan.preparedProject = {
       model,

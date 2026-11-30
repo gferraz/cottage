@@ -40,7 +40,10 @@ const FloorPlanProject = {
       { depth: config.stair_access_depth ?? 1.2 });
     const overheadSurfaces = [...FloorPlanRoofGeometry.intersectingSurfaces(plan),
       ...FloorPlanHeadroomAnalysis.slabSurfaces(plan.allSlabs)];
-    plan.stairHeadroomResults = FloorPlanStairHeadroom.analyze(stairParts, model.floors, overheadSurfaces);
+    const floorRegions = FloorPlanStairHeadroom.floorRegions(plan.allRooms
+      .filter(room => !plan.invalidRoomIds.has(room.id))
+      .map(room => ({ floorId: room.floorId, parts: plan.getRoomGeometry(room.id).normalizedParts })));
+    plan.stairHeadroomResults = FloorPlanStairHeadroom.analyze(stairParts, model.floors, overheadSurfaces, floorRegions);
     plan.stairAboveHeadroom = FloorPlanStairHeadroom.above(stairParts, overheadSurfaces);
     plan.preparedProject = {
       model,

@@ -1,6 +1,25 @@
 // Render precomputed regions; visibility affects presentation only.
 const FloorPlanHeadroomView = {
+  presentationResult(plan, result) {
+    const cutters = (plan.activeStairHeadroomRegions ?? []).flatMap(region => region.covered.polygons);
+    return cutters.length ? FloorPlanHeadroomAnalysis.subtractRegions(result, cutters) : result;
+  },
+
+  updateStairRegions(plan) {
+    for (const room of plan.roomElements ?? []) {
+      const result = plan.headroomResults?.get(room.dataset.id);
+      if (!result) continue;
+      for (const svg of room.querySelectorAll?.(":scope > .headroom-zone") ?? []) {
+        svg.replaceChildren();
+        this.appendBands(plan, svg, this.presentationResult(plan, result), {
+          colors: FloorPlanHeadroom.colors, label: room.dataset.label,
+        });
+      }
+    }
+  },
+
   appendBands(plan, svg, result, { colors, label, allLabels = false }) {
+    const annotations = [];
     result.bands.forEach(({ height, polygons: band, area: bandArea, labelPosition }, index) => {
       const area = index === 0 ? bandArea : result.areas[index - 1].area;
       const path = document.createElementNS(svg.namespaceURI, "path");
@@ -12,12 +31,19 @@ const FloorPlanHeadroomView = {
         : `${label}: altura ≥ ${plan.formatMeters(height)} m — ${plan.formatMeters(area)} m²`;
       path.append(title);
       svg.append(path);
-      if (labelPosition && (allLabels || height < 2.85)) {
+      if (labelPosition && bandArea > 1e-6 && (allLabels || height < 2.85)) {
+        const text = allLabels && height === 0 ? "1,3−" : `${height.toLocaleString("pt-BR")}+`;
+        const width = text.length * 0.09;
+        // Labels use a 0.14 m font. Narrow adjacent bands still keep their
+        // colors and descriptions, but must not print text over another label.
+        if (annotations.some(other => Math.abs(labelPosition[0] - other.x) < (width + other.width) / 2 + 0.04
+          && Math.abs(labelPosition[1] - other.y) < 0.18)) return;
+        annotations.push({ x: labelPosition[0], y: labelPosition[1], width });
         const annotation = document.createElementNS(svg.namespaceURI, "text");
         annotation.setAttribute("class", "headroom-height-label");
         annotation.setAttribute("x", labelPosition[0]);
         annotation.setAttribute("y", labelPosition[1]);
-        annotation.textContent = allLabels && height === 0 ? "1,3−" : `${height.toLocaleString("pt-BR")}+`;
+        annotation.textContent = text;
         svg.append(annotation);
       }
     });
@@ -39,7 +65,7 @@ const FloorPlanHeadroomView = {
       svg.setAttribute("viewBox", `${room.x0()} ${room.y0()} ${room.w()} ${room.l()}`);
       svg.setAttribute("preserveAspectRatio", "none");
       svg.setAttribute("overflow", "hidden");
-      this.appendBands(plan, svg, result, { colors, label: room.dataset.label });
+      this.appendBands(plan, svg, this.presentationResult(plan, result), { colors, label: room.dataset.label });
       room.append(svg);
     }
   },

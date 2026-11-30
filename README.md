@@ -460,6 +460,8 @@ A quebra reta começa no limite da base, preservando o trecho principal, a cumee
 
 O controle **Camadas → Acima da camada 0** oculta a camada base da planta baixa e mantém visíveis todas as camadas de sobreposição superiores. **Todas** restaura a visualização completa; **Camada 0** mantém a opção de visualizar apenas a base.
 
+Na **Camada 0**, as faixas de altura livre sob escadas são recortadas pelos cômodos e usam a cota real de cada trecho de piso. Níveis vazios não geram zonas. Se pisos selecionados ou escadas se sobrepõem em planta, a apresentação prioriza o piso mais alto e desenha cada região uma única vez, usando a menor altura livre das superfícies acima. Nessas regiões, a coloração do cômodo cede lugar à da análise sob a escada; os cálculos e totais originais são preservados. Faixas estreitas mantêm a cor e a descrição no SVG, sem imprimir legendas sobrepostas.
+
 ### Perfil de cotas do terreno
 
 `terrain.grading.profile` substitui a rampa padrão entre frente e fundos nas fachadas e na superfície 3D. Os dados cadastrais em `corners` permanecem preservados. Exemplo ilustrativo em JSON5:

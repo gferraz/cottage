@@ -43,6 +43,21 @@ const FloorPlanHeadroomAnalysis = {
     return FloorPlanGeometryOperations.union(polygons);
   },
 
+  subtractRegions(result, cutters) {
+    const subtract = (region) => {
+      let polygons = region.polygons;
+      for (const cutter of cutters) polygons = polygons.flatMap(polygon => this.subtract(polygon, cutter));
+      const area = polygons.reduce((sum, polygon) => sum + this.area(polygon), 0);
+      const largest = polygons.reduce((best, polygon) => this.area(polygon) > this.area(best) ? polygon : best, []);
+      return { ...region, polygons, area,
+        ...(Object.hasOwn(region, "labelPosition") ? { labelPosition: largest.length && area > 1e-8
+          ? [0, 1].map(axis => largest.reduce((sum, point) => sum + point[axis], 0) / largest.length) : null } : {}),
+      };
+    };
+    return { ...result, covered: subtract(result.covered),
+      areas: result.areas.map(subtract), bands: result.bands.map(subtract) };
+  },
+
   calculate(parts, surfaces, floorZ, deductions = [], thresholds = this.thresholds) {
     // Use the same intersected underside polygons as the 3D roof. Thickness
     // grows above this reference surface, as in solidSurface(). Retained lower
