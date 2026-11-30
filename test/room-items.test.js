@@ -17,6 +17,24 @@ const source = () => ({ floors: [{ id: "upper", z0: 3, ceiling_height: 3, rooms:
 }], items: [{ id: "outside", pos: [0, 0], size: [1, 1, 0.5] }] }] });
 const item = (plan, id) => plan.allItems.find(entry => entry.id === id);
 
+test("room position aliases match qualified references before cartesian reflection", () => {
+  for (const coordinate_system of [undefined, "cartesian"]) {
+    const config = source();
+    config.coordinate_system = coordinate_system;
+    config.floors[0].rooms[0].items[0].pos = ["xc - 0.8", "y0 + 0.1"];
+    const local = prepare(config);
+    config.floors[0].rooms[0].items[0].pos = ["room.xc - 0.8", "room.y0 + 0.1"];
+    const qualified = prepare(config);
+    assert.deepEqual(local.errors, []);
+    for (const id of ["bed", "bed-nightstand-left", "bed-nightstand-right"]) {
+      assert.ok(item(local, id));
+      assert.deepEqual([item(local, id).x, item(local, id).y, item(local, id).z0],
+        [item(qualified, id).x, item(qualified, id).y, item(qualified, id).z0]);
+    }
+    assert.deepEqual(local.preparedProject.floorErrors.get(local.model.floors[0]), []);
+  }
+});
+
 test("room items inherit room position and elevation and generate accessories without changing the source", () => {
   const config = source();
   const original = structuredClone(config);

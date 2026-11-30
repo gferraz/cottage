@@ -114,6 +114,8 @@ rooms: [{
 
 Expressões numéricas e parâmetros, como `"params.recuo + 0.2"`, também são deslocamentos locais. Referências geométricas explícitas, como `"quarto.x1 - 1"` ou `"cama-quarto.y1 + 0.2"`, mantêm coordenadas absolutas. `copy`, `inset` e `outset` continuam seguindo a referência informada. As dimensões e a rotação pertencem ao próprio item; os itens não são recortados pelo cômodo. IDs continuam globais e únicos. Itens no nível do pavimento mantêm coordenadas absolutas e podem coexistir com os itens dos cômodos.
 
+Dentro de `rooms[].items`, os atalhos `x0`, `x1`, `xc`, `y0`, `y1`, `yc`, `z0`, `z1` e `zc` em coordenadas referem-se ao próprio cômodo. Por exemplo, `pos: ["xc - 0.8", "y0 + 0.1"]` centraliza uma cama de 1,60 m na largura do cômodo. Em `rectangle` e `from/to`, os aliases `x0/y0/z0` do segundo ponto continuam indicando o primeiro ponto, como nas demais geometrias.
+
 Veja um [exemplo carregável com itens por cômodo](examples/itens-por-comodo.json5).
 
 Tipos reutilizáveis de itens ficam em [`lib/items.json`](lib/items.json); padrões de portas/janelas e tokens de cor ficam em [`src/config/catalog.js`](src/config/catalog.js). O build incorpora a biblioteca de itens em `dist/index.html`, sem requisição externa. Uma planta pode sobrescrever tipos em `item-types`, valores de abertura no próprio objeto e cores em `theme.colors`. A prioridade é: definição explícita da planta, catálogo compartilhado e padrão interno.

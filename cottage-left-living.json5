@@ -172,13 +172,6 @@
       ],
       items: [
         {
-          id: "master-bed",
-          type: "queen-bed",
-          label: "Cama queen",
-          pos: ["master-bedroom.xc - 0.8", "master-bedroom.y0 + 0.1"],
-          nightstand: { side: "both", w: 0.5 }
-        },
-        {
           id: "dining-buffet",
           label: "Buffet",
           pos: ["dining.xc - 1.5", "dining.y1 - 0.5"],
@@ -305,6 +298,9 @@
             // Janelas laterais com venezianas externas de abrir previstas.
             { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
             { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 },
+          ],
+          items: [
+            { type: "queen-bed", pos: ["xc - 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 } }
           ]
         }
       ]

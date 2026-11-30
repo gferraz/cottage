@@ -270,19 +270,24 @@ const FloorPlanModel = {
       const items = [...(floor.items ?? [])];
       const rooms = floor.rooms?.map((room) => {
         if (!room.items) return room;
-        const absolute = (value, axis) => {
+        const absolute = (value, axis, endpoint = false) => {
           // Explicit geometric references and endpoint aliases remain absolute.
           // Numbers, parameters and arithmetic constants are local offsets.
-          if (typeof value === "string" && /\b(?:x0|y0|z0)\b|\b[A-Za-z_][\w-]*\.[\w-]+/.test(value.replace(/\bparams\.[\w-]+/g, "0"))) return value;
+          if (typeof value === "string") {
+            const expression = value.replace(/(^|[^\w.])(x0|x1|xc|y0|y1|yc|z0|z1|zc)(?![\w.])/g,
+              (match, prefix, name) => endpoint && ["x0", "y0", "z0"].includes(name)
+                ? match : `${prefix}${room.id}.${name}`);
+            if (/\b(?:x0|y0|z0)\b|\b[A-Za-z_][\w-]*\.[\w-]+/.test(expression.replace(/\bparams\.[\w-]+/g, "0"))) return expression;
+          }
           if (value && typeof value === "object") return value;
           return `${room.id}.${axis} + (${value ?? 0})`;
         };
-        const point = (values) => values.map((value, index) => absolute(value, ["x0", "y0", "z0"][index]));
+        const point = (values, endpoint = false) => values.map((value, index) => absolute(value, ["x0", "y0", "z0"][index], endpoint));
         room.items.forEach((item) => {
           const result = { ...item };
           if (item.pos) result.pos = point(item.pos);
-          if (item.rectangle) result.rectangle = item.rectangle.map((value, index) => absolute(value, index % 2 ? "y0" : "x0"));
-          for (const key of ["from", "to"]) if (Array.isArray(item[key])) result[key] = point(item[key]);
+          if (item.rectangle) result.rectangle = item.rectangle.map((value, index) => absolute(value, index % 2 ? "y0" : "x0", index >= 2));
+          for (const key of ["from", "to"]) if (Array.isArray(item[key])) result[key] = point(item[key], key === "to");
           for (const [key, axis] of [["x", "x0"], ["y", "y0"], ["z0", "z0"]]) {
             if (item[key] !== undefined) result[key] = absolute(item[key], axis);
           }
