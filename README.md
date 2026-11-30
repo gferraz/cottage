@@ -96,6 +96,8 @@ Os IDs dos cômodos são obrigatórios, globais e únicos. IDs de zonas, itens, 
 
 ## Catálogo compartilhado
 
+O quadro técnico agrupa os níveis pelo campo `storey`, consolidando cômodos, áreas e categorias em uma seção por pavimento. O resumo mostra os nomes e as cotas dos níveis de cada grupo. Pisos sem `storey` mantêm seções próprias; os totais do quadro são apresentados por pavimento.
+
 O seletor **Visibilidade** tem um grupo **Escadas**, independente dos pavimentos e dos telhados. Cada escada pode ser mostrada ou ocultada individualmente; a caixa do grupo controla todas e indica seleção parcial. As escadas selecionadas continuam visíveis mesmo com os pisos ocultos, nas vistas 2D e 3D. O controle **Todos** também inclui as escadas. Use `visible: false` na definição da escada para iniciá-la oculta; as escolhas feitas na página valem para a sessão e são reiniciadas ao carregar uma planta.
 
 Cada cômodo também aceita `items`. Coordenadas numéricas em `pos`, `rectangle`, `from/to` ou `x/y/z0` são deslocamentos em metros a partir do canto de menor X/Y e da cota inicial do cômodo. Em referências de itens, o canto X/Y considera a face interna das paredes, como nas demais referências a cômodos. Sem a terceira coordenada de `pos`, o item fica na cota inicial do cômodo. Ao mover o cômodo, os itens acompanham sua posição, inclusive em outro pavimento. Cômodos compostos usam seu retângulo envolvente como referência.

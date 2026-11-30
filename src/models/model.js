@@ -414,6 +414,25 @@ const FloorPlanModel = {
     return positions.sort(compare).map(entry => entry.floor);
   },
 
+  presentationStoreys(plan) {
+    const groups = new Map();
+    for (const floor of this.presentationFloors(plan)) {
+      const key = floor.storey ? `storey:${floor.storey}` : floor;
+      if (!groups.has(key)) groups.set(key, {
+        id: floor.storey ? `storey:${floor.storey}` : floor.id,
+        storey: floor.storey,
+        label: ({ ground: "Térreo", upper: "Superior", basement: "Subsolo" })[floor.storey]
+          || floor.storey || floor.label || floor.id || "Pavimento",
+        floors: [], floorIds: [], rooms: [],
+      });
+      const group = groups.get(key);
+      group.floors.push(floor);
+      group.floorIds.push(floor.id ?? null);
+      group.rooms.push(...(floor.rooms ?? []));
+    }
+    return [...groups.values()];
+  },
+
   floorRows(floors, roomDefinitions, roomReferences) {
     const getReference = (room, floor) => {
       const reference = roomReferences?.get(room.id);

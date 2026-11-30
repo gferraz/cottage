@@ -1,4 +1,8 @@
 const FloorPlanLists = {
+  matchesFloor(entry, floor) {
+    return !floor || (floor.floorIds ?? [floor.id ?? null]).includes(entry.floorId ?? null);
+  },
+
   updateSummary(plan) {
     plan.roomElements.forEach((room) => {
       room.netArea = plan.calculateNetRoomArea(room);
@@ -33,7 +37,7 @@ const FloorPlanLists = {
     const root = document.querySelector("#technical-floor-sections");
     if (!root) return;
     root.replaceChildren();
-    const floors = FloorPlanModel.presentationFloors(plan);
+    const floors = FloorPlanModel.presentationStoreys(plan);
     const floorRows = FloorPlanModel.floorRows(
       floors,
       plan.roomDefinitions,
@@ -68,7 +72,7 @@ const FloorPlanLists = {
       section.append(heading);
 
       const row = floorRows[index];
-      const floorRooms = plan.allRooms.filter((room) => room.floorId === floor.id);
+      const floorRooms = plan.allRooms.filter((room) => this.matchesFloor(room, floor));
       const grossAreaTotal = floorRooms.reduce(
         (total, room) => total + room.reference.area(),
         0,
@@ -76,6 +80,7 @@ const FloorPlanLists = {
       const summary = document.createElement("p");
       summary.className = "technical-floor-summary";
       summary.textContent = `${row?.count ?? 0} cômodos · área bruta somada: ${plan.formatFixed(grossAreaTotal)} m² · envelope: ${plan.formatFixed(row?.width ?? 0)} × ${plan.formatFixed(row?.height ?? 0)} m`;
+      summary.textContent += ` · níveis: ${floor.floors.map(level => `${level.label || level.id || "Piso"} (${plan.formatMeters(Number(level.z0 ?? 0))} m)`).join(" · ")}`;
       section.append(summary);
 
       const categories = document.createElement("div");
@@ -250,8 +255,7 @@ const FloorPlanLists = {
   },
 
   updateStairList(plan, target, floor = null) {
-    const entries = (plan.allStairs ?? []).filter((entry) => !floor ||
-      (entry.floorId ?? null) === (floor.id ?? null));
+    const entries = (plan.allStairs ?? []).filter((entry) => this.matchesFloor(entry, floor));
     if (!entries.length) {
       target.textContent = "Nenhuma escada definida.";
       return;
@@ -297,7 +301,7 @@ const FloorPlanLists = {
           id: reference.dataset.id,
           label: reference.dataset.label,
           reference,
-        }))).filter((entry) => !floor || entry.floorId === floor.id);
+        }))).filter((entry) => this.matchesFloor(entry, floor));
     let grossTotal = 0;
     let netTotal = 0;
     let usableHeightTotal = 0;
@@ -341,7 +345,7 @@ const FloorPlanLists = {
     if (floor && rooms.length) {
       const total = document.createElement("div");
       total.className = "room-list-item room-list-total";
-      ["Total do piso", "—", "—", plan.formatFixed(grossTotal), plan.formatFixed(netTotal), "—", plan.formatFixed(usableHeightTotal)].forEach((value) => {
+      [floor.floorIds ? "Total do pavimento" : "Total do piso", "—", "—", plan.formatFixed(grossTotal), plan.formatFixed(netTotal), "—", plan.formatFixed(usableHeightTotal)].forEach((value) => {
         const cell = document.createElement("span");
         cell.textContent = value;
         total.append(cell);
@@ -404,7 +408,7 @@ const FloorPlanLists = {
     if (!target) return;
 
     target.replaceChildren();
-    const items = plan.allItems.filter((item) => !floor || item.floorId === floor.id);
+    const items = plan.allItems.filter((item) => this.matchesFloor(item, floor));
     if (items.length === 0) {
       target.textContent = "Nenhum item carregado.";
       return;
@@ -426,7 +430,7 @@ const FloorPlanLists = {
     if (!target) return;
 
     target.replaceChildren();
-    const roofs = plan.allRoofs.filter((roof) => !floor || roof.floorId === floor.id);
+    const roofs = plan.allRoofs.filter((roof) => this.matchesFloor(roof, floor));
     if (roofs.length === 0) {
       target.textContent = "Nenhum telhado carregado.";
       return;
@@ -544,7 +548,7 @@ const FloorPlanLists = {
     if (!target) return;
 
     target.replaceChildren();
-    const openings = FloorPlanOpenings.rendered(plan, { type, floor });
+    const openings = FloorPlanOpenings.rendered(plan, { type }).filter(entry => this.matchesFloor(entry, floor));
     if (openings.length === 0) {
       target.textContent = type === "door" ? "Nenhuma porta carregada." : "Nenhum vão carregado.";
       return;
@@ -575,7 +579,7 @@ const FloorPlanLists = {
     if (!target) return;
 
     target.replaceChildren();
-    const windows = FloorPlanOpenings.rendered(plan, { type: "window", floor });
+    const windows = FloorPlanOpenings.rendered(plan, { type: "window" }).filter(entry => this.matchesFloor(entry, floor));
     if (windows.length === 0) {
       target.textContent = "Nenhuma janela carregada.";
       return;
@@ -608,9 +612,9 @@ const FloorPlanLists = {
     if (!target) return;
 
     const communications = plan.communicationResults
-      ? plan.communicationResults.filter((entry) => !floor || (entry.floorId ?? null) === (floor.id ?? null))
+      ? plan.communicationResults.filter((entry) => this.matchesFloor(entry, floor))
       : this.findNaturalCommunications(plan, floor
-          ? plan.allRooms.filter((room) => room.floorId === floor.id).map((room) => room.reference)
+          ? plan.allRooms.filter((room) => this.matchesFloor(room, floor)).map((room) => room.reference)
           : plan.roomElements);
     if (!floor) plan.naturalCommunications = communications;
     target.replaceChildren();

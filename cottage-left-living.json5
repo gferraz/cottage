@@ -72,7 +72,7 @@
       // Descendo do foyer: dois espelhos de 17 cm e um piso intermediário de 28 cm.
       // O lance termina antes da escada principal, que começa 30 cm após o foyer.
       from: ["foyer.x0", "foyer.y1 + 0.28", "ground-center.z0"],
-      to: ["x0 + 1.1", "foyer.y1", "ground-front.z0"],
+      to: ["x0 + 1.2", "foyer.y1", "ground-front.z0"],
       orientation: "longitudinal",
       risers: 2,
       overlaps: ["hallway"],
@@ -86,8 +86,8 @@
       overlays: ["foyer", "hallway"],
       parts: [
         // 13 espelhos de 17 cm; 12 pisos de 30 cm = 3,60 m até o patamar.
-        { id: "lower-flight", direction: "+y", risers: 13, riser: "params.level_riser", tread: 0.3, to: "z0 + 13 * params.level_riser" },
-        { id: "first-landing",   direction: "-x" },
+        { id: "lower-flight",  direction: "+y", risers: 13, riser: "params.level_riser", tread: 0.3, to: "z0 + 13 * params.level_riser" },
+        { id: "first-landing", direction: "-x" },
         // Mais 5 espelhos de 17 cm; o piso superior fica a 18 × 17 cm do foyer.
         { id: "upper-flight", direction: "-x", risers: 5, riser: "params.level_riser", tread: 0.3, to: "upper.z0", walls: [] }
       ]
@@ -108,7 +108,7 @@
           classes: "circulation",
           walls: ["front"],
           from: ["living.x1", "main.y0"],
-          to:   ["x0 + 2.4", "y0 + 1.5"],
+          to:   ["x0 + 2.4", "y0 + 1.8"],
           doors: [
             { from: "front", to: "porch",  opens: "outside", w: 1 },
           ]
@@ -362,7 +362,7 @@
   walls: [
     {
       id: "lower-flight-wall",
-      scope: "ground",
+      scope: "ground-center",
       base: { level: "lower-flight.z0" },
       // O topo acompanha a face inferior inclinada do lance.
       top: "main-stairs",
