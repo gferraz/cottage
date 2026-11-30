@@ -96,6 +96,26 @@ Os IDs dos cômodos são obrigatórios, globais e únicos. IDs de zonas, itens, 
 
 ## Catálogo compartilhado
 
+Cada cômodo também aceita `items`. Coordenadas numéricas em `pos`, `rectangle`, `from/to` ou `x/y/z0` são deslocamentos em metros a partir do canto de menor X/Y e da cota inicial do cômodo. Em referências de itens, o canto X/Y considera a face interna das paredes, como nas demais referências a cômodos. Sem a terceira coordenada de `pos`, o item fica na cota inicial do cômodo. Ao mover o cômodo, os itens acompanham sua posição, inclusive em outro pavimento. Cômodos compostos usam seu retângulo envolvente como referência.
+
+```json5
+rooms: [{
+  id: "quarto",
+  pos: [4, 6],
+  size: [4, 5],
+  items: [{
+    id: "cama-quarto",
+    type: "queen-bed",
+    pos: [0.8, 0.5],
+    nightstand: { side: "both" }
+  }]
+}]
+```
+
+Expressões numéricas e parâmetros, como `"params.recuo + 0.2"`, também são deslocamentos locais. Referências geométricas explícitas, como `"quarto.x1 - 1"` ou `"cama-quarto.y1 + 0.2"`, mantêm coordenadas absolutas. `copy`, `inset` e `outset` continuam seguindo a referência informada. As dimensões e a rotação pertencem ao próprio item; os itens não são recortados pelo cômodo. IDs continuam globais e únicos. Itens no nível do pavimento mantêm coordenadas absolutas e podem coexistir com os itens dos cômodos.
+
+Veja um [exemplo carregável com itens por cômodo](examples/itens-por-comodo.json5).
+
 Tipos reutilizáveis de itens ficam em [`lib/items.json`](lib/items.json); padrões de portas/janelas e tokens de cor ficam em [`src/config/catalog.js`](src/config/catalog.js). O build incorpora a biblioteca de itens em `dist/index.html`, sem requisição externa. Uma planta pode sobrescrever tipos em `item-types`, valores de abertura no próprio objeto e cores em `theme.colors`. A prioridade é: definição explícita da planta, catálogo compartilhado e padrão interno.
 
 Camas (`queen-bed` e `twin-bed`) aceitam `nightstand: { w: 0.5, side: "both" }`. A largura `w` é sempre opcional (0,5 m para queen e 0,4 m para twin, salvo definição no catálogo). Ela também define a profundidade: os criados-mudos são quadrados, afastados 5 cm das laterais e alinhados à cabeceira. Eles herdam a altura e a rotação da cama. Use `side: "left"`, `"right"` ou `"both"` para escolher o lado antes da rotação da cama. Use `nightstand: { side: "none" }` para remover os criados-mudos, sem precisar informar `w`. O padrão é `"right"` para `twin-bed` e `"both"` para `queen-bed`. Sem `nightstand`, a cama queen inclui dois criados-mudos de 0,5 × 0,5 m, e a cama twin inclui um criado-mudo à direita de 0,4 × 0,4 m. A opção também pode ser definida no catálogo ou em `item-types`.

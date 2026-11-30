@@ -4675,10 +4675,56 @@ const FloorPlanModel = {
     return FloorPlanModel.fromConfig(FloorPlanParser.parse(sourceText));
   },
 
+  normalizeRoomItems(config) {
+    const locate = (source, result) => window.FloorPlanParser?.copyLocation(source, result) ?? result;
+    const expand = (floor) => {
+      const items = [...(floor.items ?? [])];
+      const rooms = floor.rooms?.map((room) => {
+        if (!room.items) return room;
+        const absolute = (value, axis) => {
+          // Explicit geometric references and endpoint aliases remain absolute.
+          // Numbers, parameters and arithmetic constants are local offsets.
+          if (typeof value === "string" && /\b(?:x0|y0|z0)\b|\b[A-Za-z_][\w-]*\.[\w-]+/.test(value.replace(/\bparams\.[\w-]+/g, "0"))) return value;
+          if (value && typeof value === "object") return value;
+          return `${room.id}.${axis} + (${value ?? 0})`;
+        };
+        const point = (values) => values.map((value, index) => absolute(value, ["x0", "y0", "z0"][index]));
+        room.items.forEach((item) => {
+          const result = { ...item };
+          if (item.pos) result.pos = point(item.pos);
+          if (item.rectangle) result.rectangle = item.rectangle.map((value, index) => absolute(value, index % 2 ? "y0" : "x0"));
+          for (const key of ["from", "to"]) if (Array.isArray(item[key])) result[key] = point(item[key]);
+          for (const [key, axis] of [["x", "x0"], ["y", "y0"], ["z0", "z0"]]) {
+            if (item[key] !== undefined) result[key] = absolute(item[key], axis);
+          }
+          if (!result.pos && item.x !== undefined && item.y !== undefined) {
+            result.pos = [result.x, result.y, result.z0 ?? `${room.id}.z0`];
+            delete result.x;
+            delete result.y;
+            delete result.z0;
+          }
+          if (item.copy === undefined && item.inset === undefined && item.outset === undefined) {
+            if (result.pos) result.pos[2] ??= `${room.id}.z0`;
+            else if (Array.isArray(result.from)) result.from[2] ??= `${room.id}.z0`;
+            else result.z0 ??= `${room.id}.z0`;
+          }
+          items.push(locate(item, result));
+        });
+        const { items: localItems, ...result } = room;
+        return locate(room, result);
+      });
+      return locate(floor, { ...floor, ...(rooms ? { rooms } : {}), ...(items.length ? { items } : {}) });
+    };
+    const result = expand(config);
+    if (config.floors) result.floors = config.floors.map(expand);
+    return result;
+  },
+
   fromConfig(config) {
     const coordinateSystem = config.coordinate_system;
     const warnings = config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
+    config = this.normalizeRoomItems(config);
     if (config.coordinate_system === "cartesian") {
       config = FloorPlanCoordinates.reflectX(config);
       delete config.coordinate_system;

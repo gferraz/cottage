@@ -1464,6 +1464,11 @@
     "room": {
       "type": "object",
       "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/item" },
+          "description": "Itens do cômodo. Coordenadas numéricas são deslocamentos relativos ao cômodo; referências geométricas explícitas permanecem absolutas."
+        },
         "unused": {
           "type": "boolean",
           "default": false,
