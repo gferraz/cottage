@@ -45,22 +45,13 @@
   },
   building: {anchor: "terrain.front-start", position: {x: 4, y: 3}, reference: "envelope"},
   zones: [
-    { id: "envelope", rectangle: [0, 0, 14, 18.2], visible: true},
+    { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true},
     { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red"},
     { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 8.8], visible: false, color: "blue"}
   ],
   floors: [
     {
-      id: "ground-rear",
-      visible: false,
-      storey: "ground",
-      label: "Térreo traseiro",
-      z0: -0.34,
-      slab: { visible: false },
-      rooms: []
-    },
-    {
-      id: "ground",
+      id: "ground-front",
       visible: true,
       storey: "ground",
       label: "Térreo frontal",
@@ -70,7 +61,7 @@
       //   {
       //     id: "stairs",
       //     label: "Escada",
-      //     pos: ["foyer.x1 - 1.2", "office.y1 - 2.24", "ground.z0"],
+      //     pos: ["foyer.x1 - 1.2", "office.y1 - 2.24", "ground-front.z0"],
       //     overlaps: ["master-bedroom", "hallway"],
       //     overlays: ["master-bedroom", "hallway"],
       //     parts: [
@@ -83,11 +74,26 @@
 
       stairs: [
         {
+          id: "front-stairs",
+          label: "Escada da varanda",
+          // Semipirâmide: dois blocos maciços, com pisos de 34 cm e espelhos de 17,06 cm.
+          // Base no perfil do terreno: y = 3 - 0,68 = 2,32 m; z = 0,15 × 2,32 / 3,2.
+          from: ["porch.xc - 1.5", "porch.y0 - 0.68", 0.10875],
+          to: ["x0 + 3", "porch.y0", "porch.z0"],
+          type: "solid-flared",
+          steps: { widths: [3, 1.8] },
+          colors: {
+            thread: "#928c7e",
+            riser: "#c5bba9"
+          },
+          orientation: "longitudinal"
+        },
+        {
           id: "stairs-2",
           label: "Escada",
-          pos: ["foyer.x0", "foyer.y0 + 1.8", "ground.z0"],
-          overlaps: ["master-bedroom", "hallway"],
-          overlays: ["master-bedroom", "hallway"],
+          pos: ["foyer.x0", "foyer.y0 + 1.8", "ground-front.z0"],
+          overlaps: ["foyer", "hallway"],
+          overlays: ["foyer", "hallway"],
           parts: [
             { id: "lower-flight",    direction: "+y", to: "z0 + 2.2" },
             { id: "first-landing",   direction: "-x" },
@@ -96,20 +102,6 @@
         }
       ],
       rooms: [
-        {
-          id: "closet",
-          label: "Closet",
-          from: ["master-bedroom.x0", "master-bedroom.y1"],
-          to: ["master-bedroom.x1", "y0 + 2.2"],
-          walls: ["front", "left"]
-        },
-        {
-          id: "dining",
-          label: "Jantar",
-          from: ["main.x0", "living.y1"],
-          to: ["living.x1", "y0 + 5.5"],
-          walls: ["front", "left"]
-        },
         {
           id: "foyer",
           label: "foyer",
@@ -122,15 +114,15 @@
           ]
         },
         {
-          id: "hallway",
-          label: "Hallway",
-          classes: "circulation",
-          rectangle: ["foyer.x0", "foyer.y1", "foyer.x1", "dining.y1"]
+          id: "kitchen",
+          label: "Cozinha",
+          from: ["dining.x0", "dining.y1"],
+          to: ["dining.x1", "y0 + 4"],
+          walls: ["front", "left"]
         },
         {
           id: "living",
           label: "Estar",
-          top: "roofs",
           pos: ["front-wing.x0", "front-wing.y0"],
           size: [3.7, 5.1],
           doors: [{ from: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
@@ -158,36 +150,6 @@
               direction: "up",
               glazing: {  columns: 4, rows: 4 }
             },
-          ]
-        },
-        {
-          id: "master-bathroom",
-          label: "Banheiro",
-          from: ["closet.x0", "closet.y1"],
-          to: ["closet.x1", "y0 + 2.5"],
-          // doors: [
-          //   { from: "left", w: 1, dy: 2.4 }
-          // ],
-          walls: ["front", "left", "right"],
-          windows: [
-            // Janelas laterais com venezianas externas de abrir previstas.
-            { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
-            { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 },
-          ]
-        },
-        {
-          id: "master-bedroom",
-          label: "Suíte",
-          from: ["office.x0", "office.y1"],
-          to: ["main.x1", "y0 + 3.8"],
-          // doors: [
-          //   { from: "left", w: 1, dy: 2.4 }
-          // ],
-          walls: ["front", "left", "right"],
-          windows: [
-            // Janelas laterais com venezianas externas de abrir previstas.
-            { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
-            { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 },
           ]
         },
         {
@@ -288,11 +250,80 @@
       ]
     },
     {
+      id: "ground-center",
+      visible: true,
+      storey: "ground",
+      label: "Térreo central",
+      z0: -0.34,
+      slab: { visible: false },
+      rooms: [
+        {
+          id: "closet",
+          label: "Closet",
+          from: ["master-bedroom.x0", "master-bedroom.y1"],
+          to: ["master-bedroom.x1", "y0 + 2.2"],
+          walls: ["front", "left"]
+        },
+        {
+          id: "dining",
+          label: "Jantar",
+          from: ["main.x0", "living.y1"],
+          to: ["living.x1", "y0 + 5.5"],
+          walls: ["front", "left"]
+        },
+        {
+          id: "hallway",
+          label: "Hallway",
+          classes: "circulation",
+          rectangle: ["foyer.x0", "foyer.y1", "foyer.x1", "dining.y1"]
+        },
+        {
+          id: "master-bathroom",
+          label: "Banheiro",
+          from: ["closet.x0", "closet.y1"],
+          to: ["closet.x1", "y0 + 2.5"],
+          // doors: [
+          //   { from: "left", w: 1, dy: 2.4 }
+          // ],
+          walls: ["front", "left", "right"],
+          windows: [
+            // Janelas laterais com venezianas externas de abrir previstas.
+            { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
+            { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 },
+          ]
+        },
+        {
+          id: "master-bedroom",
+          label: "Suíte",
+          from: ["office.x0", "office.y1"],
+          to: ["main.x1", "y0 + 3.8"],
+          // doors: [
+          //   { from: "left", w: 1, dy: 2.4 }
+          // ],
+          walls: ["front", "left", "right"],
+          windows: [
+            // Janelas laterais com venezianas externas de abrir previstas.
+            { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
+            { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 },
+          ]
+        }
+      ]
+    },
+    {
+      id: "ground-rear",
+      visible: false,
+      storey: "ground",
+      label: "Térreo traseiro",
+      z0: -0.34,
+      slab: { visible: false },
+      rooms: []
+    },
+    {
       id: "upper",
       visible: false,
       storey: "upper",
       label: "2º Piso",
-      z0: "ground.z0 + params.floor_height",
+      z0: "ground-front.z0 + params.floor_height",
       slab: {
         visible: false,
         openings: [{
