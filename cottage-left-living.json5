@@ -49,6 +49,50 @@
     { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red"},
     { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 8.8], visible: false, color: "blue"}
   ],
+  // stairs: [
+  //   {
+  //     id: "stairs",
+  //     label: "Escada",
+  //     pos: ["foyer.x1 - 1.2", "office.y1 - 2.24", "ground-front.z0"],
+  //     overlaps: ["master-bedroom", "hallway"],
+  //     overlays: ["master-bedroom", "hallway"],
+  //     parts: [
+  //       { id: "lower-flight",    direction: "+y", to: "z0 + params.floor_height / 2" },
+  //       { id: "first-landing",   direction: "+x" },
+  //       { id: "upper-flight",   direction: "+x", to: "upper.z0", walls: ["front", "rear"] }
+  //     ]
+  //   }
+  // ],
+
+  stairs: [
+    {
+      id: "front-stairs",
+      label: "Escada da varanda",
+      // Semipirâmide: dois blocos maciços, com pisos de 34 cm e espelhos de 17,06 cm.
+      // Base no perfil do terreno: y = 3 - 0,68 = 2,32 m; z = 0,15 × 2,32 / 3,2.
+      from: ["porch.xc - 1.5", "porch.y0 - 0.68", 0.10875],
+      to: ["x0 + 3", "porch.y0", "porch.z0"],
+      type: "solid-flared",
+      steps: { widths: [3, 1.8] },
+      colors: {
+        thread: "#928c7e",
+        riser: "#c5bba9"
+      },
+      orientation: "longitudinal"
+    },
+    {
+      id: "stairs-2",
+      label: "Escada",
+      pos: ["foyer.x0", "foyer.y0 + 1.8", "ground-front.z0"],
+      overlaps: ["foyer", "hallway"],
+      overlays: ["foyer", "hallway"],
+      parts: [
+        { id: "lower-flight",    direction: "+y", to: "z0 + 2.2" },
+        { id: "first-landing",   direction: "-x" },
+        { id: "upper-flight",   direction: "-x", to: "upper.z0", walls: [] }
+      ]
+    }
+  ],
   floors: [
     {
       id: "ground-front",
@@ -57,50 +101,6 @@
       label: "Térreo frontal",
       z0: 0.45,
       slab: { visible: false },
-      // stairs: [
-      //   {
-      //     id: "stairs",
-      //     label: "Escada",
-      //     pos: ["foyer.x1 - 1.2", "office.y1 - 2.24", "ground-front.z0"],
-      //     overlaps: ["master-bedroom", "hallway"],
-      //     overlays: ["master-bedroom", "hallway"],
-      //     parts: [
-      //       { id: "lower-flight",    direction: "+y", to: "z0 + params.floor_height / 2" },
-      //       { id: "first-landing",   direction: "+x" },
-      //       { id: "upper-flight",   direction: "+x", to: "upper.z0", walls: ["front", "rear"] }
-      //     ]
-      //   }
-      // ],
-
-      stairs: [
-        {
-          id: "front-stairs",
-          label: "Escada da varanda",
-          // Semipirâmide: dois blocos maciços, com pisos de 34 cm e espelhos de 17,06 cm.
-          // Base no perfil do terreno: y = 3 - 0,68 = 2,32 m; z = 0,15 × 2,32 / 3,2.
-          from: ["porch.xc - 1.5", "porch.y0 - 0.68", 0.10875],
-          to: ["x0 + 3", "porch.y0", "porch.z0"],
-          type: "solid-flared",
-          steps: { widths: [3, 1.8] },
-          colors: {
-            thread: "#928c7e",
-            riser: "#c5bba9"
-          },
-          orientation: "longitudinal"
-        },
-        {
-          id: "stairs-2",
-          label: "Escada",
-          pos: ["foyer.x0", "foyer.y0 + 1.8", "ground-front.z0"],
-          overlaps: ["foyer", "hallway"],
-          overlays: ["foyer", "hallway"],
-          parts: [
-            { id: "lower-flight",    direction: "+y", to: "z0 + 2.2" },
-            { id: "first-landing",   direction: "-x" },
-            { id: "upper-flight",   direction: "-x", to: "upper.z0", walls: [] }
-          ]
-        }
-      ],
       rooms: [
         {
           id: "foyer",
