@@ -15,6 +15,22 @@ const plan = () => {
     independentWalls: new Map([['wall', { z0: 0, topZ: 7, x0: () => 0 }]]) };
 };
 
+test('3D stair walls remain complete with floors hidden and follow individual stair visibility', () => {
+  const source = plan();
+  const stairWall = { id: 'access-front', sourceRoomIds: ['access'], z0: 0, z1: 6,
+    from: [0, 0, 0], to: [2, 0, 0], pos: [0, 0, 0], size: [2, 0.12, 6] };
+  source.allStairs = [{ id: 'access' }];
+  source.wallRenderParts.push(stairWall);
+  source.selectedFloorIds = new Set();
+  const view = renderer.visibilityView(source);
+  assert.equal(view.allRooms.length, 0);
+  assert.equal(view.wallRenderParts.length, 1);
+  assert.equal(view.wallRenderParts[0], stairWall);
+  source.hiddenStairs = new Set(['access']);
+  assert.equal(renderer.visibilityView(source).wallRenderParts.length, 0);
+  assert.equal(source.wallRenderParts.length, 2);
+});
+
 test('3D uses the only visible floor on load even when the active floor is hidden', () => {
   const source = plan();
   source.selectedFloorIds = new Set(['upper']);

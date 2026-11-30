@@ -47,6 +47,9 @@ const FloorPlanLayers = {
         ? Math.max(0, ...room.geometryParts.map(part => plan.stairSourceLayers?.get(
           FloorPlanOverlapAnalysis.partKey(room.dataset.id, part.id)) ?? 0))
         : analysis.roomLayers[index]);
+      // Compound parts share their parent's stacking context. Raise that
+      // context as well, so a later floor cannot cover the staircase.
+      room.style.setProperty("--layer", room.dataset.layer);
     });
     plan.itemElements.forEach((item) => {
       if (!item.dataset.id) return;
@@ -199,10 +202,7 @@ const FloorPlanLayers = {
         const previousHeight = plan.currentFloorHeight;
         plan.currentFloorHeight = Number(floor.z0 ?? 0);
         try {
-          [...(floor.rooms ?? []), ...(plan.allStairs ?? [])
-            .filter((entry) => (entry.floorId ?? null) === (floor.id ?? null))
-            .filter((entry) => !plan.invalidRoomIds?.has(entry.id))
-        .map((entry) => entry.stair)].forEach((definition) => {
+          (floor.rooms ?? []).forEach((definition) => {
             const geometries = definition.parts?.length
               ? plan.normalizeParts(definition.parts)
               : [plan.normalizeGeometry(definition)];

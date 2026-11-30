@@ -72,6 +72,41 @@ test('first-class stairs render in their scoped floor without becoming rooms', (
   assert.equal(plan.stairElements.map(stair => `${stair.id}:${stair.dataset.floorId}`).join(','), 'entry:ground,upper-flight:upper');
 });
 
+test('stairs remain visible without their floors and individual selection never changes floor selection', () => {
+  const { plan, config } = fixture(true);
+  plan.selectedFloorIds = new Set();
+  plan.allStairs = [
+    { id: 'entry', floorId: 'ground', floor: config.floors[0], stair: { id: 'entry' } },
+    { id: 'access', floorId: 'upper', floor: config.floors[1], stair: { id: 'access' } },
+  ];
+  plan.addRoom = function(stair) {
+    assert.equal(stair.derived, !this.selectedFloorIds.has(this.currentFloorId));
+    this.stairElements.push({ id: stair.id, dataset: {} });
+  };
+  plan.currentConfig = config;
+  plan.updateOverlaps = () => {};
+  plan.renderView = function(options = {}) {
+    if (options.selectedFloorIds) this.selectedFloorIds = options.selectedFloorIds;
+    this.renderPlanFloors(config, config.floors[0]);
+  };
+  plan.renderView();
+  assert.equal(plan.roomElements.length, 0);
+  assert.equal(plan.itemElements.length, 0);
+  assert.equal(plan.stairElements.map(entry => entry.id).join(','), 'entry,access');
+  const selection = plan.selectedFloorIds;
+  plan.toggleStairs(['access'], false);
+  assert.equal(plan.stairElements.map(entry => entry.id).join(','), 'entry');
+  assert.equal(plan.selectedFloorIds, selection);
+  plan.toggleStairs(['entry'], false);
+  assert.equal(plan.stairElements.length, 0);
+  plan.toggleStairs(['entry', 'access'], true);
+  assert.equal(plan.stairElements.length, 2);
+  plan.toggleFloor('__all_floors__', false);
+  assert.equal(plan.hiddenStairs.size, 2);
+  plan.toggleFloor('__all_floors__', true);
+  assert.equal(plan.hiddenStairs.size, 0);
+});
+
 test('independent selections render exactly the requested floors, including none', () => {
   const { plan, config } = fixture(true);
   config.floors.push({ id: 'roof', z0: 6, rooms: [{ id: 'attic' }], items: [] });
@@ -125,11 +160,14 @@ test('configured visibility initializes selections and resets session overrides'
   plan.currentConfig = { floors: [{ id: 'shown' }, { id: 'hidden', visible: false }, { id: 'explicit', visible: true }] };
   plan.allRoofs = [{ id: 'roof-a', visible: false }, { id: 'roof-b', visible: true }];
   plan.allSlabs = [{ key: 'shown:a', visible: false }, { key: 'shown:b' }];
+  plan.allStairs = [{ id: 'entry', stair: { visible: false } }, { id: 'access', stair: {} }];
   plan.resetVisibility();
   assert.deepEqual([...plan.selectedFloorIds], ['shown', 'explicit']);
   assert.deepEqual([...plan.hiddenRoofs], ['roof-a']);
   assert.deepEqual([...plan.hiddenSlabs], ['shown:a']);
   assert.equal(plan.showRoofs, true);
+  assert.equal([...plan.hiddenStairs].join(','), 'entry');
+  assert.equal(plan.visibleStairs().map(entry => entry.id).join(','), 'access');
   plan.selectedFloorIds.clear();
   plan.hiddenSlabs.clear();
   plan.hiddenRoofs.clear();

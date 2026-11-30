@@ -1,6 +1,7 @@
 const FloorPlanStairHeadroomView = {
   render(plan) {
     for (const result of plan.stairHeadroomResults ?? []) {
+      if (plan.hiddenStairs?.has(result.ownerId)) continue;
       if (plan.selectedFloorIds ? !plan.selectedFloorIds.has(String(result.floorId))
         : !plan.showAllFloors && result.floorId !== (plan.currentFloorId ?? null)) continue;
       const sourceLayers = (plan.stairConnectivity?.nodes ?? [])

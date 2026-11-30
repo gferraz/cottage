@@ -67,8 +67,20 @@ const FloorPlanFacades3D = {
     return view;
   },
 
+  visibilityView(source) {
+    const plan = Object.create(this.floorView(source));
+    const stairIds = new Set((source.allStairs ?? []).map(entry => entry.id));
+    const stairWall = wall => wall.sourceRoomIds?.length && wall.sourceRoomIds.every(id => stairIds.has(id));
+    plan.wallRenderParts = [
+      ...(plan.wallRenderParts ?? []).filter(wall => !stairWall(wall)),
+      ...(source.wallRenderParts ?? []).filter(wall => stairWall(wall)
+        && wall.sourceRoomIds.some(id => !source.hiddenStairs?.has(id))),
+    ];
+    return plan;
+  },
+
   render(plan, { direction = "front" } = {}) {
-    plan = this.floorView(plan);
+    plan = this.visibilityView(plan);
     const container = plan.facade3dLayer;
     if (!container) return;
     container._threeRenderer?.dispose();
@@ -152,10 +164,7 @@ const FloorPlanFacades3D = {
     const stairLandings = [];
     floors.filter((floor) => plan.visibleFloorConfigs ? plan.visibleFloorConfigs.includes(floor)
       : !plan.visibleFloor || floor === plan.visibleFloor).forEach((floor) => {
-      [...(floor?.rooms ?? []), ...(plan.allStairs ?? [])
-        .filter((entry) => (entry.floorId ?? null) === (floor?.id ?? null))
-        .filter((entry) => !plan.invalidRoomIds?.has(entry.id))
-        .map((entry) => entry.stair)].forEach((definition) => {
+      (floor?.rooms ?? []).forEach((definition) => {
         const parts = plan.getRoomGeometry(definition.id).normalizedParts;
         const stairParts = parts.filter((part) => isStairFlight(part) ||
           String(part.classes || "").split(/\s+/).includes("stair-landing"));
@@ -167,13 +176,9 @@ const FloorPlanFacades3D = {
       });
     });
 
-    const selectedFloors = floors.filter(floor => plan.selectedFloorIds
-      ? plan.selectedFloorIds.has(String(floor.id)) : !plan.visibleFloor || floor === plan.visibleFloor);
-    for (const entry of plan.allStairs ?? []) {
-      if (selectedFloors.some(floor => floor.id === entry.floorId) || plan.invalidRoomIds?.has(entry.id)) continue;
+    for (const entry of plan.visibleStairs?.() ?? plan.allStairs ?? []) {
+      if (plan.hiddenStairs?.has(entry.id) || plan.invalidRoomIds?.has(entry.id)) continue;
       const geometry = plan.getRoomGeometry(entry.id);
-      if (!selectedFloors.some(floor => Number(floor.z0) >= geometry.z0() - 1e-9
-          && Number(floor.z0) <= geometry.z1() + 1e-9)) continue;
       const parts = geometry.normalizedParts;
       const range = FloorPlanGeometry.stairGradientRange(Number(entry.floor?.z0 ?? 0), parts);
       const projected = parts.map(part => ({ ...part, stairGradient: range, projectedStair: true }));

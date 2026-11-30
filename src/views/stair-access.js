@@ -1,6 +1,7 @@
 const FloorPlanStairAccessView = {
   render(plan) {
     for (const zone of plan.derivedZones ?? []) {
+      if (plan.hiddenStairs?.has(zone.ownerId)) continue;
       if (plan.selectedFloorIds ? !plan.selectedFloorIds.has(String(zone.floorId))
         : !plan.showAllFloors && zone.floorId !== (plan.currentFloorId ?? null)) continue;
       const points = zone.required.flat();

@@ -6,6 +6,33 @@ require('../src/config/parser.js');
 require('../src/models/model.js');
 const model = FloorPlanModel;
 
+test('floor stairs warn at the collection while global stairs and defaults remain current', () => {
+  const config = FloorPlanParser.parse(`{
+    config: { stairs: { width: 1.2 } },
+    stairs: [{ id: 'global', pos: [0, 0, 0], size: [1, 3, 3] }],
+    floors: [
+      { id: 'ground', z0: 0, ceiling_height: 3, stairs: [{ id: 'old', pos: [2, 0, 0], size: [1, 3, 3] }] },
+      { id: 'upper', z0: 3, ceiling_height: 3, visible: false, stairs: [] }
+    ]
+  }`, { filename: 'old-stairs.json5' });
+  const original = JSON.stringify(config);
+  const first = model.fromConfig(config);
+  assert.equal(first.warnings.length, 2);
+  assert.deepEqual(first.stairs.map(entry => entry.stair.id), ['global', 'old']);
+  first.warnings.forEach((warning, index) => {
+    assert.equal(warning.code, 'floor-stairs');
+    assert.equal(warning.path, `$.floors[${index}].stairs`);
+    assert.equal(warning.location.path, `floors[${index}].stairs`);
+    assert.equal(warning.location.file, 'old-stairs.json5');
+    assert.equal(warning.location.line, index + 5);
+    assert.match(warning.message, /stairs na raiz/);
+    assert.match(warning.message, /scope/);
+  });
+  assert.equal(JSON.stringify(config), original);
+  assert.deepEqual(model.fromConfig(first.config).warnings, first.warnings);
+  assert.deepEqual(model.collectDeprecations({ stairs: [], config: { stairs: { width: 1.2 } } }), []);
+});
+
 test('reports original locations, defaults and inactive floors without mutating source', () => {
   const source = FloorPlanParser.parse(`{
     config: { floors: { wall_max_height: 3 }, roofs: { eave: 0.4 } },

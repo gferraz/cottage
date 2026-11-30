@@ -96,6 +96,8 @@ Os IDs dos cômodos são obrigatórios, globais e únicos. IDs de zonas, itens, 
 
 ## Catálogo compartilhado
 
+O seletor **Visibilidade** tem um grupo **Escadas**, independente dos pavimentos e dos telhados. Cada escada pode ser mostrada ou ocultada individualmente; a caixa do grupo controla todas e indica seleção parcial. As escadas selecionadas continuam visíveis mesmo com os pisos ocultos, nas vistas 2D e 3D. O controle **Todos** também inclui as escadas. Use `visible: false` na definição da escada para iniciá-la oculta; as escolhas feitas na página valem para a sessão e são reiniciadas ao carregar uma planta.
+
 Cada cômodo também aceita `items`. Coordenadas numéricas em `pos`, `rectangle`, `from/to` ou `x/y/z0` são deslocamentos em metros a partir do canto de menor X/Y e da cota inicial do cômodo. Em referências de itens, o canto X/Y considera a face interna das paredes, como nas demais referências a cômodos. Sem a terceira coordenada de `pos`, o item fica na cota inicial do cômodo. Ao mover o cômodo, os itens acompanham sua posição, inclusive em outro pavimento. Cômodos compostos usam seu retângulo envolvente como referência.
 
 ```json5
@@ -191,7 +193,7 @@ Expressões podem combinar referências e operações: `"living.x1 - 0.3"`, `"ro
 
 Cômodos compostos usam `parts`; cada parte tem sua própria geometria e pode referenciar outras partes, independentemente da ordem de declaração. Referências circulares geram erro. As partes também podem ser referenciadas globalmente por ID, por exemplo `flight-1.y0`, a partir de qualquer cômodo. A regra de não sobreposição também é aplicada às partes.
 
-Escadas são elementos independentes em `stairs`, no mesmo nível de `walls` e `roofs`, ou em `floors[].stairs`. A coleção determina a categoria; não é necessário usar `classes: "stair-flight"`. Um lance simples usa `kind: "flight"` (padrão), e um patamar plano usa `kind: "landing"`. Escadas compostas agrupam lances e patamares em `parts`, cada um com sua geometria e seu `kind`.
+Escadas são elementos independentes em `stairs` na raiz da planta, no mesmo nível de `walls` e `roofs`. A sintaxe `floors[].stairs` está depreciada, mas continua aceita com aviso. Para migrar, mova as escadas para a raiz, preserve as cotas explícitas e use `scope` com o ID do piso de origem quando necessário. Em plantas sem `floors`, `stairs` na raiz permanece válido. A coleção determina a categoria; não é necessário usar `classes: "stair-flight"`. Um lance simples usa `kind: "flight"` (padrão), e um patamar plano usa `kind: "landing"`. Escadas compostas agrupam lances e patamares em `parts`, cada um com sua geometria e seu `kind`.
 
 ```json5
 {

@@ -311,32 +311,43 @@ class FloorPlan {
   renderPlanFloors(config, selectedFloor) {
     const floors = this.selectedFloorIds ? this.visibleFloors(config)
       : this.showAllFloors ? (config.floors ?? [config]) : [selectedFloor];
+    const stairs = this.visibleStairs();
+    const renderFloors = [...floors];
+    for (const entry of stairs) {
+      const floor = entry.floor ?? (config.floors ?? [config]).find(floor => (floor.id ?? null) === (entry.floorId ?? null));
+      if (floor && !renderFloors.includes(floor)) renderFloors.push(floor);
+    }
     const keys = ["roomElements", "stairElements", "itemElements", "openings", "windows"];
     const combined = Object.fromEntries(keys.map((key) => [key, []]));
     const collisionErrors = [];
     const originalFloorId = this.currentFloorId;
     const originalHeight = this.currentFloorHeight;
     this.projectedStairIds = new Set();
-    this.visibleStairOwnerIds = new Set((this.allStairs ?? [])
-      .filter(entry => floors.some(floor => (floor.id ?? null) === (entry.floorId ?? null)))
-      .map(entry => entry.id));
+    this.visibleStairOwnerIds = new Set((this.allStairs ?? []).map(entry => entry.id));
     try {
-      for (const floorConfig of floors) {
+      for (const floorConfig of renderFloors) {
+        const floorVisible = floors.includes(floorConfig);
         this.currentFloorId = floorConfig.id || null;
         this.currentFloorHeight = Number(floorConfig.z0 ?? 0);
         keys.forEach((key) => { this[key] = []; });
         const invalidRoomIds = this.invalidRoomIds ?? new Set();
-        const validRooms = (floorConfig.rooms ?? []).filter((room) => room.id
+        const validRooms = (floorVisible ? floorConfig.rooms ?? [] : []).filter((room) => room.id
           && this.roomDefinitions.get(room.id) === room
           && !invalidRoomIds.has(room.id));
         this.addRooms(validRooms);
-        (this.allStairs ?? []).filter((entry) => (entry.floorId ?? null) === (floorConfig.id ?? null))
+        stairs.filter((entry) => (entry.floorId ?? null) === (floorConfig.id ?? null))
           .filter((entry) => !invalidRoomIds.has(entry.id))
-          .forEach((entry) => this.addRoom({ ...entry.stair, firstClassStair: true }));
-        if (!this.showAllFloors || (this.allStairs ?? []).some(entry => !this.visibleStairOwnerIds.has(entry.id)))
+          .forEach((entry) => this.addRoom({ ...entry.stair, firstClassStair: true, derived: !floorVisible }));
+        if (floorVisible && !this.showAllFloors)
           this.addSpanningStairs(config, floorConfig);
         this.updateOverlaps();
-        this.renderWallsForFloor(floorConfig);
+        this.renderWallsForFloor(floorConfig, { stairsOnly: !floorVisible });
+        if (!floorVisible) {
+          this.stairElements.forEach(entry => { if (entry.dataset) entry.dataset.floorId = floorConfig.id || ""; });
+          combined.stairElements.push(...this.stairElements);
+          collisionErrors.push(...this.errors.filter(error => ["collision", "overlap"].includes(error.category)));
+          continue;
+        }
         this.addVisibleVerticalOpenings(config, floorConfig);
         const validZoneIds = this.validZoneIds ?? new Set();
         this.addZones(this.visibleZones(this.showAllFloors ? { ...config, zones: [] } : config, floorConfig).filter((zone) => validZoneIds.has(zone.id)));
@@ -378,16 +389,21 @@ class FloorPlan {
     FloorPlanWalls.renderIndependentWalls(this);
   }
 
-  renderWallsForFloor(floorConfig) {
+  renderWallsForFloor(floorConfig, { stairsOnly = false } = {}) {
+    const visibleStairIds = new Set(this.visibleStairs().map(stair => stair.id));
     const roomIds = new Set([
-      ...(floorConfig.rooms ?? []).map((room) => room.id),
-      ...(this.allStairs ?? []).filter((stair) => (stair.floorId ?? null) === (floorConfig.id ?? null))
+      ...(stairsOnly ? [] : floorConfig.rooms ?? []).map((room) => room.id),
+      ...this.visibleStairs().filter((stair) => (stair.floorId ?? null) === (floorConfig.id ?? null))
         .map((stair) => stair.id),
     ]);
     const roofs = FloorPlanWalls.roofLimits(this, this.currentConfig);
     this.walls.forEach((wall) => {
-      if (!this.showAllFloors && !FloorPlanMetrics.wallOverlapsFloor(this, wall, floorConfig.id)) return;
+      if (wall.sourceRoomIds.every(id => this.hiddenStairs?.has(id))) return;
       const ownFloor = wall.sourceRoomIds.some((roomId) => roomIds.has(roomId));
+      if (stairsOnly && !ownFloor) return;
+      const stairWall = wall.sourceRoomIds.some(id => visibleStairIds.has(id));
+      if (stairWall && !ownFloor) return;
+      if (!stairWall && !this.showAllFloors && !FloorPlanMetrics.wallOverlapsFloor(this, wall, floorConfig.id)) return;
       const parts = ownFloor ? [wall] : this.showAllFloors ? []
         : FloorPlanWalls.spanningPlanParts(wall, Number(floorConfig.z0 ?? 0), roofs);
       parts.forEach((part) => {
@@ -592,12 +608,15 @@ class FloorPlan {
     this.updateVisibilityHeading();
     const all = this.floorOptions?.closest(".floor-selector")?.querySelector("#floor-option-all");
     if (all) {
-      const floors = this.currentConfig?.floors ?? [];
+      const floors = this.currentConfig?.floors ?? [this.currentConfig];
       const selected = this.selectedFloorIds?.size ?? 0;
       const hasRoofs = (this.allRoofs?.length ?? 0) > 0;
       const allRoofsVisible = (this.allRoofs ?? []).every(roof => !this.hiddenRoofs?.has(roof.id));
-      all.checked = selected === floors.length && (!hasRoofs || (this.showRoofs && allRoofsVisible));
-      all.indeterminate = !all.checked && (selected > 0 || (hasRoofs && this.showRoofs));
+      const stairs = this.allStairs ?? [];
+      const visibleStairs = stairs.filter(stair => !this.hiddenStairs?.has(stair.id)).length;
+      all.checked = selected === floors.length && (!hasRoofs || (this.showRoofs && allRoofsVisible))
+        && visibleStairs === stairs.length;
+      all.indeterminate = !all.checked && (selected > 0 || (hasRoofs && this.showRoofs) || visibleStairs > 0);
     }
   }
 
@@ -791,6 +810,17 @@ class FloorPlan {
       : this.showAllFloors || floor.id === this.currentFloorId);
   }
 
+  visibleStairs() {
+    return (this.allStairs ?? []).filter(entry => !this.hiddenStairs?.has(entry.id)
+      && !this.invalidRoomIds?.has(entry.id));
+  }
+
+  toggleStairs(ids, checked) {
+    this.hiddenStairs ??= new Set();
+    ids.forEach(id => checked ? this.hiddenStairs.delete(id) : this.hiddenStairs.add(id));
+    return this.renderView();
+  }
+
   renderVisibilityOptions() {
     if (!this.floorOptions) return;
     const collapsed = new Set([...this.floorOptions.querySelectorAll("details")]
@@ -799,6 +829,7 @@ class FloorPlan {
     const floors = FloorPlanModel.presentationFloors(this);
     const selected = this.selectedFloorIds ?? new Set();
     const roofs = this.allRoofs ?? [];
+    const stairs = this.allStairs ?? [];
     const option = (text, checked, change, partial = false) => {
       const label = document.createElement("label");
       label.className = "floor-option";
@@ -834,8 +865,9 @@ class FloorPlan {
       this.floorOptions.append(details);
     };
     const visibleCount = floors.filter(floor => selected.has(String(floor.id))).length +
-      roofs.filter(roof => this.showRoofs && !this.hiddenRoofs?.has(roof.id)).length;
-    const total = floors.length + roofs.length;
+      roofs.filter(roof => this.showRoofs && !this.hiddenRoofs?.has(roof.id)).length +
+      stairs.filter(stair => !this.hiddenStairs?.has(stair.id)).length;
+    const total = floors.length + roofs.length + stairs.length;
     const all = option("Todos", total > 0 && visibleCount === total,
       checked => this.toggleFloor("__all_floors__", checked), visibleCount > 0 && visibleCount < total);
     all.querySelector("input").id = "floor-option-all";
@@ -859,6 +891,10 @@ class FloorPlan {
       }, floor => option(floor.label || floor.id || "Piso", selected.has(String(floor.id)),
         checked => this.toggleFloor(floor.id, checked)));
     });
+    if (stairs.length) group("stairs", "Escadas", stairs,
+      stair => !this.hiddenStairs?.has(stair.id), checked => this.toggleStairs(stairs.map(stair => stair.id), checked),
+      stair => option(stair.stair.label || stair.id || "Escada", !this.hiddenStairs?.has(stair.id),
+        checked => this.toggleStairs([stair.id], checked)));
     const toggleRoofs = (entries, checked) => {
       this.hiddenRoofs ??= new Set();
       entries.forEach(roof => checked ? this.hiddenRoofs.delete(roof.id) : this.hiddenRoofs.add(roof.id));
@@ -873,11 +909,12 @@ class FloorPlan {
   }
 
   toggleFloor(id, checked) {
-    const floors = this.currentConfig?.floors ?? [];
+    const floors = this.currentConfig?.floors ?? [this.currentConfig];
     const selected = new Set(this.visibleFloors().map(floor => String(floor.id)));
     if (id === "__all_floors__") {
       this.showRoofs = checked;
       this.hiddenRoofs = new Set(checked ? [] : (this.allRoofs ?? []).map(roof => roof.id));
+      this.hiddenStairs = new Set(checked ? [] : (this.allStairs ?? []).map(stair => stair.id));
       selected.clear();
       (checked ? floors : []).forEach(floor => selected.add(String(floor.id)));
     } else if (checked) selected.add(String(id));
@@ -929,6 +966,7 @@ class FloorPlan {
     this.showAllFloors = this.selectedFloorIds.size !== 1;
     this.hiddenRoofs = new Set(this.allRoofs.filter(roof => roof.visible === false).map(roof => roof.id));
     this.showRoofs = this.allRoofs.some(roof => !this.hiddenRoofs.has(roof.id));
+    this.hiddenStairs = new Set((this.allStairs ?? []).filter(entry => entry.stair.visible === false).map(entry => entry.id));
     this.hiddenSlabs = new Set(this.allSlabs.filter(slab => slab.visible === false).map(slab => slab.key));
   }
 

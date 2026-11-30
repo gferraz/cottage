@@ -68,6 +68,10 @@ const FloorPlanModel = {
         emit(value, "slabs", path, "floor-slabs",
           "slabs está depreciado. Use slab: { ... } para a laje do piso ou slab: false para omiti-la. Quando ambos existem, slab tem prioridade.");
       }
+      if (/^\$\.floors\[\d+\]$/.test(path) && Object.hasOwn(value, "stairs")) {
+        emit(value, "stairs", path, "floor-stairs",
+          "floors[].stairs está depreciado. Mova as escadas para stairs na raiz da planta. Preserve as cotas explícitas e use scope com o ID do piso de origem quando necessário.");
+      }
       if (context === "config" && value.openings) {
         for (const [type, collection] of [["door", "doors"], ["window", "windows"], ["opening", "openings"]]) {
           if (Object.hasOwn(value.openings, type)) {

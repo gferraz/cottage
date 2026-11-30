@@ -46,7 +46,8 @@ const FloorPlanFacades = {
         getComputedStyle(plan.root).getPropertyValue("--m"),
       ) || 56;
     const floorConfigs = plan.currentConfig?.floors ?? [plan.currentConfig];
-    const stairs = (plan.allStairs ?? []).filter(entry => !plan.invalidRoomIds?.has(entry.id))
+    const stairs = (plan.visibleStairs?.() ?? plan.allStairs ?? [])
+      .filter(entry => !plan.hiddenStairs?.has(entry.id) && !plan.invalidRoomIds?.has(entry.id))
       .flatMap((entry) => {
         try { return plan.getRoomGeometry(entry.id).normalizedParts; } catch { return []; }
       });

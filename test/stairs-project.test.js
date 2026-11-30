@@ -98,6 +98,10 @@ test('compound stair part walls generate 3D wall volumes at the part elevation a
   const drawnStairWalls = drawn.filter(({ definition }) => definition.id.startsWith('access.upper-flight-'));
   assert.equal(drawnStairWalls.length, 2);
   assert.ok(drawnStairWalls.every(({ element }) => element.dataset.layer === '1'));
+  plan.hiddenStairs = new Set(['access']);
+  drawn.length = 0;
+  plan.renderWallsForFloor(plan.model.floors[0]);
+  assert.equal(drawn.filter(({ definition }) => definition.id.startsWith('access.')).length, 0);
   source.floors[0].stairs[0].parts[2].top = 'upper.z0 + 1.1';
   const taller = prepare(source);
   assert.deepEqual(taller.errors, []);

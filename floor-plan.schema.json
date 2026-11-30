@@ -2576,7 +2576,8 @@
         },
         "stairs": {
           "type": "array",
-          "description": "Escadas independentes dos cômodos: lances, patamares ou conjuntos com parts.",
+          "deprecated": true,
+          "description": "Depreciado: mova as escadas para stairs na raiz da planta, preservando as cotas e usando scope para o piso de origem quando necessário.",
           "items": {
             "$ref": "#/definitions/stair"
           }

@@ -13,11 +13,12 @@ test('above-zero hides the base while keeping all upper layers', () => {
 
 require('../src/models/overlap-analysis.js');
 test('projected stairs keep source layers without validating source dependencies against the destination floor', () => {
+  const styles = new Map();
   const element = (id, projected = false) => ({
     dataset: { id, floorId: 'upper', ...(projected ? { spanningStair: 'true' } : {}) },
     geometryParts: [{ id: projected ? 'lower-flight' : id, x: 0, y: 0, w: 2, l: 2 }],
     allowedOverlaps: [], allowedOverlays: projected ? ['powder', 'laundry'] : [],
-    classList: { remove() {}, add() {} }, style: { setProperty() {} },
+    classList: { remove() {}, add() {} }, style: { setProperty(name, value) { styles.set(`${id}:${name}`, value); } },
   });
   const stair = element('stairs', true);
   const room = element('stair-arrival');
@@ -26,9 +27,35 @@ test('projected stairs keep source layers without validating source dependencies
   FloorPlanLayers.updateOverlaps(plan);
   assert.deepEqual(plan.errors, []);
   assert.equal(stair.dataset.layer, '2');
+  assert.equal(styles.get('stairs:--layer'), '2');
   assert.equal(plan.maxLayer, 2);
   plan.roomElements.push(element('other-room'));
   FloorPlanLayers.updateOverlaps(plan);
   assert.equal(plan.errors.length, 1);
   assert.equal(plan.errors[0].category, 'collision');
+});
+
+test('compound staircase stacking context follows its highest declared overlay layer', () => {
+  const styles = new Map();
+  const element = (id, parts, overlays = []) => ({
+    dataset: { id, floorId: 'ground' },
+    geometryParts: parts.map(part => ({ x: 0, y: 0, w: 1, l: 1, ...part })),
+    allowedOverlaps: ['hallway'], allowedOverlays: overlays,
+    classList: { remove() {}, add() {} },
+    style: { setProperty(name, value) { styles.set(`${id}:${name}`, value); } },
+  });
+  const hallway = element('hallway', [{ id: 'hallway' }]);
+  const lower = { dataset: {}, style: { setProperty() {} } };
+  const upper = { dataset: {}, style: { setProperty() {} } };
+  const stairs = element('stairs', [
+    { id: 'lower-flight', element: lower, overlayTargets: [] },
+    { id: 'upper-flight', element: upper, overlayTargets: ['hallway'] },
+  ]);
+  const plan = { roomElements: [hallway], stairElements: [stairs], itemElements: [], errors: [],
+    updateLayerVisibility() {} };
+  FloorPlanLayers.updateOverlaps(plan);
+  assert.equal(styles.get('hallway:--layer'), '0');
+  assert.equal(styles.get('stairs:--layer'), '1');
+  assert.equal(lower.dataset.layer, '0');
+  assert.equal(upper.dataset.layer, '1');
 });
