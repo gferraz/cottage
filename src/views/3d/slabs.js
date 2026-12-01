@@ -4,6 +4,7 @@ const FloorPlanSlabs = {
     return floors.flatMap((floor, index) => {
       if (!floor) return [];
       const rectangles = (floor.rooms ?? []).flatMap((room) => {
+        if (plan.invalidRoomIds?.has(room.id)) return [];
         const isStair = (entry) => /\bstair-(flight|landing)\b/.test(entry.classes ?? "");
         if (isStair(room) || (room.parts?.length && room.parts.every(isStair))) return [];
         return plan.getRoomGeometry(room.id)?.geometryParts ?? [];

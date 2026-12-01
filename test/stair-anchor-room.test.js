@@ -86,6 +86,26 @@ test('an ambiguous cottage anchor reports diagnostics even when slab openings re
   const source = FloorPlanParser.parse(require('node:fs').readFileSync('cottage-left-living.json5', 'utf8'));
   delete source.stairs.find(s => s.id === 'main-stairs').anchor.room;
   const plan = prepare(source);
-  assert.ok(plan.errors.some(e => e.id === 'main-stairs' && /ambígua.*anchor.room/.test(e.message)));
+  assert.ok(plan.errors.some(e => e.id === 'main-stairs' && /(?:ambígua|depende).*anchor.room/.test(e.message)));
   assert.ok(plan.errors.some(e => e.category === 'opening' && /objeto inválido/.test(e.message)));
+});
+
+test('explicit anchor room does not evaluate rooms derived from this stair or its parts', () => {
+  for (const target of ['stairs', 'run']) {
+    const source = { rooms: [
+      room('hall'),
+      { id: 'vestibule', from: [0, `${target}.y1`], to: [4, 8], walls: ['left', 'bottom'] },
+      { id: 'dependent', from: [0, 'vestibule.y1'], to: [4, 10], walls: [] },
+    ], stairs: [{ id: 'stairs', anchor: { room: 'hall', x0: 0, y0: 0 },
+      parts: [{ id: 'run', direction: '+y', to: 1.02 }] }] };
+    const before = JSON.stringify(source);
+    const plan = prepare(source);
+    assert.deepEqual(plan.errors, []);
+    close(plan.getRoomGeometry('vestibule').y0(), plan.getRoomGeometry('stairs').y1());
+    close(plan.getRoomGeometry('stairs').x0(), 0);
+    assert.equal(JSON.stringify(source), before);
+    delete source.stairs[0].anchor.room;
+    const unresolved = prepare(source);
+    assert.ok(unresolved.errors.some(e => e.id === 'stairs' && /Informe anchor.room/.test(e.message)));
+  }
 });

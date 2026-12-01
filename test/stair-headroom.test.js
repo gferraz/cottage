@@ -130,7 +130,7 @@ test("visibility requires Camada 0 and every source part hidden; analysis identi
   assert.deepEqual(hidden, [false, true]);
   assert.equal(plan.stairHeadroomResults, results);
 });
-test("stair and roof presentation share band drawing, colors and the six clearance labels", () => {
+test("stair and roof presentation share interval labels, colors and collision suppression", () => {
   require("../src/views/headroom");
   const previous = globalThis.document;
   const element = (tag) => ({ tag, attributes: {}, children: [], namespaceURI: "svg",
@@ -142,7 +142,7 @@ test("stair and roof presentation share band drawing, colors and the six clearan
     FloorPlanHeadroomView.appendBands({ formatMeters: String }, svg, analyze([flight({ w: 8 })])[0],
       { colors: ["low", "mid-low", "medium", "high", "blue"], label: "Sob a escada", allLabels: true });
     assert.deepEqual(svg.children.filter((child) => child.tag === "text").map((child) => child.textContent),
-      ["1,3−", "1,3+", "2,1+", "2,3+", "2,85+", "3,1+"]);
+      ["0–1,3 m", "1,3–2,1 m", "2,1–2,3 m", "2,85–3,1 m", "3,1–4 m"]);
     assert.deepEqual(svg.children.filter((child) => child.tag === "path").map((child) => child.attributes.fill),
       ["rgba(210, 110, 25, 0.24)", "low", "mid-low", "medium", "high", "blue"]);
     const narrow = element("svg");

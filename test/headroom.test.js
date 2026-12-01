@@ -137,3 +137,21 @@ test('height range reports the lowest overhead surface and the area above 2.10 m
   assert.ok(Math.abs(result.heightRange.max - 2.5) < 0.0001);
   assert.ok(Math.abs(result.areas.find(entry => entry.height === 2.1).area - 11.6) < 1e-8);
 });
+
+test('band ranges use actual extrema, distinguish flat ceilings and follow clipped presentation', () => {
+  require('../src/views/headroom');
+  const part = { x: 0, y: 0, w: 4, l: 2 };
+  const inclined = [{ polygons: [[[0, 0, 1], [4, 0, 3], [4, 2, 3], [0, 2, 1]]] }];
+  const result = FloorPlanHeadroomAnalysis.analyzeRoom({ parts: [part], z0: 0 }, inclined, []);
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.0001);
+  near(result.bands[0].heightRange.min, 1);
+  near(result.bands[0].heightRange.max, 1.3);
+  near(result.bands[4].heightRange.max, 3);
+  assert.equal(FloorPlanHeadroomView.rangeLabel(result.bands[0].heightRange), '1–1,3 m');
+  const clipped = FloorPlanHeadroomAnalysis.subtractRegions(result,
+    [FloorPlanHeadroomAnalysis.rectangle({ x: 3.8, y: 0, w: 0.2, l: 2 })]);
+  near(clipped.bands[4].heightRange.max, 2.9);
+  const flat = FloorPlanHeadroomAnalysis.analyzeRoom({ parts: [part], z0: 0 },
+    [{ polygons: [[[0, 0, 2.5], [4, 0, 2.5], [4, 2, 2.5], [0, 2, 2.5]]] }], []);
+  assert.equal(FloorPlanHeadroomView.rangeLabel(flat.bands[3].heightRange), '2,5 m');
+});

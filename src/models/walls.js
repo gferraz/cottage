@@ -51,6 +51,7 @@ const FloorPlanWalls = {
     // Include shared walls owned by neighbouring rooms, but never virtual walls.
     plan.roomDefinitions.forEach((definition, id) => {
       if (ignoreStairId && plan.stairDefinitions?.has(id)) return;
+      if (ignoreStairId && FloorPlanStairPath.dependsOnStair(plan, definition, ignoreStairId)) return;
       if (plan.roomFloorConfigs.get(id) !== floor || plan.invalidRoomIds.has(id)) return;
       const geometry = plan.getRoomGeometry(id);
       const states = plan.normalizeWalls(definition.walls);
@@ -230,7 +231,7 @@ const FloorPlanWalls = {
     // while wall portions outside its footprint keep their original height.
     undersideLimits.forEach((limit) => {
       let contact = limit;
-      if (limit.stairWallContact && thickness > 0) {
+      if ((limit.stairWallContact || limit.slabWallContact) && thickness > 0) {
         const vertices = faces.flat();
         const ranges = [0, 1].map(axis => [
           Math.min(...vertices.map(point => point[axis])),
@@ -244,7 +245,7 @@ const FloorPlanWalls = {
           if (high - low > thickness + 1e-8) return plane;
           const normal = axis === 0 ? a : b;
           const edge = -d / normal;
-          // A stair touching the side of a wall caps its whole thickness.
+          // An overhead surface touching the side caps the whole thickness.
           // Keep the footprint unchanged along the length of the wall.
           if (edge <= low + 1e-8 || edge >= high - 1e-8) return plane;
           return [a, b, c, -normal * (normal > 0 ? high : low)];
@@ -873,7 +874,7 @@ const FloorPlanWalls = {
     });
   },
 
-  overheadSlabLimits(plan, floors, floorZ, padding = 0) {
+  overheadSlabLimits(plan, floors, floorZ) {
     return floors.filter(floor => Number(floor.z0) > floorZ + 1e-8).flatMap(floor => {
       const slabs = FloorPlanOpenings.slabDefinitions(floor) ?? [{ thickness: 0.15 }];
       return slabs.flatMap(slab => {
@@ -884,8 +885,11 @@ const FloorPlanWalls = {
           if (isStair(room) || (room.parts?.length && room.parts.every(isStair))) return [];
           return (plan.getRoomGeometry(room.id)?.geometryParts ?? []).map(({ x, y, w, l }) => ({
             peakZ: z,
-            bounds: [[-1, 0, 0, x - padding], [1, 0, 0, -x - w - padding],
-              [0, -1, 0, y - padding], [0, 1, 0, -y - l - padding]],
+            slabWallContact: true,
+            // Keep room dividers exact along the wall. wallSolids extends
+            // contact only across its thickness, never into an adjacent room.
+            bounds: [[-1, 0, 0, x], [1, 0, 0, -x - w],
+              [0, -1, 0, y], [0, 1, 0, -y - l]],
             slopes: [[0, 0, 1, -z]],
           }));
         });
@@ -938,7 +942,7 @@ const FloorPlanWalls = {
           undersideLimits.push(...this.overlappingStairLimits(plan, roomId, definition, part, thickness / 2));
         if (undersideLimits.length) height = Math.max(height, ...undersideLimits.map((limit) => limit.peakZ - floorZ0));
         if (definition.top === undefined && !(explicitHeight > 0))
-          undersideLimits.push(...this.overheadSlabLimits(plan, floors, floorZ0, thickness / 2));
+          undersideLimits.push(...this.overheadSlabLimits(plan, floors, floorZ0));
         const roofOnly = ["roofs", "roof"].includes(definition.top);
         if (roofOnly) {
           const limits = this.roofLimits(plan, config);

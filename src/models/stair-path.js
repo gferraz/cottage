@@ -5,13 +5,35 @@ const FloorPlanStairPath = {
       (part.to !== undefined && !Array.isArray(part.to)) || part.run !== undefined));
   },
 
+  dependsOnStair(plan, definition, stairId, visited = new Set()) {
+    const geometry = Object.fromEntries(['from', 'to', 'pos', 'rectangle', 'x', 'y', 'w', 'l',
+      'z0', 'h', 'copy', 'inset', 'outset', 'parts', 'anchor'].filter(key => definition[key] !== undefined)
+      .map(key => [key, definition[key]]));
+    const references = JSON.stringify(geometry).match(/[A-Za-z_][\w-]*(?=\.)/g) ?? [];
+    if (typeof definition.copy === 'string') references.push(definition.copy);
+    return references.some(reference => {
+      const id = plan.partOwners?.get(reference) ?? reference;
+      if (id === stairId) return true;
+      if (visited.has(id)) return false;
+      visited.add(id);
+      const target = plan.roomDefinitions.get(id);
+      return target ? this.dependsOnStair(plan, target, stairId, visited) : false;
+    });
+  },
+
   anchorPoint(plan, stair, point, z) {
     if (!plan.roomDefinitions) return point;
     const epsilon = 1e-7;
     const candidates = [];
+    const selected = stair.anchor.room;
     for (const [id, definition] of plan.roomDefinitions) {
-      if (id === stair.id || plan.stairDefinitions?.has(id) || plan.invalidRoomIds?.has(id) ||
+      if (selected !== undefined && id !== selected) continue;
+      if (id === stair.id || plan.stairDefinitions?.has(id) ||
           /\bstair-(flight|landing)\b/.test(definition.classes ?? '')) continue;
+      if (selected === undefined && this.dependsOnStair(plan, definition, stair.id)) {
+        throw new Error(`Escada ${stair.id}: o cômodo ${id} depende desta escada. Informe anchor.room para resolver a âncora sem referência circular`);
+      }
+      if (plan.invalidRoomIds?.has(id)) continue;
       const geometry = plan.getRoomGeometry(id);
       const floor = plan.roomFloorConfigs.get(id);
       const contains = geometry.normalizedParts.some(part => {
@@ -22,7 +44,6 @@ const FloorPlanStairPath = {
       });
       if (contains) candidates.push(id);
     }
-    const selected = stair.anchor.room;
     if (selected !== undefined && !candidates.includes(selected)) {
       throw new Error(`Escada ${stair.id}: anchor.room ${selected} não contém a âncora nesta cota`);
     }

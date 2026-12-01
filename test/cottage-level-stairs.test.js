@@ -34,13 +34,20 @@ test("foyer and hallway connect through exactly two 17 cm risers without overlap
   levels.slice(1).forEach((height, index) => close(height - levels[index], 0.17));
   assert.ok(stair.x >= foyer.x0() - 1e-9);
   assert.ok(stair.x + stair.w <= foyer.x1() + 1e-9);
-  close(stair.w, 1.2);
+  const lowerFlight = plan.getRoomGeometry("main-stairs").normalizedParts.find(part => part.id === "lower-flight");
+  close(stair.w, hallway.x1() - lowerFlight.x - lowerFlight.w);
+  assert.ok(stair.w > 1);
   close(stair.y, foyer.y1());
   close(stair.z0, hallway.z0());
   close(stair.z1, foyer.z0());
   for (const part of plan.getRoomGeometry("main-stairs").normalizedParts) {
-    assert.ok(stair.y + stair.l < part.y);
+    assert.equal(FloorPlanStairProjection.intersection(stair, part), null);
   }
+  const floors = FloorPlanStairProjection.floorRegions(plan.allRooms.filter(room => !plan.invalidRoomIds.has(room.id) &&
+    plan.model.floors.some(floor => floor.id === room.floorId && floor.visible !== false))
+    .map(room => ({ id: room.id, floorId: room.floorId, parts: plan.getRoomGeometry(room.id).normalizedParts })), plan.allSlabs);
+  const visible = FloorPlanStairProjection.visiblePolygons(stair, floors, plan.getRoomGeometry("main-stairs").normalizedParts);
+  close(visible.reduce((area, polygon) => area + FloorPlanGeometryOperations.area(polygon), 0), stair.w * stair.l);
   const node = plan.stairConnectivity.nodes.find(node => node.ownerId === "foyer-hallway-stairs");
   assert.deepEqual(node.ends.find(end => end.role === "lower").floorIds, ["ground-center"]);
   assert.deepEqual(node.ends.find(end => end.role === "upper").floorIds, ["ground-front"]);

@@ -469,3 +469,27 @@ test('central floor z1 raises room walls to the upper slab underside', () => {
     [], false, wall.undersideLimits, wall.thickness, wall.basePlane);
   assert.ok(Math.abs(Math.max(...solids.flat(2).map(p => p[2])) - 3.36) < 1e-8);
 });
+
+test('adjacent split-level slabs do not create a second divider inside the bedroom elevation', () => {
+  const source = FloorPlanParser.parse(require('node:fs').readFileSync('cottage-left-living.json5', 'utf8'));
+  const plan = prepare(source);
+  const office = plan.getRoomGeometry('office');
+  const bedroom = plan.getRoomGeometry('master-bedroom');
+  assert.ok(Math.abs(office.y1() - bedroom.y0()) < 1e-8);
+  for (const side of ['left', 'right']) {
+    const wall = plan.walls.get(`master-bedroom-${side}`);
+    if (!wall) continue;
+    const polygons = walls.wallElevation({ from: wall.from.slice(0, 2), to: wall.to.slice(0, 2),
+      thickness: wall.thickness, baseStart: wall.z0, baseEnd: wall.z0, top: wall.z1,
+      undersideLimits: wall.undersideLimits }, [], true);
+    const edges = walls.elevationOutline(polygons);
+    const divider = bedroom.y0();
+    for (let i = 0; i < edges.length; i += 2) {
+      const [a, b] = [edges[i], edges[i + 1]];
+      if (Math.abs(a[0] - b[0]) < 1e-8) {
+        assert.ok(Math.abs(a[0] - divider - 0.06) > 1e-8, 'no parallel divider at half-wall offset');
+      }
+    }
+    assert.ok(polygons.flat().some(([y, z]) => Math.abs(y - divider) < 1e-8 && z > 3));
+  }
+});

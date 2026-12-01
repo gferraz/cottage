@@ -43,6 +43,12 @@ const FloorPlanHeadroomAnalysis = {
     return FloorPlanGeometryOperations.union(polygons);
   },
 
+  regionHeightRange(polygons, surfaces, floorZ) {
+    const area = polygons.reduce((sum, polygon) => sum + this.area(polygon), 0);
+    return this.heightRange({ parts: polygons.map(polygon => ({ polygon })), z0: floorZ },
+      surfaces, [], { area });
+  },
+
   subtractRegions(result, cutters) {
     const subtract = (region) => {
       let polygons = region.polygons;
@@ -50,6 +56,9 @@ const FloorPlanHeadroomAnalysis = {
       const area = polygons.reduce((sum, polygon) => sum + this.area(polygon), 0);
       const largest = polygons.reduce((best, polygon) => this.area(polygon) > this.area(best) ? polygon : best, []);
       return { ...region, polygons, area,
+        ...(Object.hasOwn(region, "heightRange") && result.rangeContext ? {
+          heightRange: this.regionHeightRange(polygons, result.rangeContext.surfaces, result.rangeContext.floorZ),
+        } : {}),
         ...(Object.hasOwn(region, "labelPosition") ? { labelPosition: largest.length && area > 1e-8
           ? [0, 1].map(axis => largest.reduce((sum, point) => sum + point[axis], 0) / largest.length) : null } : {}),
       };
@@ -65,7 +74,7 @@ const FloorPlanHeadroomAnalysis = {
     const overhead = surfaces.flatMap(entry => entry.polygons)
       .map(polygon => FloorPlanGeometryOperations.clipPolygon(polygon, [0, 0, -1, floorZ + 1e-8]))
       .filter(polygon => this.area(polygon) > 1e-10);
-    const footprints = this.union(parts.map(part => this.rectangle(part)));
+    const footprints = this.union(parts.map(part => part.polygon ?? this.rectangle(part)));
     return thresholds.map(height => {
       const high = overhead.map(polygon => FloorPlanGeometryOperations.clipPolygon(polygon, [0, 0, -1, floorZ + height]));
       const low = overhead.map(polygon => FloorPlanGeometryOperations.clipPolygon(polygon, [0, 0, 1, -floorZ - height]))
@@ -120,11 +129,13 @@ const FloorPlanHeadroomAnalysis = {
         height,
         polygons: region,
         area: region.reduce((sum, polygon) => sum + this.area(polygon), 0),
+        heightRange: this.regionHeightRange(region, surfaces, room.z0),
         labelPosition: largest.length ? [0, 1].map((axis) =>
           largest.reduce((sum, point) => sum + point[axis], 0) / largest.length) : null,
       };
     });
-    return { areas, covered, bands, heightRange: this.heightRange(room, surfaces, deductions, covered) };
+    return { areas, covered, bands, heightRange: this.heightRange(room, surfaces, deductions, covered),
+      rangeContext: { surfaces, floorZ: room.z0 } };
   },
 };
 

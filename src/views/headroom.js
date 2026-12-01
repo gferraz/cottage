@@ -1,5 +1,11 @@
 // Render precomputed regions; visibility affects presentation only.
 const FloorPlanHeadroomView = {
+  rangeLabel(range) {
+    if (!range) return null;
+    const format = value => (Math.round(value * 100) / 100).toLocaleString("pt-BR");
+    const min = format(range.min), max = format(range.max);
+    return min === max ? `${min} m` : `${min}–${max} m`;
+  },
   presentationResult(plan, result) {
     const cutters = (plan.activeStairHeadroomRegions ?? []).flatMap(region => region.covered.polygons);
     return cutters.length ? FloorPlanHeadroomAnalysis.subtractRegions(result, cutters) : result;
@@ -20,19 +26,20 @@ const FloorPlanHeadroomView = {
 
   appendBands(plan, svg, result, { colors, label, allLabels = false }) {
     const annotations = [];
-    result.bands.forEach(({ height, polygons: band, area: bandArea, labelPosition }, index) => {
+    result.bands.forEach(({ height, polygons: band, area: bandArea, labelPosition, heightRange }, index) => {
       const area = index === 0 ? bandArea : result.areas[index - 1].area;
       const path = document.createElementNS(svg.namespaceURI, "path");
       path.setAttribute("d", band.map(polygon => `M${polygon.map(p => `${p[0]},${p[1]}`).join("L")}Z`).join(" "));
       path.setAttribute("fill", index === 0 ? "rgba(210, 110, 25, 0.24)" : colors[index - 1]);
       const title = document.createElementNS(svg.namespaceURI, "title");
-      title.textContent = index === 0
+      const rangeText = this.rangeLabel(heightRange);
+      title.textContent = rangeText ? `${label}: altura ${rangeText} — ${plan.formatMeters(bandArea)} m²` : index === 0
         ? `${label}: altura < 1,30 m — ${plan.formatMeters(bandArea)} m²`
         : `${label}: altura ≥ ${plan.formatMeters(height)} m — ${plan.formatMeters(area)} m²`;
       path.append(title);
       svg.append(path);
-      if (labelPosition && bandArea > 1e-6 && (allLabels || height < 2.85)) {
-        const text = allLabels && height === 0 ? "1,3−" : `${height.toLocaleString("pt-BR")}+`;
+      if (labelPosition && bandArea > 1e-6 && (rangeText || allLabels || height < 2.85)) {
+        const text = rangeText ?? (allLabels && height === 0 ? "1,3−" : `${height.toLocaleString("pt-BR")}+`);
         const width = text.length * 0.09;
         // Labels use a 0.14 m font. Narrow adjacent bands still keep their
         // colors and descriptions, but must not print text over another label.

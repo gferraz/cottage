@@ -70,17 +70,16 @@
       label: "Escada foyer–hallway",
       scope: "ground-center",
       // Descendo do foyer: dois espelhos de 17 cm e um piso intermediário de 28 cm.
-      // O lance termina antes da escada principal, que começa 30 cm após o foyer.
-      from: ["office.x0 + 1.2", "foyer.y1 + 0.28", "ground-center.z0"],
-      to: ["x0 + 1.2", "foyer.y1", "ground-front.z0"],
+      // Ocupa o vão livre entre a lateral do hallway e o primeiro lance principal.
+      from: ["hallway.x0", "foyer.y1 + 0.28", "ground-center.z0"],
+      to: ["lower-flight.x0", "foyer.y1", "ground-front.z0"],
       orientation: "longitudinal",
       risers: 2,
-      tread: 0.3
+      tread: 0.28
     },
     {
       id: "main-stairs",
-      label: "Escada Principal",
-      anchor: { room: "hallway", x1: "office.x0", y0: "foyer.y0 + 1.8", z0: "ground-front.z0" },
+      anchor: { room: "foyer", x1: "office.x0", y0: "foyer.y0 + 1.8", z0: "ground-front.z0" },
       parts: [
         // 13 espelhos de 17 cm; 12 pisos de 30 cm = 3,60 m até o patamar.
         { id: "lower-flight",  direction: "+y", risers: 13, riser: "params.level_riser", tread: 0.3, to: "z0 + 13 * params.level_riser" },
@@ -111,20 +110,13 @@
           ]
         },
         {
-          id: "kitchen",
-          label: "Cozinha",
-          from: ["dining.x0", "dining.y1"],
-          to: ["dining.x1", "y0 + 4"],
-          walls: ["front", "left"]
-        },
-        {
           id: "living",
           label: "Estar",
           pos: ["front-wing.x0", "front-wing.y0"],
           size: [3.7, 5.1],
           doors: [{ from: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
 
-          walls: ["front", "left", "right"],
+          walls: ["front", "rear", "left", "right"],
           windows: [
             { model: "cottage-casement", from: "left", w: 0.6, dx: 0.5 },
             { model: "cottage-casement", from: "left", w: 0.6, dx: 2.7 },
@@ -267,7 +259,8 @@
           id: "hallway",
           label: "Hallway",
           classes: "circulation",
-          rectangle: ["foyer.x0", "foyer.y1", "foyer.x1", "dining.y1"]
+          from: ["foyer.x0", "foyer.y1"],
+          to: ["x0 + 1.2", "dining.y1"]
         },
         {
           id: "master-bathroom",
@@ -301,6 +294,13 @@
           items: [
             { type: "queen-bed", pos: ["xc - 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 } }
           ]
+        },
+        {
+          id: "vestibule",
+          label: "Vest.",
+          from: ["master-bedroom.x0 - 1.2", "main-stairs.y1"],
+          to: ["master-bedroom.x0", "closet.y1"],
+          walls: ["rear", "left"]
         }
       ]
     },
@@ -311,7 +311,15 @@
       label: "Térreo traseiro",
       z0: -0.34,
       slab: { visible: false },
-      rooms: []
+      rooms: [
+        {
+        id: "kitchen",
+        label: "Cozinha",
+        from: ["dining.x0", "dining.y1"],
+        to: ["dining.x1", "y0 + 4"],
+        walls: ["front", "left"]
+      }
+      ]
     },
     {
       id: "upper",
