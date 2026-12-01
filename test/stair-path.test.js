@@ -69,7 +69,7 @@ test('invalid paths report the part and reason', () => {
     [[flight(), { direction: '+x', run: 0.5 }, flight('-y', 2)], /insuficiente para conectar/],
     [[flight(), { direction: '+y', run: 2.4 }, flight('-y', 2)], /interseção/],
     [[flight('bad')], /direction/],
-    [[flight('+y', 0)], /acima/],
+    [[flight('+y', 0)], /diferente/],
     [[{ ...flight(), tread: -1 }], /tread/],
     [[{ ...flight(), risers: 1 }], /espelhos/],
   ]) assert.throws(() => generate(parts), pattern);
@@ -197,13 +197,14 @@ test('current z0 is scoped to each stair and does not replace absolute reference
   assert.equal(plan.currentFloorHeight, 0);
 });
 
-test('relative targets still reject a final target below the preceding flight', () => {
+test('relative targets allow a descending final flight', () => {
   const plan = prepare([{ id: 'stairs', pos: [0, 0, 0.3], parts: [
     { direction: '+x', to: 'z0 + 1.5' }, {},
     { direction: '+y', to: 'z0 + 2.7' }, {},
     { id: 'last', direction: '-x', to: 3.3 },
   ] }]);
-  assert.ok(plan.errors.some(error => error.category === 'stair' && /last.*acima/.test(error.message)));
+  assert.deepEqual(plan.errors, []);
+  assert.equal(plan.getRoomGeometry('stairs').normalizedParts.at(-1).stairRise, 'down');
 });
 
 test('multi-flight envelopes use pos even when the path extends behind its entry', () => {
@@ -213,5 +214,86 @@ test('multi-flight envelopes use pos even when the path extends behind its entry
     const parts = generate([flight(direction), { direction: side, run: 2.4 }, flight(opposite, 3.06)]);
     close(Math.min(...parts.map(part => part.x)), 4);
     close(Math.min(...parts.map(part => part.y)), 6);
+  }
+});
+
+test('anchor selects all eight corners of the first flight for ascending and descending paths', () => {
+  for (const xKey of ['x0', 'x1']) for (const yKey of ['y0', 'y1']) for (const zKey of ['z0', 'z1']) {
+    for (const direction of ['+x', '-x', '+y', '-y']) {
+      const descending = zKey === 'z1';
+      const sign = descending ? -1 : 1;
+      const anchor = { [xKey]: 4, [yKey]: 6, [zKey]: descending ? 3.06 : 0 };
+      const startZ = anchor[zKey];
+      const parts = generate([flight(direction, startZ + sign * 1.02), {},
+        flight(direction.endsWith('x') ? '+y' : '+x', startZ + sign * 2.04)], { pos: undefined, anchor });
+      const first = parts[0];
+      close(first.x + (xKey === 'x1' ? first.w : 0), 4);
+      close(first.y + (yKey === 'y1' ? first.l : 0), 6);
+      close(first[zKey], startZ);
+      assert.equal(first.stairRise, descending ? 'down' : 'up');
+      close(first.h / first.risers, 0.17);
+      close(parts[1].z0, startZ + sign * 1.02);
+      assert.deepEqual(FloorPlanStairConnectivity.analyze(parts.map(p => ({ ...p, ownerId: 'stairs' })), []).diagnostics, []);
+    }
+  }
+});
+
+test('anchor validation rejects ambiguous axes, conflicting syntax and the wrong vertical endpoint', () => {
+  for (const anchor of [{ x0: 1 }, { x0: 1, x1: 2, y0: 1 }, { x0: 1, y0: 1, y1: 2 },
+    { x0: 1, y0: 1, z0: 0, z1: 2 }, { x0: 1, y0: 1, extra: 2 }, null]) {
+    assert.throws(() => generate([flight()], { pos: undefined, anchor }), /anchor exige/);
+  }
+  assert.throws(() => generate([flight()], { anchor: { x0: 1, y0: 1 } }), /não combine/);
+  assert.throws(() => generate([flight('+y', 0)], { pos: undefined, anchor: { x0: 1, y0: 1, z0: 2 } }), /ancora a base/);
+  assert.throws(() => generate([flight()], { pos: undefined, anchor: { x0: 1, y0: 1, z1: 0 } }), /ancora o topo/);
+});
+
+test('Cartesian anchor expressions and descending references preserve the source and reload correctly', () => {
+  for (const xKey of ['x0', 'x1']) {
+    const source = { coordinate_system: 'cartesian', parameters: { x: 4 }, z0: 3.06, ceiling_height: 3,
+      stairs: [{ id: 'stairs', anchor: { [xKey]: 'params.x', y1: 6, z1: 'z0' }, parts: [
+        { id: 'first', direction: '+x', to: 'z0 - 1.02' }, {},
+        { id: 'last', direction: '-y', to: 'z0 - 1.02' },
+      ] }] };
+    const before = JSON.stringify(source);
+    const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+    plan.prepareProject(source);
+    assert.deepEqual(plan.errors, []);
+    assert.deepEqual(plan.warnings, []);
+    const first = plan.getRoomGeometry('stairs').normalizedParts[0];
+    close(first.x + (xKey === 'x0' ? first.w : 0), -4);
+    close(first.y + first.l, 6);
+    close(first.z1, 3.06);
+    close(plan.references.get('last').z0(), 1.02);
+    assert.equal(JSON.stringify(source), before);
+    const config = plan.model.config;
+    plan.prepareProject(config);
+    assert.deepEqual(plan.errors, []);
+    close(plan.getRoomGeometry('stairs').normalizedParts[0].x, first.x);
+  }
+});
+
+test('legacy path pos warns at its original location and preserves reloads', () => {
+  const source = FloorPlanParser.parse(`{stairs:[{id:'stairs',pos:[0,0,0],parts:[{direction:'+y',to:1.02}]}]}`, { filename: 'stairs.json5' });
+  const model = FloorPlanModel.fromConfig(source);
+  const warnings = model.warnings.filter(w => w.code === 'stair-path-pos');
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0].path, '$.stairs[0].pos');
+  assert.ok(warnings[0].location);
+  assert.deepEqual(FloorPlanModel.fromConfig(model.config).warnings, model.warnings);
+});
+
+test('reversing traversal preserves physical treads and the wall underside', () => {
+  const [up] = generate([flight('+y', 1.02)], { pos: undefined, anchor: { x0: 4, y0: 6, z0: 0 } });
+  const [down] = generate([flight('-y', 0)], { pos: undefined, anchor: { x0: 4, y0: 6, z1: 1.02 } });
+  assert.deepEqual(FloorPlanGeometry.stairBoxes(down), FloorPlanGeometry.stairBoxes(up));
+  assert.deepEqual(FloorPlanWalls.stairUndersidePlane(down), FloorPlanWalls.stairUndersidePlane(up));
+  for (const direction of ['+x', '-x', '+y', '-y']) {
+    const cross = direction.endsWith('x') ? '+y' : '+x';
+    const reverse = (direction[0] === '+' ? '-' : '+') + direction[1];
+    const parts = generate([flight(direction, 2.04), { direction: cross, run: 2.4 }, flight(reverse, 1.02)],
+      { pos: undefined, anchor: { x0: 4, y0: 6, z1: 3.06 } });
+    close(parts[1].z0, 2.04);
+    assert.equal(parts[2].stairRise, 'down');
   }
 });

@@ -6,6 +6,44 @@ require('../src/config/parser.js');
 require('../src/models/model.js');
 const model = FloorPlanModel;
 
+test('independent stair overlaps and overlays warn once at their original properties, including parts and defaults', () => {
+  const config = FloorPlanParser.parse(`{
+    config: { stairs: { overlays: ["room"] } },
+    stairs: [{ id: "access", overlaps: ["room"], overlays: ["room"],
+      parts: [{ id: "run", overlaps: [], overlays: ["room"] }] }],
+    floors: [{ id: "ground", stairs: [{ id: "old", overlaps: [] }] }],
+    rooms: [{ id: "room", overlaps: ["other"], overlays: ["other"],
+      parts: [{ overlaps: ["other"], overlays: ["other"] }] }],
+    items: [{ overlaps: ["room"], overlays: ["room"] }]
+  }`, { filename: 'stair-overlaps.json5' });
+  const original = JSON.stringify(config);
+  const first = model.fromConfig(config);
+  const warnings = first.warnings.filter(warning => ['stair-overlaps', 'stair-overlays'].includes(warning.code));
+  assert.equal(warnings.length, 6);
+  assert.deepEqual(warnings.map(warning => warning.path).sort(), [
+    '$.config.stairs.overlays', '$.floors[0].stairs[0].overlaps',
+    '$.stairs[0].overlaps', '$.stairs[0].overlays',
+    '$.stairs[0].parts[0].overlaps', '$.stairs[0].parts[0].overlays',
+  ].sort());
+  warnings.forEach(warning => {
+    assert.equal(warning.location.file, 'stair-overlaps.json5');
+    assert.equal(warning.location.path, warning.path.slice(2));
+    assert.match(warning.message, /não tem efeito.*Remova a propriedade/);
+  });
+  assert.deepEqual(model.fromConfig(first.config).warnings, first.warnings);
+  assert.equal(JSON.stringify(config), original);
+});
+
+test('room and item overlaps remain current, including legacy room-style stairs and arbitrary parameter names', () => {
+  assert.deepEqual(model.collectDeprecations({
+    parameters: { stairs: { overlaps: 1, overlays: 2 } },
+    rooms: [{ id: 'stairs', classes: 'stair-flight', overlaps: ['hallway'], overlays: ['hallway'],
+      parts: [{ overlaps: [], overlays: [] }] }],
+    items: [{ overlaps: [], overlays: [] }],
+    stairs: [{ id: 'access', parts: [{}] }],
+  }), []);
+});
+
 test('floor stairs warn at the collection while global stairs and defaults remain current', () => {
   const config = FloorPlanParser.parse(`{
     config: { stairs: { width: 1.2 } },

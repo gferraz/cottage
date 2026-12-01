@@ -22,6 +22,7 @@ src("models/stair-connectivity");
 src("models/stair-path");
 src("models/derived-zones");
 src("models/overlap-analysis");
+src("models/stair-projection");
 src("models/stair-headroom");
 src("views/stair-headroom");
 src("models/stair-access");

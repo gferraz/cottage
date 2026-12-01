@@ -2,7 +2,7 @@
 const FloorPlanRoomArea = {
   prepareNetAreas(plan) {
     const rooms = [...plan.roomDefinitions.entries()]
-      .filter(([id]) => !plan.invalidRoomIds?.has(id))
+      .filter(([id]) => !plan.invalidRoomIds?.has(id) && !plan.stairDefinitions?.has(id))
       .map(([id, definition]) => ({
         id,
         unused: definition.unused === true,
@@ -26,7 +26,7 @@ const FloorPlanRoomArea = {
     room.parts.forEach((part) => {
       if (part.id) targets.add(`${room.id}.${part.id}`);
     });
-    const eligible = (other) => !sameFloor || other.floorId === room.floorId;
+    const eligible = (other) => !other.independentStair && (!sameFloor || other.floorId === room.floorId);
     const matches = (values) => (values ?? []).some((id) => targets.has(id));
     return [
       ...rooms.filter((other) => other !== room && eligible(other)).flatMap((other) =>

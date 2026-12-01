@@ -75,13 +75,15 @@ const FloorPlanStairHeadroom = {
     return [...regions.values()];
   },
 
-  presentationRegions(results) {
+  presentationRegions(results, floors = []) {
     const claimed = [];
     const regions = [];
     // When selected levels overlap in XY, show the uppermost real floor.
     // Other stair owners on that floor share one disjoint painted region.
     for (const result of [...results].sort((a, b) => b.floorZ - a.floorZ)) {
-      const clipped = FloorPlanHeadroomAnalysis.subtractRegions(result, claimed);
+      const higherFloors = floors.filter(floor => floor.z0 > result.floorZ + 1e-8)
+        .map(floor => FloorPlanGeometryOperations.rectangle(floor));
+      const clipped = FloorPlanHeadroomAnalysis.subtractRegions(result, [...claimed, ...higherFloors]);
       if (clipped.covered.area <= 1e-8) continue;
       regions.push(clipped);
       claimed.push(...clipped.covered.polygons);
@@ -135,15 +137,23 @@ const FloorPlanStairHeadroom = {
 
   sourceLayers(plan) {
     const targets = (value) => plan.normalizeOverlapTargets(value);
-    const rooms = [...plan.allRooms, ...(plan.allStairs ?? [])].filter((room) => !plan.invalidRoomIds.has(room.id)).map((room) => {
+    const rooms = plan.allRooms.filter((room) => !plan.invalidRoomIds.has(room.id)).map((room) => {
       const definition = plan.roomDefinitions.get(room.id);
       return { id: room.id, floorId: room.floorId,
         parts: plan.getRoomGeometry(room.id).normalizedParts.map((part) => ({ ...part,
           overlapTargets: targets(part.overlaps ?? definition.overlaps),
           overlayTargets: targets(part.overlays ?? definition.overlays) })) };
     });
-    return FloorPlanOverlapAnalysis.analyze({ rooms,
+    const layers = FloorPlanOverlapAnalysis.analyze({ rooms,
       items: plan.allItems.map((item) => ({ id: item.id, overlayTargets: targets(item.overlays) })) }).layers;
+    for (const stair of plan.allStairs ?? []) {
+      if (plan.invalidRoomIds.has(stair.id)) continue;
+      for (const part of plan.getRoomGeometry(stair.id).normalizedParts) {
+        layers.set(FloorPlanOverlapAnalysis.partKey(stair.id, part.id),
+          FloorPlanStairProjection.layer(part, rooms, layers));
+      }
+    }
+    return layers;
   },
 };
 window.FloorPlanStairHeadroom = FloorPlanStairHeadroom;

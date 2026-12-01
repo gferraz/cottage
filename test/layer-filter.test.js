@@ -12,6 +12,23 @@ test('above-zero hides the base while keeping all upper layers', () => {
 });
 
 require('../src/models/overlap-analysis.js');
+test('independent stairs do not collide with rooms or validate legacy overlay targets', () => {
+  const element = (id, kind) => ({ dataset: { id, kind },
+    geometryParts: [{ id, x: 0, y: 0, w: 2, l: 2 }],
+    allowedOverlaps: [], allowedOverlays: kind === 'stair' ? ['missing'] : [],
+    classList: { remove() {}, add() {} }, style: { setProperty() {} },
+  });
+  const room = element('hallway', 'room'), stair = element('access', 'stair');
+  const plan = { roomElements: [room], stairElements: [stair], itemElements: [], errors: [],
+    stairSourceLayers: new Map([['access.access', 1]]), updateLayerVisibility() {} };
+  FloorPlanLayers.updateOverlaps(plan);
+  assert.deepEqual(plan.errors, []);
+  assert.equal(room.dataset.layer, '0');
+  assert.equal(stair.dataset.layer, '1');
+  plan.roomElements.push(element('other-room', 'room'));
+  FloorPlanLayers.updateOverlaps(plan);
+  assert.ok(plan.errors.some(error => error.category === 'collision'));
+});
 test('projected stairs keep source layers without validating source dependencies against the destination floor', () => {
   const styles = new Map();
   const element = (id, projected = false) => ({

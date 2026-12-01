@@ -231,7 +231,7 @@ Também é possível definir uma escada por uma sequência de direções e cotas
 ```json5
 {
   id: "stairs",
-  pos: [4, 6, "ground.z0"],
+  anchor: { x0: 4, y0: 7.2, z0: "ground.z0" },
   width: 1.2, // Opcional.
   riser: 0.17, // Espelho desejado, opcional.
   tread: 0.28, // Piso do degrau, opcional.
@@ -245,9 +245,22 @@ Também é possível definir uma escada por uma sequência de direções e cotas
 }
 ```
 
-`pos` indica o canto de menor X e Y do envelope completo da escada, como nos cômodos e itens. O percurso é montado e depois deslocado para esse ponto, independentemente das direções dos lances; o centro da entrada é calculado internamente. Sua terceira coordenada é uma cota absoluta; quando omitida, usa a cota do pavimento. Direções aceitas: `+x`, `-x`, `+y` e `-y`. Os limites `stairs.x0`, `stairs.y0` etc. são calculados depois de montar o percurso.
+`anchor` fixa um dos oito cantos do **primeiro lance**. Informe exatamente um entre `x0` e `x1`, um entre `y0` e `y1` e, opcionalmente, um entre `z0` e `z1`, com números ou expressões. `z0` fixa a extremidade inferior para subir; `z1` fixa a superior para descer. Sem Z, a partida usa a cota do piso. O percurso inteiro acompanha esse canto, sem alterar suas direções. Os limites seguem o sistema de coordenadas do arquivo.
 
-Com `to` escalar (número ou expressão), a parte é um lance ascendente até aquela cota absoluta. Nas expressões de cada parte, `z0` representa a cota de partida daquela parte: `to: "z0 + 1.5"` sobe 1,50 m a partir da chegada anterior. Patamares mantêm a cota, sem acrescentar altura. Em `pos[2]`, `z0` representa a cota do pavimento; por exemplo, `pos: [4, 6, "z0 + 0.3"]` parte 30 cm acima dele. Referências como `ground.z0` e `upper.z0` continuam absolutas. O número de espelhos é o inteiro mais próximo de `desnível / riser`, com mínimo de dois; a altura real é `desnível / espelhos`. Há um piso a menos que espelhos, pois a chegada é o patamar ou pavimento, e `run = (espelhos - 1) * tread`. `risers` pode fixar a quantidade; `run` explícito fixa o comprimento e recalcula o piso real. Valores positivos são obrigatórios. Lances com espelhos diferentes geram um aviso.
+```json5
+anchor: { x1: "foyer.x1", y0: "foyer.y1", z1: "upper.z0" },
+parts: [
+  { direction: "+y", to: "z0 - 13 * 0.17" },
+  { direction: "+x" },
+  { direction: "+x", to: "z0 - 5 * 0.17" },
+]
+```
+
+`to` é a cota de chegada: maior para subir, menor para descer, nunca igual à partida. `z0` em expressões do percurso continua representando a cota de partida da parte, inclusive na descida. As cotas geométricas `parte.z0` e `parte.z1` são sempre os limites inferior e superior. `solid-flared` mantém somente percursos ascendentes.
+
+`pos` está depreciado para percursos, mas continua aceito com o comportamento anterior: canto mínimo do envelope completo, com a terceira coordenada opcional indicando a partida. Ao migrar, use as coordenadas do primeiro lance para preservar a posição. Não combine `pos` e `anchor`. Direções aceitas: `+x`, `-x`, `+y` e `-y`. Os limites `stairs.x0`, `stairs.y0` etc. são calculados depois de montar o percurso.
+
+Com `to` escalar (número ou expressão), a parte é um lance até aquela cota absoluta. Nas expressões de cada parte, `z0` representa a cota de partida daquela parte: `to: "z0 + 1.5"` sobe 1,50 m a partir da chegada anterior. Patamares mantêm a cota, sem acrescentar altura. Em `pos[2]`, `z0` representa a cota do pavimento; por exemplo, `pos: [4, 6, "z0 + 0.3"]` parte 30 cm acima dele. Referências como `ground.z0` e `upper.z0` continuam absolutas. O número de espelhos é o inteiro mais próximo de `desnível / riser`, com mínimo de dois; a altura real é `desnível / espelhos`. Há um piso a menos que espelhos, pois a chegada é o patamar ou pavimento, e `run = (espelhos - 1) * tread`. `risers` pode fixar a quantidade; `run` explícito fixa o comprimento e recalcula o piso real. Dimensões positivas e cotas de chegada diferentes da partida são obrigatórias. Lances com espelhos diferentes geram um aviso.
 
 Sem `to`, a parte é um patamar horizontal entre dois lances. `run` define seu comprimento total, incluindo as conexões, e assume `width` quando omitido. Para uma curva em L, a direção do patamar pode ser omitida: ele avança no sentido do lance anterior e sai pela face voltada ao seguinte. Para um retorno em U, informe uma direção perpendicular ao lance anterior para escolher o lado do afastamento. Por exemplo, `+y`, patamar em `+x` com `run: 2.4`, e lance em `-y` geram dois lances paralelos. Um percurso reto pode usar apenas um lance ou lances consecutivos na mesma direção. Mudanças de direção entre lances exigem patamar.
 
@@ -330,7 +343,9 @@ Com `config.room_wall_sides: "house"`, como em `cottage-ferraz-cesar.json5`, `le
 
 Como atalho, `walls: ["top", "bottom"]` torna somente esses lados sólidos; `walls: "virtual"` torna todos pontilhados. `virtual` é separação visual, não parede sólida. Sobreposição intencional é declarada com `"overlaps": "corridor"` ou uma lista. Ela é descontada da área útil do elemento que recebe a autorização; itens também podem descontar área de cômodos.
 
-`overlaps` autoriza a interseção e ajusta a área útil. `overlays` é separado e indica que o elemento atual deve ficar visualmente acima do elemento referenciado; somente essa propriedade participa das camadas. A regra vale para cômodos, itens e partes. Uma parte pode apontar para outra parte usando seu ID qualificado, por exemplo `"overlays": "stairs.landing"`. A aplicação calcula automaticamente a camada e acusa ciclos.
+`overlaps` autoriza a interseção e ajusta a área útil. `overlays` é separado e indica que o elemento atual deve ficar visualmente acima do elemento referenciado; essa propriedade participa das camadas dos cômodos e itens. Uma parte de cômodo pode apontar para outra parte usando seu ID qualificado, por exemplo `"overlays": "mezzanine.platform"`. A aplicação calcula a camada e acusa ciclos.
+
+Escadas independentes declaradas em `stairs` ficam fora dessas regras: não entram na área dos cômodos, não descontam automaticamente a área sob seus lances e não geram colisão com cômodos pela simples interseção em planta. `overlaps` e `overlays` antigos na escada ou em suas partes continuam aceitos com avisos de depreciação, mas não controlam sua área, colisão ou ordem visual. Os avisos apontam a propriedade no arquivo e orientam sua remoção, inclusive quando declarada em `config.stairs`. A posição relativa aos pisos é inferida pelas cotas de cada degrau e patamar. Pisos superiores cobrem os trechos inferiores da escada, respeitando as aberturas das lajes. A camada de inspeção do espaço sob a escada continua disponível, com as faixas de altura livre calculadas geometricamente. Escadas legadas ainda declaradas em `rooms` preservam o comportamento anterior.
 
 ## Portas, janelas, vãos e itens
 

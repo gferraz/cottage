@@ -36,6 +36,7 @@ const FloorPlanHeadroom = {
         const reference = plan.getRoomGeometry(id);
         return {
           id,
+          independentStair: plan.stairDefinitions?.has(id) ?? false,
           floorId: plan.roomFloorConfigs.get(id)?.id,
           z0: reference.z0(),
           overlapTargets: plan.normalizeOverlapTargets(definition.overlaps),

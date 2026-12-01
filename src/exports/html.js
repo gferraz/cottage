@@ -40,7 +40,8 @@ const FloorPlanHtmlExport = {
         element.id = namespacedId;
       });
       if (ids.size === 0) return;
-      svg.querySelectorAll("*").forEach((element) => {
+      // CSS clip-path references may live on HTML elements outside this SVG.
+      root.querySelectorAll("*").forEach((element) => {
         [...element.attributes].forEach((attribute) => {
           let value = attribute.value;
           ids.forEach((namespacedId, originalId) => {

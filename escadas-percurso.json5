@@ -12,8 +12,8 @@
         {
           id: "stairs",
           label: "Escada — três lances",
-          // Centro da entrada; a primeira subida segue para y decrescente.
-          pos: [4, 6, 0],
+          // Canto mínimo do primeiro lance; a subida segue para y decrescente.
+          anchor: { x0: 4, y0: 7.2, z0: 0 },
           parts: [
             { id: "first-flight", direction: "-y", to: 1.02 },
             { id: "first-landing" },
@@ -26,7 +26,7 @@
         {
           id: "entry-stairs",
           label: "Escada — semi-pirâmide",
-          pos: [10, 6, 0],
+          anchor: { x0: 10, y0: 6, z0: 0 },
           type: "solid-flared",
           parts: [
             {

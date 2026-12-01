@@ -19,11 +19,26 @@ const FloorPlanStairPath = {
       if (!Number.isFinite(result) || (positive && result <= 0)) fail(part, `${name} precisa ser um número ${positive ? 'positivo' : 'finito'}`);
       return result;
     };
-    if (!Array.isArray(stair.pos) || stair.pos.length < 2 || stair.pos.length > 3) fail(stair, 'pos precisa ser [x, y] ou [x, y, z]');
+    const anchor = stair.anchor;
+    if (anchor !== undefined) {
+      if (!anchor || typeof anchor !== 'object' || Array.isArray(anchor) ||
+          Object.keys(anchor).some(key => !['x0', 'x1', 'y0', 'y1', 'z0', 'z1'].includes(key)) ||
+          ['x', 'y'].some(axis => Number(Object.hasOwn(anchor, axis + '0')) + Number(Object.hasOwn(anchor, axis + '1')) !== 1) ||
+          (Object.hasOwn(anchor, 'z0') && Object.hasOwn(anchor, 'z1'))) {
+        fail(stair, 'anchor exige um limite de X, um de Y e no máximo um de Z');
+      }
+      if (stair.pos !== undefined) fail(stair, 'não combine anchor e pos');
+    } else if (!Array.isArray(stair.pos) || stair.pos.length < 2 || stair.pos.length > 3) {
+      fail(stair, 'informe anchor com x0/x1 e y0/y1');
+    }
     if (stair.rotation) fail(stair, 'o percurso aceita somente direções ortogonais, sem rotation');
-    let p = stair.pos.slice(0, 2).map(value => number(value, stair, 'pos', false));
+    const xKey = anchor && (Object.hasOwn(anchor, 'x0') ? 'x0' : 'x1');
+    const yKey = anchor && (Object.hasOwn(anchor, 'y0') ? 'y0' : 'y1');
+    let p = anchor ? [number(anchor[xKey], stair, xKey, false), number(anchor[yKey], stair, yKey, false)]
+      : stair.pos.slice(0, 2).map(value => number(value, stair, 'pos', false));
     const origin = [...p];
-    let z = number(stair.pos[2] ?? plan.currentFloorHeight ?? 0, stair, 'cota inicial', false);
+    let z = number(anchor ? anchor.z0 ?? anchor.z1 ?? plan.currentFloorHeight ?? 0
+      : stair.pos[2] ?? plan.currentFloorHeight ?? 0, stair, 'cota inicial', false);
     const settings = ['width', 'riser', 'tread', 'type', 'steps', 'colors', 'walls'];
     const parts = stair.parts.map((part, index) => ({
       ...Object.fromEntries(settings.filter(key => stair[key] !== undefined).map(key => [key, stair[key]])),
@@ -37,7 +52,7 @@ const FloorPlanStairPath = {
     for (let index = 0; index < parts.length; index++) {
       localOrigin = { z0: z };
       const part = parts[index];
-      if (['from', 'size', 'rectangle', 'pos', 'copy', 'orientation', 'rotation', 'x', 'y', 'w', 'l', 'z0', 'h', 'inset', 'outset', 'parts'].some(key => part[key] !== undefined)
+      if (['from', 'size', 'rectangle', 'pos', 'copy', 'orientation', 'rotation', 'x', 'y', 'w', 'l', 'z0', 'h', 'inset', 'outset', 'parts', 'anchor'].some(key => part[key] !== undefined)
         || Array.isArray(part.to)) fail(part, 'não misture percurso e coordenadas explícitas');
       const flight = part.to !== undefined;
       if (part.kind !== undefined && part.kind !== (flight ? 'flight' : 'landing')) fail(part, 'kind incompatível com to');
@@ -56,10 +71,15 @@ const FloorPlanStairPath = {
       const solid = part.type === 'solid-flared' && flight;
       if (flight) {
         endZ = number(part.to, part, 'to', false);
-        if (endZ <= z + epsilon) fail(part, 'to precisa estar acima da cota de partida');
+        if (Math.abs(endZ - z) <= epsilon) fail(part, 'to precisa ser diferente da cota de partida');
+        if (index === 0 && anchor && ((Object.hasOwn(anchor, 'z0') && endZ < z) ||
+            (Object.hasOwn(anchor, 'z1') && endZ > z))) {
+          fail(part, 'anchor.z0 ancora a base do primeiro lance; anchor.z1 ancora o topo');
+        }
+        if (solid && endZ < z) fail(part, 'solid-flared aceita somente percurso ascendente');
         const riser = number(part.riser ?? 0.17, part, 'riser');
         const tread = number(part.tread ?? 0.28, part, 'tread');
-        risers = solid ? part.steps?.widths?.length : part.risers ?? Math.max(2, Math.round((endZ - z) / riser));
+        risers = solid ? part.steps?.widths?.length : part.risers ?? Math.max(2, Math.round(Math.abs(endZ - z) / riser));
         if (!Number.isInteger(risers) || risers < 2) fail(part, 'informe pelo menos dois espelhos');
         if (solid && part.risers !== undefined && part.risers !== risers) fail(part, 'risers precisa coincidir com steps.widths');
         run = number(part.run ?? (risers - (solid ? 0 : 1)) * tread, part, 'run');
@@ -107,8 +127,8 @@ const FloorPlanStairPath = {
       }
       const geometry = { ...part, kind: flight ? 'flight' : 'landing',
         classes: [...new Set(String(part.classes ?? '').split(/\s+/).filter(value => value && !['stair-flight', 'stair-landing'].includes(value))), flight ? 'stair-flight' : 'stair-landing'].join(' '),
-        x, y, w, l, z0: z, z1: endZ, h: endZ - z, pathWidth: width,
-        ...(flight ? { risers, stairAxis: d[0] ? 'horizontal' : 'vertical', stairDirection: d[0] + d[1] > 0 ? 'forward' : 'reverse', stairRise: 'up' } : {}),
+        x, y, w, l, z0: Math.min(z, endZ), z1: Math.max(z, endZ), h: Math.abs(endZ - z), pathWidth: width,
+        ...(flight ? { risers, stairAxis: d[0] ? 'horizontal' : 'vertical', stairDirection: d[0] + d[1] > 0 ? 'forward' : 'reverse', stairRise: endZ > z ? 'up' : 'down' } : {}),
       };
       if (flight) FloorPlanGeometry.stairSteps(geometry);
       result.push(geometry);
@@ -117,13 +137,16 @@ const FloorPlanStairPath = {
       p = exit; z = endZ;
       if (flight) incoming = d;
     }
-    // Anchor the entire envelope, independently of the entry direction.
-    // A reflected Cartesian origin denotes the envelope's maximum X.
-    const reflected = stair[window.FloorPlanCoordinates?.reflectedPosition];
-    const dx = origin[0] - (reflected
-      ? Math.max(...result.map(part => part.x + part.w))
-      : Math.min(...result.map(part => part.x)));
-    const dy = origin[1] - Math.min(...result.map(part => part.y));
+    // Explicit anchors refer to the first flight; legacy pos anchors the envelope.
+    const reflected = Boolean(stair[window.FloorPlanCoordinates?.reflectedPosition]);
+    const anchored = anchor ? [result[0]] : result;
+    const highX = anchor ? xKey === 'x1' : reflected;
+    const dx = origin[0] - (highX
+      ? Math.max(...anchored.map(part => part.x + part.w))
+      : Math.min(...anchored.map(part => part.x)));
+    const dy = origin[1] - (anchor && yKey === 'y1'
+      ? Math.max(...anchored.map(part => part.y + part.l))
+      : Math.min(...anchored.map(part => part.y)));
     for (const part of result) {
       part.x += dx;
       part.y += dy;
@@ -138,8 +161,8 @@ const FloorPlanStairPath = {
     for (let index = 1; index < parts.length; index++) {
       const a = JSON.stringify([ownerId, parts[index - 1].id]), b = JSON.stringify([ownerId, parts[index].id]);
       const previous = analysis.nodes[index - 1], current = analysis.nodes[index];
-      const end = previous.ends.find(end => end.role === 'upper');
-      const start = current.ends.find(end => end.role === 'lower');
+      const end = previous.ends.find(end => end.role === (parts[index - 1].stairRise === 'down' ? 'lower' : 'upper'));
+      const start = current.ends.find(end => end.role === (parts[index].stairRise === 'down' ? 'upper' : 'lower'));
       const covered = (end, landing) => {
         const axis = end.axis;
         const min = axis === 'x' ? landing.x : landing.y;

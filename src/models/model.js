@@ -11,11 +11,25 @@ const FloorPlanModel = {
           ?? window.FloorPlanParser?.location(value),
       });
     };
-    const visit = (value, path = "$", context = "") => {
+    const visit = (value, path = "$", context = "", independentStair = false) => {
       if (!value || typeof value !== "object") return;
       if (Array.isArray(value)) {
-        value.forEach((entry, index) => visit(entry, `${path}[${index}]`, context));
+        value.forEach((entry, index) => visit(entry, `${path}[${index}]`, context, independentStair));
         return;
+      }
+      if (independentStair && window.FloorPlanStairPath?.isPath(value) && Object.hasOwn(value, "pos")) {
+        emit(value, "pos", path, "stair-path-pos",
+          "pos em escadas por percurso está depreciado. Use anchor com um limite de X, Y e, opcionalmente, Z do primeiro lance. O pos antigo ancora o envelope completo; preserve a posição usando as coordenadas do primeiro lance.");
+      }
+      if (independentStair) {
+        for (const key of ["overlaps", "overlays"]) {
+          if (!Object.hasOwn(value, key)) continue;
+          const reason = key === "overlaps"
+            ? "Escadas não exigem autorização de interseção com cômodos nem descontam sua área."
+            : "A ordem visual é calculada automaticamente pelas cotas dos degraus, patamares e pisos.";
+          emit(value, key, path, `stair-${key}`,
+            `${key} em escadas independentes está depreciado e não tem efeito. Remova a propriedade. ${reason}`);
+        }
       }
       if (["", "floors"].includes(context) && Object.hasOwn(value, "wall_max_height")) {
         emit(value, "wall_max_height", path, "floor-wall-max-height",
@@ -83,7 +97,8 @@ const FloorPlanModel = {
       // Only inspect structural collections, never user-defined IDs or parameter names.
       for (const key of ["config", "floors", "rooms", "stairs", "parts", "walls", "roofs"]) {
         if (value[key] && typeof value[key] === "object") {
-          visit(value[key], `${path}.${key}`, key);
+          visit(value[key], `${path}.${key}`, key,
+            key === "stairs" ? ["", "floors", "config"].includes(context) : key === "parts" && independentStair);
         }
       }
     };

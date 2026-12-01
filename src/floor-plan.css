@@ -1080,6 +1080,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   justify-content: center;
   padding: 0;
 }
+
+.stair-occluded { visibility: hidden; }
 .compound-room > .room-label,
 .compound-room > small {
   position: relative;

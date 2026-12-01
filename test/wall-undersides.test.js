@@ -368,7 +368,19 @@ test('cottage stair enclosure keeps its full thickness inside the stair boundary
   const wall = plan.independentWalls.get('lower-flight-wall');
   assert.ok(wall);
   const footprints = wall.undersideLimits.map(limit => limit.stairFootprint);
+  const landing = plan.getRoomGeometry('main-stairs').normalizedParts.find(part => part.id === 'first-landing');
+  let landingVertices = 0;
   for (const part of wall.geometryParts) {
+    const [x, y, z] = part.pos, [w, l, h] = part.size;
+    const solids = walls.wallSolids(walls.boxFaces(x, y, z, x + w, y + l, z + h),
+      [], false, part.undersideLimits, part.thickness);
+    for (const point of solids.flat(2)) {
+      if (point[0] > landing.x + 1e-7 && point[0] < landing.x + landing.w - 1e-7 &&
+          point[1] > landing.y + 1e-7 && point[1] <= landing.y + landing.l + 1e-7) {
+        landingVertices++;
+        assert.ok(point[2] <= landing.z0 + 1e-8, 'enclosure must not pass through the landing');
+      }
+    }
     assert.ok(Math.abs(Math.min(part.size[0], part.size[1]) - 0.12) < 1e-8);
     for (const [x, y] of [[part.pos[0], part.pos[1]],
       [part.pos[0] + part.size[0], part.pos[1] + part.size[1]]]) {
@@ -376,6 +388,7 @@ test('cottage stair enclosure keeps its full thickness inside the stair boundary
         && y >= box.y - 1e-8 && y <= box.y + box.l + 1e-8), 'wall exceeds stair footprint');
     }
   }
+  assert.ok(landingVertices > 0);
 });
 
 test('stair wall alignment and inset resolve to the expected face positions', () => {
@@ -411,5 +424,35 @@ test('invalid stair wall placement options produce wall errors', () => {
     });
     assert.equal(plan.independentWalls.has('enclosure'), false);
     assert.ok(plan.errors.some(error => error.category === 'wall' && error.id === 'enclosure'));
+  }
+});
+
+test('landing enclosure and upper walls share the flight inset and meet at the landing level', () => {
+  for (const classes of ['stair-flight', 'stair-landing']) {
+    const plan = prepare({ z0: 0, ceiling_height: 3,
+      config: { walls: { thickness: 0.12 } },
+      rooms: [{ id: 'hall', pos: [-1, -1], size: [4, 4, 4], walls: [] }],
+      stairs: [{ id: 'staircase', parts: [{ id: 'platform', classes, pos: [0, 0, 2],
+        size: [1.2, 2, classes === 'stair-flight' ? 1 : 0],
+        walls: ['left', 'right', 'top', 'bottom'] }] }],
+      walls: [{ id: 'enclosure', top: 'platform', base: { level: 0 },
+        path: { points: [[0, 0], [0, 2], [1.2, 2], [1.2, 0]] } }],
+    });
+    assert.deepEqual(plan.errors, []);
+    const enclosure = plan.independentWalls.get('enclosure');
+    assert.deepEqual(enclosure.path.points, [[0.06, 0], [0.06, 1.94], [1.14, 1.94], [1.14, 0]]);
+    for (const side of ['left', 'right', 'top', 'bottom']) {
+      const wall = plan.walls.get(`staircase.platform-${side}`);
+      assert.ok(wall, side);
+      assert.ok(wall.x >= -1e-8 && wall.y >= -1e-8);
+      assert.ok(wall.x + wall.w <= 1.2 + 1e-8 && wall.y + wall.l <= 2 + 1e-8);
+      if (classes === 'stair-landing') {
+        assert.equal(wall.z0, 2);
+        assert.equal(height(enclosure.undersideLimits[0], 0.6, 1), wall.z0);
+        assert.equal(wall.basePlane, undefined);
+      } else {
+        assert.ok(wall.basePlane, 'flight walls retain their inclined base');
+      }
+    }
   }
 });

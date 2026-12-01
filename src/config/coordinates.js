@@ -166,6 +166,15 @@ const FloorPlanCoordinates = {
         entry.pos[0] = this.arithmetic("-", entry.pos[0], width);
         if (entry.rotation !== undefined || window.FloorPlanStairPath?.isPath(entry)) entry[this.reflectedPosition] = true;
       }
+      if (entry.anchor && window.FloorPlanStairPath?.isPath(entry)) {
+        const anchor = entry.anchor;
+        const reflected = {};
+        for (const [key, value] of Object.entries(anchor)) {
+          reflected[key === "x0" ? "x1" : key === "x1" ? "x0" : key] =
+            key === "x0" || key === "x1" ? this.negative(value) : value;
+        }
+        entry.anchor = window.FloorPlanParser?.copyLocation(anchor, reflected) ?? reflected;
+      }
       // Path directions follow the same reflected axis as explicit endpoints.
       if (entry.direction === "+x") entry.direction = "-x";
       else if (entry.direction === "-x") entry.direction = "+x";

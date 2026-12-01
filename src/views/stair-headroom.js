@@ -8,7 +8,8 @@ const FloorPlanStairHeadroomView = {
         .map(node => plan.stairSourceLayers?.get(FloorPlanOverlapAnalysis.partKey(node.ownerId, node.partId)) ?? 0);
       return this.isVisible(0, layers);
     });
-    plan.stairHeadroomRegions = FloorPlanStairHeadroom.presentationRegions(candidates);
+    plan.stairHeadroomRegions = FloorPlanStairHeadroom.presentationRegions(candidates,
+      window.FloorPlanStairProjectionView?.floors(plan) ?? []);
     for (const [index, result] of plan.stairHeadroomRegions.entries()) {
       const sourceLayers = (plan.stairConnectivity?.nodes ?? [])
         .filter((node) => node.ownerId === result.ownerId)

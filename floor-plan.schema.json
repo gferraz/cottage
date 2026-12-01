@@ -4140,6 +4140,137 @@
     "stair": {
       "type": "object",
       "properties": {
+        "anchor": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x0": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "x1": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "y0": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "y1": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "z0": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "z1": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "required": [
+                    "x0"
+                  ],
+                  "not": {
+                    "required": [
+                      "x1"
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "x1"
+                  ],
+                  "not": {
+                    "required": [
+                      "x0"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "oneOf": [
+                {
+                  "required": [
+                    "y0"
+                  ],
+                  "not": {
+                    "required": [
+                      "y1"
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "y1"
+                  ],
+                  "not": {
+                    "required": [
+                      "y0"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "not": {
+                "required": [
+                  "z0",
+                  "z1"
+                ]
+              }
+            }
+          ],
+          "description": "Canto do primeiro lance. Informe um limite de X e Y e, opcionalmente, Z. z0 fixa a base para subir; z1 fixa o topo para descer. Sem Z, usa a cota do piso. Não combine com pos."
+        },
         "comfort_zones": {
           "type": "boolean",
           "description": "Gera faixas de altura livre por cômodo a partir das interseções das coberturas (1,30 / 2,10 / 3 m)."
@@ -4383,6 +4514,8 @@
           }
         },
         "overlaps": {
+          "deprecated": true,
+          "description": "Depreciado em escadas independentes e suas partes: não tem efeito. Remova a propriedade; escadas não exigem autorização de interseção com cômodos nem descontam sua área.",
           "anyOf": [
             {
               "type": "string"
@@ -4396,6 +4529,8 @@
           ]
         },
         "overlays": {
+          "deprecated": true,
+          "description": "Depreciado em escadas independentes e suas partes: não tem efeito. Remova a propriedade; a ordem visual é calculada pelas cotas dos degraus, patamares e pisos.",
           "anyOf": [
             {
               "type": "string"
@@ -4573,6 +4708,7 @@
         "id"
       ],
       "allOf": [
+        { "not": { "required": ["anchor", "pos"] } },
         {
           "if": {
             "required": [
@@ -4657,7 +4793,7 @@
           }
         }
       ],
-      "description": "Escada de primeira classe. kind padrão flight; parts reúne lances e patamares com IDs globais. No percurso, pos é o canto de menor X e Y do envelope completo da escada, com cota inicial opcional; parts encadeia direções, cotas e patamares."
+      "description": "Escada de primeira classe. kind padrão flight; parts reúne lances e patamares com IDs globais. No percurso, anchor fixa um canto do primeiro lance; pos é legado e fixa o canto mínimo do envelope completo; parts encadeia direções, cotas e patamares."
     },
     "stair-part": {
       "type": "object",

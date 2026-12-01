@@ -1142,6 +1142,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   justify-content: center;
   padding: 0;
 }
+
+.stair-occluded { visibility: hidden; }
 .compound-room > .room-label,
 .compound-room > small {
   position: relative;
@@ -4057,6 +4059,15 @@ const FloorPlanCoordinates = {
         entry.pos[0] = this.arithmetic("-", entry.pos[0], width);
         if (entry.rotation !== undefined || window.FloorPlanStairPath?.isPath(entry)) entry[this.reflectedPosition] = true;
       }
+      if (entry.anchor && window.FloorPlanStairPath?.isPath(entry)) {
+        const anchor = entry.anchor;
+        const reflected = {};
+        for (const [key, value] of Object.entries(anchor)) {
+          reflected[key === "x0" ? "x1" : key === "x1" ? "x0" : key] =
+            key === "x0" || key === "x1" ? this.negative(value) : value;
+        }
+        entry.anchor = window.FloorPlanParser?.copyLocation(anchor, reflected) ?? reflected;
+      }
       // Path directions follow the same reflected axis as explicit endpoints.
       if (entry.direction === "+x") entry.direction = "-x";
       else if (entry.direction === "-x") entry.direction = "+x";
@@ -4357,7 +4368,7 @@ window.FloorPlanGeometryOperations = FloorPlanGeometryOperations;
 const FloorPlanRoomArea = {
   prepareNetAreas(plan) {
     const rooms = [...plan.roomDefinitions.entries()]
-      .filter(([id]) => !plan.invalidRoomIds?.has(id))
+      .filter(([id]) => !plan.invalidRoomIds?.has(id) && !plan.stairDefinitions?.has(id))
       .map(([id, definition]) => ({
         id,
         unused: definition.unused === true,
@@ -4381,7 +4392,7 @@ const FloorPlanRoomArea = {
     room.parts.forEach((part) => {
       if (part.id) targets.add(`${room.id}.${part.id}`);
     });
-    const eligible = (other) => !sameFloor || other.floorId === room.floorId;
+    const eligible = (other) => !other.independentStair && (!sameFloor || other.floorId === room.floorId);
     const matches = (values) => (values ?? []).some((id) => targets.has(id));
     return [
       ...rooms.filter((other) => other !== room && eligible(other)).flatMap((other) =>
@@ -4422,11 +4433,25 @@ const FloorPlanModel = {
           ?? window.FloorPlanParser?.location(value),
       });
     };
-    const visit = (value, path = "$", context = "") => {
+    const visit = (value, path = "$", context = "", independentStair = false) => {
       if (!value || typeof value !== "object") return;
       if (Array.isArray(value)) {
-        value.forEach((entry, index) => visit(entry, `${path}[${index}]`, context));
+        value.forEach((entry, index) => visit(entry, `${path}[${index}]`, context, independentStair));
         return;
+      }
+      if (independentStair && window.FloorPlanStairPath?.isPath(value) && Object.hasOwn(value, "pos")) {
+        emit(value, "pos", path, "stair-path-pos",
+          "pos em escadas por percurso está depreciado. Use anchor com um limite de X, Y e, opcionalmente, Z do primeiro lance. O pos antigo ancora o envelope completo; preserve a posição usando as coordenadas do primeiro lance.");
+      }
+      if (independentStair) {
+        for (const key of ["overlaps", "overlays"]) {
+          if (!Object.hasOwn(value, key)) continue;
+          const reason = key === "overlaps"
+            ? "Escadas não exigem autorização de interseção com cômodos nem descontam sua área."
+            : "A ordem visual é calculada automaticamente pelas cotas dos degraus, patamares e pisos.";
+          emit(value, key, path, `stair-${key}`,
+            `${key} em escadas independentes está depreciado e não tem efeito. Remova a propriedade. ${reason}`);
+        }
       }
       if (["", "floors"].includes(context) && Object.hasOwn(value, "wall_max_height")) {
         emit(value, "wall_max_height", path, "floor-wall-max-height",
@@ -4494,7 +4519,8 @@ const FloorPlanModel = {
       // Only inspect structural collections, never user-defined IDs or parameter names.
       for (const key of ["config", "floors", "rooms", "stairs", "parts", "walls", "roofs"]) {
         if (value[key] && typeof value[key] === "object") {
-          visit(value[key], `${path}.${key}`, key);
+          visit(value[key], `${path}.${key}`, key,
+            key === "stairs" ? ["", "floors", "config"].includes(context) : key === "parts" && independentStair);
         }
       }
     };
@@ -5829,7 +5855,7 @@ const FloorPlanMetrics = {
     if (prepared !== undefined) return prepared;
     return FloorPlanModel.calculateNetRoomArea(
       room,
-      [...plan.roomElements, ...(plan.stairElements ?? [])],
+      plan.roomElements,
       plan.itemElements,
     );
   },
@@ -8456,6 +8482,11 @@ const FloorPlan3DElements = {
         }
         const landingMaterial = this.heightMaterial(plan, THREE, wallMaterial, landing, z0).clone();
         landingMaterial.side = THREE.DoubleSide;
+        // The landing has no structural thickness in the model. Its surface
+        // covers coplanar wall caps without changing either object's elevation.
+        landingMaterial.polygonOffset = true;
+        landingMaterial.polygonOffsetFactor = -1;
+        landingMaterial.polygonOffsetUnits = -1;
         if (landing.color && !landing.stairGradient) {
           const color = plan.themeFillColor(landing.color).replace(
             /var\((--[\w-]+)\)/g,
@@ -10175,6 +10206,7 @@ const FloorPlanHeadroom = {
         const reference = plan.getRoomGeometry(id);
         return {
           id,
+          independentStair: plan.stairDefinitions?.has(id) ?? false,
           floorId: plan.roomFloorConfigs.get(id)?.id,
           z0: reference.z0(),
           overlapTargets: plan.normalizeOverlapTargets(definition.overlaps),
@@ -10528,12 +10560,20 @@ const FloorPlanWalls = {
       candidates.forEach((candidate) => {
         const key = FloorPlanOverlapAnalysis.partKey(ownerId, candidate.id);
         const overlays = plan.normalizeOverlapTargets(candidate.overlays ?? upper.overlays);
-        if (!overlays.some((target) => targets.has(target))
+        const independent = plan.stairDefinitions?.has(ownerId);
+        if (!independent && !overlays.some((target) => targets.has(target))
           && !lowerTargets.includes(ownerId) && !lowerTargets.includes(key)) return;
         const geometry = plan.getRoomGeometry(ownerId).normalizedParts
           .find((entry) => entry.id === candidate.id);
         if (!geometry || geometry.z1 <= floorZ + 1e-8
           || !/\bstair-(flight|landing)\b/.test(geometry.classes ?? "")) return;
+        if (independent) {
+          const lower = part ?? plan.getRoomGeometry(roomId).nominalGeometry;
+          if (!FloorPlanStairProjection.intersection(geometry, {
+            x: lower.x - padding, y: lower.y - padding,
+            w: lower.w + 2 * padding, l: lower.l + 2 * padding,
+          })) return;
+        }
         ids.push(upper.parts?.length ? candidate.id : ownerId);
       });
     });
@@ -12783,7 +12823,7 @@ const FloorPlanLayers = {
     const rooms = [...plan.roomElements, ...plan.stairElements];
     // Projected stairs belong to another floor; their layer graph has already
     // been resolved against the source rooms in the prepared project.
-    const localRooms = rooms.filter(room => room.dataset.spanningStair !== "true");
+    const localRooms = rooms.filter(room => room.dataset.kind !== "stair" && room.dataset.spanningStair !== "true");
     const analysis = FloorPlanOverlapAnalysis.analyze({
       rooms: localRooms.map((room) => ({
         id: room.dataset.id,
@@ -12807,7 +12847,7 @@ const FloorPlanLayers = {
       ...analysis.errors,
     ];
     rooms.forEach((room) => {
-      const projected = room.dataset.spanningStair === "true";
+      const projected = room.dataset.kind === "stair" || room.dataset.spanningStair === "true";
       const index = localRooms.indexOf(room);
       room.classList.remove("room-overlap", "room-overlap-above", "room-overlap-below");
       if (analysis.collidingRooms.has(index)) room.classList.add("room-overlap");
@@ -12853,6 +12893,7 @@ const FloorPlanLayers = {
   },
 
   updateLayerVisibility(plan) {
+    window.FloorPlanStairProjectionView?.update(plan);
     const cutoff = plan.layerCutoff;
     plan.root
       .querySelectorAll(".plan-generated, [data-layer]")
@@ -14452,11 +14493,26 @@ const FloorPlanStairPath = {
       if (!Number.isFinite(result) || (positive && result <= 0)) fail(part, `${name} precisa ser um número ${positive ? 'positivo' : 'finito'}`);
       return result;
     };
-    if (!Array.isArray(stair.pos) || stair.pos.length < 2 || stair.pos.length > 3) fail(stair, 'pos precisa ser [x, y] ou [x, y, z]');
+    const anchor = stair.anchor;
+    if (anchor !== undefined) {
+      if (!anchor || typeof anchor !== 'object' || Array.isArray(anchor) ||
+          Object.keys(anchor).some(key => !['x0', 'x1', 'y0', 'y1', 'z0', 'z1'].includes(key)) ||
+          ['x', 'y'].some(axis => Number(Object.hasOwn(anchor, axis + '0')) + Number(Object.hasOwn(anchor, axis + '1')) !== 1) ||
+          (Object.hasOwn(anchor, 'z0') && Object.hasOwn(anchor, 'z1'))) {
+        fail(stair, 'anchor exige um limite de X, um de Y e no máximo um de Z');
+      }
+      if (stair.pos !== undefined) fail(stair, 'não combine anchor e pos');
+    } else if (!Array.isArray(stair.pos) || stair.pos.length < 2 || stair.pos.length > 3) {
+      fail(stair, 'informe anchor com x0/x1 e y0/y1');
+    }
     if (stair.rotation) fail(stair, 'o percurso aceita somente direções ortogonais, sem rotation');
-    let p = stair.pos.slice(0, 2).map(value => number(value, stair, 'pos', false));
+    const xKey = anchor && (Object.hasOwn(anchor, 'x0') ? 'x0' : 'x1');
+    const yKey = anchor && (Object.hasOwn(anchor, 'y0') ? 'y0' : 'y1');
+    let p = anchor ? [number(anchor[xKey], stair, xKey, false), number(anchor[yKey], stair, yKey, false)]
+      : stair.pos.slice(0, 2).map(value => number(value, stair, 'pos', false));
     const origin = [...p];
-    let z = number(stair.pos[2] ?? plan.currentFloorHeight ?? 0, stair, 'cota inicial', false);
+    let z = number(anchor ? anchor.z0 ?? anchor.z1 ?? plan.currentFloorHeight ?? 0
+      : stair.pos[2] ?? plan.currentFloorHeight ?? 0, stair, 'cota inicial', false);
     const settings = ['width', 'riser', 'tread', 'type', 'steps', 'colors', 'walls'];
     const parts = stair.parts.map((part, index) => ({
       ...Object.fromEntries(settings.filter(key => stair[key] !== undefined).map(key => [key, stair[key]])),
@@ -14470,7 +14526,7 @@ const FloorPlanStairPath = {
     for (let index = 0; index < parts.length; index++) {
       localOrigin = { z0: z };
       const part = parts[index];
-      if (['from', 'size', 'rectangle', 'pos', 'copy', 'orientation', 'rotation', 'x', 'y', 'w', 'l', 'z0', 'h', 'inset', 'outset', 'parts'].some(key => part[key] !== undefined)
+      if (['from', 'size', 'rectangle', 'pos', 'copy', 'orientation', 'rotation', 'x', 'y', 'w', 'l', 'z0', 'h', 'inset', 'outset', 'parts', 'anchor'].some(key => part[key] !== undefined)
         || Array.isArray(part.to)) fail(part, 'não misture percurso e coordenadas explícitas');
       const flight = part.to !== undefined;
       if (part.kind !== undefined && part.kind !== (flight ? 'flight' : 'landing')) fail(part, 'kind incompatível com to');
@@ -14489,10 +14545,15 @@ const FloorPlanStairPath = {
       const solid = part.type === 'solid-flared' && flight;
       if (flight) {
         endZ = number(part.to, part, 'to', false);
-        if (endZ <= z + epsilon) fail(part, 'to precisa estar acima da cota de partida');
+        if (Math.abs(endZ - z) <= epsilon) fail(part, 'to precisa ser diferente da cota de partida');
+        if (index === 0 && anchor && ((Object.hasOwn(anchor, 'z0') && endZ < z) ||
+            (Object.hasOwn(anchor, 'z1') && endZ > z))) {
+          fail(part, 'anchor.z0 ancora a base do primeiro lance; anchor.z1 ancora o topo');
+        }
+        if (solid && endZ < z) fail(part, 'solid-flared aceita somente percurso ascendente');
         const riser = number(part.riser ?? 0.17, part, 'riser');
         const tread = number(part.tread ?? 0.28, part, 'tread');
-        risers = solid ? part.steps?.widths?.length : part.risers ?? Math.max(2, Math.round((endZ - z) / riser));
+        risers = solid ? part.steps?.widths?.length : part.risers ?? Math.max(2, Math.round(Math.abs(endZ - z) / riser));
         if (!Number.isInteger(risers) || risers < 2) fail(part, 'informe pelo menos dois espelhos');
         if (solid && part.risers !== undefined && part.risers !== risers) fail(part, 'risers precisa coincidir com steps.widths');
         run = number(part.run ?? (risers - (solid ? 0 : 1)) * tread, part, 'run');
@@ -14540,8 +14601,8 @@ const FloorPlanStairPath = {
       }
       const geometry = { ...part, kind: flight ? 'flight' : 'landing',
         classes: [...new Set(String(part.classes ?? '').split(/\s+/).filter(value => value && !['stair-flight', 'stair-landing'].includes(value))), flight ? 'stair-flight' : 'stair-landing'].join(' '),
-        x, y, w, l, z0: z, z1: endZ, h: endZ - z, pathWidth: width,
-        ...(flight ? { risers, stairAxis: d[0] ? 'horizontal' : 'vertical', stairDirection: d[0] + d[1] > 0 ? 'forward' : 'reverse', stairRise: 'up' } : {}),
+        x, y, w, l, z0: Math.min(z, endZ), z1: Math.max(z, endZ), h: Math.abs(endZ - z), pathWidth: width,
+        ...(flight ? { risers, stairAxis: d[0] ? 'horizontal' : 'vertical', stairDirection: d[0] + d[1] > 0 ? 'forward' : 'reverse', stairRise: endZ > z ? 'up' : 'down' } : {}),
       };
       if (flight) FloorPlanGeometry.stairSteps(geometry);
       result.push(geometry);
@@ -14550,13 +14611,16 @@ const FloorPlanStairPath = {
       p = exit; z = endZ;
       if (flight) incoming = d;
     }
-    // Anchor the entire envelope, independently of the entry direction.
-    // A reflected Cartesian origin denotes the envelope's maximum X.
-    const reflected = stair[window.FloorPlanCoordinates?.reflectedPosition];
-    const dx = origin[0] - (reflected
-      ? Math.max(...result.map(part => part.x + part.w))
-      : Math.min(...result.map(part => part.x)));
-    const dy = origin[1] - Math.min(...result.map(part => part.y));
+    // Explicit anchors refer to the first flight; legacy pos anchors the envelope.
+    const reflected = Boolean(stair[window.FloorPlanCoordinates?.reflectedPosition]);
+    const anchored = anchor ? [result[0]] : result;
+    const highX = anchor ? xKey === 'x1' : reflected;
+    const dx = origin[0] - (highX
+      ? Math.max(...anchored.map(part => part.x + part.w))
+      : Math.min(...anchored.map(part => part.x)));
+    const dy = origin[1] - (anchor && yKey === 'y1'
+      ? Math.max(...anchored.map(part => part.y + part.l))
+      : Math.min(...anchored.map(part => part.y)));
     for (const part of result) {
       part.x += dx;
       part.y += dy;
@@ -14571,8 +14635,8 @@ const FloorPlanStairPath = {
     for (let index = 1; index < parts.length; index++) {
       const a = JSON.stringify([ownerId, parts[index - 1].id]), b = JSON.stringify([ownerId, parts[index].id]);
       const previous = analysis.nodes[index - 1], current = analysis.nodes[index];
-      const end = previous.ends.find(end => end.role === 'upper');
-      const start = current.ends.find(end => end.role === 'lower');
+      const end = previous.ends.find(end => end.role === (parts[index - 1].stairRise === 'down' ? 'lower' : 'upper'));
+      const start = current.ends.find(end => end.role === (parts[index].stairRise === 'down' ? 'upper' : 'lower'));
       const covered = (end, landing) => {
         const axis = end.axis;
         const min = axis === 'x' ? landing.x : landing.y;
@@ -15494,7 +15558,8 @@ const FloorPlanHtmlExport = {
         element.id = namespacedId;
       });
       if (ids.size === 0) return;
-      svg.querySelectorAll("*").forEach((element) => {
+      // CSS clip-path references may live on HTML elements outside this SVG.
+      root.querySelectorAll("*").forEach((element) => {
         [...element.attributes].forEach((attribute) => {
           let value = attribute.value;
           ids.forEach((namespacedId, originalId) => {
@@ -15758,6 +15823,112 @@ const FloorPlanDerivedZones = {
 window.FloorPlanDerivedZones = FloorPlanDerivedZones;
 
 
+// Physical plan visibility is independent of the room overlap graph.
+const FloorPlanStairProjection = {
+  intersection(a, b) {
+    const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+    const w = Math.min(a.x + a.w, b.x + b.w) - x;
+    const l = Math.min(a.y + a.l, b.y + b.l) - y;
+    return w > 1e-8 && l > 1e-8 ? { x, y, w, l } : null;
+  },
+
+  floorRegions(rooms, slabs = []) {
+    return rooms.flatMap(room => room.parts.flatMap(part => {
+      const floorSlabs = slabs.filter(slab => (slab.floorId ?? null) === (room.floorId ?? null));
+      const pieces = floorSlabs.length ? floorSlabs.flatMap(slab => slab.parts
+        .map(concrete => this.intersection(part, concrete)).filter(Boolean)) : [part];
+      return pieces.map(piece => ({ ...piece, z0: part.z0, floorId: room.floorId,
+        roomId: room.id, partId: part.id, layer: room.layer ?? 0 }));
+    }));
+  },
+
+  layer(part, rooms, layers) {
+    let layer = 1;
+    for (const room of rooms) for (const floor of room.parts) {
+      if ((floor.z0 ?? room.z0 ?? 0) > part.z1 + 1e-8 || !this.intersection(part, floor)) continue;
+      const roomLayer = layers.get(FloorPlanOverlapAnalysis.partKey(room.id, floor.id)) ?? 0;
+      layer = Math.max(layer, roomLayer + 1);
+    }
+    return layer;
+  },
+
+  visiblePolygons(part, floors, stairParts = []) {
+    if (part.rotation) return [FloorPlanGeometryOperations.rectangle(part)];
+    const flight = /\bstair-flight\b/.test(part.classes ?? "");
+    const steps = flight ? FloorPlanGeometry.stairBoxes(part) : [part];
+    const upperSteps = stairParts.filter(other => other !== part
+      && !(other.ownerId === part.ownerId && other.id === part.id))
+      .flatMap(other => /\bstair-flight\b/.test(other.classes ?? "") ? FloorPlanGeometry.stairBoxes(other) : [other])
+      .map(step => ({ ...step, z0: step.z1 }));
+    return FloorPlanGeometryOperations.union(steps.flatMap(step => {
+      let polygons = [FloorPlanGeometryOperations.rectangle(step)];
+      for (const floor of [...floors, ...upperSteps]) {
+        if (floor.z0 <= step.z1 + 1e-8 || !this.intersection(step, floor)) continue;
+        const cutter = FloorPlanGeometryOperations.rectangle(floor);
+        polygons = polygons.flatMap(polygon => FloorPlanGeometryOperations.subtract(polygon, cutter));
+      }
+      return polygons;
+    }));
+  },
+};
+
+window.FloorPlanStairProjection = FloorPlanStairProjection;
+
+
+const FloorPlanStairProjectionView = {
+  floors(plan) {
+    const selected = new Set((plan.visibleFloors?.() ?? []).map(floor => floor.id ?? null));
+    const rooms = (plan.allRooms ?? []).filter(room => selected.has(room.floorId ?? null)
+      && !plan.invalidRoomIds?.has(room.id)).map(room => ({
+        id: room.id, floorId: room.floorId,
+        parts: plan.getRoomGeometry(room.id).normalizedParts,
+      }));
+    return FloorPlanStairProjection.floorRegions(rooms, plan.allSlabs ?? []);
+  },
+
+  update(plan) {
+    if (!plan.stairElements?.some(element => element.dataset.kind === "stair")) return;
+    const floors = this.floors(plan);
+    const stairParts = (plan.visibleStairs?.() ?? []).flatMap(entry => plan.getRoomGeometry(entry.id).normalizedParts);
+    plan.stairElements.filter(element => element.dataset.kind === "stair").forEach((element, index) => {
+      const parts = plan.getRoomGeometry(element.dataset.id).normalizedParts;
+      let visible = false;
+      parts.forEach((part, partIndex) => {
+        const target = element.geometryParts.find(entry => entry.id === part.id)?.element ?? element;
+        const polygons = FloorPlanStairProjection.visiblePolygons(part, floors, stairParts);
+        visible ||= polygons.length > 0;
+        target.querySelector(":scope > .stair-projection-clip")?.remove();
+        if (!polygons.length) {
+          target.style.clipPath = "polygon(0 0, 0 0, 0 0)";
+          return;
+        }
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.classList.add("stair-projection-clip");
+        svg.setAttribute("width", "0");
+        svg.setAttribute("height", "0");
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.position = "absolute";
+        const defs = document.createElementNS(svg.namespaceURI, "defs");
+        const clip = document.createElementNS(svg.namespaceURI, "clipPath");
+        clip.id = `stair-projection-${index}-${partIndex}`;
+        clip.setAttribute("clipPathUnits", "objectBoundingBox");
+        const path = document.createElementNS(svg.namespaceURI, "path");
+        path.setAttribute("d", polygons.map(polygon => `M${polygon.map(([x, y]) =>
+          `${(x - part.x) / part.w},${(y - part.y) / part.l}`).join("L")}Z`).join(" "));
+        clip.append(path);
+        defs.append(clip);
+        svg.append(defs);
+        target.append(svg);
+        target.style.clipPath = `url(#${clip.id})`;
+      });
+      element.classList.toggle("stair-occluded", !visible);
+    });
+  },
+};
+
+window.FloorPlanStairProjectionView = FloorPlanStairProjectionView;
+
+
 // Clearance uses the same inclined underside as walls and the 3D stair solids.
 const FloorPlanStairHeadroom = {
   // One conservative minimum for the entire walking surface of each tread.
@@ -15835,13 +16006,15 @@ const FloorPlanStairHeadroom = {
     return [...regions.values()];
   },
 
-  presentationRegions(results) {
+  presentationRegions(results, floors = []) {
     const claimed = [];
     const regions = [];
     // When selected levels overlap in XY, show the uppermost real floor.
     // Other stair owners on that floor share one disjoint painted region.
     for (const result of [...results].sort((a, b) => b.floorZ - a.floorZ)) {
-      const clipped = FloorPlanHeadroomAnalysis.subtractRegions(result, claimed);
+      const higherFloors = floors.filter(floor => floor.z0 > result.floorZ + 1e-8)
+        .map(floor => FloorPlanGeometryOperations.rectangle(floor));
+      const clipped = FloorPlanHeadroomAnalysis.subtractRegions(result, [...claimed, ...higherFloors]);
       if (clipped.covered.area <= 1e-8) continue;
       regions.push(clipped);
       claimed.push(...clipped.covered.polygons);
@@ -15895,15 +16068,23 @@ const FloorPlanStairHeadroom = {
 
   sourceLayers(plan) {
     const targets = (value) => plan.normalizeOverlapTargets(value);
-    const rooms = [...plan.allRooms, ...(plan.allStairs ?? [])].filter((room) => !plan.invalidRoomIds.has(room.id)).map((room) => {
+    const rooms = plan.allRooms.filter((room) => !plan.invalidRoomIds.has(room.id)).map((room) => {
       const definition = plan.roomDefinitions.get(room.id);
       return { id: room.id, floorId: room.floorId,
         parts: plan.getRoomGeometry(room.id).normalizedParts.map((part) => ({ ...part,
           overlapTargets: targets(part.overlaps ?? definition.overlaps),
           overlayTargets: targets(part.overlays ?? definition.overlays) })) };
     });
-    return FloorPlanOverlapAnalysis.analyze({ rooms,
+    const layers = FloorPlanOverlapAnalysis.analyze({ rooms,
       items: plan.allItems.map((item) => ({ id: item.id, overlayTargets: targets(item.overlays) })) }).layers;
+    for (const stair of plan.allStairs ?? []) {
+      if (plan.invalidRoomIds.has(stair.id)) continue;
+      for (const part of plan.getRoomGeometry(stair.id).normalizedParts) {
+        layers.set(FloorPlanOverlapAnalysis.partKey(stair.id, part.id),
+          FloorPlanStairProjection.layer(part, rooms, layers));
+      }
+    }
+    return layers;
   },
 };
 window.FloorPlanStairHeadroom = FloorPlanStairHeadroom;
@@ -15919,7 +16100,8 @@ const FloorPlanStairHeadroomView = {
         .map(node => plan.stairSourceLayers?.get(FloorPlanOverlapAnalysis.partKey(node.ownerId, node.partId)) ?? 0);
       return this.isVisible(0, layers);
     });
-    plan.stairHeadroomRegions = FloorPlanStairHeadroom.presentationRegions(candidates);
+    plan.stairHeadroomRegions = FloorPlanStairHeadroom.presentationRegions(candidates,
+      window.FloorPlanStairProjectionView?.floors(plan) ?? []);
     for (const [index, result] of plan.stairHeadroomRegions.entries()) {
       const sourceLayers = (plan.stairConnectivity?.nodes ?? [])
         .filter((node) => node.ownerId === result.ownerId)
@@ -16036,7 +16218,7 @@ const FloorPlanStairAccessView = {
       const rooms = [...plan.roomElements, ...plan.stairElements]
         .filter((room) => room.dataset.id === ownerId);
       const visible = rooms.some((room) => !room.classList.contains("layer-hidden")
-        && !room.classList.contains("plan-hidden") && room.geometryParts.some((part) => {
+        && !room.classList.contains("plan-hidden") && !room.classList.contains("stair-occluded") && room.geometryParts.some((part) => {
           const source = part.element ?? room;
           return !source.classList.contains("layer-hidden") && !source.classList.contains("plan-hidden");
         }));

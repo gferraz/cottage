@@ -33,6 +33,26 @@ test('first-class stairs keep access and clearance analyses without room area or
   assert.deepEqual(rows.map(r => r.area), [16, 16]);
   assert.ok(plan.allSlabs.every(s => s.parts.every(p => p.x + p.w <= 4)));
 });
+
+test('independent stairs preserve room area and headroom with or without old overlap fields', () => {
+  const source = config();
+  source.floors[0].stairs[0].from = [1, 0, 0];
+  source.floors[0].stairs[0].to = [2.2, 3, 3];
+  const plain = prepare(source);
+  assert.deepEqual(plain.errors, []);
+  assert.equal(plain.netRoomAreas.get('room'), 16);
+  assert.equal(plain.netRoomAreas.has('access'), false);
+  assert.ok(plain.stairHeadroomResults.some(result => result.ownerId === 'access'));
+  const layer = plain.stairSourceLayers.get('access.access');
+  assert.equal(layer, 1);
+  source.floors[0].stairs[0].overlaps = ['room'];
+  source.floors[0].stairs[0].overlays = ['unknown'];
+  const legacy = prepare(source);
+  assert.deepEqual(legacy.errors, []);
+  assert.equal(legacy.netRoomAreas.get('room'), 16);
+  assert.equal(legacy.stairSourceLayers.get('access.access'), layer);
+  assert.deepEqual(legacy.headroomResults.get('room'), plain.headroomResults.get('room'));
+});
 test('walls can use a first-class stair at its declared floor as their upper limit', () => {
   const source = config();
   source.floors[0].stairs = [];

@@ -71,19 +71,16 @@
       scope: "ground-center",
       // Descendo do foyer: dois espelhos de 17 cm e um piso intermediário de 28 cm.
       // O lance termina antes da escada principal, que começa 30 cm após o foyer.
-      from: ["foyer.x0", "foyer.y1 + 0.28", "ground-center.z0"],
+      from: ["office.x0 + 1.2", "foyer.y1 + 0.28", "ground-center.z0"],
       to: ["x0 + 1.2", "foyer.y1", "ground-front.z0"],
       orientation: "longitudinal",
       risers: 2,
-      overlaps: ["hallway"],
-      overlays: ["hallway"]
+      tread: 0.3
     },
     {
       id: "main-stairs",
       label: "Escada Principal",
-      pos: ["foyer.x0", "foyer.y0 + 1.8", "ground-front.z0"],
-      overlaps: ["foyer", "hallway"],
-      overlays: ["foyer", "hallway"],
+      anchor: { x1: "office.x0", y0: "foyer.y0 + 1.8", z0: "ground-front.z0" },
       parts: [
         // 13 espelhos de 17 cm; 12 pisos de 30 cm = 3,60 m até o patamar.
         { id: "lower-flight",  direction: "+y", risers: 13, riser: "params.level_riser", tread: 0.3, to: "z0 + 13 * params.level_riser" },
@@ -100,7 +97,7 @@
       storey: "ground",
       label: "Térreo frontal",
       z0: 0.45,
-      slab: { visible: false },
+      slab: { visible: true },
       rooms: [
         {
           id: "foyer",
@@ -249,7 +246,7 @@
       label: "Térreo central",
       // A diferença para o foyer é sempre exatamente de dois espelhos.
       z0: "ground-front.z0 - 2 * params.level_riser",
-      slab: { visible: false },
+      slab: { visible: true },
       rooms: [
         {
           id: "closet",
@@ -376,10 +373,9 @@
     },
     {
       id: "perimeter-plinth",
-      scope: "ground",
       color: "mate-amargo",
       base: "terrain",
-      top: "ground.z0",
+      top: "ground-front.z0",
       path: {
         points: [
           ["main.x0", "main.y1"],

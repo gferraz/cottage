@@ -231,6 +231,11 @@ const FloorPlan3DElements = {
         }
         const landingMaterial = this.heightMaterial(plan, THREE, wallMaterial, landing, z0).clone();
         landingMaterial.side = THREE.DoubleSide;
+        // The landing has no structural thickness in the model. Its surface
+        // covers coplanar wall caps without changing either object's elevation.
+        landingMaterial.polygonOffset = true;
+        landingMaterial.polygonOffsetFactor = -1;
+        landingMaterial.polygonOffsetUnits = -1;
         if (landing.color && !landing.stairGradient) {
           const color = plan.themeFillColor(landing.color).replace(
             /var\((--[\w-]+)\)/g,

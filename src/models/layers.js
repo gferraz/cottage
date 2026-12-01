@@ -7,7 +7,7 @@ const FloorPlanLayers = {
     const rooms = [...plan.roomElements, ...plan.stairElements];
     // Projected stairs belong to another floor; their layer graph has already
     // been resolved against the source rooms in the prepared project.
-    const localRooms = rooms.filter(room => room.dataset.spanningStair !== "true");
+    const localRooms = rooms.filter(room => room.dataset.kind !== "stair" && room.dataset.spanningStair !== "true");
     const analysis = FloorPlanOverlapAnalysis.analyze({
       rooms: localRooms.map((room) => ({
         id: room.dataset.id,
@@ -31,7 +31,7 @@ const FloorPlanLayers = {
       ...analysis.errors,
     ];
     rooms.forEach((room) => {
-      const projected = room.dataset.spanningStair === "true";
+      const projected = room.dataset.kind === "stair" || room.dataset.spanningStair === "true";
       const index = localRooms.indexOf(room);
       room.classList.remove("room-overlap", "room-overlap-above", "room-overlap-below");
       if (analysis.collidingRooms.has(index)) room.classList.add("room-overlap");
@@ -77,6 +77,7 @@ const FloorPlanLayers = {
   },
 
   updateLayerVisibility(plan) {
+    window.FloorPlanStairProjectionView?.update(plan);
     const cutoff = plan.layerCutoff;
     plan.root
       .querySelectorAll(".plan-generated, [data-layer]")

@@ -78,7 +78,7 @@ const FloorPlanMetrics = {
     if (prepared !== undefined) return prepared;
     return FloorPlanModel.calculateNetRoomArea(
       room,
-      [...plan.roomElements, ...(plan.stairElements ?? [])],
+      plan.roomElements,
       plan.itemElements,
     );
   },

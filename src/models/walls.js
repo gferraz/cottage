@@ -314,12 +314,20 @@ const FloorPlanWalls = {
       candidates.forEach((candidate) => {
         const key = FloorPlanOverlapAnalysis.partKey(ownerId, candidate.id);
         const overlays = plan.normalizeOverlapTargets(candidate.overlays ?? upper.overlays);
-        if (!overlays.some((target) => targets.has(target))
+        const independent = plan.stairDefinitions?.has(ownerId);
+        if (!independent && !overlays.some((target) => targets.has(target))
           && !lowerTargets.includes(ownerId) && !lowerTargets.includes(key)) return;
         const geometry = plan.getRoomGeometry(ownerId).normalizedParts
           .find((entry) => entry.id === candidate.id);
         if (!geometry || geometry.z1 <= floorZ + 1e-8
           || !/\bstair-(flight|landing)\b/.test(geometry.classes ?? "")) return;
+        if (independent) {
+          const lower = part ?? plan.getRoomGeometry(roomId).nominalGeometry;
+          if (!FloorPlanStairProjection.intersection(geometry, {
+            x: lower.x - padding, y: lower.y - padding,
+            w: lower.w + 2 * padding, l: lower.l + 2 * padding,
+          })) return;
+        }
         ids.push(upper.parts?.length ? candidate.id : ownerId);
       });
     });
