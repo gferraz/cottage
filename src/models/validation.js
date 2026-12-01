@@ -49,7 +49,10 @@ const FloorPlanValidation = {
       if (!Number.isFinite(z0)) {
         errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: z0 precisa ser numérico` });
       }
-      if (!Number.isFinite(wallMaxHeight) || wallMaxHeight <= 0) {
+      if (floor.z1 !== undefined && (!Number.isFinite(Number(floor.z1)) || Number(floor.z1) <= z0)) {
+        errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: z1 precisa ser numérico e superior a z0` });
+      }
+      if (floor.z1 === undefined && (!Number.isFinite(wallMaxHeight) || wallMaxHeight <= 0)) {
         errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: ceiling_height precisa ser positivo` });
       }
     });

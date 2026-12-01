@@ -535,6 +535,12 @@ As faixas são cumulativas e descontam as sobreposições declaradas, como a
 área útil dos cômodos. Este cálculo considera coberturas, sem inferir forros,
 lajes ou obstáculos internos.
 
+### Cota superior do piso (`z1`)
+
+Um piso pode usar `z1: "upper.z0"` para indicar a cota superior absoluta. A altura das paredes é calculada por `z1 - z0`, acompanhando mudanças nas cotas. `z1` aceita números, expressões com parâmetros e referências às cotas `z0`/`z1` de outros pisos, independentemente da ordem do arquivo; ciclos são rejeitados. A cota superior precisa ser maior que a inferior.
+
+`z1` substitui a altura herdada de `config.floors.ceiling_height`. Não declare `z1` e `ceiling_height` diretamente no mesmo piso. Pisos sem `z1` mantêm o comportamento anterior. O limite é o topo até onde as paredes podem chegar; lajes continuam recortando-as na face inferior. Também é aceito na raiz de plantas de piso único.
+
 ### Laje do piso (`slab`)
 
 Cada piso pode declarar `slab: { id: "slab-ground", label: "Laje — Térreo", thickness: 0.15 }`.

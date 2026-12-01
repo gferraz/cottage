@@ -1,6 +1,7 @@
 const FloorPlanModel = {
   // Symbol metadata survives internal object spreads but is omitted by JSON.stringify.
   deprecationWarningsKey: Symbol("deprecationWarnings"),
+  floorHeightDerivedKey: Symbol("floor-height-derived"),
 
   collectDeprecations(config) {
     const warnings = [];
@@ -181,24 +182,38 @@ const FloorPlanModel = {
   resolveFloorLevels(config) {
     const floors = config.floors ?? [config];
     const byId = new Map(floors.filter(floor => floor.id).map(floor => [floor.id, floor]));
+    const nodes = new Map(floors.map(floor => [floor, {
+      z0: { floor, axis: "z0" }, z1: { floor, axis: "z1" },
+    }]));
     const evaluate = FloorPlanExpressions.dependencies({
-      label: floor => `${floor.id ?? "pavimento"}.z0`,
-      location: floor => window.FloorPlanParser?.location(floor, "z0") ?? window.FloorPlanParser?.location(floor),
+      label: ({ floor, axis }) => `${floor.id ?? "pavimento"}.${axis}`,
+      location: ({ floor, axis }) => window.FloorPlanParser?.location(floor, axis) ?? window.FloorPlanParser?.location(floor),
       cycleMessage: name => `Referência circular na cota ${name}`,
       invalidMessage: name => `A cota ${name} precisa ser numérica e finita`,
-      read(floor, resolve) {
-        return FloorPlanExpressions.evaluate(floor.z0 ?? 0, reference => {
-          const match = reference.match(/^([A-Za-z_][\w-]*)\.z0$/);
-          const label = `${floor.id ?? "pavimento"}.z0`;
-          if (!match) throw new Error(`Referência inválida na cota ${label}: ${reference}. Use ID-do-pavimento.z0`);
+      read({ floor, axis }, resolve) {
+        const referenceValue = reference => {
+          const match = reference.match(/^([A-Za-z_][\w-]*)\.(z0|z1)$/);
+          const label = `${floor.id ?? "pavimento"}.${axis}`;
+          if (!match) throw new Error(`Referência inválida na cota ${label}: ${reference}. Use ID-do-pavimento.z0 ou z1`);
           const target = byId.get(match[1]);
           if (!target) throw new Error(`Pavimento desconhecido na cota ${label}: ${match[1]}`);
-          return resolve(target);
-        });
+          return resolve(nodes.get(target)[match[2]]);
+        };
+        if (axis === "z1" && floor.z1 === undefined) {
+          return resolve(nodes.get(floor).z0) + FloorPlanExpressions.evaluate(
+            floor.ceiling_height ?? floor.wall_max_height ?? 0, referenceValue);
+        }
+        return FloorPlanExpressions.evaluate(floor[axis] ?? 0, referenceValue);
       },
     });
     const resolved = floors.map(floor => {
-      const result = { ...floor, ...(floor.z0 !== undefined ? { z0: evaluate(floor) } : {}) };
+      const bottom = evaluate(nodes.get(floor).z0);
+      const result = { ...floor, ...(floor.z0 !== undefined ? { z0: bottom } : {}) };
+      if (floor.z1 !== undefined) {
+        result.z1 = evaluate(nodes.get(floor).z1);
+        result.ceiling_height = result.z1 - bottom;
+        result[this.floorHeightDerivedKey] = true;
+      }
       return window.FloorPlanParser?.copyLocation(floor, result) ?? result;
     });
     const result = config.floors ? { ...config, floors: resolved } : resolved[0];
@@ -260,12 +275,16 @@ const FloorPlanModel = {
       return window.FloorPlanParser?.copyLocation(entry, result) ?? result;
     };
     const expand = (floor) => {
+      if (floor.z1 !== undefined && floor.ceiling_height !== undefined && !floor[this.floorHeightDerivedKey]) {
+        throw FloorPlanExpressions.withLocation(new Error("Não combine z1 e ceiling_height no mesmo piso"),
+          window.FloorPlanParser?.location(floor, "z1") ?? window.FloorPlanParser?.location(floor));
+      }
       const ceilingHeight = floor.ceiling_height ?? floor.wall_max_height ??
         defaults.floors?.ceiling_height ?? defaults.floors?.wall_max_height;
       const result = {
         ...floor,
         ...(useHouseSides && floor.rooms ? { rooms: floor.rooms.map(roomWithPlanWalls) } : {}),
-        ...(ceilingHeight !== undefined ? { ceiling_height: ceilingHeight } : {}),
+        ...(floor.z1 === undefined && ceilingHeight !== undefined ? { ceiling_height: ceilingHeight } : {}),
         ...(floor.stairs ? { stairs: floor.stairs.map(stairWithDefaults).map(stair => useHouseSides ? roomWithPlanWalls(stair) : stair) } : {}),
         ...(floor.roofs ? { roofs: floor.roofs.map(roofWithDefaults) } : {}),
       };

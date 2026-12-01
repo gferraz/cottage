@@ -246,6 +246,7 @@
       label: "Térreo central",
       // A diferença para o foyer é sempre exatamente de dois espelhos.
       z0: "ground-front.z0 - 2 * params.level_riser",
+      z1: "upper.z0",
       slab: { visible: true },
       rooms: [
         {

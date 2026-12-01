@@ -45,3 +45,38 @@ test('floor level errors retain the source file, line and property path', () => 
     return true;
   });
 });
+
+require('../src/models/validation.js');
+test('floor z1 overrides inherited height and follows level changes without mutating input', () => {
+  const source = { config: { floors: { ceiling_height: 3.06 } }, floors: [
+    { id: 'center', z0: 0.11, z1: 'upper.z0' },
+    { id: 'upper', z0: 3.51 },
+  ] };
+  const before = structuredClone(source);
+  const model = FloorPlanModel.fromConfig(source);
+  assert.ok(Math.abs(model.floors[0].ceiling_height - 3.4) < 1e-9);
+  assert.equal(model.floors[0].z1, 3.51);
+  assert.deepEqual(source, before);
+  assert.deepEqual(FloorPlanModel.fromConfig(model.config).floors, model.floors);
+  source.floors[0].z0 = -0.23;
+  assert.ok(Math.abs(FloorPlanModel.fromConfig(source).floors[0].ceiling_height - 3.74) < 1e-9);
+  assert.equal(FloorPlanModel.fromConfig({ z0: 1, z1: 4 }).floors[0].ceiling_height, 3);
+});
+
+test('floor z1 participates in forward dependencies and cycles and rejects explicit height conflicts', () => {
+  const model = FloorPlanModel.fromConfig({ config: { floors: { ceiling_height: 3 } }, floors: [
+    { id: 'a', z0: 0, z1: 'b.z1 - 1' }, { id: 'b', z0: 2 }, { id: 'c', z0: 'a.z1' },
+  ] });
+  assert.equal(model.floors[0].z1, 4);
+  assert.equal(model.floors[2].z0, 4);
+  assert.throws(() => FloorPlanModel.fromConfig({ floors: [
+    { id: 'a', z0: 0, z1: 'b.z1' }, { id: 'b', z0: 0, z1: 'a.z1' },
+  ] }), /circular/);
+  assert.throws(() => FloorPlanModel.fromConfig({ z0: 0, z1: 3, ceiling_height: 3 }), /Não combine/);
+  for (const z1 of [0, -1]) {
+    const result = FloorPlanModel.fromConfig({ id: 'bad', z0: 0, z1 });
+    assert.match(FloorPlanValidation.validateFloors(result.config)[0].message, /z1.*superior/);
+  }
+  const source = FloorPlanParser.parse('{id:"bad",z0:0,z1:"missing.z0"}', { filename: 'tops.json5' });
+  assert.throws(() => FloorPlanModel.fromConfig(source), error => error.location.path === 'z1');
+});
