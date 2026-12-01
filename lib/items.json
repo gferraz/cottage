@@ -1,25 +1,41 @@
 {
   "rug": {
     "label": "Tapete",
-    "size": [2, 3, 0.01],
+    "size": [
+      2,
+      3,
+      0.01
+    ],
     "classes": "furniture rug",
     "color": "endro"
   },
   "dining-table": {
     "label": "Mesa de jantar",
-    "size": [1.8, 0.9, 0.75],
+    "size": [
+      1.8,
+      0.9,
+      0.75
+    ],
     "classes": "furniture table",
     "color": "furniture"
   },
   "washing-machine": {
     "label": "Lavadora",
-    "size": [0.6, 0.6, 0.85],
+    "size": [
+      0.6,
+      0.6,
+      0.85
+    ],
     "classes": "appliance washing-machine",
     "color": "appliance"
   },
   "queen-bed": {
     "label": "Cama Queen",
-    "size": [1.6, 2, 0.55],
+    "size": [
+      1.6,
+      2,
+      0.55
+    ],
     "classes": "furniture queen-bed",
     "nightstand": {
       "w": 0.5,
@@ -70,5 +86,15 @@
     ],
     "classes": "architectural railing",
     "color": "neutral"
+  },
+  "closet-hangers": {
+    "label": "Cabideiro",
+    "size": [
+      1.2,
+      0.6,
+      1.8
+    ],
+    "classes": "furniture closet-hangers",
+    "color": "#f5ead6"
   }
 }

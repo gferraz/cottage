@@ -898,18 +898,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   background: repeating-linear-gradient(135deg, rgba(90, 120, 160, 0.16) 0 2px, transparent 2px 8px);
   border: 1px dashed rgba(65, 95, 135, 0.9);
 }
-.site .stair-access-zone::after { rotate: 180deg; }
-.stair-access-zone::after {
-  content: "Acesso";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #415f87;
-  font-size: 9px;
-  text-shadow: 0 0 3px white, 0 0 3px white;
-}
-
 .plan-item.stair-headroom-zone {
   z-index: 6;
   opacity: 1;
@@ -1131,6 +1119,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .three-seat-sofa { border: 2px solid #756070; border-radius: 10px; background: #cbb8c8; }
 .armchair { border: 2px solid #756070; border-radius: 12px; background: #d8c8d5; }
 .appliance { z-index: 6; border: 2px solid #53616b; border-radius: 3px; background: #d9e1e5; }
+.plan-item.closet-hangers { border: 2px solid #405cff; background-color: #f5ead6; background-image: repeating-linear-gradient(90deg, transparent 0 11%, #405cff 11% 12%, transparent 12% 20%); }
+.plan-item.closet-hangers::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #405cff; }
 .washing-machine::after { content: ""; position: absolute; inset: 18%; border: 2px solid #71808a; border-radius: 50%; background: #eef4f6; }
 
 .compound-room {
@@ -1623,7 +1613,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 
   .plan-workspace {
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-columns: 140px minmax(0, 1fr);
     align-items: start;
     column-gap: clamp(20px, 3vw, 44px);
     row-gap: 0;
@@ -1634,6 +1624,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   .plan-workspace[hidden] { display: none !important; }
 
   .plan-workspace > .project-overview {
+    order: 0;
     grid-column: 1 / -1;
     grid-row: 1;
     width: 100%;
@@ -1641,17 +1632,35 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     margin: 0 0 30px;
   }
 
+  .plan-workspace > .project-actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    flex-flow: row nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    width: 100%;
+    margin: 0 0 24px;
+  }
+
+  #plan-workspace > .project-actions > button {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+    white-space: nowrap;
+  }
+
   .plan-workspace > .plan-controls {
     position: sticky;
     top: 20px;
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 3;
     align-self: start;
-    width: 112px;
+    width: 140px;
     margin: 0;
   }
 
-  .plan-workspace > :not(.project-overview):not(.plan-controls) {
+  .plan-workspace > :not(.project-overview):not(.plan-controls):not(.project-actions) {
     grid-column: 2;
     width: min(100%, 1240px);
     margin-right: auto;
@@ -1664,6 +1673,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   body.page-has-plan { padding: 18px 14px 32px; }
   .plan-workspace { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
   .plan-workspace > .project-overview { grid-column: 1; grid-row: auto; margin-bottom: 18px; }
+  .plan-workspace > .project-actions { grid-column: 1; grid-row: auto; margin-bottom: 16px; }
   .plan-workspace > .plan-controls {
     position: static;
     grid-column: 1;
@@ -1675,7 +1685,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     margin-bottom: 16px;
   }
   .plan-workspace > .plan-controls > button { margin-bottom: 4px; }
-  .plan-workspace > :not(.project-overview):not(.plan-controls) {
+  .plan-workspace > :not(.project-overview):not(.plan-controls):not(.project-actions) {
     grid-column: 1;
     grid-row: auto;
     width: 100%;
@@ -1691,6 +1701,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   :root { --m: 16px; }
   body { min-width: 0; padding: 5mm; color: #000; overflow: visible; }
   .plan-controls,
+  .project-actions,
   #json-file,
   #load-json,
   #download-html,
@@ -2229,18 +2240,6 @@ p { margin: 0 0 18px; color: var(--theme-muted); font-size: 13px; }
   background: repeating-linear-gradient(135deg, rgba(90, 120, 160, 0.16) 0 2px, transparent 2px 8px);
   border: 1px dashed rgba(65, 95, 135, 0.9);
 }
-.site .stair-access-zone::after { rotate: 180deg; }
-.stair-access-zone::after {
-  content: "Acesso";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #415f87;
-  font-size: 9px;
-  text-shadow: 0 0 3px white, 0 0 3px white;
-}
-
 .plan-item.stair-headroom-zone {
   z-index: 6;
   opacity: 1;
@@ -2484,6 +2483,8 @@ body:has(.hide-headroom) #comfort-legend {
 .three-seat-sofa { border: 2px solid #756070; border-radius: 10px; background: #cbb8c8; }
 .armchair { border: 2px solid #756070; border-radius: 12px; background: #d8c8d5; }
 .appliance { z-index: 6; border: 2px solid #53616b; border-radius: 3px; background: #d9e1e5; }
+.plan-item.closet-hangers { border: 2px solid #405cff; background-color: #f5ead6; background-image: repeating-linear-gradient(90deg, transparent 0 11%, #405cff 11% 12%, transparent 12% 20%); }
+.plan-item.closet-hangers::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #405cff; }
 .washing-machine::after { content: ""; position: absolute; inset: 18%; border: 2px solid #71808a; border-radius: 50%; background: #eef4f6; }
 
 .compound-room {
@@ -2738,7 +2739,7 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
         <ol class="empty-state-instructions">
           <li>Selecione um arquivo <code>.json</code> ou <code>.json5</code>.</li>
           <li>Aguarde o desenho e os dados do projeto aparecerem.</li>
-          <li>Para trocar de projeto depois, use “↑ Planta” na barra lateral.</li>
+          <li>Para trocar de projeto depois, use “↑ Planta” abaixo do cabeçalho.</li>
         </ol>
       </div>
       <div class="empty-state-illustration" aria-hidden="true">
@@ -2817,12 +2818,14 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
         <ul id="project-room-types"></ul>
       </section>
     </header>
-    <div class="plan-controls">
+    <div class="project-actions" role="group" aria-label="Arquivos da planta">
       <button id="load-json" type="button" title="Carregar planta (⌘/ / Ctrl+/)" aria-keyshortcuts="Meta+/ Control+/" onclick="document.querySelector('#json-file').click()">↑ Planta</button>
       <button id="load-example" type="button" data-load-example>Carregar exemplo</button>
       <button id="download-html" type="button">↓ HTML</button>
       <button id="download-markdown" type="button">↓ Markdown</button>
       <button id="download-dxf" type="button">↓ DXF</button>
+    </div>
+    <div class="plan-controls">
       <fieldset class="floor-selector" id="floor-selector" hidden>
         <legend>Visibilidade:</legend>
         <div id="floor-options"></div>
@@ -17630,7 +17633,7 @@ window.FloorPlan = FloorPlan;
 
 window.FloorPlanWindowLibrary = {"cottage-casement":{"w":0.9,"h":1.5,"z0":0.9,"type":"casement","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-fixed":{"w":0.9,"h":1.5,"z0":0.9,"type":"fixed","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-sliding":{"w":0.9,"h":1.5,"z0":0.9,"type":"sliding","direction":"right","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}}};
 
-window.FloorPlanCatalog = {"walls":{"thickness":0.12},"colors":{"casca-de-pinus":"#6e5241","jangada-de-bambu":"#ad9b8c","mate-amargo":"#606b4a","prosa-ao-entardecer":"#989192","tacho-de-cobre":"#b27147","leite-maltado":"#decabd","endro":"#7c9067","malva-exotica":"#afa7ac","sertao-nordestino":"#cd7d4c","desejo-ambar":"#f2cb96","abobrinha-italiana":"#9ea67d","aroma-de-uva":"#c5c0c9","furniture":"#765438","bed":"#78b8b2","appliance":"#c7d2dc","sanitary":"#d9e8ee","circulation":"#f5eede","terracotta":"#b15232","neutral":"#d8d8d8","item":"#b8b9b6"},"items":{"rug":{"label":"Tapete","size":[2,3,0.01],"classes":"furniture rug","color":"endro"},"dining-table":{"label":"Mesa de jantar","size":[1.8,0.9,0.75],"classes":"furniture table","color":"furniture"},"washing-machine":{"label":"Lavadora","size":[0.6,0.6,0.85],"classes":"appliance washing-machine","color":"appliance"},"queen-bed":{"label":"Cama Queen","size":[1.6,2,0.55],"classes":"furniture queen-bed","nightstand":{"w":0.5,"side":"both"},"color":"bed"},"twin-bed":{"label":"Cama Twin","size":[0.97,1.91,0.55],"classes":"furniture twin-bed","nightstand":{"w":0.4,"side":"right"},"color":"bed"},"three-seat-sofa":{"label":"Sofá de 3 lugares","size":[2.3,0.9,0.85],"classes":"furniture three-seat-sofa","color":"furniture"},"armchair":{"label":"Poltrona","size":[0.8,0.85,0.85],"classes":"furniture armchair","color":"furniture"},"railing":{"label":"Cerca da varanda","size":[1,0.08,1.1],"classes":"architectural railing","color":"neutral"}},"openings":{"door":{"w":0.8,"z0":0,"h":2.1},"opening":{"w":1,"z0":0,"h":2.1},"window":{"w":0.9,"z0":0.9,"h":1.5}}};
+window.FloorPlanCatalog = {"walls":{"thickness":0.12},"colors":{"casca-de-pinus":"#6e5241","jangada-de-bambu":"#ad9b8c","mate-amargo":"#606b4a","prosa-ao-entardecer":"#989192","tacho-de-cobre":"#b27147","leite-maltado":"#decabd","endro":"#7c9067","malva-exotica":"#afa7ac","sertao-nordestino":"#cd7d4c","desejo-ambar":"#f2cb96","abobrinha-italiana":"#9ea67d","aroma-de-uva":"#c5c0c9","furniture":"#765438","bed":"#78b8b2","appliance":"#c7d2dc","sanitary":"#d9e8ee","circulation":"#f5eede","terracotta":"#b15232","neutral":"#d8d8d8","item":"#b8b9b6"},"items":{"rug":{"label":"Tapete","size":[2,3,0.01],"classes":"furniture rug","color":"endro"},"dining-table":{"label":"Mesa de jantar","size":[1.8,0.9,0.75],"classes":"furniture table","color":"furniture"},"washing-machine":{"label":"Lavadora","size":[0.6,0.6,0.85],"classes":"appliance washing-machine","color":"appliance"},"queen-bed":{"label":"Cama Queen","size":[1.6,2,0.55],"classes":"furniture queen-bed","nightstand":{"w":0.5,"side":"both"},"color":"bed"},"twin-bed":{"label":"Cama Twin","size":[0.97,1.91,0.55],"classes":"furniture twin-bed","nightstand":{"w":0.4,"side":"right"},"color":"bed"},"three-seat-sofa":{"label":"Sofá de 3 lugares","size":[2.3,0.9,0.85],"classes":"furniture three-seat-sofa","color":"furniture"},"armchair":{"label":"Poltrona","size":[0.8,0.85,0.85],"classes":"furniture armchair","color":"furniture"},"railing":{"label":"Cerca da varanda","size":[1,0.08,1.1],"classes":"architectural railing","color":"neutral"},"closet-hangers":{"label":"Cabideiro","size":[1.2,0.6,1.8],"classes":"furniture closet-hangers","color":"#f5ead6"}},"openings":{"door":{"w":0.8,"z0":0,"h":2.1},"opening":{"w":1,"z0":0,"h":2.1},"window":{"w":0.9,"z0":0.9,"h":1.5}}};
 
 const floor = new FloorPlan({
   root: document.querySelector("#floor-plan"),

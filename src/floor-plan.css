@@ -836,18 +836,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   background: repeating-linear-gradient(135deg, rgba(90, 120, 160, 0.16) 0 2px, transparent 2px 8px);
   border: 1px dashed rgba(65, 95, 135, 0.9);
 }
-.site .stair-access-zone::after { rotate: 180deg; }
-.stair-access-zone::after {
-  content: "Acesso";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #415f87;
-  font-size: 9px;
-  text-shadow: 0 0 3px white, 0 0 3px white;
-}
-
 .plan-item.stair-headroom-zone {
   z-index: 6;
   opacity: 1;
@@ -1069,6 +1057,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .three-seat-sofa { border: 2px solid #756070; border-radius: 10px; background: #cbb8c8; }
 .armchair { border: 2px solid #756070; border-radius: 12px; background: #d8c8d5; }
 .appliance { z-index: 6; border: 2px solid #53616b; border-radius: 3px; background: #d9e1e5; }
+.plan-item.closet-hangers { border: 2px solid #405cff; background-color: #f5ead6; background-image: repeating-linear-gradient(90deg, transparent 0 11%, #405cff 11% 12%, transparent 12% 20%); }
+.plan-item.closet-hangers::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #405cff; }
 .washing-machine::after { content: ""; position: absolute; inset: 18%; border: 2px solid #71808a; border-radius: 50%; background: #eef4f6; }
 
 .compound-room {
@@ -1561,7 +1551,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 
   .plan-workspace {
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-columns: 140px minmax(0, 1fr);
     align-items: start;
     column-gap: clamp(20px, 3vw, 44px);
     row-gap: 0;
@@ -1572,6 +1562,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   .plan-workspace[hidden] { display: none !important; }
 
   .plan-workspace > .project-overview {
+    order: 0;
     grid-column: 1 / -1;
     grid-row: 1;
     width: 100%;
@@ -1579,17 +1570,35 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     margin: 0 0 30px;
   }
 
+  .plan-workspace > .project-actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    flex-flow: row nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    width: 100%;
+    margin: 0 0 24px;
+  }
+
+  #plan-workspace > .project-actions > button {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+    white-space: nowrap;
+  }
+
   .plan-workspace > .plan-controls {
     position: sticky;
     top: 20px;
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 3;
     align-self: start;
-    width: 112px;
+    width: 140px;
     margin: 0;
   }
 
-  .plan-workspace > :not(.project-overview):not(.plan-controls) {
+  .plan-workspace > :not(.project-overview):not(.plan-controls):not(.project-actions) {
     grid-column: 2;
     width: min(100%, 1240px);
     margin-right: auto;
@@ -1602,6 +1611,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   body.page-has-plan { padding: 18px 14px 32px; }
   .plan-workspace { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
   .plan-workspace > .project-overview { grid-column: 1; grid-row: auto; margin-bottom: 18px; }
+  .plan-workspace > .project-actions { grid-column: 1; grid-row: auto; margin-bottom: 16px; }
   .plan-workspace > .plan-controls {
     position: static;
     grid-column: 1;
@@ -1613,7 +1623,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     margin-bottom: 16px;
   }
   .plan-workspace > .plan-controls > button { margin-bottom: 4px; }
-  .plan-workspace > :not(.project-overview):not(.plan-controls) {
+  .plan-workspace > :not(.project-overview):not(.plan-controls):not(.project-actions) {
     grid-column: 1;
     grid-row: auto;
     width: 100%;
@@ -1629,6 +1639,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   :root { --m: 16px; }
   body { min-width: 0; padding: 5mm; color: #000; overflow: visible; }
   .plan-controls,
+  .project-actions,
   #json-file,
   #load-json,
   #download-html,

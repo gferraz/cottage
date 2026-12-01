@@ -52,7 +52,7 @@
   stairs: [
     {
       id: "front-stairs",
-      label: "Escada da varanda",
+      label: "Varanda",
       // Semipirâmide: dois blocos maciços, com pisos de 34 cm e espelhos de 17,06 cm.
       // Base no perfil do terreno: y = 3 - 0,68 = 2,32 m; z = 0,15 × 2,32 / 3,2.
       from: ["porch.xc - 1.5", "porch.y0 - 0.68", 0.10875],
@@ -66,12 +66,10 @@
       orientation: "longitudinal"
     },
     {
-      id: "foyer-hallway-stairs",
-      label: "Escada foyer–hallway",
+      id: "foyer-dining-stairs",
+      label: "Desnível Foyer",
       scope: "ground-center",
-      // Descendo do foyer: dois espelhos de 17 cm e um piso intermediário de 28 cm.
-      // Ocupa o vão livre entre a lateral do hallway e o primeiro lance principal.
-      from: ["hallway.x0", "foyer.y1 + 0.28", "ground-center.z0"],
+      from: ["foyer.x0", "foyer.y1 + 0.28", "ground-center.z0"],
       to: ["lower-flight.x0", "foyer.y1", "ground-front.z0"],
       orientation: "longitudinal",
       risers: 2,
@@ -79,22 +77,23 @@
     },
     {
       id: "main-stairs",
-      anchor: { room: "foyer", x1: "office.x0", y0: "foyer.y0 + 1.8", z0: "ground-front.z0" },
+      label: "Principal",
+      anchor: { room: "foyer", x1: "office.x0", y0: "foyer.y0 + 1.6", z0: "ground-front.z0" },
       parts: [
         // 13 espelhos de 17 cm; 12 pisos de 30 cm = 3,60 m até o patamar.
         { id: "lower-flight",  direction: "+y", risers: 13, riser: "params.level_riser", tread: 0.3, to: "z0 + 13 * params.level_riser" },
         { id: "first-landing", direction: "-x" },
         // Mais 5 espelhos de 17 cm; o piso superior fica a 18 × 17 cm do foyer.
-        { id: "upper-flight", direction: "-x", risers: 5, riser: "params.level_riser", tread: 0.3, to: "upper.z0", walls: [] }
+        { id: "upper-flight", direction: "-x", risers: 5, riser: "params.level_riser", tread: 0.3, to: "upper.z0" }
       ]
-    }
+    },
   ],
   floors: [
     {
       id: "ground-front",
       visible: true,
       storey: "ground",
-      label: "Térreo frontal",
+      label: "1. Frente",
       z0: 0.45,
       slab: { visible: true },
       rooms: [
@@ -104,7 +103,7 @@
           classes: "circulation",
           walls: ["front"],
           from: ["living.x1", "main.y0"],
-          to:   ["x0 + 2.4", "y0 + 1.8"],
+          to:   ["x0 + 2.4", "y0 + 2.3"],
           doors: [
             { from: "front", to: "porch",  opens: "outside", w: 1 },
           ]
@@ -163,8 +162,8 @@
         {
           id: "dining-buffet",
           label: "Buffet",
-          pos: ["dining.xc - 1.5", "dining.y1 - 0.5"],
-          size: [3, 0.5, 0.85],
+          pos: ["dining.x0 + 0.1", "dining.y1 - 0.5"],
+          size: [2.8, 0.5, 0.85],
           classes: "furniture storage",
           color: "furniture"
         },
@@ -172,7 +171,7 @@
           id: "dining-table",
           type: "dining-table",
           label: "Mesa de jantar",
-          pos: ["dining.xc - 0.55", "dining.yc - 1.5"],
+          pos: ["dining.x0 + 1", "dining.y0 + 1"],
           rotation: 90,
           size: [2.7, 1.1, 0.75]
         },
@@ -235,7 +234,7 @@
       id: "ground-center",
       visible: true,
       storey: "ground",
-      label: "Térreo central",
+      label: "1. Meio",
       // A diferença para o foyer é sempre exatamente de dois espelhos.
       z0: "ground-front.z0 - 2 * params.level_riser",
       z1: "upper.z0",
@@ -244,29 +243,25 @@
         {
           id: "closet",
           label: "Closet",
-          from: ["master-bedroom.x0", "master-bedroom.y1"],
-          to: ["master-bedroom.x1", "y0 + 2.2"],
-          walls: ["front", "left"]
+          from: ["foyer.xc", "office.y1"],
+          to: ["foyer.x1 + 0.8", "y0 + 3"],
+          walls: ["front", "rear", "left", "right"],
+          items: [
+            { type: "closet-hangers", pos: ["x0 + 0.05", "y0 + 0.1"], rotation: 90 }
+          ]
         },
         {
           id: "dining",
           label: "Jantar",
           from: ["main.x0", "living.y1"],
-          to: ["living.x1", "y0 + 5.5"],
-          walls: ["front", "left"]
-        },
-        {
-          id: "hallway",
-          label: "Hallway",
-          classes: "circulation",
-          from: ["foyer.x0", "foyer.y1"],
-          to: ["x0 + 1.2", "dining.y1"]
+          to: ["living.x1 + 1.2", "y0 + 5.6"],
+          walls: ["left"]
         },
         {
           id: "master-bathroom",
           label: "Banheiro",
-          from: ["closet.x0", "closet.y1"],
-          to: ["closet.x1", "y0 + 2.5"],
+          from: ["master-bedroom.x0", "master-bedroom.y1"],
+          to: ["main.x1", "y0 + 2.5"],
           // doors: [
           //   { from: "left", w: 1, dy: 2.4 }
           // ],
@@ -280,7 +275,7 @@
         {
           id: "master-bedroom",
           label: "Suíte",
-          from: ["office.x0", "office.y1"],
+          from: ["closet.x1", "office.y1"],
           to: ["main.x1", "y0 + 3.8"],
           // doors: [
           //   { from: "left", w: 1, dy: 2.4 }
@@ -292,15 +287,15 @@
             { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 },
           ],
           items: [
-            { type: "queen-bed", pos: ["xc - 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 } }
+            { type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 } }
           ]
         },
         {
-          id: "vestibule",
-          label: "Vest.",
-          from: ["master-bedroom.x0 - 1.2", "main-stairs.y1"],
-          to: ["master-bedroom.x0", "closet.y1"],
-          walls: ["rear", "left"]
+          id: "under-stairs",
+          from: ["foyer.xc", "foyer.y1"],
+          to: ["foyer.x1", "closet.y0"],
+          unused: true,
+          walls: ["front", "rear", "left"]
         }
       ]
     },
@@ -308,7 +303,7 @@
       id: "ground-rear",
       visible: false,
       storey: "ground",
-      label: "Térreo traseiro",
+      label: "1. Fundos",
       z0: -0.34,
       slab: { visible: false },
       rooms: [
@@ -338,8 +333,8 @@
         }]
       },
       rooms: [
-        { id: "unused-main", label: "2 Piso - TBD", copy: "main" },
-        { id: "unused-living", label: "2 Piso - TBD", rectangle: ["living.x0", "living.y0", "living.x1", "foyer.y0"] }
+        { id: "unused-main", label: "2 Piso - TBD", copy: "main", unused: true },
+        { id: "unused-living", label: "2 Piso - TBD", rectangle: ["living.x0", "living.y0", "living.x1", "foyer.y0"], unused: true }
       ]
     }
   ],
@@ -347,7 +342,7 @@
      {
        id: "office-roof",
        visible: false,
-       label: "Telhado frontal — Estar",
+       label: "Frontal — Estar",
        type: "gable",
        base: "living",
        orientation: "longitudinal",
@@ -357,7 +352,7 @@
      {
        id: "frontal-roof",
        visible: false,
-       label: "Telhado principal",
+       label: "Frontal principal",
        type: "gable",
        orientation: "longitudinal",
        rectangle: ["main.x0 + 2", "main.y0", "main.x1", "main.y1"],
@@ -366,20 +361,20 @@
      }
    ],
   walls: [
-    {
-      id: "lower-flight-wall",
-      scope: "ground-center",
-      base: { level: "lower-flight.z0" },
-      // O topo acompanha a face inferior inclinada do lance.
-      top: "main-stairs",
-      path: {
-        points: [
-          ["lower-flight.x0", "lower-flight.y0"],
-          ["lower-flight.x0", "first-landing.y1"],
-          ["first-landing.x1", "first-landing.y1"]
-        ]
-      }
-    },
+    // {
+    //   id: "lower-flight-wall",
+    //   scope: "ground-center",
+    //   base: { level: "lower-flight.z0" },
+    //   // O topo acompanha a face inferior inclinada do lance.
+    //   top: "main-stairs",
+    //   path: {
+    //     points: [
+    //       ["lower-flight.x0", "lower-flight.y0"],
+    //       ["lower-flight.x0", "first-landing.y1"],
+    //       ["first-landing.x1", "first-landing.y1"]
+    //     ]
+    //   }
+    // },
     {
       id: "perimeter-plinth",
       color: "mate-amargo",

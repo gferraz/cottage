@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Planta térrea — separada por módulos</title>
     <link rel="stylesheet" href="src/config/theme.css?v=roof-color-20261119" />
-  <link rel="stylesheet" href="src/floor-plan.css?v=physical-stair-order-20261130" />
+  <link rel="stylesheet" href="src/floor-plan.css?v=horizontal-actions-20261201" />
 <link rel="stylesheet" href="src/fonts.css?v=architects-daughter-dimensions-roofs-20261119" />
   </head>
   <body class="page-empty">
@@ -355,18 +355,6 @@ p { margin: 0 0 18px; color: var(--theme-muted); font-size: 13px; }
   background: repeating-linear-gradient(135deg, rgba(90, 120, 160, 0.16) 0 2px, transparent 2px 8px);
   border: 1px dashed rgba(65, 95, 135, 0.9);
 }
-.site .stair-access-zone::after { rotate: 180deg; }
-.stair-access-zone::after {
-  content: "Acesso";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #415f87;
-  font-size: 9px;
-  text-shadow: 0 0 3px white, 0 0 3px white;
-}
-
 .plan-item.stair-headroom-zone {
   z-index: 6;
   opacity: 1;
@@ -610,6 +598,8 @@ body:has(.hide-headroom) #comfort-legend {
 .three-seat-sofa { border: 2px solid #756070; border-radius: 10px; background: #cbb8c8; }
 .armchair { border: 2px solid #756070; border-radius: 12px; background: #d8c8d5; }
 .appliance { z-index: 6; border: 2px solid #53616b; border-radius: 3px; background: #d9e1e5; }
+.plan-item.closet-hangers { border: 2px solid #405cff; background-color: #f5ead6; background-image: repeating-linear-gradient(90deg, transparent 0 11%, #405cff 11% 12%, transparent 12% 20%); }
+.plan-item.closet-hangers::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #405cff; }
 .washing-machine::after { content: ""; position: absolute; inset: 18%; border: 2px solid #71808a; border-radius: 50%; background: #eef4f6; }
 
 .compound-room {
@@ -864,7 +854,7 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
         <ol class="empty-state-instructions">
           <li>Selecione um arquivo <code>.json</code> ou <code>.json5</code>.</li>
           <li>Aguarde o desenho e os dados do projeto aparecerem.</li>
-          <li>Para trocar de projeto depois, use “↑ Planta” na barra lateral.</li>
+          <li>Para trocar de projeto depois, use “↑ Planta” abaixo do cabeçalho.</li>
         </ol>
       </div>
       <div class="empty-state-illustration" aria-hidden="true">
@@ -943,12 +933,14 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
         <ul id="project-room-types"></ul>
       </section>
     </header>
-    <div class="plan-controls">
+    <div class="project-actions" role="group" aria-label="Arquivos da planta">
       <button id="load-json" type="button" title="Carregar planta (⌘/ / Ctrl+/)" aria-keyshortcuts="Meta+/ Control+/" onclick="document.querySelector('#json-file').click()">↑ Planta</button>
       <button id="load-example" type="button" data-load-example>Carregar exemplo</button>
       <button id="download-html" type="button">↓ HTML</button>
       <button id="download-markdown" type="button">↓ Markdown</button>
       <button id="download-dxf" type="button">↓ DXF</button>
+    </div>
+    <div class="plan-controls">
       <fieldset class="floor-selector" id="floor-selector" hidden>
         <legend>Visibilidade:</legend>
         <div id="floor-options"></div>
