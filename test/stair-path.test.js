@@ -251,6 +251,7 @@ test('anchor validation rejects ambiguous axes, conflicting syntax and the wrong
 test('Cartesian anchor expressions and descending references preserve the source and reload correctly', () => {
   for (const xKey of ['x0', 'x1']) {
     const source = { coordinate_system: 'cartesian', parameters: { x: 4 }, z0: 3.06, ceiling_height: 3,
+      rooms: [{ id: 'hall', pos: [0, 0], size: [12, 12], walls: [] }],
       stairs: [{ id: 'stairs', anchor: { [xKey]: 'params.x', y1: 6, z1: 'z0' }, parts: [
         { id: 'first', direction: '+x', to: 'z0 - 1.02' }, {},
         { id: 'last', direction: '-y', to: 'z0 - 1.02' },

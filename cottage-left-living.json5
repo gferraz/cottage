@@ -80,7 +80,7 @@
     {
       id: "main-stairs",
       label: "Escada Principal",
-      anchor: { x1: "office.x0", y0: "foyer.y0 + 1.8", z0: "ground-front.z0" },
+      anchor: { room: "hallway", x1: "office.x0", y0: "foyer.y0 + 1.8", z0: "ground-front.z0" },
       parts: [
         // 13 espelhos de 17 cm; 12 pisos de 30 cm = 3,60 m até o patamar.
         { id: "lower-flight",  direction: "+y", risers: 13, riser: "params.level_riser", tread: 0.3, to: "z0 + 13 * params.level_riser" },

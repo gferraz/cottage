@@ -247,6 +247,10 @@ Também é possível definir uma escada por uma sequência de direções e cotas
 
 `anchor` fixa um dos oito cantos do **primeiro lance**. Informe exatamente um entre `x0` e `x1`, um entre `y0` e `y1` e, opcionalmente, um entre `z0` e `z1`, com números ou expressões. `z0` fixa a extremidade inferior para subir; `z1` fixa a superior para descer. Sem Z, a partida usa a cota do piso. O percurso inteiro acompanha esse canto, sem alterar suas direções. Os limites seguem o sistema de coordenadas do arquivo.
 
+O cômodo da âncora é inferido pelo ponto absoluto e pela cota de partida, considerando as partes reais dos ambientes. Havendo mais de um candidato (inclusive uma divisa), informe `room: "hallway"` dentro de `anchor`. Se nenhum ambiente contém o ponto, a aplicação informa erro; ambientes externos também contam. `room` explícito precisa conter o ponto naquela cota e nunca torna as coordenadas relativas. Nos encontros de pavimentos, o limite vertical superior de um ambiente não inclui o piso seguinte.
+
+O ponto é ajustado para as faces internas das paredes sólidas, como nos itens, preservando a largura dos degraus. Paredes compartilhadas também contam. O vínculo serve apenas para ancorar o primeiro lance; o restante da escada pode atravessar outros cômodos. Muros definidos pelas próprias partes da escada não reposicionam sua âncora.
+
 ```json5
 anchor: { x1: "foyer.x1", y0: "foyer.y1", z1: "upper.z0" },
 parts: [

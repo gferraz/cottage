@@ -15,6 +15,13 @@ const FloorPlanSlabs = {
       const cutParts = (initial, entries) => {
         let parts = initial;
         for (const opening of entries) {
+          const references = JSON.stringify(opening).match(/[A-Za-z_][\w-]*(?=\.)/g) ?? [];
+          const invalid = references.find(id => plan.invalidRoomIds?.has(plan.partOwners?.get(id) ?? id));
+          if (invalid) {
+            plan.errors.push({ category: 'opening', id: opening.id, opening,
+              message: `Abertura da laje depende de objeto inválido: ${invalid}` });
+            continue;
+          }
           if (!FloorPlanOpenings.isVerticalOpening(plan, opening)) continue;
           const from = floors.find((entry) => entry.id === opening.from);
           const to = floors.find((entry) => entry.id === opening.to);

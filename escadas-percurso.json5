@@ -8,6 +8,7 @@
       label: "Térreo",
       z0: 0,
       ceiling_height: 3.06,
+      rooms: [{ id: "stair-yard", label: "Pátio das escadas", classes: "outdoor", pos: [0, 0], size: [14, 14], walls: [] }],
       stairs: [
         {
           id: "stairs",

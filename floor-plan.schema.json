@@ -4144,6 +4144,11 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "room": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Cômodo que contém o ponto absoluto da âncora nesta cota. Opcional quando houver um único candidato; obrigatório nas divisas e sobreposições."
+            },
             "x0": {
               "anyOf": [
                 {
@@ -4269,7 +4274,7 @@
               }
             }
           ],
-          "description": "Canto do primeiro lance. Informe um limite de X e Y e, opcionalmente, Z. z0 fixa a base para subir; z1 fixa o topo para descer. Sem Z, usa a cota do piso. Não combine com pos."
+          "description": "Canto do primeiro lance. Informe um limite de X e Y e, opcionalmente, Z. z0 fixa a base para subir; z1 fixa o topo para descer. Sem Z, usa a cota do piso. As coordenadas são absolutas; a face interna das paredes limita o ponto. room resolve ambiguidades. Sem cômodo nesta cota, a âncora é inválida. Não combine com pos."
         },
         "comfort_zones": {
           "type": "boolean",

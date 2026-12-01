@@ -5,6 +5,41 @@ const FloorPlanStairPath = {
       (part.to !== undefined && !Array.isArray(part.to)) || part.run !== undefined));
   },
 
+  anchorPoint(plan, stair, point, z) {
+    if (!plan.roomDefinitions) return point;
+    const epsilon = 1e-7;
+    const candidates = [];
+    for (const [id, definition] of plan.roomDefinitions) {
+      if (id === stair.id || plan.stairDefinitions?.has(id) || plan.invalidRoomIds?.has(id) ||
+          /\bstair-(flight|landing)\b/.test(definition.classes ?? '')) continue;
+      const geometry = plan.getRoomGeometry(id);
+      const floor = plan.roomFloorConfigs.get(id);
+      const contains = geometry.normalizedParts.some(part => {
+        const top = part.z0 + (part.h > epsilon ? part.h : Number(floor?.ceiling_height ?? 3));
+        return point[0] >= part.x - epsilon && point[0] <= part.x + part.w + epsilon &&
+          point[1] >= part.y - epsilon && point[1] <= part.y + part.l + epsilon &&
+          z >= part.z0 - epsilon && z < top - epsilon;
+      });
+      if (contains) candidates.push(id);
+    }
+    const selected = stair.anchor.room;
+    if (selected !== undefined && !candidates.includes(selected)) {
+      throw new Error(`Escada ${stair.id}: anchor.room ${selected} não contém a âncora nesta cota`);
+    }
+    if (selected === undefined && candidates.length !== 1) {
+      throw new Error(candidates.length
+        ? `Escada ${stair.id}: âncora ambígua entre ${candidates.join(', ')}. Informe anchor.room`
+        : `Escada ${stair.id}: âncora fora dos cômodos nesta cota`);
+    }
+    const roomId = selected ?? candidates[0];
+    const bounds = FloorPlanWalls.itemRoomBounds(plan, roomId, { ignoreStairId: stair.id });
+    // Absolute coordinates stay unchanged except inside a boundary wall's thickness.
+    return point.map((value, axis) => {
+      const key = axis === 0 ? 'x' : 'y';
+      return Math.max(bounds[key + '0'](), Math.min(bounds[key + '1'](), value));
+    });
+  },
+
   generate(plan, stair) {
     const epsilon = 1e-7;
     const localReferences = new Map();
@@ -22,7 +57,8 @@ const FloorPlanStairPath = {
     const anchor = stair.anchor;
     if (anchor !== undefined) {
       if (!anchor || typeof anchor !== 'object' || Array.isArray(anchor) ||
-          Object.keys(anchor).some(key => !['x0', 'x1', 'y0', 'y1', 'z0', 'z1'].includes(key)) ||
+          Object.keys(anchor).some(key => !['room', 'x0', 'x1', 'y0', 'y1', 'z0', 'z1'].includes(key)) ||
+          (anchor.room !== undefined && (typeof anchor.room !== 'string' || !anchor.room.length)) ||
           ['x', 'y'].some(axis => Number(Object.hasOwn(anchor, axis + '0')) + Number(Object.hasOwn(anchor, axis + '1')) !== 1) ||
           (Object.hasOwn(anchor, 'z0') && Object.hasOwn(anchor, 'z1'))) {
         fail(stair, 'anchor exige um limite de X, um de Y e no máximo um de Z');
@@ -36,9 +72,10 @@ const FloorPlanStairPath = {
     const yKey = anchor && (Object.hasOwn(anchor, 'y0') ? 'y0' : 'y1');
     let p = anchor ? [number(anchor[xKey], stair, xKey, false), number(anchor[yKey], stair, yKey, false)]
       : stair.pos.slice(0, 2).map(value => number(value, stair, 'pos', false));
-    const origin = [...p];
     let z = number(anchor ? anchor.z0 ?? anchor.z1 ?? plan.currentFloorHeight ?? 0
       : stair.pos[2] ?? plan.currentFloorHeight ?? 0, stair, 'cota inicial', false);
+    if (anchor) p = this.anchorPoint(plan, stair, p, z);
+    const origin = [...p];
     const settings = ['width', 'riser', 'tread', 'type', 'steps', 'colors', 'walls'];
     const parts = stair.parts.map((part, index) => ({
       ...Object.fromEntries(settings.filter(key => stair[key] !== undefined).map(key => [key, stair[key]])),

@@ -25,7 +25,7 @@ const FloorPlanWalls = {
     });
   },
 
-  itemRoomBounds(plan, roomId) {
+  itemRoomBounds(plan, roomId, { ignoreStairId } = {}) {
     const room = plan.getRoomGeometry(roomId);
     const floor = plan.roomFloorConfigs.get(roomId);
     const limits = { x0: room.x0(), x1: room.x1(), y0: room.y0(), y1: room.y1() };
@@ -50,6 +50,7 @@ const FloorPlanWalls = {
     };
     // Include shared walls owned by neighbouring rooms, but never virtual walls.
     plan.roomDefinitions.forEach((definition, id) => {
+      if (ignoreStairId && plan.stairDefinitions?.has(id)) return;
       if (plan.roomFloorConfigs.get(id) !== floor || plan.invalidRoomIds.has(id)) return;
       const geometry = plan.getRoomGeometry(id);
       const states = plan.normalizeWalls(definition.walls);
@@ -67,6 +68,12 @@ const FloorPlanWalls = {
     const config = plan.currentConfig;
     for (const source of config.walls ?? []) {
       const definition = { ...(config.config?.walls ?? {}), ...source };
+      if (ignoreStairId) {
+        const stair = plan.stairDefinitions?.get(ignoreStairId);
+        const ownIds = new Set([ignoreStairId, ...(stair?.parts ?? []).map(part => part.id)]);
+        const references = JSON.stringify(source).match(/[A-Za-z_][\w-]*(?=\.)/g) ?? [];
+        if (references.some(id => ownIds.has(id))) continue;
+      }
       if (definition.scope && definition.scope !== floor?.id &&
           plan.roomFloorConfigs.get(definition.scope) !== floor) continue;
       const wall = plan.independentWalls?.get(source.id);
