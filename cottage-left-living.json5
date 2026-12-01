@@ -377,11 +377,36 @@
       color: "mate-amargo",
       base: "terrain",
       top: "ground-front.z0",
+      // Frente e laterais do térreo frontal, até as mudanças de nível.
       path: {
         points: [
-          ["main.x0", "main.y1"],
+          ["main.x0", "living.y1"],
           ["x0", "front-wing.y0"],
           ["front-wing.x1", "y0"],
+          ["x0", "office.y1"]
+        ]
+      }
+    },
+    {
+      id: "perimeter-plinth-center-left",
+      color: "mate-amargo",
+      base: "terrain",
+      top: "ground-center.z0",
+      path: {
+        points: [
+          ["main.x0", "living.y1"],
+          ["x0", "main.y1"]
+        ]
+      }
+    },
+    {
+      id: "perimeter-plinth-center-right",
+      color: "mate-amargo",
+      base: "terrain",
+      top: "ground-center.z0",
+      path: {
+        points: [
+          ["front-wing.x1", "office.y1"],
           ["x0", "main.y1"]
         ]
       }
