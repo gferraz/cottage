@@ -247,7 +247,7 @@
           to: ["foyer.x1 + 0.8", "y0 + 3"],
           walls: ["front", "rear", "left", "right"],
           items: [
-            { type: "closet-hangers", pos: ["x0 + 0.05", "y0 + 0.1"], rotation: 90 }
+            { type: "closet-hangers", pos: ["x0 + 0.05", "y0 + 0.1"], w: 2, rotation: 90 }
           ]
         },
         {
