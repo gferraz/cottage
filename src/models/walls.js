@@ -803,6 +803,31 @@ const FloorPlanWalls = {
     return wall;
   },
 
+  planPartsOutsideStairs(part, wall, visibleStairPartIds) {
+    const axis = wall.axis === "x" ? 0 : 1;
+    const cross = 1 - axis;
+    let intervals = [[part.pos[axis], part.pos[axis] + part.size[axis]]];
+    for (const limit of wall.undersideLimits ?? []) {
+      const box = limit.stairFootprint;
+      if (!box || !visibleStairPartIds.has(limit.id)) continue;
+      const start = [box.x, box.y], size = [box.w, box.l];
+      if (part.pos[cross] >= start[cross] + size[cross] - 1e-9 ||
+          part.pos[cross] + part.size[cross] <= start[cross] + 1e-9) continue;
+      const cutStart = start[axis], cutEnd = cutStart + size[axis];
+      intervals = intervals.flatMap(([a, b]) => {
+        if (cutEnd <= a + 1e-9 || cutStart >= b - 1e-9) return [[a, b]];
+        return [[a, Math.min(b, cutStart)], [Math.max(a, cutEnd), b]]
+          .filter(([left, right]) => right - left > 1e-9);
+      });
+    }
+    return intervals.map(([a, b]) => {
+      const pos = [...part.pos], size = [...part.size];
+      pos[axis] = a;
+      size[axis] = b - a;
+      return { ...part, pos, size };
+    });
+  },
+
   spanningPlanParts(wall, floorZ, roofs) {
     if (wall.z0 >= floorZ - 1e-9 || wall.z1 <= floorZ + 1e-9) return [];
     const [x, y] = wall.pos;

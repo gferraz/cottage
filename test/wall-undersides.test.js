@@ -493,3 +493,11 @@ test('adjacent split-level slabs do not create a second divider inside the bedro
     assert.ok(polygons.flat().some(([y, z]) => Math.abs(y - divider) < 1e-8 && z > 3));
   }
 });
+
+test('plan walls omit only sections under visible stairs', () => {
+  const wall = { axis: 'x', undersideLimits: [{ id: 'flight', stairFootprint: { x: 2, y: 0, w: 2, l: 1 } }] };
+  const part = { pos: [0, 0.4, 0], size: [6, 0.12, 3] };
+  const visible = walls.planPartsOutsideStairs(part, wall, new Set(['flight']));
+  assert.deepEqual(visible.map(({ pos, size }) => [pos[0], size[0]]), [[0, 2], [4, 2]]);
+  assert.deepEqual(walls.planPartsOutsideStairs(part, wall, new Set()), [part]);
+});

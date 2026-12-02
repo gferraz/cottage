@@ -390,7 +390,10 @@ class FloorPlan {
   }
 
   renderWallsForFloor(floorConfig, { stairsOnly = false } = {}) {
-    const visibleStairIds = new Set(this.visibleStairs().map(stair => stair.id));
+    const visibleStairs = this.visibleStairs();
+    const visibleStairIds = new Set(visibleStairs.map(stair => stair.id));
+    const visibleStairPartIds = new Set(visibleStairs.flatMap(stair =>
+      this.getRoomGeometry(stair.id).normalizedParts.map(part => part.id)));
     const roomIds = new Set([
       ...(stairsOnly ? [] : floorConfig.rooms ?? []).map((room) => room.id),
       ...this.visibleStairs().filter((stair) => (stair.floorId ?? null) === (floorConfig.id ?? null))
@@ -406,7 +409,7 @@ class FloorPlan {
       if (!stairWall && !this.showAllFloors && !FloorPlanMetrics.wallOverlapsFloor(this, wall, floorConfig.id)) return;
       const parts = ownFloor ? [wall] : this.showAllFloors ? []
         : FloorPlanWalls.spanningPlanParts(wall, Number(floorConfig.z0 ?? 0), roofs);
-      parts.forEach((part) => {
+      parts.flatMap(part => FloorPlanWalls.planPartsOutsideStairs(part, wall, visibleStairPartIds)).forEach((part) => {
         const element = this.add({
           id: wall.id,
           title: `Parede: ${wall.id}`,
