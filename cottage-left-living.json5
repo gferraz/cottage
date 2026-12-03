@@ -289,6 +289,15 @@
         from: ["foyer.xc", "master-bathroom.y1"],
         to: ["main.x1", "y0 + 3.8"],
         walls: ["rear", "right"],
+        // Quatro folhas de correr entre duas folhas fixas, centralizadas na pia dupla.
+        windows: [
+          { model: "cottage-fixed", from: "rear", dx: 1.725, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } },
+          { model: "cottage-sliding", from: "rear", dx: 2.175, w: 0.45, dz: 1.05, h: 1.2, direction: "left", glazing: { columns: 2, rows: 4 } },
+          { model: "cottage-sliding", from: "rear", dx: 2.625, w: 0.45, dz: 1.05, h: 1.2, direction: "left", glazing: { columns: 2, rows: 4 } },
+          { model: "cottage-sliding", from: "rear", dx: 3.075, w: 0.45, dz: 1.05, h: 1.2, direction: "right", glazing: { columns: 2, rows: 4 } },
+          { model: "cottage-sliding", from: "rear", dx: 3.525, w: 0.45, dz: 1.05, h: 1.2, direction: "right", glazing: { columns: 2, rows: 4 } },
+          { model: "cottage-fixed", from: "rear", dx: 3.975, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } }
+        ],
         items: [
           // Balcões em L: fundos com 65 cm de profundidade; lateral interrompida pelo fogão.
           // A extremidade esquerda dos fundos fica livre para o futuro acesso ao terraço.
@@ -301,7 +310,7 @@
           // Altere burners para 4 ou 6; ajuste o balcão ao trocar a largura.
           { id: "kitchen-range", type: "range", burners: 6, pos: ["x1 - 0.681", "y0 + 1.5"] },
           // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
-          { id: "kitchen-fridge", label: "Geladeira de duas portas verticais", pos: ["x1 - 1.65", "y0"], size: [0.95, 0.75, 1.8], classes: "appliance", color: "appliance" }
+          { id: "kitchen-fridge", label: "Geladeira de duas portas verticais", pos: ["x1 - 1.65", "y0"], size: [0.95, 0.75, 1.8], classes: "appliance kitchen-fridge", color: "appliance" }
         ]
       }
       ]

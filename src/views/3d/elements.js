@@ -86,6 +86,11 @@ const FloorPlan3DElements = {
         // The range faces the open kitchen, towards decreasing X.
         box(0.02, 0.72, 0.42, -0.49, 0, 0.42, dark);
         box(0.025, 0.68, 0.04, -0.49, 0, 0.72, glass);
+      } else if (classes.includes("kitchen-fridge")) {
+        box(1, 1, 1, 0, 0, 0.5);
+        // Front faces the kitchen (+Y); the fine seam separates the two doors.
+        box(0.012, 0.012, 0.94, 0, 0.5, 0.5, dark);
+        for (const cx of [-0.055, 0.055]) box(0.018, 0.025, 0.4, cx, 0.51, 0.53, dark);
       } else if (classes.includes("kitchen-sink")) {
         // Each basin sits on the countertop; the inner surface reads as a recessed bowl.
         box(1, 1, 1, 0, 0, 0.5, glass);
