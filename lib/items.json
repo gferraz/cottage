@@ -166,5 +166,16 @@
     ],
     "classes": "bathroom-shower",
     "color": "sanitary"
+  },
+  "range": {
+    "label": "Fogão de piso",
+    "size": [
+      0.65,
+      0.52,
+      0.97
+    ],
+    "burners": 4,
+    "classes": "appliance kitchen-range",
+    "color": "appliance"
   }
 }

@@ -124,3 +124,10 @@ test('bathroom types render distinct fixtures with configured rotation and eleva
     assert.equal(groups[0].rotation.z, Math.PI / 2);
   }
 });
+
+test('range renders the configured number of burners', () => {
+  for (const burners of [4, 6]) {
+    const { groups } = render([{ type: 'range', burners, classes: 'appliance kitchen-range', x: 0, y: 0, w: 0.65, l: 0.78, z0: 0, h: 0.97 }]);
+    assert.equal(groups[0].children.filter(mesh => mesh.geometry.type === 'CylinderGeometry').length, burners);
+  }
+});

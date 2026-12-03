@@ -33,7 +33,7 @@ window.FloorPlanCatalog = {
 };
 
 if (!(typeof module === "object" && module.exports)) {
-  window.FloorPlanItemLibraryReady = fetch("lib/items.json")
+  window.FloorPlanItemLibraryReady = fetch("lib/items.json?v=range-burners-20261203")
     .then((response) => {
       if (!response.ok) throw new Error(`Biblioteca de itens: HTTP ${response.status}`);
       return response.json();

@@ -598,6 +598,13 @@ body:has(.hide-headroom) #comfort-legend {
 .three-seat-sofa { border: 2px solid #756070; border-radius: 10px; background: #cbb8c8; }
 .armchair { border: 2px solid #756070; border-radius: 12px; background: #d8c8d5; }
 .appliance { z-index: 6; border: 2px solid #53616b; border-radius: 3px; background: #d9e1e5; }
+/* Equipamentos da cozinha vistos de cima. */
+.plan-item.kitchen-sink { border: 1px solid #87979d; border-radius: 4px; background: #dbe3e2; }
+.plan-item.kitchen-sink::after { content: ""; position: absolute; inset: 14%; border: 2px solid #87979d; border-radius: 18%; background: radial-gradient(circle at 50% 50%, #829196 0 8%, #eef2ef 10% 100%); }
+.plan-item.kitchen-range { border: 2px solid #596368; border-radius: 2px; background: #e5e8e7; }
+.plan-item.kitchen-range::after { content: ""; position: absolute; inset: 8%; background: radial-gradient(circle, #707a7c 0 16%, #d8dfdf 18% 29%, #677174 31% 35%, transparent 37%) 0 0 / 50% 50%; }
+.plan-item.kitchen-range-6::after { background-size: 50% 33.333%; }
+
 .plan-item.closet-hangers { border: 2px solid #405cff; background-color: #f5ead6; background-image: repeating-linear-gradient(90deg, transparent 0 11%, #405cff 11% 12%, transparent 12% 20%); }
 .plan-item.closet-hangers::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #405cff; }
 .washing-machine::after { content: ""; position: absolute; inset: 18%; border: 2px solid #71808a; border-radius: 50%; background: #eef4f6; }
@@ -1066,7 +1073,7 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
     <script src="src/views/3d/slabs.js?v=anchor-dependencies-20261201" defer></script>
     <script src="src/views/3d/site.js?v=merge-20261119" defer></script>
     <script src="src/views/3d/walls.js?v=window-direction-20261119" defer></script>
-    <script src="src/views/3d/elements.js?v=landing-wall-contact-20261130" defer></script>
+    <script src="src/views/3d/elements.js?v=range-burners-20261203" defer></script>
     <script src="src/views/3d/roofs.js?v=merge-20261119" defer></script>
     <script src="src/views/3d/sun.js?v=merge-20261119" defer></script>
     <script src="src/views/3d/renderer.js?v=stair-visibility-20261130" defer></script>
@@ -1076,7 +1083,7 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
     <script src="src/views/headroom.js?v=height-intervals-20261201" defer></script>
     <script src="src/models/headroom.js?v=physical-stair-order-20261130" defer></script>
     <script src="src/models/walls.js?v=slab-wall-divider-20261201" defer></script>
-    <script src="src/views/elements.js?v=merge-20261119" defer></script>
+    <script src="src/views/elements.js?v=range-burners-20261203" defer></script>
     <script src="src/models/references.js?v=merge-20261119" defer></script>
     <script src="src/models/communications.js?v=merge-20261119" defer></script>
     <script src="src/models/overlap-analysis.js?v=merge-20261119" defer></script>
@@ -1098,7 +1105,7 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
     <script src="src/models/project.js?v=clipped-stair-clearance-20261130" defer></script>
     <script src="src/main.js?v=stair-visibility-20261130" defer></script>
     <script src="src/config/window-library.js?v=window-library-20261119" defer></script>
-    <script src="src/config/catalog.js?v=merge-20261119" defer></script>
+    <script src="src/config/catalog.js?v=range-burners-20261203" defer></script>
     <script src="src/config/app.js?v=load-example-20261119" defer></script>
   </body>
 </html>

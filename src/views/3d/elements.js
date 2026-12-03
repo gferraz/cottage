@@ -73,7 +73,25 @@ const FloorPlan3DElements = {
         mesh.userData.domainId = item.id || "";
         group.add(mesh);
       };
-      if (kind === "queen-bed" || kind === "twin-bed") {
+      if (classes.includes("kitchen-range")) {
+        box(1, 1, 0.94, 0, 0, 0.47, light);
+        box(1, 1, 0.04, 0, 0, 0.96, glass);
+        for (const cx of [-0.25, 0.25]) for (const cy of (item.burners === 6 ? [-0.32, 0, 0.32] : [-0.25, 0.25])) {
+          const burner = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(w, l) * 0.13, Math.min(w, l) * 0.13, 0.015, 24), dark);
+          burner.rotation.x = Math.PI / 2;
+          burner.position.set(w * cx, l * cy, h * 0.99);
+          burner.userData.domainId = item.id || "";
+          group.add(burner);
+        }
+        // The range faces the open kitchen, towards decreasing X.
+        box(0.02, 0.72, 0.42, -0.49, 0, 0.42, dark);
+        box(0.025, 0.68, 0.04, -0.49, 0, 0.72, glass);
+      } else if (classes.includes("kitchen-sink")) {
+        // Each basin sits on the countertop; the inner surface reads as a recessed bowl.
+        box(1, 1, 1, 0, 0, 0.5, glass);
+        box(0.76, 0.72, 0.12, 0, 0, 0.94, dark);
+        box(0.68, 0.64, 0.1, 0, 0, 1.0, light);
+      } else if (kind === "queen-bed" || kind === "twin-bed") {
         // The headboard rises 1.30 m from the floor, independently of mattress height.
         box(1, Math.min(0.08, l) / l, 1.3 / h, 0, -0.5 + Math.min(0.08, l) / (2 * l), 0.65 / h);
         box(1, 1, 0.45, 0, 0, 0.225);

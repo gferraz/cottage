@@ -129,3 +129,16 @@ test("room items retain inner wall offsets, alternate coordinates and source dia
   assert.ok(error);
   assert.equal(FloorPlanParser.errorLocation(error, invalid.currentConfig).path, "rooms[0].items[0]");
 });
+
+test("fogão usa burners para selecionar dimensões e valida valores", () => {
+  for (const [burners, size] of [[4, [0.65, 0.52, 0.97]], [6, [0.681, 0.778, 0.976]]]) {
+    const plan = prepare(source());
+    const range = plan.resolveItemType({ type: "range", burners });
+    assert.deepEqual(range.size, size);
+    assert.ok(range.classes.includes(`kitchen-range-${burners}`));
+    assert.equal(range.burners, burners);
+  }
+  const plan = prepare(source());
+  assert.throws(() => plan.resolveItemType({ type: "range", burners: 5 }), /4 ou 6/);
+  assert.throws(() => plan.resolveItemType({ type: "table", burners: 4 }), /fogões/);
+});

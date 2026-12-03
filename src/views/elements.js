@@ -193,6 +193,16 @@ const FloorPlanElements = {
       label: item.label ?? definition.label,
       title: item.title ?? definition.title ?? definition.label,
     };
+    if (result.burners !== undefined && result.type !== "range") {
+      throw new Error("Burners só pode ser usado em fogões");
+    }
+    if (result.type === "range") {
+      const burners = result.burners ?? 4;
+      if (![4, 6].includes(burners)) throw new Error("Burners precisa ser 4 ou 6");
+      result.burners = burners;
+      result.size = item.size ?? (burners === 6 ? [0.681, 0.778, 0.976] : definition.size);
+      result.classes = `${result.classes || ""} kitchen-range-${burners}`.trim();
+    }
     if (result.chairs !== undefined && result.chairs !== 0) {
       throw new Error("Chairs aceita apenas 0 para desativar as cadeiras; omita para calcular automaticamente");
     }

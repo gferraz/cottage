@@ -59,9 +59,7 @@
       to: ["x0 + 3", "porch.y0", "porch.z0"],
       type: "solid-flared",
       steps: { widths: [3, 1.8] },
-      colors: {
-        thread: "#928c7e",
-        riser: "#c5bba9"
+      colors: { thread: "#928c7e", riser: "#c5bba9"
       },
       orientation: "longitudinal"
     },
@@ -290,7 +288,21 @@
         label: "Cozinha",
         from: ["foyer.xc", "master-bathroom.y1"],
         to: ["main.x1", "y0 + 3.8"],
-        walls: ["rear", "right"]
+        walls: ["rear", "right"],
+        items: [
+          // Balcões em L: fundos com 65 cm de profundidade; lateral interrompida pelo fogão.
+          // A extremidade esquerda dos fundos fica livre para o futuro acesso ao terraço.
+          { id: "kitchen-rear-counter", label: "Balcão dos fundos", pos: ["x0 + 1.2", "y1 - 0.65"], size: ["kitchen.w - 1.2", 0.65, 0.9], classes: "furniture", color: "furniture" },
+          { id: "kitchen-side-rear-counter", label: "Balcão lateral — fundos", pos: ["x1 - 0.65", "y0 + 2.278"], size: [0.65, "kitchen.l - 2.928", 0.9], classes: "furniture", color: "furniture" },
+          { id: "kitchen-side-front-counter", label: "Balcão lateral — frente", pos: ["x1 - 0.65", "y0"], size: [0.65, 1.5, 0.9], classes: "furniture", color: "furniture" },
+          // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
+          { id: "kitchen-sink-left", label: "Pia dupla — cuba esquerda", pos: ["x0 + 2.55", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], classes: "appliance kitchen-sink", color: "sanitary", overlays: ["kitchen-rear-counter"] },
+          { id: "kitchen-sink-right", label: "Pia dupla — cuba direita", pos: ["x0 + 3.1", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], classes: "appliance kitchen-sink", color: "sanitary", overlays: ["kitchen-rear-counter"] },
+          // Altere burners para 4 ou 6; ajuste o balcão ao trocar a largura.
+          { id: "kitchen-range", type: "range", burners: 6, pos: ["x1 - 0.681", "y0 + 1.5"] },
+          // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
+          { id: "kitchen-fridge", label: "Geladeira de duas portas verticais", pos: ["x1 - 1.65", "y0"], size: [0.95, 0.75, 1.8], classes: "appliance", color: "appliance" }
+        ]
       }
       ]
     },
@@ -300,16 +312,14 @@
       storey: "upper",
       label: "2º Piso",
       z0: "ground-front.z0 + params.floor_height",
-      slab: {
-        visible: false,
-        openings: [{
-          id: "stair-well",
-          parts: [
-            { rectangle: ["upper-flight.x0", "upper-flight.y0", "first-landing.x1", "upper-flight.y1"] },
-            { rectangle: ["lower-flight.x0", "lower-flight.y0", "lower-flight.x1", "lower-flight.y1"] }
-          ]
-        }]
-      },
+      slab: { visible: false },
+      openings: [{
+        id: "stair-well",
+        parts: [
+          { rectangle: ["upper-flight.x0", "upper-flight.y0", "first-landing.x1", "upper-flight.y1"] },
+          { rectangle: ["lower-flight.x0", "lower-flight.y0", "lower-flight.x1", "lower-flight.y1"] }
+        ]
+      }],
       rooms: [
         { id: "unused-main", label: "2 Piso - TBD", copy: "main", unused: true },
         { id: "unused-living", label: "2 Piso - TBD", rectangle: ["living.x0", "living.y0", "living.x1", "foyer.y0"], unused: true }
