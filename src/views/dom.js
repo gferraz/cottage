@@ -254,6 +254,7 @@ const FloorPlanDom = {
     const element = plan.add({ ...roomData, room: true, container });
     element.normalizedParts = resolved.normalizedParts;
     element.unused = room.unused === true;
+    if (element.unused) element.classList.add("room-unused");
     element.nominalGeometry = resolved.nominalGeometry;
     if (derived) {
       element.dataset.derived = "true";

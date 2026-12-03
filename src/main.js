@@ -522,13 +522,18 @@ class FloorPlan {
     return window.FloorPlanFacades3D?.render(this, { direction: "front" });
   }
 
+  formatSolarTime(hour) {
+    const minutes = Math.round(hour * 60);
+    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  }
+
   availableSolarHours() {
-    const fallbackHours = Array.from({ length: 13 }, (_, index) => index + 6);
+    const fallbackHours = Array.from({ length: 25 }, (_, index) => index / 2 + 6);
     if (!this.currentConfig || !window.FloorPlan3DSun?.position) return fallbackHours;
     const hours = [];
     let hasSolarPosition = false;
-    for (let hour = 0; hour < 24; hour += 1) {
-      const time = `${String(hour).padStart(2, "0")}:00`;
+    for (let hour = 0; hour < 24; hour += 0.5) {
+      const time = this.formatSolarTime(hour);
       const position = window.FloorPlan3DSun.position(
         {
           ...this.currentConfig,
@@ -548,7 +553,7 @@ class FloorPlan {
 
   updateSolarTimeControls() {
     const hours = this.availableSolarHours();
-    const currentHour = Number.parseInt(this.solarTime?.split(":")[0], 10);
+    const currentHour = this.solarTime.split(":").reduce((hours, value, index) => hours + Number(value) / (index === 0 ? 1 : 60), 0);
     let selectedIndex = hours.indexOf(currentHour);
     if (selectedIndex < 0 && hours.length) {
       selectedIndex = hours.reduce((closest, hour, index) =>
@@ -556,7 +561,7 @@ class FloorPlan {
           ? index
           : closest,
       0);
-      this.solarTime = `${String(hours[selectedIndex]).padStart(2, "0")}:00`;
+      this.solarTime = this.formatSolarTime(hours[selectedIndex]);
     }
     if (this.solarTimeDisplay) this.solarTimeDisplay.textContent = this.solarTime;
     if (this.solarTimePrevious) {
@@ -570,7 +575,7 @@ class FloorPlan {
   adjustSolarTime(direction) {
     const hours = this.availableSolarHours();
     if (!hours.length) return;
-    const currentHour = Number.parseInt(this.solarTime?.split(":")[0], 10);
+    const currentHour = this.solarTime.split(":").reduce((hours, value, index) => hours + Number(value) / (index === 0 ? 1 : 60), 0);
     const currentIndex = hours.indexOf(currentHour);
     const startIndex = currentIndex < 0
       ? hours.reduce((closest, hour, index) =>
@@ -581,7 +586,7 @@ class FloorPlan {
       : currentIndex;
     const nextIndex = Math.max(0, Math.min(hours.length - 1, startIndex + direction));
     if (nextIndex === startIndex && currentIndex >= 0) return;
-    this.solarTime = `${String(hours[nextIndex]).padStart(2, "0")}:00`;
+    this.solarTime = this.formatSolarTime(hours[nextIndex]);
     this.updateSolarTimeControls();
     if (this.currentConfig) this.renderFacade3D();
   }
