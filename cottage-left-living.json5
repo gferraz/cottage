@@ -114,7 +114,16 @@
           pos: ["front-wing.x0", "front-wing.y0"],
           size: [3.7, 5.1],
           doors: [{ from: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
-
+          items: [
+            { pos: ["x0 + 0.2", "y0 + 0.2"], size: [0.6, 0.6, 0.45], color: "furniture" },
+            { type: "three-seat-sofa", pos: ["x0 + 0.2", "y0 + 1.1"], rotation: 270 },
+            { type: "armchair", pos: ["x0 + 1.6", "y0 + 0.2"], rotation: 0 },
+            { type: "armchair", pos: ["x0 + 1.5", "y0 + 3.7"], rotation: 180 },
+            { pos: ["x0 + 1.65", "y0 + 1.5"], rotation: 90, size: [1.5, 0.6, 0.4], classes: "furniture" },
+            { type: "fireplace", label: "Lareira", pos: ["x0 + 0.2", "y1 - 0.7"], size: [1.1, 0.5, 1.8], rotation: 0 },
+            { label: "Rack de TV", pos: ["x1 - 0.6", "y0 + 1.1"], rotation: 90, size: [1.8, 0.45, 0.6], color: "furniture" },
+            { type: "rug", pos: ["x0 + 0.5", "y0 + 0.8"], rotation: 90, size: [3, 2] }
+          ],
           walls: ["front", "rear", "left", "right"],
           windows: [
             { model: "cottage-casement", from: "left", w: 0.6, dx: 0.5 },
@@ -158,77 +167,6 @@
           walls: []
         },
       ],
-      items: [
-        {
-          id: "dining-buffet",
-          label: "Buffet",
-          pos: ["dining.x0 + 0.1", "dining.y1 - 0.5"],
-          size: [2.8, 0.5, 0.85],
-          classes: "furniture storage",
-          color: "furniture"
-        },
-        {
-          id: "dining-table",
-          type: "dining-table",
-          label: "Mesa de jantar",
-          pos: ["dining.x0 + 1", "dining.y0 + 1"],
-          rotation: 90,
-          size: [2.7, 1.1, 0.75]
-        },
-        {
-          pos: ["living.x0 + 0.2", "living.y0 + 0.2"],
-          size: [0.6, 0.6, 0.45],
-          classes: "furniture table",
-          color: "furniture",
-          chairs: 0
-        },
-        {
-          id: "living-sofa",
-          type: "three-seat-sofa",
-          label: "Sofá",
-          pos: ["living.x0 + 0.2", "living.y0 + 1.1"],
-          rotation: 270
-        },
-        {
-          id: "living-armchair-left",
-          type: "armchair",
-          pos: ["living.x0 + 1.6", "living.y0 + 0.2"],
-          rotation: 0
-        },
-        {
-          type: "armchair",
-          pos: ["living.x0 + 1.5", "living.y0 + 3.7"],
-          rotation: 180
-        },
-        {
-          label: "Mesa de centro",
-          pos: ["living.x0 + 1.65", "living.y0 + 1.5"],
-          rotation: 90,
-          size: [1.5, 0.6, 0.4],
-          classes: "furniture table",
-          chairs: 0
-        },
-        {
-          label: "Lareira",
-          pos: ["living.x0 + 0.2", "living.y1 - 0.7"],
-          size: [1.1, 0.5, 1.8],
-          classes: "fireplace",
-          rotation: 0
-        },
-        {
-          label: "Rack de TV",
-          pos: ["living.x1 - 0.6", "living.y0 + 1.3"],
-          rotation: 90,
-          size: [1.8, 0.45, 0.6],
-          color: "furniture",
-        },
-        {
-          type: "rug",
-          pos: ["living.x0 + 0.5", "living.y0 + 0.8"],
-          rotation: 90,
-          size: [3, 2]
-        }
-      ]
     },
     {
       id: "ground-center",
@@ -248,31 +186,42 @@
           to: ["foyer.x1 + 0.9", "y0 + 2.8"],
           walls: ["front", "rear", "left", "right"],
           items: [
-            { type: "closet-hangers", pos: ["x0", "y0 + 0.6"], size: [2.1, 0.6, 1.9], rotation: 90 },
-            { type: "closet-hangers", pos: ["x1 - 0.6", "y0 + 0.6"], size: [2.1, 0.6, 1.8], rotation: 90 },
-            { type: "closet-hangers", pos: ["x0", "y0"], size: ["closet.w", 0.6, 1.8] }
+            { type: "closet-hangers", pos: ["x0", "y0"], size: [1, 0.6, 1.8], rotation: 90 },
+            { type: "closet-hangers", pos: ["x0", "y0 + 1"], size: ["closet.l - 1", 0.6, 1.9], rotation: 90 },
+            { type: "closet-hangers", pos: ["x1 - 0.6", "y0"], size: ["closet.l - 0.8", 0.6, 2.5], rotation: 90 }
           ]
         },
         {
           id: "dining",
           label: "Jantar",
           from: ["main.x0", "living.y1"],
-          to: ["living.x1 + 1.2", "y0 + 5.6"],
-          walls: ["left", "rear"]
+          to: ["living.x1", "y0 + 4.8"],
+          walls: ["rear", "left"],
+          items: [
+            { type: "table",   pos: ["x0 + 1",   "y0 + 1"], rotation: 90, size: [2.7, 1.1, 0.75] }
+          ]
+        },
+        {
+          id: "hallway", from: ["foyer.x0", "foyer.y1"], to: ["foyer.xc", "master-bathroom.y1"],
+          items: [
+            { label: "Buffet", pos: ["x1 - 0.5", "vestibule.y0 - 2.8"], size: [2.8, 0.5, 0.85] , rotation: 90 },
+          ]
         },
         {
           id: "master-bathroom",
           label: "Banheiro",
           from: ["master-bedroom.x0", "master-bedroom.y1"],
-          to: ["main.x1", "y0 + 2.5"],
-          // doors: [
-          //   { from: "left", w: 1, dy: 2.4 }
-          // ],
-          walls: ["front", "left", "right"],
+          to: ["main.x1", "y0 + 2"],
+          walls: ["front", "rear", "left", "right"],
           windows: [
             // Janelas laterais com venezianas externas de abrir previstas.
             { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
             { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 },
+          ],
+          items: [
+            { type: "vanity", pos: ["x0 + 0.1", "y1 - 0.56"], rotation: 180 },
+            { type: "toilet", pos: ["xc - 0.2", "y1 - 0.76"], rotation: 180 },
+            { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 }
           ]
         },
         {
@@ -290,7 +239,7 @@
             { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 },
           ],
           items: [
-            { type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 } }
+            { type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 }, recamier: true }
           ]
         },
         {
@@ -304,16 +253,16 @@
         {
           id: "vestibule",
           label: "Vest.",
-          from: ["master-bedroom.x0 - 1.5", "closet.y1"],
+          from: ["closet.x0", "closet.y1"],
           to: ["master-bedroom.x0", "y0 + 2"],
           unused: true,
           doors: [
-            { from: "rear" },
+            { from: "left", dy: 1 },
             { from: "right", to: "master-bathroom", opens: "outside" },
             { from: "right", to: "master-bedroom",  opens: "outside" },
           ],
           openings: [
-            { from: "front", to: "closet", dx: 0.1, w: 0.8},
+            { from: "front", to: "closet"},
           ],
           walls: ["front", "rear", "left"]
         }
@@ -321,18 +270,27 @@
     },
     {
       id: "ground-rear",
-      visible: false,
+      visible: true,
       storey: "ground",
       label: "1. Fundos",
       z0: -0.34,
-      slab: { visible: false },
+      slab: { visible: true },
       rooms: [
+        {
+        id: "breakfast-nook",
+        label: "Copa",
+        from: ["vestibule.x0", "vestibule.y1"],
+        to: ["vestibule.x1", "master-bathroom.y1"],
+        items: [
+          { type: "round-table", pos: ["x0 + 0.1", "y0 + 0.7"]}
+        ]
+        },
         {
         id: "kitchen",
         label: "Cozinha",
-        from: ["dining.x0", "dining.y1"],
-        to: ["dining.x1", "y0 + 4"],
-        walls: ["front", "left"]
+        from: ["foyer.xc", "master-bathroom.y1"],
+        to: ["main.x1", "y0 + 3.8"],
+        walls: ["rear", "right"]
       }
       ]
     },

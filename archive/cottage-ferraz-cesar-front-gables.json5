@@ -416,14 +416,14 @@
       ],
       // Mobiliário e equipamentos.
       items: [
-        { title: "Mesa", pos: ["dining.x1 - 3.8", "dining.y0 + 1"], size: [3.0, 1.1], classes: "table" },
+        { title: "Mesa", pos: ["dining.x1 - 3.8", "dining.y0 + 1"], size: [3.0, 1.1], type: "table", chairs: 0, classes: "table" },
         {
           title: "Lareira",
           pos: ["living.x1 - 0.2", "living.y0 + 0.5"],
           size: [0.5, 1.8],
-          classes: "fireplace"
+          type: "fireplace", classes: "fireplace"
         },
-        { title: "Carro", pos: ["garage.x0 + 1", "garage.y0 + 1"], size: [1.8, 4.0], classes: "car" },
+        { title: "Carro", pos: ["garage.x0 + 1", "garage.y0 + 1"], size: [1.8, 4.0], type: "car", classes: "car" },
         // Lavadoras frontais lado a lado, voltadas para a circulação/mudroom.
         // Folga de 5 cm entre máquinas e 2,5 cm nas extremidades do lance.
         // A lavadora do lado baixo exige conferir a espessura real da escada.

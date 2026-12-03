@@ -168,7 +168,7 @@
         },
         {
           id: "dining-table",
-          type: "dining-table",
+          type: "table",
           label: "Mesa de jantar",
           pos: ["dining.xc - 0.55", "dining.yc - 1.5"],
           rotation: 90,
@@ -177,7 +177,7 @@
         {
           pos: ["living.x0 + 0.2", "living.y0 + 0.2"],
           size: [0.6, 0.6, 0.45],
-          classes: "furniture table",
+          type: "table", classes: "furniture table",
           color: "furniture",
           chairs: 0
         },
@@ -202,14 +202,14 @@
           label: "Mesa de centro",
           pos: ["living-armchair-left.x1 + 0.5", "living-sofa.y1 + 0.5"],
           size: [1.5, 0.6, 0.4],
-          classes: "furniture table",
+          type: "table", classes: "furniture table",
           chairs: 0
         },
         {
           label: "Lareira",
           pos: ["living.x1 - 0.8", "living.yc - 0.25"],
           size: [1.1, 0.5, 1.8],
-          classes: "fireplace",
+          type: "fireplace", classes: "fireplace",
           rotation: 270
         },
         {

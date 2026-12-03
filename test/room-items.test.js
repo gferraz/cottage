@@ -77,7 +77,7 @@ test("local arithmetic and vertical offsets coexist with absolute forward item r
 test("cartesian room items reflect once, including rotated items and automatic chairs", () => {
   const config = source();
   config.floors[0].rooms[0].items = [
-    { id: "table", type: "dining-table", pos: [1, 2], rotation: 90 },
+    { id: "table", type: "table", pos: [1, 2], rotation: 90 },
   ];
   const normal = prepare(config);
   config.coordinate_system = "cartesian";

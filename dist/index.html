@@ -1866,6 +1866,13 @@ body:has(.hide-headroom) #comfort-legend {
 .visibility-group .floor-option { white-space: normal; }
 .visibility-group input { flex-shrink: 0; }
 
+/* Símbolos dos itens de banheiro na planta. */
+.plan-item.bathroom-toilet { border: 1px solid #71808a; border-radius: 4px 4px 45% 45%; }
+.bathroom-toilet::after { content: ""; position: absolute; inset: 28% 15% 8%; border: 1px solid #71808a; border-radius: 45%; }
+.plan-item.bathroom-vanity { border: 2px solid #71808a; }
+.bathroom-vanity::after { content: ""; position: absolute; inset: 18% 22%; border: 1px solid #71808a; border-radius: 45%; background: #eef4f6; }
+.plan-item.bathroom-shower { border: 2px solid #71808a; background-image: linear-gradient(45deg, transparent 49%, #71808a 50%, transparent 51%); }
+
 
 /* Architects Daughter by Kimberly Geswein; SIL OFL 1.1.
    License: fonts/architects-daughter-OFL.txt. Embedded for offline exports. */
@@ -8312,9 +8319,9 @@ const FloorPlan3DElements = {
     (plan.allItems ?? []).forEach((item) => {
       const classes = String(item.classes || "").split(/\s+/);
       if (classes.includes("railing")) return;
-      const roundTable = item.type === "round-table" || classes.includes("round-table");
-      const kind = roundTable ? "table" : ["rug", "queen-bed", "twin-bed", "car", "table", "chair", "washing-machine", "three-seat-sofa", "armchair", "fireplace"]
-        .find((name) => item.type === name || classes.includes(name));
+      const roundTable = item.type === "round-table";
+      const kind = roundTable ? "table" : ["rug", "queen-bed", "twin-bed", "car", "table", "chair", "washing-machine", "three-seat-sofa", "armchair", "fireplace", "toilet", "vanity", "shower"]
+        .find((name) => item.type === name);
       const defaults = { rug: 0.01, car: 1.45, table: 0.75, fireplace: 1.8 };
       const x = Number(item.x), y = Number(item.y), w = Number(item.w), l = Number(item.l);
       const z0 = Number(item.z0 ?? 0);
@@ -8365,6 +8372,20 @@ const FloorPlan3DElements = {
         box(1, 1, 0.45, 0, 0, 0.225);
         box(0.96, 0.96, 0.4, 0, 0, 0.65, light);
         box(0.8, 0.2, 0.15, 0, -0.33, 0.925, light);
+      } else if (kind === "toilet") {
+        box(0.85, 0.35, 0.95, 0, -0.325, 0.475);
+        box(0.7, 0.6, 0.45, 0, 0.16, 0.225);
+        box(0.85, 0.62, 0.12, 0, 0.16, 0.48, light);
+      } else if (kind === "vanity") {
+        box(1, 1, 0.85, 0, 0, 0.425);
+        box(1, 1, 0.1, 0, 0, 0.9, light);
+        box(0.55, 0.55, 0.03, 0, 0.05, 0.965, glass);
+        box(0.05, 0.05, 0.16, 0, -0.36, 0.92, dark);
+      } else if (kind === "shower") {
+        box(1, 1, 0.015, 0, 0, 0.0075, light);
+        box(0.025, 1, 0.98, -0.4875, 0, 0.51, glass);
+        box(1, 0.025, 0.98, 0, 0.4875, 0.51, glass);
+        box(0.16, 0.16, 0.025, 0, -0.3, 0.96, dark);
       } else if (kind === "chair") {
         box(1, 1, 0.1, 0, 0, 0.5);
         box(1, 0.12, 0.45, 0, 0.44, 0.775);
@@ -11624,11 +11645,10 @@ const FloorPlanElements = {
       const nightstand = item.nightstand ?? plan.itemTypes?.[item.type]?.nightstand;
 
       const definition = plan.itemTypes?.[item.type];
-      const classes = String(item.classes ?? definition?.classes ?? "").split(/\s+/);
-      const side = nightstand?.side ?? definition?.nightstand?.side ?? (classes.includes("twin-bed") ? "right" : "both");
+      const side = nightstand?.side ?? definition?.nightstand?.side ?? (item.type === "twin-bed" ? "right" : "both");
       const sides = nightstand === undefined || side === "none" ? [] : side === "both" ? ["left", "right"] : [side];
       const recamier = item.recamier ?? definition?.recamier;
-      return [item, ...this.chairItems(plan, floor, item, classes), ...(recamier === true ? [{
+      return [item, ...this.chairItems(plan, floor, item), ...(recamier === true ? [{
         ...(item.id ? { id: `${item.id}-recamier` } : {}),
         [this.recamierSource]: { bed: item, floor },
       }] : []), ...sides.map((side) => ({
@@ -11638,8 +11658,8 @@ const FloorPlanElements = {
     });
   },
 
-  chairItems(plan, floor, table, classes) {
-    if (!classes.includes("table")) return [];
+  chairItems(plan, floor, table) {
+    if (!["table", "round-table"].includes(table.type)) return [];
     let geometry;
     try {
       const definition = this.resolveItemType(plan, table);
@@ -11652,7 +11672,7 @@ const FloorPlanElements = {
     const { w, l } = geometry;
     const seats = [];
     const clearance = 0.05 + 0.45 / 2;
-    if (classes.includes("round-table")) {
+    if (table.type === "round-table") {
       // Sample the ellipse by arc length, including circular tables.
       const points = Array.from({ length: 721 }, (_, index) => {
         const angle = index * Math.PI / 360;
@@ -11701,6 +11721,7 @@ const FloorPlanElements = {
       ...(id ? { id } : {}),
       [FloorPlanGeometry.nominalPosition]: true,
       label: "Cadeira",
+      type: "chair",
       classes: "furniture chair",
       color: "furniture",
       pos: [geometry.x + geometry.w / 2 + seat.x * Math.cos(angle) - seat.y * Math.sin(angle) - 0.225,
@@ -11813,13 +11834,12 @@ const FloorPlanElements = {
     }
     if (result.recamier !== undefined) {
       if (typeof result.recamier !== "boolean") throw new Error("Recamier precisa ser true ou false");
-      if (!String(result.classes || "").split(/\s+/).includes("queen-bed")) {
+      if (result.type !== "queen-bed") {
         throw new Error("Recamier só pode ser usado em camas queen");
       }
     }
     if (result.nightstand !== undefined) {
-      const classes = String(result.classes || "").split(/\s+/);
-      if (!["queen-bed", "twin-bed"].some((type) => classes.includes(type))) {
+      if (!["queen-bed", "twin-bed"].includes(result.type)) {
         throw new Error("Nightstand só pode ser usado em camas");
       }
       const settings = result.nightstand;
@@ -11832,7 +11852,7 @@ const FloorPlanElements = {
       }
       if (settings.side === "none" && settings.w === undefined) return result;
       const w = settings.w === undefined
-        ? definition.nightstand?.w ?? (classes.includes("twin-bed") ? 0.4 : 0.5)
+        ? definition.nightstand?.w ?? (result.type === "twin-bed" ? 0.4 : 0.5)
         : settings.w;
       const width = plan.resolve(w);
       if (!Number.isFinite(width) || width <= 0) {
@@ -15407,7 +15427,7 @@ const FloorPlanDom = {
     } = normalized;
     const element = document.createElement("div");
     element.className = `plan-item plan-generated${room ? " room" : ""}${classes ? ` ${classes}` : ""}${visible === false ? " plan-hidden" : ""}`;
-    if (classes.split(/\s+/).includes("round-table")) {
+    if (data.type === "round-table") {
       element.style.borderRadius = "50%";
     }
     if (data.color)
@@ -16869,7 +16889,7 @@ class FloorPlan {
       parts.flatMap(part => FloorPlanWalls.planPartsOutsideStairs(part, wall, visibleStairPartIds)).forEach((part) => {
         const element = this.add({
           id: wall.id,
-          title: `Parede: ${wall.id}`,
+          title: `Parede: ${wall.sourceSides?.length ? wall.id.replace(/-(top|bottom|left|right)$/, (_, side) => `-${{ top: "front", bottom: "rear", left: "right", right: "left" }[side]}`) : wall.id}`,
           color: wall.color,
           pos: part.pos,
           size: part.size,
@@ -17669,7 +17689,7 @@ window.FloorPlan = FloorPlan;
 
 window.FloorPlanWindowLibrary = {"cottage-casement":{"w":0.9,"h":1.5,"z0":0.9,"type":"casement","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-fixed":{"w":0.9,"h":1.5,"z0":0.9,"type":"fixed","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-sliding":{"w":0.9,"h":1.5,"z0":0.9,"type":"sliding","direction":"right","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}}};
 
-window.FloorPlanCatalog = {"walls":{"thickness":0.12},"colors":{"casca-de-pinus":"#6e5241","jangada-de-bambu":"#ad9b8c","mate-amargo":"#606b4a","prosa-ao-entardecer":"#989192","tacho-de-cobre":"#b27147","leite-maltado":"#decabd","endro":"#7c9067","malva-exotica":"#afa7ac","sertao-nordestino":"#cd7d4c","desejo-ambar":"#f2cb96","abobrinha-italiana":"#9ea67d","aroma-de-uva":"#c5c0c9","furniture":"#765438","bed":"#78b8b2","appliance":"#c7d2dc","sanitary":"#d9e8ee","circulation":"#f5eede","terracotta":"#b15232","neutral":"#d8d8d8","item":"#b8b9b6"},"items":{"rug":{"label":"Tapete","size":[2,3,0.01],"classes":"furniture rug","color":"endro"},"dining-table":{"label":"Mesa de jantar","size":[1.8,0.9,0.75],"classes":"furniture table","color":"furniture"},"washing-machine":{"label":"Lavadora","size":[0.6,0.6,0.85],"classes":"appliance washing-machine","color":"appliance"},"queen-bed":{"label":"Cama Queen","size":[1.6,2,0.55],"classes":"furniture queen-bed","nightstand":{"w":0.5,"side":"both"},"color":"bed"},"twin-bed":{"label":"Cama Twin","size":[0.97,1.91,0.55],"classes":"furniture twin-bed","nightstand":{"w":0.4,"side":"right"},"color":"bed"},"three-seat-sofa":{"label":"Sofá de 3 lugares","size":[2.3,0.9,0.85],"classes":"furniture three-seat-sofa","color":"furniture"},"armchair":{"label":"Poltrona","size":[0.8,0.85,0.85],"classes":"furniture armchair","color":"furniture"},"railing":{"label":"Cerca da varanda","size":[1,0.08,1.1],"classes":"architectural railing","color":"neutral"},"closet-hangers":{"label":"Cabideiro","size":[1.2,0.6,1.8],"classes":"furniture closet-hangers","color":"#f5ead6"}},"openings":{"door":{"w":0.8,"z0":0,"h":2.1},"opening":{"w":1,"z0":0,"h":2.1},"window":{"w":0.9,"z0":0.9,"h":1.5}}};
+window.FloorPlanCatalog = {"walls":{"thickness":0.12},"colors":{"casca-de-pinus":"#6e5241","jangada-de-bambu":"#ad9b8c","mate-amargo":"#606b4a","prosa-ao-entardecer":"#989192","tacho-de-cobre":"#b27147","leite-maltado":"#decabd","endro":"#7c9067","malva-exotica":"#afa7ac","sertao-nordestino":"#cd7d4c","desejo-ambar":"#f2cb96","abobrinha-italiana":"#9ea67d","aroma-de-uva":"#c5c0c9","furniture":"#765438","bed":"#78b8b2","appliance":"#c7d2dc","sanitary":"#d9e8ee","circulation":"#f5eede","terracotta":"#b15232","neutral":"#d8d8d8","item":"#b8b9b6"},"items":{"rug":{"label":"Tapete","size":[2,3,0.01],"classes":"furniture rug","color":"endro"},"table":{"label":"Mesa","size":[1.8,0.9,0.75],"classes":"furniture table","color":"furniture"},"round-table":{"label":"Mesa redonda","size":[1.2,1.2,0.75],"classes":"furniture table","color":"furniture"},"washing-machine":{"label":"Lavadora","size":[0.6,0.6,0.85],"classes":"appliance washing-machine","color":"appliance"},"queen-bed":{"label":"Cama Queen","size":[1.6,2,0.55],"classes":"furniture queen-bed","nightstand":{"w":0.5,"side":"both"},"color":"bed"},"twin-bed":{"label":"Cama Twin","size":[0.97,1.91,0.55],"classes":"furniture twin-bed","nightstand":{"w":0.4,"side":"right"},"color":"bed"},"three-seat-sofa":{"label":"Sofá de 3 lugares","size":[2.3,0.9,0.85],"classes":"furniture three-seat-sofa","color":"furniture"},"armchair":{"label":"Poltrona","size":[0.8,0.85,0.85],"classes":"furniture armchair","color":"furniture"},"railing":{"label":"Cerca da varanda","size":[1,0.08,1.1],"classes":"architectural railing","color":"neutral"},"closet-hangers":{"label":"Cabideiro","size":[1.2,0.6,1.8],"classes":"furniture closet-hangers","color":"#f5ead6"},"car":{"label":"Carro","size":[1.8,4,1.45],"classes":"car","color":"furniture"},"chair":{"label":"Cadeira","size":[0.45,0.45,0.85],"classes":"furniture chair","color":"furniture"},"fireplace":{"label":"Lareira","size":[0.5,1.4,1.8],"classes":"fireplace","color":"#555"},"toilet":{"label":"Vaso sanitário","size":[0.4,0.7,0.8],"classes":"bathroom-toilet","color":"sanitary"},"vanity":{"label":"Pia com armário","size":[0.8,0.5,0.85],"classes":"bathroom-vanity","color":"sanitary"},"shower":{"label":"Box para chuveiro","size":[0.9,0.9,2.1],"classes":"bathroom-shower","color":"sanitary"}},"openings":{"door":{"w":0.8,"z0":0,"h":2.1},"opening":{"w":1,"z0":0,"h":2.1},"window":{"w":0.9,"z0":0.9,"h":1.5}}};
 
 const floor = new FloorPlan({
   root: document.querySelector("#floor-plan"),

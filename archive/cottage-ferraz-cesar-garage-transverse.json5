@@ -336,7 +336,7 @@
           title: "Mesa redonda — Cozinha — Ø 1,2 m",
           pos: ["kitchen.xc - 0.6", "kitchen.yc - 0.6"],
           size: [1.0, 1.0, 0.75],
-          classes: "table round-table"
+          type: "round-table"
         },
         {
           id: "living-sofa",
@@ -351,10 +351,10 @@
           title: "Mesa",
           pos: ["dining.x0 + 1", "dining.y0 + 1"],
           size: [2.7, 1.1],
-          classes: "table"
+          type: "table", chairs: 0, classes: "table"
         },
-        { title: "Lareira", pos: ["living.x0 - 0.1", "living.y1 - 1"], size: [0.5, 1.4], classes: "fireplace" },
-        { title: "Carro", pos: ["garage.x1 - 2.8", "garage.y0 + 1"], size: [1.8, 4], classes: "car" },
+        { title: "Lareira", pos: ["living.x0 - 0.1", "living.y1 - 1"], size: [0.5, 1.4], type: "fireplace", classes: "fireplace" },
+        { title: "Carro", pos: ["garage.x1 - 2.8", "garage.y0 + 1"], size: [1.8, 4], type: "car", classes: "car" },
         { type: "washing-machine", pos: ["laundry.x0 + 0.2", "laundry.y0 + 0.1"], rotation: 180 },
         { type: "washing-machine", pos: ["laundry.x0 + 0.8", "laundry.y0 + 0.1"], rotation: 180 },
         {

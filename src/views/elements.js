@@ -9,11 +9,10 @@ const FloorPlanElements = {
       const nightstand = item.nightstand ?? plan.itemTypes?.[item.type]?.nightstand;
 
       const definition = plan.itemTypes?.[item.type];
-      const classes = String(item.classes ?? definition?.classes ?? "").split(/\s+/);
-      const side = nightstand?.side ?? definition?.nightstand?.side ?? (classes.includes("twin-bed") ? "right" : "both");
+      const side = nightstand?.side ?? definition?.nightstand?.side ?? (item.type === "twin-bed" ? "right" : "both");
       const sides = nightstand === undefined || side === "none" ? [] : side === "both" ? ["left", "right"] : [side];
       const recamier = item.recamier ?? definition?.recamier;
-      return [item, ...this.chairItems(plan, floor, item, classes), ...(recamier === true ? [{
+      return [item, ...this.chairItems(plan, floor, item), ...(recamier === true ? [{
         ...(item.id ? { id: `${item.id}-recamier` } : {}),
         [this.recamierSource]: { bed: item, floor },
       }] : []), ...sides.map((side) => ({
@@ -23,8 +22,8 @@ const FloorPlanElements = {
     });
   },
 
-  chairItems(plan, floor, table, classes) {
-    if (!classes.includes("table")) return [];
+  chairItems(plan, floor, table) {
+    if (!["table", "round-table"].includes(table.type)) return [];
     let geometry;
     try {
       const definition = this.resolveItemType(plan, table);
@@ -37,7 +36,7 @@ const FloorPlanElements = {
     const { w, l } = geometry;
     const seats = [];
     const clearance = 0.05 + 0.45 / 2;
-    if (classes.includes("round-table")) {
+    if (table.type === "round-table") {
       // Sample the ellipse by arc length, including circular tables.
       const points = Array.from({ length: 721 }, (_, index) => {
         const angle = index * Math.PI / 360;
@@ -86,6 +85,7 @@ const FloorPlanElements = {
       ...(id ? { id } : {}),
       [FloorPlanGeometry.nominalPosition]: true,
       label: "Cadeira",
+      type: "chair",
       classes: "furniture chair",
       color: "furniture",
       pos: [geometry.x + geometry.w / 2 + seat.x * Math.cos(angle) - seat.y * Math.sin(angle) - 0.225,
@@ -198,13 +198,12 @@ const FloorPlanElements = {
     }
     if (result.recamier !== undefined) {
       if (typeof result.recamier !== "boolean") throw new Error("Recamier precisa ser true ou false");
-      if (!String(result.classes || "").split(/\s+/).includes("queen-bed")) {
+      if (result.type !== "queen-bed") {
         throw new Error("Recamier só pode ser usado em camas queen");
       }
     }
     if (result.nightstand !== undefined) {
-      const classes = String(result.classes || "").split(/\s+/);
-      if (!["queen-bed", "twin-bed"].some((type) => classes.includes(type))) {
+      if (!["queen-bed", "twin-bed"].includes(result.type)) {
         throw new Error("Nightstand só pode ser usado em camas");
       }
       const settings = result.nightstand;
@@ -217,7 +216,7 @@ const FloorPlanElements = {
       }
       if (settings.side === "none" && settings.w === undefined) return result;
       const w = settings.w === undefined
-        ? definition.nightstand?.w ?? (classes.includes("twin-bed") ? 0.4 : 0.5)
+        ? definition.nightstand?.w ?? (result.type === "twin-bed" ? 0.4 : 0.5)
         : settings.w;
       const width = plan.resolve(w);
       if (!Number.isFinite(width) || width <= 0) {

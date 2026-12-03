@@ -475,14 +475,14 @@
         }
       ],
       items: [
-        { title: "Mesa", pos: ["dining.x0 + 1.2", "dining.y0 + 1.2"], size: [2.7, 1.1], classes: "table" },
+        { title: "Mesa", pos: ["dining.x0 + 1.2", "dining.y0 + 1.2"], size: [2.7, 1.1], type: "table", chairs: 0, classes: "table" },
         {
           title: "Lareira",
           pos: ["living.x1 - 0.2", "living.y0 + 0.5"],
           size: [0.5, 1.8],
-          classes: "fireplace"
+          type: "fireplace", classes: "fireplace"
         },
-        { title: "Carro", pos: ["garage.x0 + 1", "garage.y0 + 1"], size: [1.8, 4.0], classes: "car" },
+        { title: "Carro", pos: ["garage.x0 + 1", "garage.y0 + 1"], size: [1.8, 4.0], type: "car", classes: "car" },
         { type: "washing-machine", pos: ["laundry.x1 - 0.7", "laundry.y0"] },
         { type: "washing-machine", pos: ["laundry.x1 - 1.4", "laundry.y0"] },
         { type: "queen-bed", pos: ["master.x0 + 1", "master.y0"] },

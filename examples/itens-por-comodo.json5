@@ -24,7 +24,7 @@
       size: [6, 6, 3],
       items: [{
         id: "mesa-sala",
-        type: "dining-table",
+        type: "table",
         pos: [2, 2],
       }],
     }],

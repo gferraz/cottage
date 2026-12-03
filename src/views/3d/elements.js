@@ -26,9 +26,9 @@ const FloorPlan3DElements = {
     (plan.allItems ?? []).forEach((item) => {
       const classes = String(item.classes || "").split(/\s+/);
       if (classes.includes("railing")) return;
-      const roundTable = item.type === "round-table" || classes.includes("round-table");
-      const kind = roundTable ? "table" : ["rug", "queen-bed", "twin-bed", "car", "table", "chair", "washing-machine", "three-seat-sofa", "armchair", "fireplace"]
-        .find((name) => item.type === name || classes.includes(name));
+      const roundTable = item.type === "round-table";
+      const kind = roundTable ? "table" : ["rug", "queen-bed", "twin-bed", "car", "table", "chair", "washing-machine", "three-seat-sofa", "armchair", "fireplace", "toilet", "vanity", "shower"]
+        .find((name) => item.type === name);
       const defaults = { rug: 0.01, car: 1.45, table: 0.75, fireplace: 1.8 };
       const x = Number(item.x), y = Number(item.y), w = Number(item.w), l = Number(item.l);
       const z0 = Number(item.z0 ?? 0);
@@ -79,6 +79,20 @@ const FloorPlan3DElements = {
         box(1, 1, 0.45, 0, 0, 0.225);
         box(0.96, 0.96, 0.4, 0, 0, 0.65, light);
         box(0.8, 0.2, 0.15, 0, -0.33, 0.925, light);
+      } else if (kind === "toilet") {
+        box(0.85, 0.35, 0.95, 0, -0.325, 0.475);
+        box(0.7, 0.6, 0.45, 0, 0.16, 0.225);
+        box(0.85, 0.62, 0.12, 0, 0.16, 0.48, light);
+      } else if (kind === "vanity") {
+        box(1, 1, 0.85, 0, 0, 0.425);
+        box(1, 1, 0.1, 0, 0, 0.9, light);
+        box(0.55, 0.55, 0.03, 0, 0.05, 0.965, glass);
+        box(0.05, 0.05, 0.16, 0, -0.36, 0.92, dark);
+      } else if (kind === "shower") {
+        box(1, 1, 0.015, 0, 0, 0.0075, light);
+        box(0.025, 1, 0.98, -0.4875, 0, 0.51, glass);
+        box(1, 0.025, 0.98, 0, 0.4875, 0.51, glass);
+        box(0.16, 0.16, 0.025, 0, -0.3, 0.96, dark);
       } else if (kind === "chair") {
         box(1, 1, 0.1, 0, 0, 0.5);
         box(1, 0.12, 0.45, 0, 0.44, 0.775);

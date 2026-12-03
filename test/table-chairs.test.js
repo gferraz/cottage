@@ -16,7 +16,7 @@ const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 
 test('rectangular tables calculate chairs on all four sides with 5 cm clearance', () => {
   for (const [size, count] of [[[1.8, 0.9, 0.75], 8], [[2.7, 1.1], 10]]) {
-    const table = { id: 'table', type: 'dining-table', pos: [0, 0], size };
+    const table = { id: 'table', type: 'table', pos: [0, 0], size };
     const { chairs } = prepare(table);
     assert.equal(chairs.length, count);
     const centers = chairs.map(chair => [chair.pos[0] + 0.225, chair.pos[1] + 0.225]);
@@ -36,7 +36,7 @@ test('rectangular tables calculate chairs on all four sides with 5 cm clearance'
 
 test('round and oval tables place inward-facing chairs around their perimeter', () => {
   for (const [w, l, expected] of [[1.2, 1.2, 6], [2, 1, 8]]) {
-    const { chairs } = prepare({ classes: 'table round-table', pos: [0, 0], size: [w, l, 0.75] });
+    const { chairs } = prepare({ type: 'round-table', pos: [0, 0], size: [w, l, 0.75] });
     assert.equal(chairs.length, expected);
     for (const chair of chairs) {
       const angle = chair.rotation * Math.PI / 180;
@@ -50,7 +50,7 @@ test('round and oval tables place inward-facing chairs around their perimeter', 
 });
 
 test('chairs follow arbitrary table rotation and floor elevation without mutating input', () => {
-  const base = { type: 'dining-table', pos: [2, 3] };
+  const base = { type: 'table', pos: [2, 3] };
   const original = structuredClone(base);
   const zero = prepare(base).chairs;
   for (const rotation of [90, 180, 270, 37]) {
@@ -71,16 +71,16 @@ test('chairs follow arbitrary table rotation and floor elevation without mutatin
 });
 
 test('chairs: 0 disables automatic chairs; unsupported settings are rejected', () => {
-  assert.equal(prepare({ type: 'dining-table', pos: [0, 0], chairs: 0 }).chairs.length, 0);
-  const { plan } = prepare({ type: 'dining-table', pos: [0, 0] });
+  assert.equal(prepare({ type: 'table', pos: [0, 0], chairs: 0 }).chairs.length, 0);
+  const { plan } = prepare({ type: 'table', pos: [0, 0] });
   for (const chairs of [false, true, -1, 4, '0', null]) {
-    assert.throws(() => plan.resolveItemType({ type: 'dining-table', chairs }), /Chairs/);
+    assert.throws(() => plan.resolveItemType({ type: 'table', chairs }), /Chairs/);
   }
 });
 
 test('static references and global lists include chairs even when the table references a later item', () => {
-  const table = { id: 'table', type: 'dining-table', pos: ['anchor.x1', 0] };
-  const { plan } = prepare({ type: 'dining-table', pos: [0, 0] });
+  const table = { id: 'table', type: 'table', pos: ['anchor.x1', 0] };
+  const { plan } = prepare({ type: 'table', pos: [0, 0] });
   const floor = { id: 'upper', z0: 3, items: [table, { id: 'anchor', pos: [0, 0], size: [1, 1] }] };
   FloorPlanReferences.registerStaticItemReferences(plan, { floors: [floor] });
   assert.ok(plan.references.has('table-chair-8'));
@@ -95,7 +95,7 @@ test('pos anchors the rotated table footprint, including oblique and reflected c
   require('../src/config/coordinates.js');
   require('../src/models/model.js');
   for (const rotation of [0, 90, 180, 270, 37, -15]) {
-    const table = { type: 'dining-table', pos: [0.3, 0.3], size: [2.7, 1.1], rotation };
+    const table = { type: 'table', pos: [0.3, 0.3], size: [2.7, 1.1], rotation };
     for (const reflected of [false, true]) {
       const definition = reflected
         ? FloorPlanModel.fromConfig({ coordinate_system: 'cartesian', parameters: { angle: rotation }, floors: [{ items: [{ ...table, rotation: 'params.angle' }] }] }).floors[0].items[0] : table;
@@ -111,4 +111,8 @@ test('pos anchors the rotated table footprint, including oblique and reflected c
       else close(Math.min(...points.map(p => p[0])), 0.3);
     }
   }
+});
+
+test('visual table class alone does not generate chairs', () => {
+  assert.equal(prepare({ classes: 'furniture table', pos: [0, 0], size: [1.5, 0.6, 0.4] }).chairs.length, 0);
 });

@@ -252,3 +252,12 @@ function rotatedCenter(w, l, rotation) {
   return [2 + (w * Math.abs(Math.cos(a)) + l * Math.abs(Math.sin(a))) / 2,
     3 + (w * Math.abs(Math.sin(a)) + l * Math.abs(Math.cos(a))) / 2];
 }
+
+
+test('bed accessories use type even when visual classes are overridden', () => {
+  const { plan, items } = setup({ type: 'twin-bed', classes: 'custom', pos: [0, 0], nightstand: {} });
+  assert.equal(items.length, 2);
+  assert.equal(plan.resolveItemType({ type: 'twin-bed', classes: 'custom', nightstand: {} }).nightstand.w, 0.4);
+  assert.doesNotThrow(() => plan.resolveItemType({ type: 'queen-bed', classes: 'custom', recamier: true }));
+  assert.throws(() => plan.resolveItemType({ classes: 'queen-bed', recamier: true }), /queen/);
+});

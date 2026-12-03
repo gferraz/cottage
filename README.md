@@ -124,6 +124,8 @@ Veja um [exemplo carregável com itens por cômodo](examples/itens-por-comodo.js
 
 Tipos reutilizáveis de itens ficam em [`lib/items.json`](lib/items.json); padrões de portas/janelas e tokens de cor ficam em [`src/config/catalog.js`](src/config/catalog.js). O build incorpora a biblioteca de itens em `dist/index.html`, sem requisição externa. Uma planta pode sobrescrever tipos em `item-types`, valores de abertura no próprio objeto e cores em `theme.colors`. A prioridade é: definição explícita da planta, catálogo compartilhado e padrão interno.
 
+Itens de banheiro disponíveis no catálogo: `type: "toilet"` (vaso sanitário, 0,40 × 0,70 × 0,80 m), `type: "vanity"` (pia com armário, 0,80 × 0,50 × 0,85 m) e `type: "shower"` (box para chuveiro, 0,90 × 0,90 × 2,10 m). Use `pos`, `rotation` e `size` para posicionar e ajustar cada item. O box é uma representação esquemática, com duas divisórias.
+
 Camas (`queen-bed` e `twin-bed`) aceitam `nightstand: { w: 0.5, side: "both" }`. A largura `w` é sempre opcional (0,5 m para queen e 0,4 m para twin, salvo definição no catálogo). Ela também define a profundidade: os criados-mudos são quadrados, afastados 5 cm das laterais e alinhados à cabeceira. Eles herdam a altura e a rotação da cama. Use `side: "left"`, `"right"` ou `"both"` para escolher o lado antes da rotação da cama. Use `nightstand: { side: "none" }` para remover os criados-mudos, sem precisar informar `w`. O padrão é `"right"` para `twin-bed` e `"both"` para `queen-bed`. Sem `nightstand`, a cama queen inclui dois criados-mudos de 0,5 × 0,5 m, e a cama twin inclui um criado-mudo à direita de 0,4 × 0,4 m. A opção também pode ser definida no catálogo ou em `item-types`.
 
 ```json5
@@ -149,12 +151,12 @@ O ID da cama continua representando apenas a cama. Os criados-mudos recebem os I
 
 Camas queen também aceitam `recamier: true`. O recamier mede 1,4 × 0,45 × 0,45 m e fica centralizado aos pés da cama, com afastamento de 0,05 m, acompanhando sua rotação e elevação. O padrão é não incluir recamier; `recamier: false` também desativa uma definição do catálogo. O ID gerado é `<id-da-cama>-recamier`.
 
-Mesas (`type: "dining-table"` ou classe `table`) incluem cadeiras automaticamente. Cada cadeira mede 0,45 × 0,45 × 0,85 m, fica voltada para a mesa e afastada 5 cm da borda. Mesas retangulares reservam 60 cm de borda por cadeira em cada um dos quatro lados (mínimo de uma por lado), com distribuição centralizada. Mesas com classe `round-table` distribuem as cadeiras pelo perímetro circular ou elíptico, com mínimo de quatro. As cadeiras acompanham a rotação e a elevação da mesa e recebem IDs `<id-da-mesa>-chair-1`, etc. Use `chairs: 0` para desativar; omita a opção para calcular automaticamente.
+Mesas com `type: "table"` ou `type: "round-table"` incluem cadeiras automaticamente. Cada cadeira mede 0,45 × 0,45 × 0,85 m, fica voltada para a mesa e afastada 5 cm da borda. Mesas retangulares reservam 60 cm de borda por cadeira em cada um dos quatro lados (mínimo de uma por lado), com distribuição centralizada. Mesas com `type: "round-table"` distribuem as cadeiras pelo perímetro circular ou elíptico, com mínimo de quatro. As cadeiras acompanham a rotação e a elevação da mesa e recebem IDs `<id-da-mesa>-chair-1`, etc. Use `chairs: 0` para desativar; omita a opção para calcular automaticamente.
 
 ```json5
 {
   id: "dining-table",
-  type: "dining-table",
+  type: "table",
   pos: [2, 3],
   size: [1.8, 0.9, 0.75] // 8 cadeiras: 3 + 3 nas laterais e 1 + 1 nas cabeceiras
 }

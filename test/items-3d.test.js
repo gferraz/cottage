@@ -57,7 +57,7 @@ test('queen and twin headboards rise 1.30 meters from their floor independently 
 
 test('2D car and table definitions receive useful 3D heights without duplicating railings', () => {
   const base = { x: 0, y: 0, w: 2, l: 4, z0: 0, h: 0 };
-  const { groups } = render([{ ...base, classes: 'car' }, { ...base, classes: 'table' }, { ...base, classes: 'architectural railing' }]);
+  const { groups } = render([{ ...base, type: 'car' }, { ...base, type: 'table' }, { ...base, classes: 'architectural railing' }]);
   assert.equal(groups.length, 2);
   assert.equal(groups[0].children.length, 6);
   assert.equal(groups[1].children.length, 5);
@@ -65,7 +65,7 @@ test('2D car and table definitions receive useful 3D heights without duplicating
 });
 
 test('rugs without an explicit height stay one centimeter above their floor', () => {
-  for (const definition of [{ type: 'rug' }, { classes: 'furniture rug' }]) {
+  for (const definition of [{ type: 'rug' }]) {
     for (const height of [0, 0.02]) {
       const { groups, errors } = render([{ ...definition, x: 1, y: 2, w: 3, l: 2, z0: 3, h: height }]);
       assert.deepEqual(errors, []);
@@ -86,8 +86,8 @@ test('unknown items use a generic volume and invalid dimensions are reported', (
 });
 
 
-test('round tables keep a circular top in 3D for class and type definitions', () => {
-  for (const definition of [{ classes: 'table round-table' }, { classes: 'round-table' }, { type: 'round-table' }]) {
+test('round tables keep a circular top in 3D for type definitions', () => {
+  for (const definition of [{ type: 'round-table' }]) {
     const { groups, errors } = render([{ ...definition, id: 'round', x: 2, y: 3, w: 1.2, l: 1.2, z0: 3, h: 0.75 }]);
     assert.deepEqual(errors, []);
     assert.deepEqual(groups[0].center, [2.6, 3.6, 3]);
@@ -98,5 +98,29 @@ test('round tables keep a circular top in 3D for class and type definitions', ()
     assert.deepEqual(top.scaling, [1.2, 1, 1.2]);
     assert.ok(Math.abs(top.center[2] - 0.7125) < 1e-9);
     assert.equal(groups[0].children.length, 5);
+  }
+});
+
+
+test('bed classes alone do not select bed geometry', () => {
+  const { groups } = render([{ classes: 'queen-bed', x: 0, y: 0, w: 1, l: 2, h: 0.55 }]);
+  assert.equal(groups[0].children.length, 1);
+});
+
+test('visual classes do not select item geometry', () => {
+  for (const name of ['rug', 'car', 'table', 'chair', 'washing-machine', 'three-seat-sofa', 'armchair', 'fireplace']) {
+    const { groups } = render([{ classes: name, x: 0, y: 0, w: 1, l: 2, h: 0.8 }]);
+    assert.equal(groups[0].children.length, 1, name);
+  }
+});
+
+
+test('bathroom types render distinct fixtures with configured rotation and elevation', () => {
+  for (const [type, count] of [['toilet', 3], ['vanity', 4], ['shower', 4]]) {
+    const { groups, errors } = render([{ type, x: 2, y: 3, w: 0.8, l: 0.9, z0: 3, h: 2, rotation: 90 }]);
+    assert.deepEqual(errors, []);
+    assert.equal(groups[0].children.length, count);
+    assert.deepEqual(groups[0].center, [2.4, 3.45, 3]);
+    assert.equal(groups[0].rotation.z, Math.PI / 2);
   }
 });
