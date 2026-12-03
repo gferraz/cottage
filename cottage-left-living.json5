@@ -6,63 +6,50 @@
   title: "Cottage Ferraz-César — estar à esquerda",
   summary: "Estar e escritório intercambiados. Estar longitudinal, girado 90°, com 3,70 m de largura alinhada ao jantar e mobiliário redistribuído.",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
-  viewport: {size: [24, 24], origin: [-25, 1]},
+  viewport: { size: [24, 24], origin: [-25, 1] },
   config: {
     floors: { ceiling_height: "params.floor_height" },
     roofs: { rake: 0.5 },
     walls: { thickness: 0.12, color: "desejo-ambar" },
-    windows: { model: "cottage-sliding"}
+    windows: { model: "cottage-sliding" }
   },
   parameters: { floor_height: "18 * params.level_riser", level_riser: 0.17 },
   terrain: {
-    front: {edge: ["P001", "P002"], position: "top", label: "RUA/FRENTE"},
-    rear: {edge: ["P013", "P014"], position: "bottom", label: "JARDIM"},
+    front: { edge: ["P001", "P002"], position: "top", label: "RUA/FRENTE" },
+    rear: { edge: ["P013", "P014"], position: "bottom", label: "JARDIM" },
     grading: {
       profile: [
-        { id: "tp-01-rua", y: 0, z: 0},
-        { id: "tp-02-entrada", y: 3.2, z: 0.15},
-        { id: "tp-03-inicio-descida", y: 12, z: -0.5},
-        { id: "tp-04-fundos-casa", y: 23.8, z: -2},
-        { id: "tp-05-jardim", y: 29, z: -3},
-        { id: "tp-06-fundos-terreno", y: 44.32, z: -6}
+        { id: "tp-01-rua", y: 0, z: 0 },
+        { id: "tp-02-entrada", y: 3.2, z: 0.15 },
+        { id: "tp-03-inicio-descida", y: 12, z: -0.5 },
+        { id: "tp-04-fundos-casa", y: 23.8, z: -2 },
+        { id: "tp-05-jardim", y: 29, z: -3 },
+        { id: "tp-06-fundos-terreno", y: 44.32, z: -6 }
       ]
     },
-    north: {label: "N"},
+    north: { label: "N" },
     unit: "m",
     boundary_order: ["P002", "P001", "P014", "P013"],
     corners: {
-      P001: {easting: 674815.253, northing: 7150521.976, z: 0},
-      P002: {easting: 674798.334, northing: 7150529.176, z: 0},
-      P013: {easting: 674783.457, northing: 7150487.338, z: -6},
-      P014: {easting: 674800.113, northing: 7150476.994, z: -6}
+      P001: { easting: 674815.253, northing: 7150521.976, z: 0 },
+      P002: { easting: 674798.334, northing: 7150529.176, z: 0 },
+      P013: { easting: 674783.457, northing: 7150487.338, z: -6 },
+      P014: { easting: 674800.113, northing: 7150476.994, z: -6 }
     },
     segments: [
-      {from: "P001", to: "P002", distance: 18.387, azimuth_deg: 293.052521, azimuth_dms: "293° 03' 09\""},
-      {from: "P002", to: "P013", distance: 44.404, azimuth_deg: 199.574666, azimuth_dms: "199° 34' 29\""},
-      {from: "P013", to: "P014", distance: 19.607, azimuth_deg: 121.84183, azimuth_dms: "121° 50' 31\""},
-      {from: "P014", to: "P001", distance: 47.462, azimuth_deg: 18.601256, azimuth_dms: "18° 36' 05\""}
+      { from: "P001", to: "P002", distance: 18.387, azimuth_deg: 293.052521, azimuth_dms: "293° 03' 09\"" },
+      { from: "P002", to: "P013", distance: 44.404, azimuth_deg: 199.574666, azimuth_dms: "199° 34' 29\"" },
+      { from: "P013", to: "P014", distance: 19.607, azimuth_deg: 121.84183, azimuth_dms: "121° 50' 31\"" },
+      { from: "P014", to: "P001", distance: 47.462, azimuth_deg: 18.601256, azimuth_dms: "18° 36' 05\"" }
     ]
   },
-  building: {anchor: "terrain.front-start", position: {x: 4, y: 3}, reference: "envelope"},
+  building: { anchor: "terrain.front-start", position: { x: 4, y: 3 }, reference: "envelope" },
   zones: [
-    { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true},
-    { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red"},
-    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 8.8], visible: false, color: "blue"}
+    { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
+    { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red" },
+    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 8.8], visible: false, color: "blue" }
   ],
   stairs: [
-    {
-      id: "front-stairs",
-      label: "Varanda",
-      // Semipirâmide: dois blocos maciços, com pisos de 34 cm e espelhos de 17,06 cm.
-      // Base no perfil do terreno: y = 3 - 0,68 = 2,32 m; z = 0,15 × 2,32 / 3,2.
-      from: ["porch.xc - 1.5", "porch.y0 - 0.68", 0.10875],
-      to: ["x0 + 3", "porch.y0", "porch.z0"],
-      type: "solid-flared",
-      steps: { widths: [3, 1.8] },
-      colors: { thread: "#928c7e", riser: "#c5bba9"
-      },
-      orientation: "longitudinal"
-    },
     {
       id: "foyer-dining-stairs",
       label: "Desnível Foyer",
@@ -74,98 +61,38 @@
       tread: 0.28
     },
     {
+      id: "front-stairs",
+      label: "Varanda",
+      // Semipirâmide: dois blocos maciços, com pisos de 34 cm e espelhos de 17,06 cm.
+      // Base no perfil do terreno: y = 3 - 0,68 = 2,32 m; z = 0,15 × 2,32 / 3,2.
+      from: ["porch.xc - 1.5", "porch.y0 - 0.68", 0.10875],
+      to: ["x0 + 3", "porch.y0", "porch.z0"],
+      type: "solid-flared",
+      steps: { widths: [3, 1.8] },
+      colors: { thread: "#928c7e", riser: "#c5bba9" },
+      orientation: "longitudinal"
+    },
+    {
       id: "main-stairs",
       label: "Principal",
       anchor: { room: "foyer", x1: "office.x0", y0: "foyer.y0 + 1.6", z0: "ground-front.z0" },
       parts: [
         // 13 espelhos de 17 cm; 12 pisos de 30 cm = 3,60 m até o patamar.
-        { id: "lower-flight",  direction: "+y", risers: 13, riser: "params.level_riser", tread: 0.3, to: "z0 + 13 * params.level_riser" },
+        {
+          id: "lower-flight",
+          direction: "+y",
+          risers: 13,
+          riser: "params.level_riser",
+          tread: 0.3,
+          to: "z0 + 13 * params.level_riser"
+        },
         { id: "first-landing", direction: "-x" },
         // Mais 5 espelhos de 17 cm; o piso superior fica a 18 × 17 cm do foyer.
         { id: "upper-flight", direction: "-x", risers: 5, riser: "params.level_riser", tread: 0.3, to: "upper.z0" }
       ]
-    },
+    }
   ],
   floors: [
-    {
-      id: "ground-front",
-      visible: true,
-      storey: "ground",
-      label: "1. Frente",
-      z0: 0.45,
-      slab: { visible: true },
-      rooms: [
-        {
-          id: "foyer",
-          label: "foyer",
-          classes: "circulation",
-          walls: ["front"],
-          from: ["living.x1", "main.y0"],
-          to:   ["x0 + 2.4", "y0 + 2.3"],
-          doors: [
-            { from: "front", to: "porch",  opens: "outside", w: 1 },
-          ]
-        },
-        {
-          id: "living",
-          label: "Estar",
-          pos: ["front-wing.x0", "front-wing.y0"],
-          size: [3.7, 5.1],
-          doors: [{ from: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
-          items: [
-            { pos: ["x0 + 0.2", "y0 + 0.2"], size: [0.6, 0.6, 0.45], color: "furniture" },
-            { type: "three-seat-sofa", pos: ["x0 + 0.2", "y0 + 1.1"], rotation: 270 },
-            { type: "armchair", pos: ["x0 + 1.6", "y0 + 0.2"], rotation: 0 },
-            { type: "armchair", pos: ["x0 + 1.5", "y0 + 3.7"], rotation: 180 },
-            { pos: ["x0 + 1.65", "y0 + 1.5"], rotation: 90, size: [1.5, 0.6, 0.4], classes: "furniture" },
-            { type: "fireplace", label: "Lareira", pos: ["x0 + 0.2", "y1 - 0.7"], size: [1.1, 0.5, 1.8], rotation: 0 },
-            { label: "Rack de TV", pos: ["x1 - 0.6", "y0 + 1.1"], rotation: 90, size: [1.8, 0.45, 0.6], color: "furniture" },
-            { type: "rug", pos: ["x0 + 0.5", "y0 + 0.8"], rotation: 90, size: [3, 2] }
-          ],
-          walls: ["front", "rear", "left", "right"],
-          windows: [
-            { model: "cottage-casement", from: "left", w: 0.6, dx: 0.5 },
-            { model: "cottage-casement", from: "left", w: 0.6, dx: 2.7 },
-            // Conjunto frontal de 2,80 m, centralizado nos 3,70 m do estar.
-            {
-              model: "cottage-sliding",
-              from: "front",
-              w: 0.7,
-              dx: 1.15,
-              dz: 1.1,
-              direction: "up",
-              glazing: { columns: 4, rows: 4 }
-            },
-            {
-              model: "cottage-sliding",
-              from: "front",
-              w: 0.7,
-              dx: 1.85,
-              dz: 1.1,
-              direction: "up",
-              glazing: {  columns: 4, rows: 4 }
-            },
-          ]
-        },
-        {
-          id: "office",
-          label: "Escritório",
-          from: ["foyer.x1", "main.y0"],
-          to: ["main.x1", "y0 + 3.8"],
-          walls: ["front", "rear", "left", "right"],
-          doors: [{ from: "left", to: "foyer", dy: 0.5, transom: true }],
-          windows: [{ model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 }]
-        },
-        {
-          id: "porch",
-          label: "Varanda",
-          classes: "outdoor porch",
-          from: ["living.x1", "front-wing.y0"],
-          to: ["front-wing.x1", "y0 + 2.5"],
-          walls: []
-        },
-      ],
-    },
     {
       id: "ground-center",
       visible: true,
@@ -195,15 +122,13 @@
           from: ["main.x0", "living.y1"],
           to: ["living.x1", "y0 + 4.8"],
           walls: ["rear", "left"],
-          items: [
-            { type: "table",   pos: ["x0 + 1",   "y0 + 1"], rotation: 90, size: [2.7, 1.1, 0.75] }
-          ]
+          items: [{ type: "table", pos: ["x0 + 1", "y0 + 1"], rotation: 90, size: [2.7, 1.1, 0.75] }]
         },
         {
-          id: "hallway", from: ["foyer.x0", "foyer.y1"], to: ["foyer.xc", "master-bathroom.y1"],
-          items: [
-            { label: "Buffet", pos: ["x1 - 0.5", "vestibule.y0 - 2.8"], size: [2.8, 0.5, 0.85] , rotation: 90 },
-          ]
+          id: "hallway",
+          from: ["foyer.x0", "foyer.y1"],
+          to: ["foyer.xc", "master-bathroom.y1"],
+          items: [{ label: "Buffet", pos: ["x1 - 0.5", "vestibule.y0 - 2.8"], size: [2.8, 0.5, 0.85], rotation: 90 }]
         },
         {
           id: "master-bathroom",
@@ -214,12 +139,12 @@
           windows: [
             // Janelas laterais com venezianas externas de abrir previstas.
             { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
-            { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 },
+            { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 }
           ],
           items: [
-            { type: "vanity", pos: ["x0 + 0.1", "y1 - 0.56"], rotation: 180 },
+            { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
             { type: "toilet", pos: ["xc - 0.2", "y1 - 0.76"], rotation: 180 },
-            { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 }
+            { type: "vanity", pos: ["x0 + 0.1", "y1 - 0.56"], rotation: 180 }
           ]
         },
         {
@@ -234,7 +159,7 @@
           windows: [
             // Janelas laterais com venezianas externas de abrir previstas.
             { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
-            { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 },
+            { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 }
           ],
           items: [
             { type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 }, recamier: true }
@@ -257,12 +182,93 @@
           doors: [
             { from: "left", dy: 1 },
             { from: "right", to: "master-bathroom", opens: "outside" },
-            { from: "right", to: "master-bedroom",  opens: "outside" },
+            { from: "right", to: "master-bedroom", opens: "outside" }
           ],
-          openings: [
-            { from: "front", to: "closet"},
-          ],
+          openings: [{ from: "front", to: "closet" }],
           walls: ["front", "rear", "left"]
+        }
+      ]
+    },
+    {
+      id: "ground-front",
+      visible: true,
+      storey: "ground",
+      label: "1. Frente",
+      z0: 0.45,
+      slab: { visible: true },
+      rooms: [
+        {
+          id: "foyer",
+          label: "foyer",
+          classes: "circulation",
+          walls: ["front"],
+          from: ["living.x1", "main.y0"],
+          to: ["x0 + 2.4", "y0 + 2.3"],
+          doors: [{ from: "front", to: "porch", opens: "outside", w: 1 }]
+        },
+        {
+          id: "living",
+          label: "Estar",
+          pos: ["front-wing.x0", "front-wing.y0"],
+          size: [3.7, 5.1],
+          doors: [{ from: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
+          items: [
+            {
+              label: "Rack de TV",
+              pos: ["x1 - 0.6", "y0 + 1.1"],
+              rotation: 90,
+              size: [1.8, 0.45, 0.6],
+              color: "furniture"
+            },
+            { type: "armchair", pos: ["x0 + 1.6", "y0 + 0.2"], rotation: 0 },
+            { type: "armchair", pos: ["x0 + 1.5", "y0 + 3.7"], rotation: 180 },
+            { type: "fireplace", label: "Lareira", pos: ["x0 + 0.2", "y1 - 0.7"], size: [1.1, 0.5, 1.8], rotation: 0 },
+            { type: "rug", pos: ["x0 + 0.5", "y0 + 0.8"], rotation: 90, size: [3, 2] },
+            { type: "three-seat-sofa", pos: ["x0 + 0.2", "y0 + 1.1"], rotation: 270 },
+            { pos: ["x0 + 0.2", "y0 + 0.2"], size: [0.6, 0.6, 0.45], color: "furniture" },
+            { pos: ["x0 + 1.65", "y0 + 1.5"], rotation: 90, size: [1.5, 0.6, 0.4], classes: "furniture" }
+          ],
+          walls: ["front", "rear", "left", "right"],
+          windows: [
+            { model: "cottage-casement", from: "left", w: 0.6, dx: 0.5 },
+            { model: "cottage-casement", from: "left", w: 0.6, dx: 2.7 },
+            // Conjunto frontal de 2,80 m, centralizado nos 3,70 m do estar.
+            {
+              model: "cottage-sliding",
+              from: "front",
+              w: 0.7,
+              dx: 1.15,
+              dz: 1.1,
+              direction: "up",
+              glazing: { columns: 4, rows: 4 }
+            },
+            {
+              model: "cottage-sliding",
+              from: "front",
+              w: 0.7,
+              dx: 1.85,
+              dz: 1.1,
+              direction: "up",
+              glazing: { columns: 4, rows: 4 }
+            }
+          ]
+        },
+        {
+          id: "office",
+          label: "Escritório",
+          from: ["foyer.x1", "main.y0"],
+          to: ["main.x1", "y0 + 3.8"],
+          walls: ["front", "rear", "left", "right"],
+          doors: [{ from: "left", to: "foyer", dy: 0.5, transom: true }],
+          windows: [{ model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 }]
+        },
+        {
+          id: "porch",
+          label: "Varanda",
+          classes: "outdoor porch",
+          from: ["living.x1", "front-wing.y0"],
+          to: ["front-wing.x1", "y0 + 2.5"],
+          walls: []
         }
       ]
     },
@@ -275,44 +281,138 @@
       slab: { visible: true },
       rooms: [
         {
-        id: "breakfast-nook",
-        label: "Copa",
-        from: ["vestibule.x0", "vestibule.y1"],
-        to: ["vestibule.x1", "master-bathroom.y1"],
-        items: [
-          { type: "round-table", pos: ["x0 + 0.1", "y0 + 0.7"]}
-        ]
+          id: "breakfast-nook",
+          label: "Copa",
+          from: ["vestibule.x0", "vestibule.y1"],
+          to: ["vestibule.x1", "master-bathroom.y1"],
+          items: [{ type: "round-table", pos: ["x0 + 0.1", "y0 + 0.7"] }]
         },
         {
-        id: "kitchen",
-        label: "Cozinha",
-        from: ["foyer.xc", "master-bathroom.y1"],
-        to: ["main.x1", "y0 + 3.8"],
-        walls: ["rear", "right"],
-        // Quatro folhas de correr entre duas folhas fixas, centralizadas na pia dupla.
-        windows: [
-          { model: "cottage-fixed", from: "rear", dx: 1.725, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } },
-          { model: "cottage-sliding", from: "rear", dx: 2.175, w: 0.45, dz: 1.05, h: 1.2, direction: "left", glazing: { columns: 2, rows: 4 } },
-          { model: "cottage-sliding", from: "rear", dx: 2.625, w: 0.45, dz: 1.05, h: 1.2, direction: "left", glazing: { columns: 2, rows: 4 } },
-          { model: "cottage-sliding", from: "rear", dx: 3.075, w: 0.45, dz: 1.05, h: 1.2, direction: "right", glazing: { columns: 2, rows: 4 } },
-          { model: "cottage-sliding", from: "rear", dx: 3.525, w: 0.45, dz: 1.05, h: 1.2, direction: "right", glazing: { columns: 2, rows: 4 } },
-          { model: "cottage-fixed", from: "rear", dx: 3.975, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } }
-        ],
-        items: [
-          // Balcões em L: fundos com 65 cm de profundidade; lateral interrompida pelo fogão.
-          // A extremidade esquerda dos fundos fica livre para o futuro acesso ao terraço.
-          { id: "kitchen-rear-counter", label: "Balcão dos fundos", pos: ["x0 + 1.2", "y1 - 0.65"], size: ["kitchen.w - 1.2", 0.65, 0.9], classes: "furniture", color: "furniture" },
-          { id: "kitchen-side-rear-counter", label: "Balcão lateral — fundos", pos: ["x1 - 0.65", "y0 + 2.278"], size: [0.65, "kitchen.l - 2.928", 0.9], classes: "furniture", color: "furniture" },
-          { id: "kitchen-side-front-counter", label: "Balcão lateral — frente", pos: ["x1 - 0.65", "y0"], size: [0.65, 1.5, 0.9], classes: "furniture", color: "furniture" },
-          // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
-          { id: "kitchen-sink-left", label: "Pia dupla — cuba esquerda", pos: ["x0 + 2.55", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], classes: "appliance kitchen-sink", color: "sanitary", overlays: ["kitchen-rear-counter"] },
-          { id: "kitchen-sink-right", label: "Pia dupla — cuba direita", pos: ["x0 + 3.1", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], classes: "appliance kitchen-sink", color: "sanitary", overlays: ["kitchen-rear-counter"] },
-          // Altere burners para 4 ou 6; ajuste o balcão ao trocar a largura.
-          { id: "kitchen-range", type: "range", burners: 6, pos: ["x1 - 0.681", "y0 + 1.5"] },
-          // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
-          { id: "kitchen-fridge", label: "Geladeira de duas portas verticais", pos: ["x1 - 1.65", "y0"], size: [0.95, 0.75, 1.8], classes: "appliance kitchen-fridge", color: "appliance" }
-        ]
-      }
+          id: "kitchen",
+          label: "Cozinha",
+          from: ["foyer.xc", "master-bathroom.y1"],
+          to: ["main.x1", "y0 + 3.8"],
+          walls: ["rear", "right"],
+          // Quatro folhas de correr entre duas folhas fixas, centralizadas na pia dupla.
+          windows: [
+            {
+              model: "cottage-fixed",
+              from: "rear",
+              dx: 1.725,
+              w: 0.45,
+              dz: 1.05,
+              h: 1.2,
+              glazing: { columns: 2, rows: 4 }
+            },
+            {
+              model: "cottage-sliding",
+              from: "rear",
+              dx: 2.175,
+              w: 0.45,
+              dz: 1.05,
+              h: 1.2,
+              direction: "left",
+              glazing: { columns: 2, rows: 4 }
+            },
+            {
+              model: "cottage-sliding",
+              from: "rear",
+              dx: 2.625,
+              w: 0.45,
+              dz: 1.05,
+              h: 1.2,
+              direction: "left",
+              glazing: { columns: 2, rows: 4 }
+            },
+            {
+              model: "cottage-sliding",
+              from: "rear",
+              dx: 3.075,
+              w: 0.45,
+              dz: 1.05,
+              h: 1.2,
+              direction: "right",
+              glazing: { columns: 2, rows: 4 }
+            },
+            {
+              model: "cottage-sliding",
+              from: "rear",
+              dx: 3.525,
+              w: 0.45,
+              dz: 1.05,
+              h: 1.2,
+              direction: "right",
+              glazing: { columns: 2, rows: 4 }
+            },
+            {
+              model: "cottage-fixed",
+              from: "rear",
+              dx: 3.975,
+              w: 0.45,
+              dz: 1.05,
+              h: 1.2,
+              glazing: { columns: 2, rows: 4 }
+            }
+          ],
+          items: [
+            // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
+            {
+              id: "kitchen-fridge",
+              label: "Geladeira de duas portas verticais",
+              pos: ["x1 - 1.65", "y0"],
+              size: [0.95, 0.75, 1.8],
+              classes: "appliance kitchen-fridge",
+              color: "appliance"
+            },
+            // Altere burners para 4 ou 6; ajuste o balcão ao trocar a largura.
+            { id: "kitchen-range", type: "range", burners: 6, pos: ["x1 - 0.681", "y0 + 1.5"] },
+            // Balcões em L: fundos com 65 cm de profundidade; lateral interrompida pelo fogão.
+            // A extremidade esquerda dos fundos fica livre para o futuro acesso ao terraço.
+            {
+              id: "kitchen-rear-counter",
+              label: "Balcão dos fundos",
+              pos: ["x0 + 1.2", "y1 - 0.65"],
+              size: ["kitchen.w - 1.2", 0.65, 0.9],
+              classes: "furniture",
+              color: "furniture"
+            },
+            {
+              id: "kitchen-side-front-counter",
+              label: "Balcão lateral — frente",
+              pos: ["x1 - 0.65", "y0"],
+              size: [0.65, 1.5, 0.9],
+              classes: "furniture",
+              color: "furniture"
+            },
+            {
+              id: "kitchen-side-rear-counter",
+              label: "Balcão lateral — fundos",
+              pos: ["x1 - 0.65", "y0 + 2.278"],
+              size: [0.65, "kitchen.l - 2.928", 0.9],
+              classes: "furniture",
+              color: "furniture"
+            },
+            // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
+            {
+              id: "kitchen-sink-left",
+              label: "Pia dupla — cuba esquerda",
+              pos: ["x0 + 2.55", "y1 - 0.57", "kitchen.z0 + 0.9"],
+              size: [0.5, 0.49, 0.02],
+              classes: "appliance kitchen-sink",
+              color: "sanitary",
+              overlays: ["kitchen-rear-counter"]
+            },
+            {
+              id: "kitchen-sink-right",
+              label: "Pia dupla — cuba direita",
+              pos: ["x0 + 3.1", "y1 - 0.57", "kitchen.z0 + 0.9"],
+              size: [0.5, 0.49, 0.02],
+              classes: "appliance kitchen-sink",
+              color: "sanitary",
+              overlays: ["kitchen-rear-counter"]
+            }
+          ]
+        }
       ]
     },
     {
@@ -322,41 +422,48 @@
       label: "2º Piso",
       z0: "ground-front.z0 + params.floor_height",
       slab: { visible: false },
-      openings: [{
-        id: "stair-well",
-        parts: [
-          { rectangle: ["upper-flight.x0", "upper-flight.y0", "first-landing.x1", "upper-flight.y1"] },
-          { rectangle: ["lower-flight.x0", "lower-flight.y0", "lower-flight.x1", "lower-flight.y1"] }
-        ]
-      }],
+      openings: [
+        {
+          id: "stair-well",
+          parts: [
+            { rectangle: ["upper-flight.x0", "upper-flight.y0", "first-landing.x1", "upper-flight.y1"] },
+            { rectangle: ["lower-flight.x0", "lower-flight.y0", "lower-flight.x1", "lower-flight.y1"] }
+          ]
+        }
+      ],
       rooms: [
-        { id: "unused-main", label: "2 Piso - TBD", copy: "main", unused: true },
-        { id: "unused-living", label: "2 Piso - TBD", rectangle: ["living.x0", "living.y0", "living.x1", "foyer.y0"], unused: true }
+        {
+          id: "unused-living",
+          label: "2 Piso - TBD",
+          rectangle: ["living.x0", "living.y0", "living.x1", "foyer.y0"],
+          unused: true
+        },
+        { id: "unused-main", label: "2 Piso - TBD", copy: "main", unused: true }
       ]
     }
   ],
   roofs: [
-     {
-       id: "office-roof",
-       visible: false,
-       label: "Frontal — Estar",
-       type: "gable",
-       base: "living",
-       orientation: "longitudinal",
-       z0: "upper.z0",
-       pitch: 51
-     },
-     {
-       id: "frontal-roof",
-       visible: false,
-       label: "Frontal principal",
-       type: "gable",
-       orientation: "longitudinal",
-       rectangle: ["main.x0 + 2", "main.y0", "main.x1", "main.y1"],
-       z0: "upper.z0",
-       pitch: 51
-     }
-   ],
+    {
+      id: "frontal-roof",
+      visible: false,
+      label: "Frontal principal",
+      type: "gable",
+      orientation: "longitudinal",
+      rectangle: ["main.x0 + 2", "main.y0", "main.x1", "main.y1"],
+      z0: "upper.z0",
+      pitch: 51
+    },
+    {
+      id: "office-roof",
+      visible: false,
+      label: "Frontal — Estar",
+      type: "gable",
+      base: "living",
+      orientation: "longitudinal",
+      z0: "upper.z0",
+      pitch: 51
+    }
+  ],
   walls: [
     // {
     //   id: "lower-flight-wall",
@@ -379,12 +486,7 @@
       top: "ground-front.z0",
       // Frente e laterais do térreo frontal, até as mudanças de nível.
       path: {
-        points: [
-          ["main.x0", "living.y1"],
-          ["x0", "front-wing.y0"],
-          ["front-wing.x1", "y0"],
-          ["x0", "office.y1"]
-        ]
+        points: [["main.x0", "living.y1"], ["x0", "front-wing.y0"], ["front-wing.x1", "y0"], ["x0", "office.y1"]]
       }
     },
     {
@@ -392,24 +494,14 @@
       color: "mate-amargo",
       base: "terrain",
       top: "ground-center.z0",
-      path: {
-        points: [
-          ["main.x0", "living.y1"],
-          ["x0", "main.y1"]
-        ]
-      }
+      path: { points: [["main.x0", "living.y1"], ["x0", "main.y1"]] }
     },
     {
       id: "perimeter-plinth-center-right",
       color: "mate-amargo",
       base: "terrain",
       top: "ground-center.z0",
-      path: {
-        points: [
-          ["front-wing.x1", "office.y1"],
-          ["x0", "main.y1"]
-        ]
-      }
+      path: { points: [["front-wing.x1", "office.y1"], ["x0", "main.y1"]] }
     }
   ]
 }
