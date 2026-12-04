@@ -399,6 +399,8 @@ const FloorPlanModel = {
   },
 
   calculateUnionArea(rectangles) {
+    if (rectangles.some(part => part.polygon)) return FloorPlanGeometryOperations.unionPolygons(rectangles)
+      .reduce((area, polygon) => area + FloorPlanGeometryOperations.area(polygon), 0);
     return FloorPlanGeometryOperations.partitionRectangles(rectangles)
       .reduce((area, part) => area + part.w * part.l, 0);
   },

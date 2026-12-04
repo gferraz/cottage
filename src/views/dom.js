@@ -359,6 +359,18 @@ const FloorPlanDom = {
       element.area = () =>
         parts.reduce((total, part) => total + part.w * part.l, 0);
     }
+    if (window.FloorPlanBayWindow?.isBay(room)) {
+      const polygon = resolved.normalizedParts[0].polygon;
+      element.style.backgroundColor = "transparent";
+      element.style.border = "none";
+      const surface = document.createElement("div");
+      surface.className = "bay-window-floor";
+      surface.style.cssText = "position:absolute;inset:0;z-index:-1;background:var(--theme-room, #eee3c7);pointer-events:none";
+      surface.style.clipPath = `polygon(${polygon.map(([x, y]) => `${(x - geometry.x) / geometry.w * 100}% ${(y - geometry.y) / geometry.l * 100}%`).join(",")})`;
+      element.prepend(surface);
+      element.geometryParts = resolved.normalizedParts.map(part => ({ ...part, overlapTargets: element.allowedOverlaps, overlayTargets: element.allowedOverlays }));
+      element.area = () => FloorPlanGeometryOperations.area(polygon);
+    }
     const roomDimensions = `${plan.formatMeters(element.w())}m × ${plan.formatMeters(element.l())}m`;
     const roomArea = `Área: ${plan.formatMeters(element.area())}m²`;
     element.title = `${room.label || room.id || "Cômodo"} — ${roomDimensions} — ${roomArea}`;

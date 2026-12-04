@@ -81,6 +81,32 @@ const FloorPlanGeometryOperations = {
     }, 0)) / 2;
   },
 
+  footprint(part) { return part.polygon ?? this.rectangle(part); },
+
+  unionPolygons(parts) {
+    const union = [];
+    for (const part of parts) {
+      let additions = [this.footprint(part)];
+      for (const polygon of union) additions = additions.flatMap(piece => this.subtract(piece, polygon));
+      union.push(...additions);
+    }
+    return union;
+  },
+
+  intersection(first, second) {
+    let pieces = [this.footprint(first)];
+    const cutter = this.footprint(second);
+    // Clip to each edge of a convex cutter.
+    const signed = cutter.reduce((sum, p, i) => { const q = cutter[(i + 1) % cutter.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0);
+    let polygon = pieces[0];
+    for (let i = 0; i < cutter.length && polygon.length; i++) {
+      const p = cutter[i], q = cutter[(i + 1) % cutter.length], sign = signed > 0 ? 1 : -1;
+      const a = sign * (q[1] - p[1]), b = sign * (p[0] - q[0]);
+      polygon = this.clipPolygon(polygon, [a, b, 0, -a * p[0] - b * p[1]]);
+    }
+    return polygon;
+  },
+
   rectangle({ x, y, w, l }) {
     return [[x, y, 0], [x + w, y, 0], [x + w, y + l, 0], [x, y + l, 0]];
   },

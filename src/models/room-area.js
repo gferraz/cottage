@@ -37,6 +37,12 @@ const FloorPlanRoomArea = {
 
   netArea(room, deductions) {
     if (room.unused === true) return 0;
+    if (room.parts.some(part => part.polygon) || deductions.some(part => part.polygon)) {
+      let polygons = room.parts.map(part => FloorPlanGeometryOperations.footprint(part));
+      for (const deduction of deductions) polygons = polygons.flatMap(polygon =>
+        FloorPlanGeometryOperations.subtract(polygon, FloorPlanGeometryOperations.footprint(deduction)));
+      return polygons.reduce((area, polygon) => area + FloorPlanGeometryOperations.area(polygon), 0);
+    }
     const intersections = room.parts.flatMap((part) => deductions.flatMap((other) => {
       const x = Math.max(part.x, other.x), y = Math.max(part.y, other.y);
       const x1 = Math.min(part.x + part.w, other.x + other.w);

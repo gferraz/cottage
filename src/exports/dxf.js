@@ -151,6 +151,24 @@ const FloorPlanExport = {
       (floor.rooms ?? []).forEach((room) => {
         if (!room.id || !plan.roomDefinitions?.has(room.id)) return;
         const geometry = plan.getRoomGeometry(room.id);
+        if (window.FloorPlanBayWindow?.isBay(room)) {
+          const faces = FloorPlanBayWindow.faces(geometry.normalizedParts[0]);
+          for (const face of faces.filter(face => face.side !== "back")) {
+            const openings = FloorPlanOpenings.forFloor(plan, floor)
+              .filter(opening => opening.bayRoomId === room.id && opening.baySide === face.side)
+              .map(opening => plan.normalizeOpening(opening));
+            const ux = (face.to[0] - face.from[0]) / face.length, uy = (face.to[1] - face.from[1]) / face.length;
+            const segment = (start, end) => line("WALLS", face.from[0] + ux * start, face.from[1] + uy * start,
+              face.from[0] + ux * end, face.from[1] + uy * end);
+            let cursor = 0;
+            for (const opening of openings.sort((a, b) => a.position - b.position)) {
+              if (opening.position > cursor) segment(cursor, opening.position);
+              cursor = Math.max(cursor, opening.position + opening.w);
+            }
+            if (cursor < face.length) segment(cursor, face.length);
+          }
+          return;
+        }
         const parts = room.parts?.length
           ? plan.normalizeParts(room.parts)
           : [{ ...geometry.geometryParts[0], walls: room.walls }];
@@ -318,6 +336,7 @@ const FloorPlanExport = {
 
     const intervals = new Map();
     features.forEach((feature) => {
+      if (feature.diagonal) return;
       const horizontal = feature.horizontal;
       const coordinate = horizontal ? feature.y : feature.x;
       const start = feature.horizontal ? feature.x : feature.y;
@@ -358,6 +377,13 @@ const FloorPlanExport = {
           : type === "opening"
             ? "OPENINGS"
             : "DOORS";
+      if (type === "window" && feature.diagonal) {
+        for (const sign of [-1, 1]) {
+          const ox = -feature.uy * 0.07 * sign, oy = feature.ux * 0.07 * sign;
+          line(layer, x + ox, y + oy, x + feature.ux * w + ox, y + feature.uy * w + oy);
+        }
+        return;
+      }
       if (type === "window") {
         const offset = 0.07;
         if (horizontal) {

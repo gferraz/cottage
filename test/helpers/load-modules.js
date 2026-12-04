@@ -15,6 +15,7 @@ src("models/expressions");
 src("models/geometry-operations");
 src("models/room-area");
 src("models/geometry-box");
+src("models/bay-window");
 src("models/roof-geometry");
 src("models/headroom-analysis");
 src("models/communications");

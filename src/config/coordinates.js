@@ -175,6 +175,8 @@ const FloorPlanCoordinates = {
         }
         entry.anchor = window.FloorPlanParser?.copyLocation(anchor, reflected) ?? reflected;
       }
+      if (entry.facing === "left") entry.facing = "right";
+      else if (entry.facing === "right") entry.facing = "left";
       // Path directions follow the same reflected axis as explicit endpoints.
       if (entry.direction === "+x") entry.direction = "-x";
       else if (entry.direction === "-x") entry.direction = "+x";

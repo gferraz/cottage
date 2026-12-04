@@ -721,7 +721,7 @@ const FloorPlanFacades = {
         (opening) =>
           (opening.to === "exterior" ||
             outdoorRoomIds.has(String(opening.to || "").split(".")[0])) &&
-          facadeWalls.includes(opening.wall) &&
+          (opening.diagonal || facadeWalls.includes(opening.wall)) &&
           facadeRoomIds.has(String(opening.roomId || "")),
       );
       const facadeItems = plan.allItems.length
@@ -869,6 +869,7 @@ const FloorPlanFacades = {
       };
 
       surfaceRooms.forEach(({ room, geometry, compoundPart }) => {
+        if (window.FloorPlanBayWindow?.isBay(plan.roomDefinitions.get(room.dataset.id))) return;
         if (!roofBehindRoom(room)) return;
         const start = compoundPart
           ? side
@@ -893,6 +894,7 @@ const FloorPlanFacades = {
       });
 
       surfaceRooms.forEach(({ room, geometry, compoundPart }) => {
+        if (window.FloorPlanBayWindow?.isBay(plan.roomDefinitions.get(room.dataset.id))) return;
         if (
           !compoundPart &&
           roomsCoveredByCloserRoom.has(String(room.dataset.id || ""))
@@ -1047,13 +1049,21 @@ const FloorPlanFacades = {
 
       facadeOpenings
         .forEach((opening) => {
-          const envelope = opening.components ? opening.void : opening;
+          let envelope = opening.components ? opening.void : opening;
+          if (opening.diagonal) {
+            const endX = opening.x + opening.ux * opening.w, endY = opening.y + opening.uy * opening.w;
+            envelope = { ...envelope, x: Math.min(opening.x, endX), y: Math.min(opening.y, endY),
+              w: Math.abs((side ? opening.uy : opening.ux) * opening.w) };
+            if (envelope.w < 1e-8) return;
+          }
           const start = side ? envelope.y : envelope.x;
           const z0 = Number(envelope.z0 ?? 0);
           const height = Number(envelope.h ?? envelope.z1 - z0);
           const featureWidth = Number(envelope.w ?? 0.8);
           if (![start, z0, height, featureWidth].every(Number.isFinite)) return;
-          const depth = side ? opening.x : opening.y;
+          const depth = opening.diagonal ? side
+            ? opening.x + opening.ux * opening.w / 2 : opening.y + opening.uy * opening.w / 2
+            : side ? opening.x : opening.y;
           const clipId = `facade-${index}-opening-${svg.querySelectorAll("clipPath").length}`;
           const clip = document.createElementNS(svgNamespace, "clipPath");
           clip.id = clipId;

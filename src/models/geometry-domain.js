@@ -11,6 +11,7 @@ const FloorPlanGeometryDomain = {
       ? FloorPlanStairPath.generate(plan, room)
       : compound ? plan.normalizeParts(room.parts) : [plan.normalizeGeometry(room)];
     const floor = plan.roomFloorConfigs?.get(room.id);
+    if (window.FloorPlanBayWindow?.isBay(room)) parts[0] = FloorPlanBayWindow.geometry(plan, room, parts[0]);
     const normalizedParts = parts.map((part) => ({
       ...part,
       id: part.id ?? room.id,

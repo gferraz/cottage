@@ -10,7 +10,11 @@ const FloorPlanSlabs = {
         return plan.getRoomGeometry(room.id)?.geometryParts ?? [];
       }).filter(({ x, y, w, l }) => [x, y, w, l].every(Number.isFinite) && w > 0 && l > 0);
       // Partition the union so adjacent/overlapping rooms never stack concrete.
-      let parts = FloorPlanGeometryOperations.partitionRectangles(rectangles);
+      let parts = rectangles.some(part => part.polygon)
+        ? FloorPlanGeometryOperations.unionPolygons(rectangles).map(polygon => {
+          const x = Math.min(...polygon.map(p => p[0])), y = Math.min(...polygon.map(p => p[1]));
+          return { x, y, w: Math.max(...polygon.map(p => p[0])) - x, l: Math.max(...polygon.map(p => p[1])) - y, polygon };
+        }) : FloorPlanGeometryOperations.partitionRectangles(rectangles);
       // A vertical passage cuts the destination slab and any intermediate floors.
       const openings = floors.flatMap((source) => window.FloorPlanOpenings?.verticalForFloor(plan, source) ?? []);
       const cutParts = (initial, entries) => {
@@ -35,10 +39,10 @@ const FloorPlanSlabs = {
           }
           const cutter = FloorPlanGeometryOperations.rectangle(geometry);
           parts = parts.flatMap((part) => FloorPlanGeometryOperations.subtract(
-            FloorPlanGeometryOperations.rectangle(part), cutter).map((polygon) => {
+            FloorPlanGeometryOperations.footprint(part), cutter).map((polygon) => {
             const xs = polygon.map((point) => point[0]), ys = polygon.map((point) => point[1]);
             const x = Math.min(...xs), y = Math.min(...ys);
-            return { x, y, w: Math.max(...xs) - x, l: Math.max(...ys) - y };
+            return { x, y, w: Math.max(...xs) - x, l: Math.max(...ys) - y, ...(part.polygon ? { polygon } : {}) };
           }));
         }
         return parts;
@@ -92,8 +96,16 @@ const FloorPlanSlabs = {
       group.name = slab.label;
       group.userData.domainId = slab.key;
       for (const part of slab.parts) {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(part.w, part.l, slab.thickness), material);
-        mesh.position.set(part.x + part.w / 2, part.y + part.l / 2, slab.z - slab.thickness / 2);
+        let geometry;
+        if (part.polygon) {
+          const shape = new THREE.Shape();
+          part.polygon.forEach(([x, y], i) => i ? shape.lineTo(x, y) : shape.moveTo(x, y));
+          shape.closePath();
+          geometry = new THREE.ExtrudeGeometry(shape, { depth: slab.thickness, bevelEnabled: false });
+        } else geometry = new THREE.BoxGeometry(part.w, part.l, slab.thickness);
+        const mesh = new THREE.Mesh(geometry, material);
+        if (part.polygon) mesh.position.set(0, 0, slab.z - slab.thickness);
+        else mesh.position.set(part.x + part.w / 2, part.y + part.l / 2, slab.z - slab.thickness / 2);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         group.add(mesh);

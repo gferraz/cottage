@@ -110,7 +110,7 @@ const FloorPlan3DWalls = {
       const part = opening.void || opening;
       const holeStart = alongX ? part.x : part.y;
       const wallStart = alongX ? wall.from[0] : wall.from[1];
-      const holeX = holeStart - wallStart;
+      const holeX = diagonal ? opening.position : holeStart - wallStart;
       const holeZ = part.z0 - z0;
       const holeWidth = part.w;
       const holeHeight = part.h;
@@ -220,6 +220,17 @@ const FloorPlan3DWalls = {
     );
     scene.add(outline);
 
+    if (diagonal) {
+      const worldScene = scene;
+      const group = new THREE.Group();
+      group.position.set(wall.from[0], wall.from[1], 0);
+      group.rotation.z = angle;
+      worldScene.add(group);
+      scene = group;
+      openings = openings.map(opening => ({ ...opening,
+        element: opening.element ? { ...opening.element, x: opening.position, y: 0 } : null }));
+      wall = { ...wall, from: [0, 0, wall.z0] };
+    }
     openings.forEach((opening) => {
       if (!opening.element) return;
       const parts = opening.components ?? [opening.element];

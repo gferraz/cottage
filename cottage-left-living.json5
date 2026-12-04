@@ -148,6 +148,20 @@
           ]
         },
         {
+          id: "bay-suite",
+          label: "Bay window da suíte",
+          type: "bay-window",
+          pos: ["master-bedroom.x1", "master-bedroom.yc - 1.2"],
+          size: [0.6, 2.4],
+          facing: "right",
+          angle: 45,
+          windows: [
+            { from: "front", model: "cottage-fixed" },
+            { from: "left", model: "cottage-casement" },
+            { from: "right", model: "cottage-casement" }
+          ]
+        },
+        {
           id: "master-bedroom",
           label: "Suíte",
           from: ["closet.x1", "office.y1"],
@@ -156,11 +170,6 @@
           //   { from: "left", w: 1, dy: 2.4 }
           // ],
           walls: ["front", "left", "right"],
-          windows: [
-            // Janelas laterais com venezianas externas de abrir previstas.
-            { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
-            { model: "cottage-casement", from: "right", w: 0.6, dx: 2.7 }
-          ],
           items: [
             { type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 }, recamier: true }
           ]
@@ -240,10 +249,10 @@
           windows: [
             { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
             // Janela frontal de 1,80 m: folhas externas fixas e centrais de correr.
-            { model: "cottage-fixed", from: "front", dx: 1.15, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-sliding", from: "front", dx: 1.6, w: 0.45, dz: 1.05, h: 1.2, direction: "left", glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-sliding", from: "front", dx: 2.05, w: 0.45, dz: 1.05, h: 1.2, direction: "right", glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-fixed", from: "front", dx: 2.5, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } }
+            { model: "cottage-fixed", from: "front", dx: 1.15, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-sliding", from: "front", dx: 1.6, w: 0.45, dz: 1.05, direction: "left", glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-sliding", from: "front", dx: 2.05, w: 0.45, dz: 1.05, direction: "right", glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-fixed", from: "front", dx: 2.5, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } }
           ]
         },
         {

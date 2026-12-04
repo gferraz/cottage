@@ -1834,10 +1834,12 @@
           }
         },
         "type": {
+          "type": "string",
           "enum": [
-            "solid-flared"
+            "solid-flared",
+            "bay-window"
           ],
-          "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
+          "description": "solid-flared: blocos sólidos sobrepostos até a varanda. bay-window: cômodo trapezoidal, três paredes com janelas e vão na base."
         },
         "steps": {
           "type": "object",
@@ -1865,6 +1867,23 @@
               "type": "string"
             }
           }
+        },
+        "facing": {
+          "type": "string",
+          "enum": [
+            "front",
+            "rear",
+            "left",
+            "right"
+          ],
+          "default": "front"
+        },
+        "angle": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 90,
+          "default": 45,
+          "description": "Ângulo das laterais em relação à frente do bay window, em graus."
         }
       },
       "required": [

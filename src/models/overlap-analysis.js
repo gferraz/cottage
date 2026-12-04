@@ -69,6 +69,8 @@ const FloorPlanOverlapAnalysis = {
         const length = Math.min(first.part.y + first.part.l, second.part.y + second.part.l)
           - Math.max(first.part.y, second.part.y);
         if (!(width > epsilon && length > epsilon)) continue;
+        if ((first.part.polygon || second.part.polygon) && FloorPlanGeometryOperations.area(
+          FloorPlanGeometryOperations.intersection(first.part, second.part)) <= epsilon) continue;
         if (targetMatches(first.overlapTargets, second) || targetMatches(second.overlapTargets, first)) continue;
         collidingRooms.add(first.roomIndex);
         collidingRooms.add(second.roomIndex);

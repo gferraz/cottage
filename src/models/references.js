@@ -750,8 +750,8 @@ const FloorPlanReferences = {
         nominalGeometry,
         normalizedParts,
         // Compatibility projection: analyses still expect axis-aligned XY parts.
-        geometryParts: normalizedParts.map(({ x, y, w, l }) => ({ x, y, w, l })),
-        area: () => normalizedParts.reduce((total, part) => total + part.w * part.l, 0),
+        geometryParts: normalizedParts.map(({ x, y, w, l, polygon }) => ({ x, y, w, l, ...(polygon ? { polygon } : {}) })),
+        area: () => normalizedParts.reduce((total, part) => total + (part.polygon ? FloorPlanGeometryOperations.area(part.polygon) : part.w * part.l), 0),
         wallState: (side) => walls[side],
         hasWall: (side) => walls[side] === "solid",
         partReferences: new Map(compound ? normalizedParts.map((part) => [part.id,

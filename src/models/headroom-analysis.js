@@ -22,7 +22,7 @@ const FloorPlanHeadroomAnalysis = {
 
   slabSurfaces(slabs = []) {
     return slabs.map((slab) => ({
-      polygons: slab.parts.map((part) => this.rectangle(part)
+      polygons: slab.parts.map((part) => (part.polygon ?? this.rectangle(part))
         .map(([x, y]) => [x, y, slab.z - slab.thickness])),
     }));
   },
@@ -89,7 +89,7 @@ const FloorPlanHeadroomAnalysis = {
         return pieces.filter(piece => this.area(piece) > 1e-10);
       }));
       let polygons = this.union(candidates);
-      for (const cutter of [...low, ...deductions.map(part => this.rectangle(part))])
+      for (const cutter of [...low, ...deductions.map(part => part.polygon ?? this.rectangle(part))])
         polygons = polygons.flatMap(polygon => this.subtract(polygon, cutter));
       return { height, polygons, area: polygons.reduce((sum, polygon) => sum + this.area(polygon), 0) };
     });

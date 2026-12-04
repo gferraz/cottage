@@ -651,3 +651,30 @@ A bandeira acompanha as laterais do marco da porta e recebe uma travessa
 superior de 4 cm. A travessa superior da porta serve de base para o vidro.
 
 Pisos (`floors`), telhados (`roofs`) e lajes (`slabs`) aceitam `visible: true | false` (padrão: `true`). Ao carregar uma planta, os seletores começam marcados conforme esses valores. Alterações nos seletores duram durante a sessão e não modificam a geometria nem as referências.
+
+### Cômodo bay window
+
+`type: "bay-window"` gera um cômodo trapezoidal com piso na cota do pavimento, três paredes externas com janelas e um vão de largura e altura totais na base junto à casa. O vão também recorta paredes coincidentes do ambiente vizinho. Não gera cobertura própria.
+
+```json5
+{
+  id: "bay-estar",
+  label: "Bay window do estar",
+  type: "bay-window",
+  pos: ["living.xc - 1.2", "living.y0 - 0.6"],
+  size: [2.4, 0.6],
+  facing: "front",
+  angle: 45,
+  windows: [
+    { from: "front", model: "cottage-fixed" },
+    { from: "left", model: "cottage-casement" },
+    { from: "right", model: "cottage-casement" }
+  ]
+}
+```
+
+A geometria aceita os mesmos retângulos envolventes dos demais cômodos (`pos/size`, `from/to`, `rectangle` e referências); não aceita `parts` ou rotação. `facing` aponta para a face externa estreita: `front` (padrão), `rear`, `left` ou `right`, nos eixos da planta. Para faces frontais/traseiras, `size` é largura × profundidade; para laterais, profundidade × largura. Em plantas cartesianas a orientação acompanha a reflexão de X.
+
+`angle` tem padrão 45° e mede a inclinação das laterais em relação à frente. O recuo de cada lado é `profundidade / tan(angle)`. A largura externa precisa ser positiva; ângulos fora do intervalo aberto de 0° a 90° são rejeitados. Área, laje e colisões usam o trapézio real.
+
+`windows` permanece uma lista: entradas com `from: "front"`, `"left"` ou `"right"` personalizam as três janelas automáticas, relativas à face externa do bay window. Sem entradas, herdam `config.windows` e ocupam a largura disponível de cada face com margens de até 12 cm. `dx`, `w`, `dz`, `h`, modelo e aparência podem ser sobrescritos; `dz` é relativo ao piso e `z0` é absoluto. IDs automáticos: `<id>-window-front/left/right` e `<id>-opening-back`. As paredes têm IDs `<id>-front/left/right`.

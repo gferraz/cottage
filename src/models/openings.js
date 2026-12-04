@@ -261,7 +261,8 @@ const FloorPlanOpenings = {
   },
 
   roomOpenings(plan, floorConfig) {
-    return (floorConfig.rooms ?? []).flatMap((room) => this.collect(room, { roomId: room.id }));
+    return (floorConfig.rooms ?? []).flatMap((room) => window.FloorPlanBayWindow?.isBay(room)
+      ? FloorPlanBayWindow.openings(plan, room) : this.collect(room, { roomId: room.id }));
   },
 
   addOpening(plan, opening) {
@@ -525,6 +526,14 @@ const FloorPlanOpenings = {
       classes: `${baseClass} opening-${feature.type} opening-${feature.horizontal ? "horizontal" : "vertical"}`,
       title: `${feature.type}: ${feature.id}`,
     });
+    if (feature.diagonal) {
+      element.style.setProperty("--x", feature.x);
+      element.style.setProperty("--y", feature.y - wallThickness / 2);
+      element.style.setProperty("--w", feature.w);
+      element.style.setProperty("--l", wallThickness);
+      element.style.transformOrigin = `0 calc(${wallThickness / 2} * var(--m))`;
+      element.style.transform = `rotate(${Math.atan2(feature.uy, feature.ux)}rad)`;
+    }
     element.dataset.openingRoomId = feature.roomId;
     if (feature.type === "door") {
       const { origin, start, finish, sweep } = this.doorSymbol(feature);
@@ -554,6 +563,7 @@ const FloorPlanOpenings = {
   },
 
   normalizeOpening(plan, opening) {
+    if (opening.bayRoomId) return FloorPlanBayWindow.normalizeOpening(plan, opening);
     const reference = String(opening.wall ?? opening.from ?? "").replace(/(^|\.)(front|rear)$/, (_, prefix, side) => prefix + ({ front: "top", rear: "bottom" }[side]));
     const match = reference
       .trim()

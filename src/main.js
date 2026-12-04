@@ -409,6 +409,14 @@ class FloorPlan {
       if (!stairWall && !this.showAllFloors && !FloorPlanMetrics.wallOverlapsFloor(this, wall, floorConfig.id)) return;
       const parts = ownFloor ? [wall] : this.showAllFloors ? []
         : FloorPlanWalls.spanningPlanParts(wall, Number(floorConfig.z0 ?? 0), roofs);
+      if (wall.bayFace && wall.axis === "path" && ownFloor) {
+        const length = Math.hypot(wall.to[0] - wall.from[0], wall.to[1] - wall.from[1]);
+        const element = this.add({ pos: [wall.from[0], wall.from[1] - wall.thickness / 2], size: [length, wall.thickness], classes: "plan-wall", color: wall.color });
+        element.dataset.id = wall.id;
+        element.style.transformOrigin = `0 calc(${wall.thickness / 2} * var(--m))`;
+        element.style.transform = `rotate(${Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0])}rad)`;
+        return;
+      }
       parts.flatMap(part => FloorPlanWalls.planPartsOutsideStairs(part, wall, visibleStairPartIds)).forEach((part) => {
         const element = this.add({
           id: wall.id,

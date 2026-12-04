@@ -11,7 +11,7 @@ const FloorPlanWalls = {
     return openings.flatMap(opening => {
       if (opening.wallId === sourceId) return [];
       const part = opening.void || opening;
-      if (part.horizontal !== horizontal) return [];
+      if (part.diagonal || part.horizontal !== horizontal) return [];
       if (Math.abs((horizontal ? part.y : part.x) - wall.from[1 - axis]) > epsilon) return [];
       const from = Math.max(start, horizontal ? part.x : part.y);
       const to = Math.min(end, (horizontal ? part.x : part.y) + part.w);
@@ -1003,6 +1003,11 @@ const FloorPlanWalls = {
           z1: floorZ0 + height,
         });
 
+        if (window.FloorPlanBayWindow?.isBay(definition)) {
+          FloorPlanBayWindow.walls(plan, definition, geometry.normalizedParts[0], height, thickness)
+            .forEach(wall => plan.walls.set(wall.id, wall));
+          return;
+        }
         const wallStates = plan.normalizeWalls(definition.walls);
         ["top", "right", "bottom", "left"].forEach((side) => {
           const state = wallStates[side];
