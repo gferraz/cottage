@@ -3,6 +3,14 @@ const assert = require('node:assert/strict');
 globalThis.window = globalThis;
 require('../src/views/facades.js');
 
+test('bay faces and their windows share a depth in every elevation', () => {
+  const wall = { bayFace: 'left', sourceSides: [{ side: 'left' }], from: [0, 0], to: [0.6, 0.6] };
+  const opening = { bayRoomId: 'bay', diagonal: true, x: 0.1, y: 0.1, ux: Math.SQRT1_2, uy: Math.SQRT1_2, w: 0.4 };
+  assert.equal(FloorPlanFacades.includesWall(wall, 'left'), true);
+  for (const side of [false, true]) assert.equal(FloorPlanFacades.openingDepth(opening, wall, side), 0.3);
+  assert.equal(FloorPlanFacades.includesWall({ sourceSides: [{ side: 'left' }] }, 'left'), false);
+});
+
 for (const edge of ['min', 'max']) {
   test(`facade at ${edge} depth paints nearby faces last and preserves openings on their wall`, () => {
     const sign = edge === 'min' ? 1 : -1;

@@ -259,6 +259,7 @@
         {
           id: "porch",
           label: "Varanda",
+          classes: "outdoor porch",
           from: ["living.x1", "front-wing.y0"],
           to: ["front-wing.x1", "y0 + 2.5"],
           walls: []
@@ -356,6 +357,17 @@
       pitch: 51
     },
     {
+      id: "transversal-roof",
+      label: "Transversal — Suíte e jantar",
+      type: "gable",
+      orientation: "transverse",
+      // O vão mantém a cumeeira centrada na bay window e 0,50 m abaixo da frontal.
+      // 0,404892 m = 0,50 / tan(51°), aplicado a cada metade do vão.
+      rectangle: ["dining.x0", "bay-suite.yc - frontal-roof.w / 2 + 0.4048920166", "master-bedroom.x1", "bay-suite.yc + frontal-roof.w / 2 - 0.4048920166"],
+      z0: "upper.z0",
+      pitch: 51
+    },
+    {
       id: "office-roof",
       visible: false,
       label: "Frontal — Estar",
@@ -367,20 +379,6 @@
     }
   ],
   walls: [
-    // {
-    //   id: "lower-flight-wall",
-    //   scope: "ground-center",
-    //   base: { level: "lower-flight.z0" },
-    //   // O topo acompanha a face inferior inclinada do lance.
-    //   top: "main-stairs",
-    //   path: {
-    //     points: [
-    //       ["lower-flight.x0", "lower-flight.y0"],
-    //       ["lower-flight.x0", "first-landing.y1"],
-    //       ["first-landing.x1", "first-landing.y1"]
-    //     ]
-    //   }
-    // },
     {
       id: "perimeter-plinth",
       color: "mate-amargo",
@@ -403,7 +401,26 @@
       color: "mate-amargo",
       base: "terrain",
       top: "ground-center.z0",
-      path: { points: [["front-wing.x1", "office.y1"], ["x0", "main.y1"]] }
+      path: { points: [
+        ["front-wing.x1", "office.y1"],
+        ["bay-suite.x0", "bay-suite.y0"],
+        ["bay-suite.x1", "bay-suite.y0 + bay-suite.w"],
+        ["bay-suite.x1", "bay-suite.y1 - bay-suite.w"],
+        ["bay-suite.x0", "bay-suite.y1"],
+        ["kitchen.x1", "kitchen.y0"]
+      ] }
+    },
+    {
+      id: "perimeter-plinth-kitchen",
+      color: "mate-amargo",
+      base: "terrain",
+      top: "ground-rear.z0",
+      path: { points: [
+        ["kitchen.x1", "kitchen.y0"],
+        ["kitchen.x1", "kitchen.y1"],
+        ["kitchen.x0", "kitchen.y1"],
+        ["kitchen.x0", "kitchen.y0"]
+      ] }
     }
   ]
 }

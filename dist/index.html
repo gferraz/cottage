@@ -6743,6 +6743,20 @@ const FloorPlanFacades = {
     return reaches || coversProjectedWall || Boolean(geometry.bayRoomId && !explicitDepth);
   },
 
+  includesWall(wall, facadeWall) {
+    return Boolean(wall.bayFace) || wall.sourceSides?.every((source) => source.side !== facadeWall);
+  },
+
+  openingDepth(opening, wall, side) {
+    if (opening.bayRoomId && wall) {
+      const axis = side ? 0 : 1;
+      return (wall.from[axis] + wall.to[axis]) / 2;
+    }
+    return opening.diagonal ? side
+      ? opening.x + opening.ux * opening.w / 2 : opening.y + opening.uy * opening.w / 2
+      : side ? opening.x : opening.y;
+  },
+
   updateRoofVisibility(plan) {
     [plan.facadeLayer, plan.secondaryFacadeLayer].forEach((layer) => {
       layer?.querySelectorAll(".facade-roof-occlusion, .facade-roof-face, .facade-roof, .facade-roof-eave, .facade-roof-ridge, .facade-roof-label")
@@ -6890,7 +6904,8 @@ const FloorPlanFacades = {
           ? near <= edge + facadeDepth
           : far >= edge - facadeDepth;
         const wallState = room.wallState?.(facadeWall);
-        return withinDepth || wallState === "solid" || wallState === "virtual";
+        return withinDepth || wallState === "solid" || wallState === "virtual" ||
+          (facade.depth === undefined && window.FloorPlanBayWindow?.isBay(plan.roomDefinitions.get(room.dataset.id)));
       });
       const surfaceRooms = projectedRooms.flatMap((room) => {
         const roomId = String(room.dataset.id || "");
@@ -7701,7 +7716,7 @@ const FloorPlanFacades = {
       // An open near side can expose the opposite wall, as in the garage.
       // Include those real walls and let the normal depth masks hide covered areas.
       const oppositeWalls = [...(plan.walls?.values() ?? [])]
-        .filter((wall) => wall.sourceSides?.every((source) => source.side !== facadeWall))
+        .filter((wall) => this.includesWall(wall, facadeWall))
         .map((wall) => ({ ...wall,
           path: { points: [wall.from.slice(0, 2), wall.to.slice(0, 2)] },
           baseZ: wall.z0, topZ: wall.z1, top: wall.roofOnly ? "roof" : undefined,
@@ -7795,9 +7810,7 @@ const FloorPlanFacades = {
           const height = Number(envelope.h ?? envelope.z1 - z0);
           const featureWidth = Number(envelope.w ?? 0.8);
           if (![start, z0, height, featureWidth].every(Number.isFinite)) return;
-          const depth = opening.diagonal ? side
-            ? opening.x + opening.ux * opening.w / 2 : opening.y + opening.uy * opening.w / 2
-            : side ? opening.x : opening.y;
+          const depth = this.openingDepth(opening, plan.walls?.get(opening.wallId), side);
           const clipId = `facade-${index}-opening-${svg.querySelectorAll("clipPath").length}`;
           const clip = document.createElementNS(svgNamespace, "clipPath");
           clip.id = clipId;
@@ -15117,7 +15130,7 @@ const FloorPlanBayWindow = {
           type: "bay-hip", base: room.id, bayRoomId: room.id, floorId: floor.id,
           orientation: ["left", "right"].includes(room.facing) ? "longitudinal" : "transverse",
           pitch: room.roof?.pitch ?? 30, eave: room.roof?.eave ?? 0.15,
-          thickness: room.roof?.thickness ?? 0.12, rake: 0 }));
+          thickness: room.roof?.thickness ?? 0.12, rake: 0, clip_intersections: false }));
       // Reloading an already prepared config must not duplicate generated roofs.
       const roofs = (floor.roofs ?? []).filter(roof => roof.type !== "bay-hip" || !roof.bayRoomId);
       return generated.length || roofs.length !== (floor.roofs ?? []).length

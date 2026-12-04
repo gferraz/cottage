@@ -27,7 +27,7 @@ const FloorPlanBayWindow = {
           type: "bay-hip", base: room.id, bayRoomId: room.id, floorId: floor.id,
           orientation: ["left", "right"].includes(room.facing) ? "longitudinal" : "transverse",
           pitch: room.roof?.pitch ?? 30, eave: room.roof?.eave ?? 0.15,
-          thickness: room.roof?.thickness ?? 0.12, rake: 0 }));
+          thickness: room.roof?.thickness ?? 0.12, rake: 0, clip_intersections: false }));
       // Reloading an already prepared config must not duplicate generated roofs.
       const roofs = (floor.roofs ?? []).filter(roof => roof.type !== "bay-hip" || !roof.bayRoomId);
       return generated.length || roofs.length !== (floor.roofs ?? []).length
