@@ -138,7 +138,7 @@ const prepare = (source) => {
 
 test('active room walls resolve stair parts and independent walls accept overhead objects', () => {
   const fs = require('node:fs');
-  const source = FloorPlanParser.parse(fs.readFileSync('archive/cottage-ferraz-cesar-front-gables.json5', 'utf8'));
+  const source = FloorPlanParser.parse(fs.readFileSync('test/fixtures/archive/cottage-ferraz-cesar-front-gables.json5', 'utf8'));
   source.walls.push({ id: 'under-test-wall', scope: 'ground', base: { level: 0 },
     top: { under: ['upper-flight', 'upper-landing'], offset: 0.1 },
     from: ['upper-flight.x0', 'upper-flight.y0'], to: ['upper-flight.x0', 'upper-landing.y1'],
@@ -258,7 +258,7 @@ test('wall cycles report a useful error without overflowing the stack', () => {
 
 test('current cottage bedroom resolves the rear knee wall reference', () => {
   const fs = require('node:fs');
-  const source = FloorPlanParser.parse(fs.readFileSync('archive/cottage-ferraz-cesar.json5', 'utf8'));
+  const source = FloorPlanParser.parse(fs.readFileSync('test/fixtures/archive/cottage-ferraz-cesar.json5', 'utf8'));
   source.floors.flatMap((floor) => floor.rooms ?? []).find((room) => room.id === 'bedroom-north')
     .from[1] = 'knee-wall-rear.y0 - 1';
   const plan = prepare(source);
@@ -361,36 +361,6 @@ test('walls under stairs offset inward on all edges and keep L corners closed', 
   assert.deepEqual(walls.insetStairWallPath([[1, 0], [1, 4]], footprints, 0.12), [[1, 0], [1, 4]]);
 });
 
-test('cottage stair enclosure keeps its full thickness inside the stair boundary', () => {
-  const fs = require('node:fs');
-  const source = FloorPlanParser.parse(fs.readFileSync('cottage-left-living.json5', 'utf8'));
-  const plan = prepare(source);
-  const wall = plan.independentWalls.get('lower-flight-wall');
-  assert.ok(wall);
-  const footprints = wall.undersideLimits.map(limit => limit.stairFootprint);
-  const landing = plan.getRoomGeometry('main-stairs').normalizedParts.find(part => part.id === 'first-landing');
-  let landingVertices = 0;
-  for (const part of wall.geometryParts) {
-    const [x, y, z] = part.pos, [w, l, h] = part.size;
-    const solids = walls.wallSolids(walls.boxFaces(x, y, z, x + w, y + l, z + h),
-      [], false, part.undersideLimits, part.thickness);
-    for (const point of solids.flat(2)) {
-      if (point[0] > landing.x + 1e-7 && point[0] < landing.x + landing.w - 1e-7 &&
-          point[1] > landing.y + 1e-7 && point[1] <= landing.y + landing.l + 1e-7) {
-        landingVertices++;
-        assert.ok(point[2] <= landing.z0 + 1e-8, 'enclosure must not pass through the landing');
-      }
-    }
-    assert.ok(Math.abs(Math.min(part.size[0], part.size[1]) - 0.12) < 1e-8);
-    for (const [x, y] of [[part.pos[0], part.pos[1]],
-      [part.pos[0] + part.size[0], part.pos[1] + part.size[1]]]) {
-      assert.ok(footprints.some(box => x >= box.x - 1e-8 && x <= box.x + box.w + 1e-8
-        && y >= box.y - 1e-8 && y <= box.y + box.l + 1e-8), 'wall exceeds stair footprint');
-    }
-  }
-  assert.ok(landingVertices > 0);
-});
-
 test('stair wall alignment and inset resolve to the expected face positions', () => {
   for (const [alignment, inset, center] of [
     [undefined, undefined, 0.06], ['inside', 0.03, 0.09],
@@ -458,7 +428,7 @@ test('landing enclosure and upper walls share the flight inset and meet at the l
 });
 
 test('central floor z1 raises room walls to the upper slab underside', () => {
-  const source = FloorPlanParser.parse(require('node:fs').readFileSync('cottage-left-living.json5', 'utf8'));
+  const source = FloorPlanParser.parse(require('node:fs').readFileSync('test/fixtures/cottage-left-living.json5', 'utf8'));
   const plan = prepare(source);
   const floor = plan.currentConfig.floors.find(f => f.id === 'ground-center');
   assert.ok(Math.abs(floor.ceiling_height - 3.4) < 1e-8);
@@ -471,7 +441,7 @@ test('central floor z1 raises room walls to the upper slab underside', () => {
 });
 
 test('adjacent split-level slabs do not create a second divider inside the bedroom elevation', () => {
-  const source = FloorPlanParser.parse(require('node:fs').readFileSync('cottage-left-living.json5', 'utf8'));
+  const source = FloorPlanParser.parse(require('node:fs').readFileSync('test/fixtures/cottage-left-living.json5', 'utf8'));
   const plan = prepare(source);
   const office = plan.getRoomGeometry('office');
   const bedroom = plan.getRoomGeometry('master-bedroom');

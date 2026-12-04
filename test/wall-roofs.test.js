@@ -513,3 +513,17 @@ test('wall base accepts direct numeric and expression levels as well as the lega
     assert.equal(plan.independentWalls.get('front-wall').baseZ, expected);
   }
 });
+
+test('independent wall segment limits include half thickness except under stairs', () => {
+  for (const thickness of [0.12, 0.2]) {
+    const wall = { id: 'wall', base: 'level', baseZ: 0, topZ: 3, h: 3, thickness,
+      path: { points: [[2, 0], [0, 0], [0, 1]] } };
+    const [horizontal, vertical] = walls.geometryParts(wall);
+    assert.ok(Math.abs(horizontal.pos[0] + thickness / 2) < 1e-9);
+    assert.ok(Math.abs(vertical.pos[0] - horizontal.pos[0]) < 1e-9);
+    assert.ok(Math.abs(horizontal.pos[0] + horizontal.size[0] - (2 + thickness / 2)) < 1e-9);
+    const stair = { ...wall, stairFootprints: [{}] };
+    assert.deepEqual(walls.wallSegment(stair, [0, 0], [2, 0]), [[0, 0], [2, 0]]);
+    assert.deepEqual(walls.wallSegment(wall, [0, 0], [2, 1]), [[0, 0], [2, 1]]);
+  }
+});

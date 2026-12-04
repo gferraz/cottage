@@ -5,7 +5,7 @@ for (const name of ['models/terrain', 'config/catalog', 'config/coordinates', 'm
   'models/geometry-domain', 'models/walls', 'config/parser', 'models/model', 'models/validation',
   'models/openings', 'models/references', 'views/elements', 'models/headroom', 'views/3d/slabs', 'main']) require(`../src/${name}.js`);
 // Bay roof heights now depend on the installed window models.
-window.FloorPlanWindowLibrary = FloorPlanParser.parse(require('node:fs').readFileSync('lib/windows.json5', 'utf8'));
+window.FloorPlanWindowLibrary = FloorPlanParser.parse(require('node:fs').readFileSync('test/fixtures/lib/windows.json5', 'utf8'));
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
 const room = (id, x = 0, walls = []) => ({ id, pos: [x, 0], size: [4, 4], walls });
 const stair = anchor => ({ id: 'stairs', anchor, parts: [{ direction: '+y', to: 'z0 + 1.02' }] });
@@ -72,7 +72,7 @@ test('only the anchor belongs to its room; later parts can cross into another ro
 });
 
 test('the cottage stair clears the office wall and does not cap a lateral wall', () => {
-  const source = FloorPlanParser.parse(require('node:fs').readFileSync('cottage-left-living.json5', 'utf8'));
+  const source = FloorPlanParser.parse(require('node:fs').readFileSync('test/fixtures/cottage-left-living.json5', 'utf8'));
   const before = JSON.stringify(source);
   const plan = prepare(source);
   assert.ok(!plan.errors.some(e => e.category === 'stair' || e.category === 'wall'));
@@ -85,7 +85,7 @@ test('the cottage stair clears the office wall and does not cap a lateral wall',
 });
 
 test('an ambiguous cottage anchor reports diagnostics even when slab openings reference its parts', () => {
-  const source = FloorPlanParser.parse(require('node:fs').readFileSync('cottage-left-living.json5', 'utf8'));
+  const source = FloorPlanParser.parse(require('node:fs').readFileSync('test/fixtures/cottage-left-living.json5', 'utf8'));
   delete source.stairs.find(s => s.id === 'main-stairs').anchor.room;
   const plan = prepare(source);
   assert.ok(plan.errors.some(e => e.id === 'main-stairs' && /(?:ambígua|depende).*anchor.room/.test(e.message)));

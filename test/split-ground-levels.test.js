@@ -9,7 +9,7 @@ for (const name of ["models/terrain", "config/catalog", "config/coordinates", "m
   "exports/html", "models/metrics", "views/terrain", "main"]) require(`../src/${name}.js`);
 
 test("front plan excludes rear room walls while retaining walls spanning overlapping stories", () => {
-  const config = FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "../cottage-ferraz-cesar-2-level-floors.json5"), "utf8"));
+  const config = FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "../test/fixtures/cottage-ferraz-cesar-2-level-floors.json5"), "utf8"));
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject(config);
   const upper = plan.model.floors.find(floor => floor.id === "upper-rear");
@@ -36,7 +36,7 @@ test("front plan excludes rear room walls while retaining walls spanning overlap
 });
 
 test("split ground levels connect through two corridor risers and retain usable rear openings", () => {
-  const source = fs.readFileSync(path.join(__dirname, "../cottage-ferraz-cesar-2-level-floors.json5"), "utf8");
+  const source = fs.readFileSync(path.join(__dirname, "../test/fixtures/cottage-ferraz-cesar-2-level-floors.json5"), "utf8");
   for (const rise of [0.17, 0.18]) {
     const config = FloorPlanParser.parse(source);
     config.floors.find(floor => floor.id === "ground-rear").z0 = -2 * rise;
@@ -98,7 +98,7 @@ test("split ground levels connect through two corridor risers and retain usable 
 });
 
 test("building placement keeps the full footprint behind the front boundary after splitting levels", () => {
-  const config = FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "../cottage-ferraz-cesar-2-level-floors.json5"), "utf8"));
+  const config = FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "../test/fixtures/cottage-ferraz-cesar-2-level-floors.json5"), "utf8"));
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject(config);
   const values = new Map();
@@ -122,7 +122,7 @@ test("building placement keeps the full footprint behind the front boundary afte
 });
 
 test("rear floor does not project the porch stairs by elevation alone", () => {
-  const config = FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "../cottage-ferraz-cesar-2-level-floors.json5"), "utf8"));
+  const config = FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "../test/fixtures/cottage-ferraz-cesar-2-level-floors.json5"), "utf8"));
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject(config);
   const visible = [];
@@ -159,7 +159,7 @@ test("automatic wall tops follow only slabs above each wall portion", () => {
 
 test('the main staircase projects onto either upper sector and only once when both are visible', () => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
-  plan.prepareProject(FloorPlanParser.parse(fs.readFileSync('cottage-ferraz-cesar-2-level-floors.json5', 'utf8')));
+  plan.prepareProject(FloorPlanParser.parse(fs.readFileSync('test/fixtures/cottage-ferraz-cesar-2-level-floors.json5', 'utf8')));
   const upper = plan.model.floors.filter(floor => floor.storey === 'upper');
   const projected = [];
   plan.addRoom = room => projected.push(room);

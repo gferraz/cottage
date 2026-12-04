@@ -100,7 +100,7 @@ test("a new project revision invalidates prepared geometry and analyses explicit
 });
 
 test("both cottage studies prepare all domain data and floor validation without a view", () => {
-  for (const file of ["archive/cottage-ferraz-cesar.json5", "archive/cottage-ferraz-cesar-garage-transverse.json5"]) {
+  for (const file of ["test/fixtures/archive/cottage-ferraz-cesar.json5", "test/fixtures/archive/cottage-ferraz-cesar-garage-transverse.json5"]) {
     const plan = newPlan();
     const prepared = plan.prepareProject(FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "..", file), "utf8")));
     assert.deepEqual(prepared.errors, [], file);
@@ -245,4 +245,13 @@ test('singular slab takes precedence over legacy arrays and keeps cartesian open
   assert.equal(plan.allSlabs[0].floorId, 'upper');
   assert.equal(plan.allSlabs[0].thickness, 0.2);
   assert.equal(plan.allSlabs[0].parts.reduce((sum, part) => sum + part.w * part.l, 0), 13);
+});
+
+test("prepared project exposes domain analyses for consumers independently of the view", () => {
+  const plan = newPlan();
+  const prepared = plan.prepareProject(source());
+  assert.equal(prepared.analyses.slabs, plan.allSlabs);
+  assert.equal(prepared.analyses.headroom, plan.headroomResults);
+  assert.equal(prepared.analyses.communications, plan.communicationResults);
+  assert.equal(prepared.analyses.stairConnectivity, plan.stairConnectivity);
 });

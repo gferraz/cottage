@@ -16,7 +16,7 @@ const prepare = (config) => {
   return plan;
 };
 test('cottage placement remains tied to the full house footprint across split floors and exterior stair changes', () => {
-  const config = FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, '../cottage-ferraz-cesar-2-level-floors.json5'), 'utf8'));
+  const config = FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, '../test/fixtures/cottage-ferraz-cesar-2-level-floors.json5'), 'utf8'));
   const bounds = FloorPlanMetrics.buildingReferenceBounds(prepare(config));
   assert.equal(bounds.x0, 0);
   assert.equal(bounds.y0, 0);

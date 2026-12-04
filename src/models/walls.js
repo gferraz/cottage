@@ -380,6 +380,10 @@ const FloorPlanWalls = {
     return FloorPlanGeometryOperations.clipSolid(faces, plane);
   },
 
+  segmentKey(start, end, epsilon) {
+    return [start, end].map((point) => point.map((value) => Math.round(value / epsilon)).join(",")).sort().join(":");
+  },
+
   outlineSegments(solids) {
     const epsilon = 1e-7;
     const offset = 1e-5;
@@ -423,7 +427,7 @@ const FloorPlanWalls = {
         if (cuts[i + 1] - cuts[i] <= epsilon) continue;
         const start = add(from, delta, cuts[i]);
         const end = add(from, delta, cuts[i + 1]);
-        const key = [start, end].map((point) => point.map((value) => Math.round(value / epsilon)).join(",")).sort().join(":");
+        const key = this.segmentKey(start, end, epsilon);
         if (seen.has(key)) continue;
         seen.add(key);
         const midpoint = add(from, delta, (cuts[i] + cuts[i + 1]) / 2);
@@ -524,7 +528,7 @@ const FloorPlanWalls = {
         const normal = [-delta[1] / length * 1e-6, delta[0] / length * 1e-6];
         if (contains(at(midpoint, normal, 1)) === contains(at(midpoint, normal, -1))) continue;
         const start = at(a, delta, cuts[i]), end = at(a, delta, cuts[i + 1]);
-        const key = [start, end].map((point) => point.map((value) => Math.round(value / epsilon)).join(",")).sort().join(":");
+        const key = this.segmentKey(start, end, epsilon);
         if (!seen.has(key)) { seen.add(key); result.push(start, end); }
       }
     });
@@ -656,10 +660,19 @@ const FloorPlanWalls = {
     });
   },
 
+  wallSegment(wall, from, to) {
+    const dx = to[0] - from[0], dy = to[1] - from[1];
+    if (wall.stairFootprints?.length || Math.hypot(dx, dy) <= 1e-9 ||
+        (Math.abs(dx) > 1e-9 && Math.abs(dy) > 1e-9)) return [from, to];
+    const offset = wall.thickness / 2;
+    const sx = Math.sign(dx) * offset, sy = Math.sign(dy) * offset;
+    return [[from[0] - sx, from[1] - sy], [to[0] + sx, to[1] + sy]];
+  },
+
   geometryParts(wall) {
     const epsilon = 1e-9;
-    return wall.path.points.slice(0, -1).flatMap((from, index) => {
-      const to = wall.path.points[index + 1];
+    return wall.path.points.slice(0, -1).flatMap((point, index) => {
+      const [from, to] = this.wallSegment(wall, point, wall.path.points[index + 1]);
       const horizontal = Math.abs(from[1] - to[1]) <= epsilon;
       const vertical = Math.abs(from[0] - to[0]) <= epsilon;
       if (!horizontal && !vertical) {
@@ -884,8 +897,8 @@ const FloorPlanWalls = {
       if (visibleFloors.length && visibleFloors.every((floor) =>
         wall.z1 <= plan.resolve(floor.z0 ?? 0) + 1e-9)) return;
       const points = wall.path.points;
-      points.slice(0, -1).forEach(([x0, y0], index) => {
-        const [x1, y1] = points[index + 1];
+      points.slice(0, -1).forEach((point, index) => {
+        const [[x0, y0], [x1, y1]] = this.wallSegment(wall, point, points[index + 1]);
         const length = Math.hypot(x1 - x0, y1 - y0);
         if (length <= 1e-9) return;
         const element = plan.add({

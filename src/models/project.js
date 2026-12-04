@@ -52,6 +52,12 @@ const FloorPlanProject = {
       errors: [...plan.errors],
       warnings: model.warnings,
       floorErrors,
+      analyses: {
+        slabs: plan.allSlabs, headroom: plan.headroomResults,
+        communications: plan.communicationResults, stairConnectivity: plan.stairConnectivity,
+        stairSourceLayers: plan.stairSourceLayers, stairHeadroom: plan.stairHeadroomResults,
+        stairAboveHeadroom: plan.stairAboveHeadroom, derivedZones: plan.derivedZones,
+      },
     };
     return plan.preparedProject;
   },

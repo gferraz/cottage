@@ -2,6 +2,7 @@ const FloorPlan3DWalls = {
   render(context) {
     const { plan, openingsByWall } = context;
     const roofLimits = FloorPlanWalls.roofLimits(plan);
+    const renderedOpenings = FloorPlanOpenings.rendered(plan);
     (plan.wallRenderParts || []).forEach((wall) => {
       try {
         const sourceWallId = wall.sourceWallId || wall.id;
@@ -10,7 +11,7 @@ const FloorPlan3DWalls = {
           ? wallOpenings
           : wallOpenings.filter((opening) => opening.wallSegment === wall.pathSegment);
         const openings = [...ownedOpenings, ...FloorPlanWalls.coincidentOpeningCuts(wall,
-          FloorPlanOpenings.rendered(plan))];
+          renderedOpenings)];
         const material = wall.color
           ? new context.THREE.MeshLambertMaterial({
               color: plan.themeFillColor(wall.color),
@@ -19,7 +20,7 @@ const FloorPlan3DWalls = {
           : context.wallMaterial;
         this.renderRoomWall({ ...context, wall, openings, material, roofLimits });
       } catch (error) {
-        console.error(`Fachada 3D: falha ao desenhar parede ${wall.id}.`, error);
+        context.reportInvalid("parede", wall.id, error);
       }
     });
   },
@@ -47,9 +48,8 @@ const FloorPlan3DWalls = {
   },
 
   renderWindowGrid({ THREE, scene, opening, part, wall, alongX }) {
-    const { glazing: { columns, rows } } = FloorPlanOpenings.windowAppearance(opening);
+    const { glazing: { columns, rows }, framing } = FloorPlanOpenings.windowAppearance(opening);
     if (columns === 1 && rows === 1) return;
-    const framing = FloorPlanOpenings.windowAppearance(opening).framing;
     const material = new THREE.MeshLambertMaterial({ color: framing.color });
     const thickness = Math.min(framing.mullion, part.w / columns / 5, part.h / rows / 5);
     const frameWidth = Math.min(framing.frame, part.w / 5, part.h / 5);

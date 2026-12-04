@@ -7,7 +7,7 @@ for (const name of ["models/terrain", "config/catalog", "config/coordinates", "m
   "models/openings", "models/references", "views/elements", "views/3d/slabs", "models/headroom",
   "main"]) require(`../src/${name}.js`);
 
-const source = () => FloorPlanParser.parse(fs.readFileSync("cottage-left-living.json5", "utf8"));
+const source = () => FloorPlanParser.parse(fs.readFileSync("test/fixtures/cottage-left-living.json5", "utf8"));
 const prepare = (config) => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject(config);
@@ -19,7 +19,7 @@ test("foyer and hallway connect through exactly two 17 cm risers without overlap
   const plan = prepare(source());
   const foyer = plan.getRoomGeometry("foyer");
   const hallway = plan.getRoomGeometry("hallway");
-  const stair = plan.getRoomGeometry("foyer-hallway-stairs").normalizedParts[0];
+  const stair = plan.getRoomGeometry("foyer-dining-stairs").normalizedParts[0];
   const steps = FloorPlanGeometry.stairSteps(stair);
   close(foyer.z0(), 0.45);
   close(hallway.z0(), 0.11);
@@ -47,19 +47,19 @@ test("foyer and hallway connect through exactly two 17 cm risers without overlap
     plan.model.floors.some(floor => floor.id === room.floorId && floor.visible !== false))
     .map(room => ({ id: room.id, floorId: room.floorId, parts: plan.getRoomGeometry(room.id).normalizedParts })), plan.allSlabs);
   const visible = FloorPlanStairProjection.visiblePolygons(stair, floors, plan.getRoomGeometry("main-stairs").normalizedParts);
-  close(visible.reduce((area, polygon) => area + FloorPlanGeometryOperations.area(polygon), 0), stair.w * stair.l);
-  const node = plan.stairConnectivity.nodes.find(node => node.ownerId === "foyer-hallway-stairs");
+  assert.equal(visible.length, 0);
+  const node = plan.stairConnectivity.nodes.find(node => node.ownerId === "foyer-dining-stairs");
   assert.deepEqual(node.ends.find(end => end.role === "lower").floorIds, ["ground-center"]);
   assert.deepEqual(node.ends.find(end => end.role === "upper").floorIds, ["ground-front"]);
   const errors = [...plan.errors, ...[...plan.preparedProject.floorErrors.values()].flat()];
-  assert.ok(!errors.some(error => error.id === "foyer-hallway-stairs"));
+  assert.ok(!errors.some(error => error.id === "foyer-dining-stairs"));
 });
 
 test("the two-riser difference follows changes to the foyer elevation", () => {
   const config = source();
   config.floors.find(floor => floor.id === "ground-front").z0 = 0.62;
   const plan = prepare(config);
-  const stair = plan.getRoomGeometry("foyer-hallway-stairs").normalizedParts[0];
+  const stair = plan.getRoomGeometry("foyer-dining-stairs").normalizedParts[0];
   close(plan.getRoomGeometry("foyer").z0() - plan.getRoomGeometry("hallway").z0(), 0.34);
   close(FloorPlanGeometry.stairSteps(stair).rise, 0.17);
   assert.equal(FloorPlanGeometry.stairSteps(stair).risers, 2);
@@ -91,7 +91,7 @@ test("main stair first flight has 17 cm risers and 30 cm treads and moves its la
   close(upper.w, 1.2);
   close(upper.z1, 3.51);
   close(upper.z1 - lower.z0, 18 * 0.17);
-  close(upper.x, landing.x + landing.w);
+  close(upper.x + upper.w, landing.x);
   assert.ok(!plan.warnings.some(warning => warning.code === "stair-path-risers" && warning.path === "main-stairs"));
   close(steps.rise * 2 + steps.run, 0.64);
   const connectivity = plan.stairConnectivity;

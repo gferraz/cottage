@@ -4382,13 +4382,7 @@ const FloorPlanGeometryOperations = {
   footprint(part) { return part.polygon ?? this.rectangle(part); },
 
   unionPolygons(parts) {
-    const union = [];
-    for (const part of parts) {
-      let additions = [this.footprint(part)];
-      for (const polygon of union) additions = additions.flatMap(piece => this.subtract(piece, polygon));
-      union.push(...additions);
-    }
-    return union;
+    return this.union(parts.map((part) => this.footprint(part)), { filterDegenerate: false });
   },
 
   intersection(first, second) {
@@ -4430,12 +4424,12 @@ const FloorPlanGeometryOperations = {
     return outside;
   },
 
-  union(polygons) {
+  union(polygons, { filterDegenerate = true } = {}) {
     const result = [];
     for (const polygon of polygons) {
       let pieces = [polygon];
       for (const previous of result) pieces = pieces.flatMap(piece => this.subtract(piece, previous));
-      result.push(...pieces.filter(piece => this.area(piece) > 1e-10));
+      result.push(...(filterDegenerate ? pieces.filter(piece => this.area(piece) > 1e-10) : pieces));
     }
     return result;
   },
@@ -7728,8 +7722,10 @@ const FloorPlanFacades = {
         }));
       [...(plan.independentWalls?.values() ?? []), ...oppositeWalls].forEach((wall) => {
         const points = wall.path?.points ?? [];
-        points.slice(0, -1).forEach(([x0, y0], segmentIndex) => {
-          const [x1, y1] = points[segmentIndex + 1];
+        points.slice(0, -1).forEach((point, segmentIndex) => {
+          const [[x0, y0], [x1, y1]] = wall.sourceRoomIds
+            ? [point, points[segmentIndex + 1]]
+            : FloorPlanWalls.wallSegment(wall, point, points[segmentIndex + 1]);
           const dx = x1 - x0;
           const dy = y1 - y0;
           const length = Math.hypot(dx, dy);
@@ -8220,6 +8216,7 @@ const FloorPlan3DWalls = {
   render(context) {
     const { plan, openingsByWall } = context;
     const roofLimits = FloorPlanWalls.roofLimits(plan);
+    const renderedOpenings = FloorPlanOpenings.rendered(plan);
     (plan.wallRenderParts || []).forEach((wall) => {
       try {
         const sourceWallId = wall.sourceWallId || wall.id;
@@ -8228,7 +8225,7 @@ const FloorPlan3DWalls = {
           ? wallOpenings
           : wallOpenings.filter((opening) => opening.wallSegment === wall.pathSegment);
         const openings = [...ownedOpenings, ...FloorPlanWalls.coincidentOpeningCuts(wall,
-          FloorPlanOpenings.rendered(plan))];
+          renderedOpenings)];
         const material = wall.color
           ? new context.THREE.MeshLambertMaterial({
               color: plan.themeFillColor(wall.color),
@@ -8237,7 +8234,7 @@ const FloorPlan3DWalls = {
           : context.wallMaterial;
         this.renderRoomWall({ ...context, wall, openings, material, roofLimits });
       } catch (error) {
-        console.error(`Fachada 3D: falha ao desenhar parede ${wall.id}.`, error);
+        context.reportInvalid("parede", wall.id, error);
       }
     });
   },
@@ -8265,9 +8262,8 @@ const FloorPlan3DWalls = {
   },
 
   renderWindowGrid({ THREE, scene, opening, part, wall, alongX }) {
-    const { glazing: { columns, rows } } = FloorPlanOpenings.windowAppearance(opening);
+    const { glazing: { columns, rows }, framing } = FloorPlanOpenings.windowAppearance(opening);
     if (columns === 1 && rows === 1) return;
-    const framing = FloorPlanOpenings.windowAppearance(opening).framing;
     const material = new THREE.MeshLambertMaterial({ color: framing.color });
     const thickness = Math.min(framing.mullion, part.w / columns / 5, part.h / rows / 5);
     const frameWidth = Math.min(framing.frame, part.w / 5, part.h / 5);
@@ -9112,8 +9108,9 @@ const FloorPlanFacades3D = {
 
     const THREE = window.THREE;
     const finite = (...values) => values.every(Number.isFinite);
-    const reportInvalid = (kind, id) => {
-      console.warn(`Fachada 3D: geometria ignorada em ${kind}${id ? ` (${id})` : ""}.`);
+    const reportInvalid = (kind, id, error) => {
+      const detail = error ? `: ${error.message || String(error)}` : ".";
+      plan.errors.push({ category: "presentation", id, message: `Fachada 3D: geometria ignorada em ${kind}${detail}`, source: "facade-3d" });
     };
     const width = Math.max(container.clientWidth || 900, 480);
     const height = 840;
@@ -10923,6 +10920,10 @@ const FloorPlanWalls = {
     return FloorPlanGeometryOperations.clipSolid(faces, plane);
   },
 
+  segmentKey(start, end, epsilon) {
+    return [start, end].map((point) => point.map((value) => Math.round(value / epsilon)).join(",")).sort().join(":");
+  },
+
   outlineSegments(solids) {
     const epsilon = 1e-7;
     const offset = 1e-5;
@@ -10966,7 +10967,7 @@ const FloorPlanWalls = {
         if (cuts[i + 1] - cuts[i] <= epsilon) continue;
         const start = add(from, delta, cuts[i]);
         const end = add(from, delta, cuts[i + 1]);
-        const key = [start, end].map((point) => point.map((value) => Math.round(value / epsilon)).join(",")).sort().join(":");
+        const key = this.segmentKey(start, end, epsilon);
         if (seen.has(key)) continue;
         seen.add(key);
         const midpoint = add(from, delta, (cuts[i] + cuts[i + 1]) / 2);
@@ -11067,7 +11068,7 @@ const FloorPlanWalls = {
         const normal = [-delta[1] / length * 1e-6, delta[0] / length * 1e-6];
         if (contains(at(midpoint, normal, 1)) === contains(at(midpoint, normal, -1))) continue;
         const start = at(a, delta, cuts[i]), end = at(a, delta, cuts[i + 1]);
-        const key = [start, end].map((point) => point.map((value) => Math.round(value / epsilon)).join(",")).sort().join(":");
+        const key = this.segmentKey(start, end, epsilon);
         if (!seen.has(key)) { seen.add(key); result.push(start, end); }
       }
     });
@@ -11199,10 +11200,19 @@ const FloorPlanWalls = {
     });
   },
 
+  wallSegment(wall, from, to) {
+    const dx = to[0] - from[0], dy = to[1] - from[1];
+    if (wall.stairFootprints?.length || Math.hypot(dx, dy) <= 1e-9 ||
+        (Math.abs(dx) > 1e-9 && Math.abs(dy) > 1e-9)) return [from, to];
+    const offset = wall.thickness / 2;
+    const sx = Math.sign(dx) * offset, sy = Math.sign(dy) * offset;
+    return [[from[0] - sx, from[1] - sy], [to[0] + sx, to[1] + sy]];
+  },
+
   geometryParts(wall) {
     const epsilon = 1e-9;
-    return wall.path.points.slice(0, -1).flatMap((from, index) => {
-      const to = wall.path.points[index + 1];
+    return wall.path.points.slice(0, -1).flatMap((point, index) => {
+      const [from, to] = this.wallSegment(wall, point, wall.path.points[index + 1]);
       const horizontal = Math.abs(from[1] - to[1]) <= epsilon;
       const vertical = Math.abs(from[0] - to[0]) <= epsilon;
       if (!horizontal && !vertical) {
@@ -11427,8 +11437,8 @@ const FloorPlanWalls = {
       if (visibleFloors.length && visibleFloors.every((floor) =>
         wall.z1 <= plan.resolve(floor.z0 ?? 0) + 1e-9)) return;
       const points = wall.path.points;
-      points.slice(0, -1).forEach(([x0, y0], index) => {
-        const [x1, y1] = points[index + 1];
+      points.slice(0, -1).forEach((point, index) => {
+        const [[x0, y0], [x1, y1]] = this.wallSegment(wall, point, points[index + 1]);
         const length = Math.hypot(x1 - x0, y1 - y0);
         if (length <= 1e-9) return;
         const element = plan.add({
@@ -16967,6 +16977,12 @@ const FloorPlanProject = {
       errors: [...plan.errors],
       warnings: model.warnings,
       floorErrors,
+      analyses: {
+        slabs: plan.allSlabs, headroom: plan.headroomResults,
+        communications: plan.communicationResults, stairConnectivity: plan.stairConnectivity,
+        stairSourceLayers: plan.stairSourceLayers, stairHeadroom: plan.stairHeadroomResults,
+        stairAboveHeadroom: plan.stairAboveHeadroom, derivedZones: plan.derivedZones,
+      },
     };
     return plan.preparedProject;
   },
@@ -17520,7 +17536,10 @@ class FloorPlan {
   }
 
   renderFacade3D() {
-    return window.FloorPlanFacades3D?.render(this, { direction: "front" });
+    this.errors = this.errors.filter((error) => error.source !== "facade-3d");
+    const result = window.FloorPlanFacades3D?.render(this, { direction: "front" });
+    this.updateErrorList();
+    return result;
   }
 
   formatSolarTime(hour) {

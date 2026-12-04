@@ -104,8 +104,9 @@ const FloorPlanFacades3D = {
 
     const THREE = window.THREE;
     const finite = (...values) => values.every(Number.isFinite);
-    const reportInvalid = (kind, id) => {
-      console.warn(`Fachada 3D: geometria ignorada em ${kind}${id ? ` (${id})` : ""}.`);
+    const reportInvalid = (kind, id, error) => {
+      const detail = error ? `: ${error.message || String(error)}` : ".";
+      plan.errors.push({ category: "presentation", id, message: `Fachada 3D: geometria ignorada em ${kind}${detail}`, source: "facade-3d" });
     };
     const width = Math.max(container.clientWidth || 900, 480);
     const height = 840;

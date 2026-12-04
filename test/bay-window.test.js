@@ -6,7 +6,7 @@ for (const name of ['models/terrain', 'config/catalog', 'config/coordinates', 'm
   'models/geometry-domain', 'models/walls', 'config/parser', 'models/model', 'models/validation',
   'models/openings', 'models/references', 'views/elements', 'views/3d/slabs', 'models/headroom',
   'exports/dxf', 'views/roofs', 'exports/html', 'main']) require(`../src/${name}.js`);
-window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync('lib/windows.json5', 'utf8'));
+window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync('test/fixtures/lib/windows.json5', 'utf8'));
 const create = (bay = {}) => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject({ floors: [{ id: 'ground', z0: 0.45, ceiling_height: 3, rooms: [
@@ -76,7 +76,7 @@ test('empty corners of a bay envelope do not collide or contribute floor area', 
 
 test('cottage suite bay prepares on the right side with a shared opening', () => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
-  plan.prepareProject(FloorPlanParser.parse(fs.readFileSync('cottage-left-living.json5', 'utf8')));
+  plan.prepareProject(FloorPlanParser.parse(fs.readFileSync('test/fixtures/cottage-left-living.json5', 'utf8')));
   assert.deepEqual(plan.errors, []);
   const errors = [...plan.preparedProject.floorErrors.values()].flat();
   assert.deepEqual(errors.filter(error => error.opening?.bayRoomId === 'bay-suite'), []);

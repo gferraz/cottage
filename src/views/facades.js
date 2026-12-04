@@ -999,8 +999,10 @@ const FloorPlanFacades = {
         }));
       [...(plan.independentWalls?.values() ?? []), ...oppositeWalls].forEach((wall) => {
         const points = wall.path?.points ?? [];
-        points.slice(0, -1).forEach(([x0, y0], segmentIndex) => {
-          const [x1, y1] = points[segmentIndex + 1];
+        points.slice(0, -1).forEach((point, segmentIndex) => {
+          const [[x0, y0], [x1, y1]] = wall.sourceRoomIds
+            ? [point, points[segmentIndex + 1]]
+            : FloorPlanWalls.wallSegment(wall, point, points[segmentIndex + 1]);
           const dx = x1 - x0;
           const dy = y1 - y0;
           const length = Math.hypot(dx, dy);

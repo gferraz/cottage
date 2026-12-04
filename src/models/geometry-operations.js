@@ -84,13 +84,7 @@ const FloorPlanGeometryOperations = {
   footprint(part) { return part.polygon ?? this.rectangle(part); },
 
   unionPolygons(parts) {
-    const union = [];
-    for (const part of parts) {
-      let additions = [this.footprint(part)];
-      for (const polygon of union) additions = additions.flatMap(piece => this.subtract(piece, polygon));
-      union.push(...additions);
-    }
-    return union;
+    return this.union(parts.map((part) => this.footprint(part)), { filterDegenerate: false });
   },
 
   intersection(first, second) {
@@ -132,12 +126,12 @@ const FloorPlanGeometryOperations = {
     return outside;
   },
 
-  union(polygons) {
+  union(polygons, { filterDegenerate = true } = {}) {
     const result = [];
     for (const polygon of polygons) {
       let pieces = [polygon];
       for (const previous of result) pieces = pieces.flatMap(piece => this.subtract(piece, previous));
-      result.push(...pieces.filter(piece => this.area(piece) > 1e-10));
+      result.push(...(filterDegenerate ? pieces.filter(piece => this.area(piece) > 1e-10) : pieces));
     }
     return result;
   },

@@ -527,7 +527,10 @@ class FloorPlan {
   }
 
   renderFacade3D() {
-    return window.FloorPlanFacades3D?.render(this, { direction: "front" });
+    this.errors = this.errors.filter((error) => error.source !== "facade-3d");
+    const result = window.FloorPlanFacades3D?.render(this, { direction: "front" });
+    this.updateErrorList();
+    return result;
   }
 
   formatSolarTime(hour) {
