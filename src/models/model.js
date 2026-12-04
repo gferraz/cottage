@@ -18,6 +18,10 @@ const FloorPlanModel = {
         value.forEach((entry, index) => visit(entry, `${path}[${index}]`, context, independentStair));
         return;
       }
+      if (context === "items" && value.chairs === 0) {
+        emit(value, "chairs", path, "chairs-zero",
+          "chairs: 0 está depreciado. Use chairs: [] para desativar as cadeiras em mesas retangulares.");
+      }
       if (independentStair && window.FloorPlanStairPath?.isPath(value) && Object.hasOwn(value, "pos")) {
         emit(value, "pos", path, "stair-path-pos",
           "pos em escadas por percurso está depreciado. Use anchor com um limite de X, Y e, opcionalmente, Z do primeiro lance. O pos antigo ancora o envelope completo; preserve a posição usando as coordenadas do primeiro lance.");
@@ -96,7 +100,7 @@ const FloorPlanModel = {
         }
       }
       // Only inspect structural collections, never user-defined IDs or parameter names.
-      for (const key of ["config", "floors", "rooms", "stairs", "parts", "walls", "roofs"]) {
+      for (const key of ["config", "floors", "rooms", "stairs", "parts", "walls", "roofs", "items"]) {
         if (value[key] && typeof value[key] === "object") {
           visit(value[key], `${path}.${key}`, key,
             key === "stairs" ? ["", "floors", "config"].includes(context) : key === "parts" && independentStair);

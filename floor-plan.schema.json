@@ -1960,9 +1960,11 @@
       "type": "object",
       "properties": {
         "chairs": {
-          "type": "integer",
-          "const": 0,
-          "description": "Omita para calcular cadeiras automaticamente pela forma e dimensões da mesa. Use 0 para desativar."
+          "oneOf": [
+            { "type": "integer", "const": 0, "deprecated": true },
+            { "type": "array", "uniqueItems": true, "items": { "enum": ["front", "rear", "left", "right"] } }
+          ],
+          "description": "Em table, selecione os lados da planta; use [] para desativar. Omita para distribuição automática. 0 está depreciado."
         },
         "recamier": {
           "type": "boolean",

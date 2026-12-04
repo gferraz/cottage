@@ -4133,6 +4133,7 @@ const FloorPlanCoordinates = {
       if (entry.rotation !== undefined) {
         entry.rotation = typeof entry.rotation === "number" ? ((360 - entry.rotation) % 360 + 360) % 360 : this.negative(entry.rotation);
       }
+      if (Array.isArray(entry.chairs)) entry.chairs = entry.chairs.map(side);
       if (!houseWalls && Array.isArray(entry.walls)) entry.walls = entry.walls.map(side);
       else if (!houseWalls && entry.walls && typeof entry.walls === "object") {
         entry.walls = Object.fromEntries(Object.entries(entry.walls).map(([key, value]) => [side(key), value]));
@@ -4496,6 +4497,10 @@ const FloorPlanModel = {
         value.forEach((entry, index) => visit(entry, `${path}[${index}]`, context, independentStair));
         return;
       }
+      if (context === "items" && value.chairs === 0) {
+        emit(value, "chairs", path, "chairs-zero",
+          "chairs: 0 está depreciado. Use chairs: [] para desativar as cadeiras em mesas retangulares.");
+      }
       if (independentStair && window.FloorPlanStairPath?.isPath(value) && Object.hasOwn(value, "pos")) {
         emit(value, "pos", path, "stair-path-pos",
           "pos em escadas por percurso está depreciado. Use anchor com um limite de X, Y e, opcionalmente, Z do primeiro lance. O pos antigo ancora o envelope completo; preserve a posição usando as coordenadas do primeiro lance.");
@@ -4574,7 +4579,7 @@ const FloorPlanModel = {
         }
       }
       // Only inspect structural collections, never user-defined IDs or parameter names.
-      for (const key of ["config", "floors", "rooms", "stairs", "parts", "walls", "roofs"]) {
+      for (const key of ["config", "floors", "rooms", "stairs", "parts", "walls", "roofs", "items"]) {
         if (value[key] && typeof value[key] === "object") {
           visit(value[key], `${path}.${key}`, key,
             key === "stairs" ? ["", "floors", "config"].includes(context) : key === "parts" && independentStair);
@@ -11727,9 +11732,9 @@ const FloorPlanElements = {
 
   chairItems(plan, floor, table) {
     if (!["table", "round-table"].includes(table.type)) return [];
-    let geometry;
+    let geometry, definition;
     try {
-      const definition = this.resolveItemType(plan, table);
+      definition = this.resolveItemType(plan, table);
       if (definition.chairs === 0) return [];
       geometry = plan.normalizeGeometryAtFloor(definition, floor);
     } catch {
@@ -11773,7 +11778,15 @@ const FloorPlanElements = {
       along(l, (y) => seats.push({ x: -w / 2 - clearance, y, rotation: 90 },
         { x: w / 2 + clearance, y, rotation: 270 }));
     }
-    return seats.map((seat, index) => ({
+    const selected = definition.chairs;
+    const angle = geometry.rotation * Math.PI / 180;
+    const filtered = Array.isArray(selected) ? seats.filter((seat) => {
+      const normal = seat.rotation * Math.PI / 180 + angle;
+      const x = -Math.sin(normal), y = Math.cos(normal);
+      const side = Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : (y < 0 ? "front" : "rear");
+      return selected.includes(side);
+    }) : seats;
+    return filtered.map((seat, index) => ({
       ...(table.id ? { id: `${table.id}-chair-${index + 1}` } : {}),
       [this.chairSource]: { table, floor, seat },
     }));
@@ -11908,8 +11921,11 @@ const FloorPlanElements = {
       result.size = item.size ?? (burners === 6 ? [0.681, 0.778, 0.976] : definition.size);
       result.classes = `${result.classes || ""} kitchen-range-${burners}`.trim();
     }
-    if (result.chairs !== undefined && result.chairs !== 0) {
-      throw new Error("Chairs aceita apenas 0 para desativar as cadeiras; omita para calcular automaticamente");
+    if (result.chairs !== undefined && result.chairs !== 0 &&
+        !(result.type === "table" && Array.isArray(result.chairs) &&
+          result.chairs.every(side => ["front", "rear", "left", "right"].includes(side)) &&
+          new Set(result.chairs).size === result.chairs.length)) {
+      throw new Error("Chairs aceita 0 ou uma lista de lados válidos para mesas retangulares");
     }
     if (result.recamier !== undefined) {
       if (typeof result.recamier !== "boolean") throw new Error("Recamier precisa ser true ou false");

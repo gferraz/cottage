@@ -24,9 +24,9 @@ const FloorPlanElements = {
 
   chairItems(plan, floor, table) {
     if (!["table", "round-table"].includes(table.type)) return [];
-    let geometry;
+    let geometry, definition;
     try {
-      const definition = this.resolveItemType(plan, table);
+      definition = this.resolveItemType(plan, table);
       if (definition.chairs === 0) return [];
       geometry = plan.normalizeGeometryAtFloor(definition, floor);
     } catch {
@@ -70,7 +70,15 @@ const FloorPlanElements = {
       along(l, (y) => seats.push({ x: -w / 2 - clearance, y, rotation: 90 },
         { x: w / 2 + clearance, y, rotation: 270 }));
     }
-    return seats.map((seat, index) => ({
+    const selected = definition.chairs;
+    const angle = geometry.rotation * Math.PI / 180;
+    const filtered = Array.isArray(selected) ? seats.filter((seat) => {
+      const normal = seat.rotation * Math.PI / 180 + angle;
+      const x = -Math.sin(normal), y = Math.cos(normal);
+      const side = Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : (y < 0 ? "front" : "rear");
+      return selected.includes(side);
+    }) : seats;
+    return filtered.map((seat, index) => ({
       ...(table.id ? { id: `${table.id}-chair-${index + 1}` } : {}),
       [this.chairSource]: { table, floor, seat },
     }));
@@ -205,8 +213,11 @@ const FloorPlanElements = {
       result.size = item.size ?? (burners === 6 ? [0.681, 0.778, 0.976] : definition.size);
       result.classes = `${result.classes || ""} kitchen-range-${burners}`.trim();
     }
-    if (result.chairs !== undefined && result.chairs !== 0) {
-      throw new Error("Chairs aceita apenas 0 para desativar as cadeiras; omita para calcular automaticamente");
+    if (result.chairs !== undefined && result.chairs !== 0 &&
+        !(result.type === "table" && Array.isArray(result.chairs) &&
+          result.chairs.every(side => ["front", "rear", "left", "right"].includes(side)) &&
+          new Set(result.chairs).size === result.chairs.length)) {
+      throw new Error("Chairs aceita 0 ou uma lista de lados válidos para mesas retangulares");
     }
     if (result.recamier !== undefined) {
       if (typeof result.recamier !== "boolean") throw new Error("Recamier precisa ser true ou false");

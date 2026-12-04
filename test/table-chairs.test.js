@@ -116,3 +116,17 @@ test('pos anchors the rotated table footprint, including oblique and reflected c
 test('visual table class alone does not generate chairs', () => {
   assert.equal(prepare({ classes: 'furniture table', pos: [0, 0], size: [1.5, 0.6, 0.4] }).chairs.length, 0);
 });
+
+ test('selected sides follow the plan after rotation', () => {
+  for (const rotation of [0, 90, 180, 270]) {
+    const all = prepare({ type: 'table', pos: [0, 0], rotation }).chairs;
+    const selected = prepare({ type: 'table', pos: [0, 0], rotation, chairs: ['front'] }).chairs;
+    assert.ok(selected.length > 0);
+    assert.ok(selected.every(chair => Math.abs(chair.rotation - 180) < 1e-8));
+    assert.ok(selected.length < all.length);
+  }
+  assert.equal(prepare({ type: 'table', pos: [0, 0], chairs: [] }).chairs.length, 0);
+  const { plan } = prepare({ type: 'table', pos: [0, 0] });
+  assert.throws(() => plan.resolveItemType({ type: 'round-table', chairs: [] }), /Chairs/);
+  assert.throws(() => plan.resolveItemType({ type: 'table', chairs: ['reaar'] }), /Chairs/);
+});

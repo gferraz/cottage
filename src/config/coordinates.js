@@ -184,6 +184,7 @@ const FloorPlanCoordinates = {
       if (entry.rotation !== undefined) {
         entry.rotation = typeof entry.rotation === "number" ? ((360 - entry.rotation) % 360 + 360) % 360 : this.negative(entry.rotation);
       }
+      if (Array.isArray(entry.chairs)) entry.chairs = entry.chairs.map(side);
       if (!houseWalls && Array.isArray(entry.walls)) entry.walls = entry.walls.map(side);
       else if (!houseWalls && entry.walls && typeof entry.walls === "object") {
         entry.walls = Object.fromEntries(Object.entries(entry.walls).map(([key, value]) => [side(key), value]));
