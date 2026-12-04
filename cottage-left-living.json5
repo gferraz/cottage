@@ -9,7 +9,7 @@
   viewport: { size: [24, 24], origin: [-25, 1] },
   config: {
     floors: { ceiling_height: "params.floor_height" },
-    roofs: { rake: 0.5 },
+    roofs: { rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
     walls: { thickness: 0.12, color: "desejo-ambar" },
     windows: { model: "cottage-sliding", glazing: { columns: 4, rows: 4 } }
   },

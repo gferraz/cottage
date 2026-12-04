@@ -4,6 +4,8 @@ require('./helpers/load-modules');
 for (const name of ['models/terrain', 'config/catalog', 'config/coordinates', 'models/geometry',
   'models/geometry-domain', 'models/walls', 'config/parser', 'models/model', 'models/validation',
   'models/openings', 'models/references', 'views/elements', 'models/headroom', 'views/3d/slabs', 'main']) require(`../src/${name}.js`);
+// Bay roof heights now depend on the installed window models.
+window.FloorPlanWindowLibrary = FloorPlanParser.parse(require('node:fs').readFileSync('lib/windows.json5', 'utf8'));
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
 const room = (id, x = 0, walls = []) => ({ id, pos: [x, 0], size: [4, 4], walls });
 const stair = anchor => ({ id: 'stairs', anchor, parts: [{ direction: '+y', to: 'z0 + 1.02' }] });

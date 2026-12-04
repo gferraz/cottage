@@ -35,3 +35,17 @@ for (const edge of ['min', 'max']) {
     assert.deepEqual(FloorPlanFacades.occludingFaces(front, faces, edge), []);
   });
 }
+
+
+for (const facadeEdge of ['min', 'max']) {
+  test(`a recessed bay roof projects into the ${facadeEdge} facade unless an explicit depth excludes it`, () => {
+    const geometry = { bayRoomId: 'bay-suite', x0: 10, x1: 10.75, y0: 6, y1: 9 };
+    const options = { side: false, facadeEdge, edge: facadeEdge === 'min' ? 0 : 16, depth: 3,
+      explicitDepth: false, coversProjectedWall: false };
+    assert.equal(FloorPlanFacades.roofWithinDepth(geometry, options), true);
+    assert.equal(FloorPlanFacades.roofWithinDepth(geometry, { ...options, explicitDepth: true }), false);
+    assert.equal(FloorPlanFacades.roofWithinDepth({ ...geometry, bayRoomId: undefined }, options), false);
+    assert.equal(FloorPlanFacades.roofWithinDepth(geometry,
+      { ...options, explicitDepth: true, coversProjectedWall: true }), true);
+  });
+}

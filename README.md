@@ -654,7 +654,7 @@ Pisos (`floors`), telhados (`roofs`) e lajes (`slabs`) aceitam `visible: true | 
 
 ### Cômodo bay window
 
-`type: "bay-window"` gera um cômodo trapezoidal com piso na cota do pavimento, três paredes externas com janelas e um vão de largura e altura totais na base junto à casa. O vão também recorta paredes coincidentes do ambiente vizinho. Não gera cobertura própria.
+`type: "bay-window"` gera um cômodo trapezoidal com piso na cota do pavimento, três paredes externas com janelas e um vão na base junto à casa (largura total; altura ajustada à cobertura quando presente). O vão também recorta paredes coincidentes do ambiente vizinho. A cobertura própria é opcional, ativada com `roof` no cômodo.
 
 ```json5
 {
@@ -678,3 +678,20 @@ A geometria aceita os mesmos retângulos envolventes dos demais cômodos (`pos/s
 `angle` tem padrão 45° e mede a inclinação das laterais em relação à frente. O recuo de cada lado é `profundidade / tan(angle)`. A largura externa precisa ser positiva; ângulos fora do intervalo aberto de 0° a 90° são rejeitados. Área, laje e colisões usam o trapézio real.
 
 `windows` permanece uma lista: entradas com `from: "front"`, `"left"` ou `"right"` personalizam as três janelas automáticas, relativas à face externa do bay window. Sem entradas, herdam `config.windows` e ocupam a largura disponível de cada face com margens de até 12 cm. `dx`, `w`, `dz`, `h`, modelo e aparência podem ser sobrescritos; `dz` é relativo ao piso e `z0` é absoluto. IDs automáticos: `<id>-window-front/left/right` e `<id>-opening-back`. As paredes têm IDs `<id>-front/left/right`.
+
+#### Cobertura do bay window
+
+Use `roof: true` no cômodo para gerar um telhado de três águas, ou configure:
+
+```json5
+roof: {
+  pitch: 30,       // Inclinação das três águas, em graus.
+  eave: 0.15,     // Avanço perpendicular às três faces externas, em metros.
+  thickness: 0.12, // Espessura vertical, em metros.
+  clearance: 0.2   // Faixa acima do topo da janela mais alta, em metros.
+}
+```
+
+Os valores acima são os padrões. `roof: false` ou a ausência do campo mantém o bay window sem cobertura. A quarta borda permanece encostada à casa, sem beiral; as águas sobem para esse encontro. A cota de contato nas três paredes acompanha o topo da janela mais alta, acrescido de `clearance` (padrão: 0,20 m). São considerados o modelo e os valores locais de peitoril/altura de cada janela. O beiral prolonga a mesma inclinação para fora, ficando mais baixo; as paredes acompanham as águas até o encontro com a casa. O vão traseiro fica limitado à menor entre a altura nominal do cômodo e a cota de apoio da cobertura, garantindo que caiba sob as águas.
+
+A cobertura recebe ID `<id-do-cômodo>-roof`, aparece no controle **Telhados**, nas vistas e nos quadros/exportações. Inclinação deve ser maior que 0° e menor que 90°; beiral, espessura e clearance devem ser não negativos. A configuração do telhado principal permanece independente.

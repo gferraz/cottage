@@ -236,7 +236,12 @@ const FloorPlanRoofs = {
           });
           group.append(arrow);
         }
-        if (roof.label) {
+        if (hip) {
+          const title = create("title");
+          title.textContent = `${roof.label || roof.id} — três águas — ${plan.formatMeters(pitch)}°`;
+          group.append(title);
+        }
+        if (roof.label && !hip) {
           const label = create("text", {
             x: (pridgex + pridgex2) / 2,
             y: (ridgey + ridgey2) / 2 - 0.18,

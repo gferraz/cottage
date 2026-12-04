@@ -531,7 +531,7 @@ const FloorPlanWalls = {
     return result;
   },
 
-  wallElevation({ from, to, thickness, baseStart, baseEnd, top, roofOnly, undersideLimits, basePlane, terrainReference, terrainOffset }, roofs, side) {
+  wallElevation({ from, to, thickness, baseStart, baseEnd, top, roofOnly, undersideLimits, basePlane, terrainReference, terrainOffset, sourceRoomIds }, roofs, side) {
     const dx = to[0] - from[0], dy = to[1] - from[1];
     const length = Math.hypot(dx, dy);
     if (length <= 1e-9) return [];
@@ -542,7 +542,7 @@ const FloorPlanWalls = {
         from[1] + uy * x + ux * y,
         z === baseStart && x === length ? baseEnd : z,
       ]));
-    const solids = this.wallSolids(faces, roofs, roofOnly, undersideLimits, thickness, basePlane);
+    const solids = this.wallSolids(faces, this.roofLimitsForWall(roofs, { sourceRoomIds }), roofOnly, undersideLimits, thickness, basePlane);
     const visibleSolids = terrainReference ? solids.flatMap((solid) =>
       this.terrainSolids(solid, terrainReference, terrainOffset)) : solids;
     return visibleSolids.flatMap((solid) => {
@@ -588,6 +588,11 @@ const FloorPlanWalls = {
     return this.roofParts(polygon, roofs, clip, roofOnly);
   },
 
+  roofLimitsForWall(roofs, wall) {
+    // An attached bay roof caps its own walls, not the taller house facade.
+    return roofs.filter(roof => !roof.bayRoomId || wall.sourceRoomIds?.includes(roof.bayRoomId));
+  },
+
   roofLimits(plan, config = null) {
     const roofs = config
       ? [...(config.roofs ?? []), ...(config.floors ?? []).flatMap((floor) =>
@@ -597,7 +602,7 @@ const FloorPlanWalls = {
       if (roof.type === "bay-hip") {
         try {
           const { peakZ, bounds, slopes } = FloorPlanBayWindow.roofGeometry(plan, roof, false);
-          return [{ peakZ, bounds, slopes }];
+          return [{ peakZ, bounds, slopes, bayRoomId: roof.bayRoomId }];
         } catch { return []; }
       }
       if (roof.type === "shed") {
@@ -840,7 +845,7 @@ const FloorPlanWalls = {
     const [w, l] = wall.size;
     const solids = this.wallSolids(
       this.boxFaces(x, y, floorZ, x + w, y + l, wall.z1),
-      roofs, wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane,
+      this.roofLimitsForWall(roofs, wall), wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane,
     );
     const axis = wall.axis === "x" ? 0 : 1;
     const intervals = solids.filter((solid) => solid.flat().some((point) => point[2] > floorZ + 1e-9))

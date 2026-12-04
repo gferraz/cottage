@@ -87,6 +87,7 @@ const FloorPlan3DWalls = {
     terrainProfile, buildingOffsetX, buildingOffsetY,
     windowMaterial, doorMaterial, finite, reportInvalid, roofLimits,
   }) {
+    roofLimits = FloorPlanWalls.roofLimitsForWall(roofLimits, wall);
     const diagonal = wall.axis === "path";
     const angle = diagonal ? Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0]) : 0;
     const [x0, y0, z0] = diagonal ? [0, -wall.thickness / 2, wall.z0] : wall.pos;

@@ -12,10 +12,12 @@ const FloorPlanBayWindow = {
     const pitch = plan.resolve(options.pitch ?? 30);
     const eave = plan.resolve(options.eave ?? 0.15);
     const thickness = plan.resolve(options.thickness ?? 0.12);
+    const clearance = plan.resolve(options.clearance ?? 0.2);
     if (!Number.isFinite(pitch) || pitch <= 0 || pitch >= 90) throw new Error("A inclinação do telhado do bay window deve estar entre 0 e 90 graus.");
     if (!Number.isFinite(eave) || eave < 0) throw new Error("O beiral do bay window precisa ser não negativo.");
     if (!Number.isFinite(thickness) || thickness < 0) throw new Error("A espessura do telhado do bay window precisa ser não negativa.");
-    return { pitch, eave, thickness };
+    if (!Number.isFinite(clearance) || clearance < 0) throw new Error("A faixa acima das janelas (roof.clearance) precisa ser não negativa.");
+    return { pitch, eave, thickness, clearance };
   },
 
   expandRoofs(config) {
@@ -41,8 +43,9 @@ const FloorPlanBayWindow = {
     if (!options) throw new Error("Cobertura do bay window desativada.");
     const base = plan.getRoomGeometry(room.id);
     const geometry = base.normalizedParts[0];
-    const floor = plan.roomFloorConfigs.get(room.id);
-    const z0 = geometry.z0 + (geometry.h > 0 ? geometry.h : Number(floor.ceiling_height ?? floor.wall_max_height));
+    const windowTops = this.openings(plan, room).filter(opening => opening.type === "window" && opening.baySide)
+      .map(opening => this.windowVertical(plan, geometry, opening).z1);
+    const z0 = Math.max(...windowTops) + options.clearance;
     const p = geometry.polygon;
     const signed = p.reduce((sum, point, i) => { const next = p[(i + 1) % p.length]; return sum + point[0] * next[1] - next[0] * point[1]; }, 0);
     const sign = signed > 0 ? 1 : -1;
@@ -76,7 +79,9 @@ const FloorPlanBayWindow = {
     const peakZ = Math.max(...points.map(p => p[2])), minZ = Math.min(...points.map(p => p[2]));
     const ridge = points.filter(p => Math.abs(p[2] - peakZ) < 1e-8);
     const ridgeStart = ridge[0], ridgeEnd = ridge.find(p => Math.hypot(p[0] - ridgeStart[0], p[1] - ridgeStart[1]) > 1e-8) ?? ridgeStart;
-    return { base, ...options, polygons, bounds, nominalBounds, slopes, peakZ, minZ, z0, baseElevation: z0,
+    return { base, bayRoomId: room.id, ...options, polygons, bounds, nominalBounds, slopes, peakZ, minZ, z0, baseElevation: z0,
+      baseX0: geometry.x, baseX1: geometry.x + geometry.w,
+      baseY0: geometry.y, baseY1: geometry.y + geometry.l,
       rise: peakZ - z0, x0, x1, y0, y1, roofWidth: x1 - x0, roofLength: y1 - y0,
       longitudinal: roof.orientation === "longitudinal", eave: [options.eave, options.eave],
       eave0: options.eave, eave1: options.eave, rake: [0, 0],
@@ -162,6 +167,17 @@ const FloorPlanBayWindow = {
     ];
   },
 
+  windowVertical(plan, geometry, opening) {
+    const defaults = FloorPlanOpenings.windowDefaults(plan, opening);
+    const z0 = opening.dz !== undefined ? geometry.z0 + plan.resolve(opening.dz)
+      : opening.z0 !== undefined ? plan.resolve(opening.z0) : geometry.z0 + plan.resolve(defaults.z0 ?? 0.9);
+    const h = plan.resolve(opening.h ?? defaults.h ?? 1.2);
+    if (![z0, h].every(Number.isFinite) || h <= 0 || z0 < geometry.z0) {
+      throw new Error(`Abertura ${opening.id}: altura e peitoril inválidos para o bay window.`);
+    }
+    return { z0, h, z1: z0 + h };
+  },
+
   normalizeOpening(plan, opening) {
     const roomId = opening.bayRoomId;
     const room = plan.getRoomGeometry(roomId);
@@ -174,9 +190,12 @@ const FloorPlanBayWindow = {
     const margin = back ? 0 : Math.min(0.12, face.length / 5);
     const w = back ? face.length : plan.resolve(opening.w ?? face.length - 2 * margin);
     const position = back ? 0 : plan.resolve(opening.dx ?? (face.length - w) / 2);
-    const z0 = back ? geometry.z0 : opening.dz !== undefined ? geometry.z0 + plan.resolve(opening.dz)
-      : opening.z0 !== undefined ? plan.resolve(opening.z0) : geometry.z0 + plan.resolve(defaults.z0 ?? 0.9);
-    const h = back ? height : plan.resolve(opening.h ?? defaults.h ?? 1.2);
+    const vertical = back ? null : this.windowVertical(plan, geometry, opening);
+    const z0 = back ? geometry.z0 : vertical.z0;
+    const roof = back && this.roofOptions(plan, plan.roomDefinitions.get(roomId))
+      ? this.roofGeometry(plan, { bayRoomId: roomId }) : null;
+    // A rectangular connecting opening must fit below the lowest roof edge.
+    const h = back ? Math.min(height, roof ? roof.z0 - geometry.z0 : height) : vertical.h;
     if (![w, position, z0, h].every(Number.isFinite) || w <= 0 || position < 0 || position + w > face.length + 1e-8 || h <= 0 || z0 < geometry.z0 || z0 + h > geometry.z0 + height + 1e-8) {
       throw new Error(`Abertura ${opening.id}: dimensões fora da face do bay window.`);
     }

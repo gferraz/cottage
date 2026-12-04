@@ -1877,7 +1877,8 @@
               "properties": {
                 "pitch": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 90, "default": 30 },
                 "eave": { "type": "number", "minimum": 0, "default": 0.15 },
-                "thickness": { "type": "number", "minimum": 0, "default": 0.12 }
+                "thickness": { "type": "number", "minimum": 0, "default": 0.12 },
+                "clearance": { "type": "number", "minimum": 0, "default": 0.2, "description": "Faixa vertical entre o topo da janela mais alta e o apoio da cobertura, em metros." }
               },
               "additionalProperties": false
             }

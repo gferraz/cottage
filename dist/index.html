@@ -4889,6 +4889,7 @@ const FloorPlanModel = {
       delete config.coordinate_system;
     }
     config = this.resolveFloorLevels(this.applyDefaults(config));
+    if (window.FloorPlanBayWindow) config = FloorPlanBayWindow.expandRoofs(config);
     if (warnings.length) config[this.deprecationWarningsKey] = warnings;
     if (config.terrain?.grading !== undefined) FloorPlanTerrainGeometry.profile(config.terrain.grading);
     const floors = config.floors ?? [config];
@@ -5198,6 +5199,9 @@ const FloorPlanLegend = {
 
 const FloorPlanExport = {
   roofMetrics(plan, roof) {
+    if (roof.type === "bay-hip") {
+      try { return FloorPlanBayWindow.roofGeometry(plan, roof); } catch { return null; }
+    }
     if (roof.type === "shed") {
       try { return FloorPlanRoofGeometry.shedGeometry(plan, roof); } catch { return null; }
     }
@@ -5490,7 +5494,7 @@ const FloorPlanExport = {
         const metrics = FloorPlanExport.roofMetrics(plan, roof);
         if (!metrics) return;
         const { x0, x1, y0, y1, ridgeX0, ridgeY0, ridgeX1, ridgeY1 } = metrics;
-        if (roof.eaves?.pitch !== undefined) {
+        if (roof.type === "bay-hip" || roof.eaves?.pitch !== undefined) {
           const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan, [roof]);
           const edges = FloorPlanRoofGeometry.surfaceEdges(surfaces.flatMap(entry => entry.polygons));
           for (let i = 0; i < edges.length; i += 2) {
@@ -6069,7 +6073,7 @@ const FloorPlanMetrics = {
   },
 
   roofTypeLabel(type) {
-    return { gable: "duas águas", shed: "uma água" }[type] || type || "—";
+    return { gable: "duas águas", shed: "uma água", "bay-hip": "três águas (bay window)" }[type] || type || "—";
   },
 
   roofOrientationLabel(orientation) {
@@ -6731,6 +6735,14 @@ const FloorPlanFacades = {
       direction * (face.depth - other.depth) > 0.01);
   },
 
+  roofWithinDepth(geometry, { side, facadeEdge, edge, depth, explicitDepth, coversProjectedWall }) {
+    const near = side ? geometry.x0 : geometry.y0;
+    const far = side ? geometry.x1 : geometry.y1;
+    const reaches = facadeEdge === "min" ? near <= edge + depth : far >= edge - depth;
+    // Recessed lateral bays still project beyond the building silhouette.
+    return reaches || coversProjectedWall || Boolean(geometry.bayRoomId && !explicitDepth);
+  },
+
   updateRoofVisibility(plan) {
     [plan.facadeLayer, plan.secondaryFacadeLayer].forEach((layer) => {
       layer?.querySelectorAll(".facade-roof-occlusion, .facade-roof-face, .facade-roof, .facade-roof-eave, .facade-roof-ridge, .facade-roof-label")
@@ -6973,6 +6985,9 @@ const FloorPlanFacades = {
       const facadeMin = Math.min(...coordinates);
       const facadeMax = Math.max(...coordinates);
       const roofGeometry = (roof) => {
+        if (roof.type === "bay-hip") {
+          try { return FloorPlanBayWindow.roofGeometry(plan, roof); } catch { return null; }
+        }
         if (roof.type === "shed") {
           try { return FloorPlanRoofs.shedGeometry(plan, roof); } catch { return null; }
         }
@@ -7023,10 +7038,6 @@ const FloorPlanFacades = {
         if (!geometry) return false;
         const roofNear = side ? geometry.x0 : geometry.y0;
         const roofFar = side ? geometry.x1 : geometry.y1;
-        const reachesFacadeDepth =
-          facadeEdge === "min"
-            ? roofNear <= edge + facadeDepth
-            : roofFar >= edge - facadeDepth;
         // A setback roof must remain visible when it limits a projected wall;
         // otherwise that wall appears to end without any roof above it.
         const coversProjectedWall = surfaceRooms.some(({ geometry: roomGeometry, compoundPart }) => {
@@ -7043,7 +7054,8 @@ const FloorPlanFacades = {
           return coordinate >= roofNear - 0.01 && coordinate <= roofFar + 0.01 &&
             Math.min(end, roofEnd) - Math.max(start, roofStart) > 0.001;
         });
-        if (!reachesFacadeDepth && !coversProjectedWall) return false;
+        if (!this.roofWithinDepth(geometry, { side, facadeEdge, edge, depth: facadeDepth,
+          explicitDepth: facade.depth !== undefined, coversProjectedWall })) return false;
         return rooms.some((room) => {
           const roomNear = side ? room.x0() : room.y0();
           const roomFar = side ? room.x1() : room.y1();
@@ -7094,10 +7106,10 @@ const FloorPlanFacades = {
       };
 
       facadeRoofs.forEach((roof) => {
-        if (!["gable", "shed"].includes(roof.type)) return;
+        if (!["gable", "shed", "bay-hip"].includes(roof.type)) return;
         const longitudinal = roof.orientation === "longitudinal";
         const isVisible = longitudinal ? !side : side;
-        if (!isVisible && roof.type !== "shed") return;
+        if (!isVisible && roof.type === "gable") return;
         const geometry = roofGeometry(roof);
         if (!roofReachesFacade(geometry)) return;
         const span = side
@@ -7130,7 +7142,7 @@ const FloorPlanFacades = {
       // by those expressions, so do not include it in the origin twice.
       const min = horizontalOrigin + padding;
       const roofTop = facadeRoofs.reduce((highest, roof) => {
-        if (!["gable", "shed"].includes(roof.type)) return highest;
+        if (!["gable", "shed", "bay-hip"].includes(roof.type)) return highest;
         const geometry = roofGeometry(roof);
         return roofReachesFacade(geometry)
           ? Math.max(highest, (geometry?.peakZ ?? ((geometry?.z0 ?? 0) + (geometry?.rise ?? 0))) + Number(plan.resolve(roof.thickness ?? 0.12)))
@@ -7141,7 +7153,7 @@ const FloorPlanFacades = {
       // the roof's full rise from its own base.
       const roofRise = Math.max(0, roofTop - floorHeight);
       const roofDrop = facadeRoofs.reduce((lowest, roof) => {
-        if (!["gable", "shed"].includes(roof.type)) return lowest;
+        if (!["gable", "shed", "bay-hip"].includes(roof.type)) return lowest;
         const isVisible =
           roof.orientation === "longitudinal" ? !side : side;
         const geometry = roofGeometry(roof);
@@ -7554,6 +7566,7 @@ const FloorPlanFacades = {
         const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
           candidate.sourceSides?.some((source) => source.roomId === roomId && source.side === facadeWall));
         const polygons = FloorPlanWalls.wallElevation({
+          sourceRoomIds: wall?.sourceRoomIds ?? [roomId],
           from: side ? [depth, start] : [start, depth],
           to: side ? [depth, end] : [end, depth],
           thickness: wall?.thickness ?? Number(plan.catalog.walls?.thickness ?? 0.12),
@@ -7574,7 +7587,7 @@ const FloorPlanFacades = {
         const [roomStart, roomEnd] = roomFacadeSpan(room);
         const roomDepth = roomFacadeDepth(room);
         return facadeRoofs.some((roof) => {
-          if (!["gable", "shed"].includes(roof.type)) return false;
+          if (!["gable", "shed", "bay-hip"].includes(roof.type)) return false;
           const geometry = roofGeometry(roof);
           if (!geometry || !roofReachesFacade(geometry)) return false;
           const [roofStart, roofEnd] = roofFacadeSpan(geometry);
@@ -7735,6 +7748,7 @@ const FloorPlanFacades = {
           : first.depth - second.depth)
         .forEach(({ wall, segmentIndex, depth, start, end, startBase, endBase, startPoint, endPoint }) => {
           const polygons = FloorPlanWalls.wallElevation({
+            sourceRoomIds: wall.sourceRoomIds,
             from: startPoint, to: endPoint, thickness: wall.thickness,
             baseStart: wall.base === "terrain" ? wall.baseZ : startBase,
             baseEnd: wall.base === "terrain" ? wall.baseZ : endBase,
@@ -8273,6 +8287,7 @@ const FloorPlan3DWalls = {
     terrainProfile, buildingOffsetX, buildingOffsetY,
     windowMaterial, doorMaterial, finite, reportInvalid, roofLimits,
   }) {
+    roofLimits = FloorPlanWalls.roofLimitsForWall(roofLimits, wall);
     const diagonal = wall.axis === "path";
     const angle = diagonal ? Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0]) : 0;
     const [x0, y0, z0] = diagonal ? [0, -wall.thickness / 2, wall.z0] : wall.pos;
@@ -9659,6 +9674,12 @@ const FloorPlanRoofGeometry = {
   intersectingSurfaces(plan, roofs = plan.allRoofs ?? []) {
     const definitions = roofs.flatMap((roof) => {
       try { this.eavePitch(roof); } catch { return []; }
+      if (roof.type === "bay-hip") {
+        try {
+          const geometry = FloorPlanBayWindow.roofGeometry(plan, roof);
+          return [{ roof, polygons: geometry.polygons, planes: [...geometry.bounds, ...geometry.slopes] }];
+        } catch { return []; }
+      }
       if (roof.type === "shed") {
         try {
           const geometry = this.shedGeometry(plan, roof);
@@ -9938,6 +9959,7 @@ const FloorPlanRoofs = {
   },
 
   axisLabel(plan, roof, length) {
+    if (roof.type === "bay-hip") return "Três águas · encostado à casa";
     if (roof.type !== "shed") return `${plan.roofOrientationLabel(roof.orientation)} · ${plan.formatMeters(length)} m`;
     const slope = roof.slope ?? (roof.orientation === "longitudinal" ? "right" : "bottom");
     const direction = { top: "frente", bottom: "fundos", left: "esquerda", right: "direita" }[slope];
@@ -10007,7 +10029,7 @@ const FloorPlanRoofs = {
     roofs.forEach((roof, index) => {
       try {
         this.eavePitch(roof);
-        if (!["gable", "shed"].includes(roof.type))
+        if (!["gable", "shed", "bay-hip"].includes(roof.type))
           throw new Error(`Unsupported roof type: ${roof.type || "undefined"}`);
         const baseDefinition = roof.base ?? roof;
         if (!roof.base && !["from", "to", "rectangle", "pos", "size", "inset", "outset"].some((key) => roof[key] !== undefined)) {
@@ -10019,8 +10041,9 @@ const FloorPlanRoofs = {
           );
         }
 
+        const hip = roof.type === "bay-hip" ? FloorPlanBayWindow.roofGeometry(plan, roof) : null;
         const shed = roof.type === "shed" ? this.shedGeometry(plan, roof) : null;
-        const base = shed?.base ?? FloorPlanRoofs.resolveBase(plan, baseDefinition);
+        const base = hip?.base ?? shed?.base ?? FloorPlanRoofs.resolveBase(plan, baseDefinition);
         const pitch = Number(roof.pitch);
         if (!(pitch > 0 && pitch < 90))
           throw new Error(
@@ -10034,13 +10057,13 @@ const FloorPlanRoofs = {
         ) {
           throw new Error("A roof eave and rake must be non-negative numbers");
         }
-        const z0 = shed ? shed.z0 :
+        const z0 = hip ? hip.z0 : shed ? shed.z0 :
           roof.z0 !== undefined
             ? plan.resolve(roof.z0)
             : FloorPlanRoofs.baseCeilingZ(plan, base);
         if (!Number.isFinite(z0))
           throw new Error("A cota z0 do telhado precisa ser numérica");
-        const geometry = shed ?? FloorPlanRoofGeometry.gableGeometry(plan, roof, { base, z0 });
+        const geometry = hip ?? shed ?? FloorPlanRoofGeometry.gableGeometry(plan, roof, { base, z0 });
         const { longitudinal, x0, x1, y0, y1, rise, ridgeLength } = geometry;
         const { ridgeX0: ridgeX, ridgeY0: ridgeY, ridgeX1: ridgeEndX, ridgeY1: ridgeEndY } = geometry;
         roof.bounds = () =>
@@ -10049,8 +10072,8 @@ const FloorPlanRoofs = {
             y: y0,
             w: x1 - x0,
             l: y1 - y0,
-            z0: shed ? shed.minZ : z0,
-            h: shed ? shed.peakZ - shed.minZ : rise,
+            z0: hip ? hip.minZ : shed ? shed.minZ : z0,
+            h: hip ? hip.peakZ - hip.minZ : shed ? shed.peakZ - shed.minZ : rise,
           });
         roof.geometry = () => {
           throw new Error(
@@ -10154,7 +10177,12 @@ const FloorPlanRoofs = {
           });
           group.append(arrow);
         }
-        if (roof.label) {
+        if (hip) {
+          const title = create("title");
+          title.textContent = `${roof.label || roof.id} — três águas — ${plan.formatMeters(pitch)}°`;
+          group.append(title);
+        }
+        if (roof.label && !hip) {
           const label = create("text", {
             x: (pridgex + pridgex2) / 2,
             y: (ridgey + ridgey2) / 2 - 0.18,
@@ -10171,7 +10199,7 @@ const FloorPlanRoofs = {
             dy: "1.25em",
             class: "roof-label-details",
           });
-          details.textContent = `${shed ? "Borda alta" : "Cumeeira"}: ${plan.formatMeters(ridgeLength)} m — Altura: ${plan.formatMeters(rise)} m — Inclinação: ${plan.formatMeters(pitch)}°`;
+          details.textContent = `${hip ? "Encontro alto" : shed ? "Borda alta" : "Cumeeira"}: ${plan.formatMeters(ridgeLength)} m — Altura: ${plan.formatMeters(rise)} m — Inclinação: ${plan.formatMeters(pitch)}°`;
           if (roof.eaves?.pitch !== undefined) details.textContent += ` — Beiral: ${plan.formatMeters(this.eavePitch(roof))}°`;
           label.append(title, details);
           group.append(label);
@@ -11028,7 +11056,7 @@ const FloorPlanWalls = {
     return result;
   },
 
-  wallElevation({ from, to, thickness, baseStart, baseEnd, top, roofOnly, undersideLimits, basePlane, terrainReference, terrainOffset }, roofs, side) {
+  wallElevation({ from, to, thickness, baseStart, baseEnd, top, roofOnly, undersideLimits, basePlane, terrainReference, terrainOffset, sourceRoomIds }, roofs, side) {
     const dx = to[0] - from[0], dy = to[1] - from[1];
     const length = Math.hypot(dx, dy);
     if (length <= 1e-9) return [];
@@ -11039,7 +11067,7 @@ const FloorPlanWalls = {
         from[1] + uy * x + ux * y,
         z === baseStart && x === length ? baseEnd : z,
       ]));
-    const solids = this.wallSolids(faces, roofs, roofOnly, undersideLimits, thickness, basePlane);
+    const solids = this.wallSolids(faces, this.roofLimitsForWall(roofs, { sourceRoomIds }), roofOnly, undersideLimits, thickness, basePlane);
     const visibleSolids = terrainReference ? solids.flatMap((solid) =>
       this.terrainSolids(solid, terrainReference, terrainOffset)) : solids;
     return visibleSolids.flatMap((solid) => {
@@ -11085,12 +11113,23 @@ const FloorPlanWalls = {
     return this.roofParts(polygon, roofs, clip, roofOnly);
   },
 
+  roofLimitsForWall(roofs, wall) {
+    // An attached bay roof caps its own walls, not the taller house facade.
+    return roofs.filter(roof => !roof.bayRoomId || wall.sourceRoomIds?.includes(roof.bayRoomId));
+  },
+
   roofLimits(plan, config = null) {
     const roofs = config
       ? [...(config.roofs ?? []), ...(config.floors ?? []).flatMap((floor) =>
           (floor.roofs ?? []).map((roof) => ({ ...roof, floorId: floor.id }))) ]
       : plan.allRoofs ?? [];
     return roofs.flatMap((roof) => {
+      if (roof.type === "bay-hip") {
+        try {
+          const { peakZ, bounds, slopes } = FloorPlanBayWindow.roofGeometry(plan, roof, false);
+          return [{ peakZ, bounds, slopes, bayRoomId: roof.bayRoomId }];
+        } catch { return []; }
+      }
       if (roof.type === "shed") {
         try {
           const { peakZ, bounds, slopes } = FloorPlanRoofGeometry.shedGeometry(plan, roof, false);
@@ -11331,7 +11370,7 @@ const FloorPlanWalls = {
     const [w, l] = wall.size;
     const solids = this.wallSolids(
       this.boxFaces(x, y, floorZ, x + w, y + l, wall.z1),
-      roofs, wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane,
+      this.roofLimitsForWall(roofs, wall), wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane,
     );
     const axis = wall.axis === "x" ? 0 : 1;
     const intervals = solids.filter((solid) => solid.flat().some((point) => point[2] > floorZ + 1e-9))
@@ -13950,7 +13989,7 @@ const FloorPlanLists = {
         FloorPlanRoofs.formatOverhang(plan, FloorPlanRoofs.eavePair(roof)),
         FloorPlanRoofs.formatOverhang(plan, roof.rake),
       ];
-      if (base && Number.isFinite(pitch)) {
+      if (base && Number.isFinite(pitch) && roof.type !== "bay-hip") {
         const longitudinal = roof.orientation === "longitudinal";
         const baseWidth = base.w();
         const baseLength = base.l();
@@ -13989,6 +14028,15 @@ const FloorPlanLists = {
           FloorPlanRoofs.formatOverhang(plan, FloorPlanRoofs.eavePair(roof)),
           FloorPlanRoofs.formatOverhang(plan, roof.rake),
         ];
+      }
+      if (roof.type === "bay-hip") {
+        try {
+          const g = FloorPlanBayWindow.roofGeometry(plan, roof);
+          values = [plan.roofTypeLabel(roof.type), FloorPlanRoofs.axisLabel(plan, roof, g.ridgeLength),
+            `${plan.formatMeters(g.roofWidth)} × ${plan.formatMeters(g.roofLength)}`,
+            plan.formatMeters(g.baseElevation), plan.formatMeters(g.rise), plan.formatMeters(g.surfaceArea),
+            `${plan.formatMeters(g.pitch)}°`, plan.formatMeters(g.eave0), "—"];
+        } catch { /* Geometry validation reports the source error. */ }
       }
       row.append(title);
       values.forEach((value) => {
@@ -15044,7 +15092,96 @@ window.FloorPlanStairPath = FloorPlanStairPath;
 const FloorPlanBayWindow = {
   isBay(room) { return room?.type === "bay-window"; },
 
+  roofOptions(plan, room) {
+    const value = room.roof;
+    if (value === undefined || value === false) return null;
+    if (value !== true && (!value || typeof value !== "object" || Array.isArray(value))) {
+      throw new Error("roof do bay window precisa ser true, false ou um objeto.");
+    }
+    const options = value === true ? {} : value;
+    const pitch = plan.resolve(options.pitch ?? 30);
+    const eave = plan.resolve(options.eave ?? 0.15);
+    const thickness = plan.resolve(options.thickness ?? 0.12);
+    const clearance = plan.resolve(options.clearance ?? 0.2);
+    if (!Number.isFinite(pitch) || pitch <= 0 || pitch >= 90) throw new Error("A inclinação do telhado do bay window deve estar entre 0 e 90 graus.");
+    if (!Number.isFinite(eave) || eave < 0) throw new Error("O beiral do bay window precisa ser não negativo.");
+    if (!Number.isFinite(thickness) || thickness < 0) throw new Error("A espessura do telhado do bay window precisa ser não negativa.");
+    if (!Number.isFinite(clearance) || clearance < 0) throw new Error("A faixa acima das janelas (roof.clearance) precisa ser não negativa.");
+    return { pitch, eave, thickness, clearance };
+  },
+
+  expandRoofs(config) {
+    const expand = floor => {
+      const generated = (floor.rooms ?? []).filter(room => this.isBay(room) && room.roof !== undefined && room.roof !== false)
+        .map(room => ({ id: `${room.id}-roof`, label: `Cobertura — ${room.label || room.id}`,
+          type: "bay-hip", base: room.id, bayRoomId: room.id, floorId: floor.id,
+          orientation: ["left", "right"].includes(room.facing) ? "longitudinal" : "transverse",
+          pitch: room.roof?.pitch ?? 30, eave: room.roof?.eave ?? 0.15,
+          thickness: room.roof?.thickness ?? 0.12, rake: 0 }));
+      // Reloading an already prepared config must not duplicate generated roofs.
+      const roofs = (floor.roofs ?? []).filter(roof => roof.type !== "bay-hip" || !roof.bayRoomId);
+      return generated.length || roofs.length !== (floor.roofs ?? []).length
+        ? { ...floor, roofs: [...roofs, ...generated] } : floor;
+    };
+    return config.floors ? { ...config, floors: config.floors.map(expand) } : expand(config);
+  },
+
+  roofGeometry(plan, roof, includeEaves = true) {
+    const room = plan.roomDefinitions.get(roof.bayRoomId);
+    if (!this.isBay(room)) throw new Error("A cobertura bay-hip precisa de um cômodo bay-window.");
+    const options = this.roofOptions(plan, room);
+    if (!options) throw new Error("Cobertura do bay window desativada.");
+    const base = plan.getRoomGeometry(room.id);
+    const geometry = base.normalizedParts[0];
+    const windowTops = this.openings(plan, room).filter(opening => opening.type === "window" && opening.baySide)
+      .map(opening => this.windowVertical(plan, geometry, opening).z1);
+    const z0 = Math.max(...windowTops) + options.clearance;
+    const p = geometry.polygon;
+    const signed = p.reduce((sum, point, i) => { const next = p[(i + 1) % p.length]; return sum + point[0] * next[1] - next[0] * point[1]; }, 0);
+    const sign = signed > 0 ? 1 : -1;
+    const nominalBounds = p.map((point, i) => {
+      const next = p[(i + 1) % p.length];
+      const length = Math.hypot(next[0] - point[0], next[1] - point[1]);
+      const a = sign * (next[1] - point[1]) / length, b = sign * (point[0] - next[0]) / length;
+      return [a, b, 0, -a * point[0] - b * point[1]];
+    });
+    const tangent = Math.tan(options.pitch * Math.PI / 180);
+    const slopes = nominalBounds.slice(0, 3).map(([a, b, , d]) => [a * tangent, b * tangent, 1, d * tangent - z0]);
+    const eave = includeEaves ? options.eave : 0;
+    const bounds = nominalBounds.map(([a, b, c, d], i) => [a, b, c, d - (i < 3 ? eave : 0)]);
+    // Offset the three exterior edges; the fourth remains against the house.
+    const pad = Math.max(geometry.w, geometry.l) + eave * 10 + 1;
+    let footprint = FloorPlanGeometryOperations.rectangle({ x: geometry.x - pad, y: geometry.y - pad,
+      w: geometry.w + 2 * pad, l: geometry.l + 2 * pad });
+    for (const plane of bounds) footprint = FloorPlanGeometryOperations.clipPolygon(footprint, plane);
+    const polygons = slopes.map((plane, i) => {
+      let face = footprint;
+      for (const [j, other] of slopes.entries()) {
+        if (j === i) continue;
+        // Keep the region where this plane is the lowest of the three.
+        face = FloorPlanGeometryOperations.clipPolygon(face, [other[0] - plane[0], other[1] - plane[1], 0, other[3] - plane[3]]);
+      }
+      return face.map(([x, y]) => [x, y, -(plane[0] * x + plane[1] * y + plane[3])]);
+    }).filter(face => face.length >= 3 && FloorPlanGeometryOperations.area(face) > 1e-10);
+    const points = polygons.flat();
+    const x0 = Math.min(...points.map(p => p[0])), x1 = Math.max(...points.map(p => p[0]));
+    const y0 = Math.min(...points.map(p => p[1])), y1 = Math.max(...points.map(p => p[1]));
+    const peakZ = Math.max(...points.map(p => p[2])), minZ = Math.min(...points.map(p => p[2]));
+    const ridge = points.filter(p => Math.abs(p[2] - peakZ) < 1e-8);
+    const ridgeStart = ridge[0], ridgeEnd = ridge.find(p => Math.hypot(p[0] - ridgeStart[0], p[1] - ridgeStart[1]) > 1e-8) ?? ridgeStart;
+    return { base, bayRoomId: room.id, ...options, polygons, bounds, nominalBounds, slopes, peakZ, minZ, z0, baseElevation: z0,
+      baseX0: geometry.x, baseX1: geometry.x + geometry.w,
+      baseY0: geometry.y, baseY1: geometry.y + geometry.l,
+      rise: peakZ - z0, x0, x1, y0, y1, roofWidth: x1 - x0, roofLength: y1 - y0,
+      longitudinal: roof.orientation === "longitudinal", eave: [options.eave, options.eave],
+      eave0: options.eave, eave1: options.eave, rake: [0, 0],
+      ridgeLength: Math.hypot(ridgeEnd[0] - ridgeStart[0], ridgeEnd[1] - ridgeStart[1]),
+      ridgeX0: ridgeStart[0], ridgeY0: ridgeStart[1], ridgeX1: ridgeEnd[0], ridgeY1: ridgeEnd[1],
+      surfaceArea: polygons.reduce((area, polygon) => area + FloorPlanGeometryOperations.area(polygon) / Math.cos(options.pitch * Math.PI / 180), 0) };
+  },
+
   geometry(plan, room, geometry) {
+    this.roofOptions(plan, room);
     if (room.parts?.length || geometry.rotation) throw new Error("Bay window não aceita parts ou rotação; use facing.");
     const facing = { front: "top", rear: "bottom" }[room.facing] ?? room.facing ?? "top";
     if (!["top", "bottom", "left", "right"].includes(facing)) throw new Error("Orientação inválida de bay window.");
@@ -15080,6 +15217,11 @@ const FloorPlanBayWindow = {
   },
 
   walls(plan, room, geometry, height, thickness) {
+    const options = this.roofOptions(plan, room);
+    const roof = options ? this.roofGeometry(plan, { bayRoomId: room.id }) : null;
+    const cap = roof ? [{ peakZ: roof.peakZ,
+      bounds: roof.nominalBounds.map(([a, b, c, d]) => [a, b, c, d - thickness]), slopes: roof.slopes }] : [];
+    if (roof) height = roof.peakZ - geometry.z0;
     return this.faces(geometry).filter(face => face.side !== "back").map(face => {
       const { from, to, horizontal, diagonal } = face;
       const x = Math.min(from[0], to[0]) - (horizontal ? 0 : thickness / 2);
@@ -15091,7 +15233,7 @@ const FloorPlanBayWindow = {
         axis: diagonal ? "path" : horizontal ? "x" : "y", from: [...from.slice(0, 2), geometry.z0],
         to: [...to.slice(0, 2), geometry.z0], pos: [x, y, geometry.z0], size: [w, l, height],
         x, y, w, l, z0: geometry.z0, z1: geometry.z0 + height, h: height, thickness,
-        color: plan.currentConfig.config?.walls?.color, undersideLimits: [], roofOnly: false,
+        color: plan.currentConfig.config?.walls?.color, undersideLimits: cap, roofOnly: false,
         touchedRoomIds: [room.id], adjacentEnclosedRoomIds: [room.id], bayFace: face.side };
     });
   },
@@ -15115,6 +15257,17 @@ const FloorPlanBayWindow = {
     ];
   },
 
+  windowVertical(plan, geometry, opening) {
+    const defaults = FloorPlanOpenings.windowDefaults(plan, opening);
+    const z0 = opening.dz !== undefined ? geometry.z0 + plan.resolve(opening.dz)
+      : opening.z0 !== undefined ? plan.resolve(opening.z0) : geometry.z0 + plan.resolve(defaults.z0 ?? 0.9);
+    const h = plan.resolve(opening.h ?? defaults.h ?? 1.2);
+    if (![z0, h].every(Number.isFinite) || h <= 0 || z0 < geometry.z0) {
+      throw new Error(`Abertura ${opening.id}: altura e peitoril inválidos para o bay window.`);
+    }
+    return { z0, h, z1: z0 + h };
+  },
+
   normalizeOpening(plan, opening) {
     const roomId = opening.bayRoomId;
     const room = plan.getRoomGeometry(roomId);
@@ -15127,9 +15280,12 @@ const FloorPlanBayWindow = {
     const margin = back ? 0 : Math.min(0.12, face.length / 5);
     const w = back ? face.length : plan.resolve(opening.w ?? face.length - 2 * margin);
     const position = back ? 0 : plan.resolve(opening.dx ?? (face.length - w) / 2);
-    const z0 = back ? geometry.z0 : opening.dz !== undefined ? geometry.z0 + plan.resolve(opening.dz)
-      : opening.z0 !== undefined ? plan.resolve(opening.z0) : geometry.z0 + plan.resolve(defaults.z0 ?? 0.9);
-    const h = back ? height : plan.resolve(opening.h ?? defaults.h ?? 1.2);
+    const vertical = back ? null : this.windowVertical(plan, geometry, opening);
+    const z0 = back ? geometry.z0 : vertical.z0;
+    const roof = back && this.roofOptions(plan, plan.roomDefinitions.get(roomId))
+      ? this.roofGeometry(plan, { bayRoomId: roomId }) : null;
+    // A rectangular connecting opening must fit below the lowest roof edge.
+    const h = back ? Math.min(height, roof ? roof.z0 - geometry.z0 : height) : vertical.h;
     if (![w, position, z0, h].every(Number.isFinite) || w <= 0 || position < 0 || position + w > face.length + 1e-8 || h <= 0 || z0 < geometry.z0 || z0 + h > geometry.z0 + height + 1e-8) {
       throw new Error(`Abertura ${opening.id}: dimensões fora da face do bay window.`);
     }

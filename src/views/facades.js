@@ -11,6 +11,14 @@ const FloorPlanFacades = {
       direction * (face.depth - other.depth) > 0.01);
   },
 
+  roofWithinDepth(geometry, { side, facadeEdge, edge, depth, explicitDepth, coversProjectedWall }) {
+    const near = side ? geometry.x0 : geometry.y0;
+    const far = side ? geometry.x1 : geometry.y1;
+    const reaches = facadeEdge === "min" ? near <= edge + depth : far >= edge - depth;
+    // Recessed lateral bays still project beyond the building silhouette.
+    return reaches || coversProjectedWall || Boolean(geometry.bayRoomId && !explicitDepth);
+  },
+
   updateRoofVisibility(plan) {
     [plan.facadeLayer, plan.secondaryFacadeLayer].forEach((layer) => {
       layer?.querySelectorAll(".facade-roof-occlusion, .facade-roof-face, .facade-roof, .facade-roof-eave, .facade-roof-ridge, .facade-roof-label")
@@ -306,10 +314,6 @@ const FloorPlanFacades = {
         if (!geometry) return false;
         const roofNear = side ? geometry.x0 : geometry.y0;
         const roofFar = side ? geometry.x1 : geometry.y1;
-        const reachesFacadeDepth =
-          facadeEdge === "min"
-            ? roofNear <= edge + facadeDepth
-            : roofFar >= edge - facadeDepth;
         // A setback roof must remain visible when it limits a projected wall;
         // otherwise that wall appears to end without any roof above it.
         const coversProjectedWall = surfaceRooms.some(({ geometry: roomGeometry, compoundPart }) => {
@@ -326,7 +330,8 @@ const FloorPlanFacades = {
           return coordinate >= roofNear - 0.01 && coordinate <= roofFar + 0.01 &&
             Math.min(end, roofEnd) - Math.max(start, roofStart) > 0.001;
         });
-        if (!reachesFacadeDepth && !coversProjectedWall) return false;
+        if (!this.roofWithinDepth(geometry, { side, facadeEdge, edge, depth: facadeDepth,
+          explicitDepth: facade.depth !== undefined, coversProjectedWall })) return false;
         return rooms.some((room) => {
           const roomNear = side ? room.x0() : room.y0();
           const roomFar = side ? room.x1() : room.y1();
@@ -837,6 +842,7 @@ const FloorPlanFacades = {
         const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
           candidate.sourceSides?.some((source) => source.roomId === roomId && source.side === facadeWall));
         const polygons = FloorPlanWalls.wallElevation({
+          sourceRoomIds: wall?.sourceRoomIds ?? [roomId],
           from: side ? [depth, start] : [start, depth],
           to: side ? [depth, end] : [end, depth],
           thickness: wall?.thickness ?? Number(plan.catalog.walls?.thickness ?? 0.12),
@@ -1018,6 +1024,7 @@ const FloorPlanFacades = {
           : first.depth - second.depth)
         .forEach(({ wall, segmentIndex, depth, start, end, startBase, endBase, startPoint, endPoint }) => {
           const polygons = FloorPlanWalls.wallElevation({
+            sourceRoomIds: wall.sourceRoomIds,
             from: startPoint, to: endPoint, thickness: wall.thickness,
             baseStart: wall.base === "terrain" ? wall.baseZ : startBase,
             baseEnd: wall.base === "terrain" ? wall.baseZ : endBase,
