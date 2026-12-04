@@ -531,6 +531,15 @@ const FloorPlanLists = {
           FloorPlanRoofs.formatOverhang(plan, roof.rake),
         ];
       }
+      if (roof.type === "bay-hip") {
+        try {
+          const g = FloorPlanBayWindow.roofGeometry(plan, roof);
+          values = [plan.roofTypeLabel(roof.type), FloorPlanRoofs.axisLabel(plan, roof, g.ridgeLength),
+            `${plan.formatMeters(g.roofWidth)} × ${plan.formatMeters(g.roofLength)}`,
+            plan.formatMeters(g.baseElevation), plan.formatMeters(g.rise), plan.formatMeters(g.surfaceArea),
+            `${plan.formatMeters(g.pitch)}°`, plan.formatMeters(g.eave0), "—"];
+        } catch { /* Geometry validation reports the source error. */ }
+      }
       row.append(title);
       values.forEach((value) => {
         const cell = document.createElement("td");

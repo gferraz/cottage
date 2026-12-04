@@ -253,6 +253,9 @@ const FloorPlanFacades = {
       const facadeMin = Math.min(...coordinates);
       const facadeMax = Math.max(...coordinates);
       const roofGeometry = (roof) => {
+        if (roof.type === "bay-hip") {
+          try { return FloorPlanBayWindow.roofGeometry(plan, roof); } catch { return null; }
+        }
         if (roof.type === "shed") {
           try { return FloorPlanRoofs.shedGeometry(plan, roof); } catch { return null; }
         }
@@ -374,10 +377,10 @@ const FloorPlanFacades = {
       };
 
       facadeRoofs.forEach((roof) => {
-        if (!["gable", "shed"].includes(roof.type)) return;
+        if (!["gable", "shed", "bay-hip"].includes(roof.type)) return;
         const longitudinal = roof.orientation === "longitudinal";
         const isVisible = longitudinal ? !side : side;
-        if (!isVisible && roof.type !== "shed") return;
+        if (!isVisible && roof.type === "gable") return;
         const geometry = roofGeometry(roof);
         if (!roofReachesFacade(geometry)) return;
         const span = side
@@ -410,7 +413,7 @@ const FloorPlanFacades = {
       // by those expressions, so do not include it in the origin twice.
       const min = horizontalOrigin + padding;
       const roofTop = facadeRoofs.reduce((highest, roof) => {
-        if (!["gable", "shed"].includes(roof.type)) return highest;
+        if (!["gable", "shed", "bay-hip"].includes(roof.type)) return highest;
         const geometry = roofGeometry(roof);
         return roofReachesFacade(geometry)
           ? Math.max(highest, (geometry?.peakZ ?? ((geometry?.z0 ?? 0) + (geometry?.rise ?? 0))) + Number(plan.resolve(roof.thickness ?? 0.12)))
@@ -421,7 +424,7 @@ const FloorPlanFacades = {
       // the roof's full rise from its own base.
       const roofRise = Math.max(0, roofTop - floorHeight);
       const roofDrop = facadeRoofs.reduce((lowest, roof) => {
-        if (!["gable", "shed"].includes(roof.type)) return lowest;
+        if (!["gable", "shed", "bay-hip"].includes(roof.type)) return lowest;
         const isVisible =
           roof.orientation === "longitudinal" ? !side : side;
         const geometry = roofGeometry(roof);
@@ -854,7 +857,7 @@ const FloorPlanFacades = {
         const [roomStart, roomEnd] = roomFacadeSpan(room);
         const roomDepth = roomFacadeDepth(room);
         return facadeRoofs.some((roof) => {
-          if (!["gable", "shed"].includes(roof.type)) return false;
+          if (!["gable", "shed", "bay-hip"].includes(roof.type)) return false;
           const geometry = roofGeometry(roof);
           if (!geometry || !roofReachesFacade(geometry)) return false;
           const [roofStart, roofEnd] = roofFacadeSpan(geometry);

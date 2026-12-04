@@ -1868,6 +1868,21 @@
             }
           }
         },
+        "roof": {
+          "description": "Cobertura automática de três águas do bay window. true usa os padrões; false ou omitido desativa.",
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "properties": {
+                "pitch": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 90, "default": 30 },
+                "eave": { "type": "number", "minimum": 0, "default": 0.15 },
+                "thickness": { "type": "number", "minimum": 0, "default": 0.12 }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
         "facing": {
           "type": "string",
           "enum": [

@@ -366,6 +366,7 @@ const FloorPlanModel = {
       delete config.coordinate_system;
     }
     config = this.resolveFloorLevels(this.applyDefaults(config));
+    if (window.FloorPlanBayWindow) config = FloorPlanBayWindow.expandRoofs(config);
     if (warnings.length) config[this.deprecationWarningsKey] = warnings;
     if (config.terrain?.grading !== undefined) FloorPlanTerrainGeometry.profile(config.terrain.grading);
     const floors = config.floors ?? [config];

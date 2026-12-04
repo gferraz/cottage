@@ -11,7 +11,7 @@
     floors: { ceiling_height: "params.floor_height" },
     roofs: { rake: 0.5 },
     walls: { thickness: 0.12, color: "desejo-ambar" },
-    windows: { model: "cottage-sliding" }
+    windows: { model: "cottage-sliding", glazing: { columns: 4, rows: 4 } }
   },
   parameters: { floor_height: "18 * params.level_riser", level_riser: 0.17 },
   terrain: {
@@ -149,6 +149,7 @@
         },
         {
           id: "bay-suite",
+          roof: true,
           label: "Bay window da suíte",
           type: "bay-window",
           pos: ["master-bedroom.x1", "master-bedroom.yc - 1.2"],

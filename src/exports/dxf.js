@@ -1,5 +1,8 @@
 const FloorPlanExport = {
   roofMetrics(plan, roof) {
+    if (roof.type === "bay-hip") {
+      try { return FloorPlanBayWindow.roofGeometry(plan, roof); } catch { return null; }
+    }
     if (roof.type === "shed") {
       try { return FloorPlanRoofGeometry.shedGeometry(plan, roof); } catch { return null; }
     }
@@ -292,7 +295,7 @@ const FloorPlanExport = {
         const metrics = FloorPlanExport.roofMetrics(plan, roof);
         if (!metrics) return;
         const { x0, x1, y0, y1, ridgeX0, ridgeY0, ridgeX1, ridgeY1 } = metrics;
-        if (roof.eaves?.pitch !== undefined) {
+        if (roof.type === "bay-hip" || roof.eaves?.pitch !== undefined) {
           const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan, [roof]);
           const edges = FloorPlanRoofGeometry.surfaceEdges(surfaces.flatMap(entry => entry.polygons));
           for (let i = 0; i < edges.length; i += 2) {

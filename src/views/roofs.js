@@ -18,6 +18,7 @@ const FloorPlanRoofs = {
   },
 
   axisLabel(plan, roof, length) {
+    if (roof.type === "bay-hip") return "Três águas · encostado à casa";
     if (roof.type !== "shed") return `${plan.roofOrientationLabel(roof.orientation)} · ${plan.formatMeters(length)} m`;
     const slope = roof.slope ?? (roof.orientation === "longitudinal" ? "right" : "bottom");
     const direction = { top: "frente", bottom: "fundos", left: "esquerda", right: "direita" }[slope];
@@ -87,7 +88,7 @@ const FloorPlanRoofs = {
     roofs.forEach((roof, index) => {
       try {
         this.eavePitch(roof);
-        if (!["gable", "shed"].includes(roof.type))
+        if (!["gable", "shed", "bay-hip"].includes(roof.type))
           throw new Error(`Unsupported roof type: ${roof.type || "undefined"}`);
         const baseDefinition = roof.base ?? roof;
         if (!roof.base && !["from", "to", "rectangle", "pos", "size", "inset", "outset"].some((key) => roof[key] !== undefined)) {
@@ -99,8 +100,9 @@ const FloorPlanRoofs = {
           );
         }
 
+        const hip = roof.type === "bay-hip" ? FloorPlanBayWindow.roofGeometry(plan, roof) : null;
         const shed = roof.type === "shed" ? this.shedGeometry(plan, roof) : null;
-        const base = shed?.base ?? FloorPlanRoofs.resolveBase(plan, baseDefinition);
+        const base = hip?.base ?? shed?.base ?? FloorPlanRoofs.resolveBase(plan, baseDefinition);
         const pitch = Number(roof.pitch);
         if (!(pitch > 0 && pitch < 90))
           throw new Error(
@@ -114,13 +116,13 @@ const FloorPlanRoofs = {
         ) {
           throw new Error("A roof eave and rake must be non-negative numbers");
         }
-        const z0 = shed ? shed.z0 :
+        const z0 = hip ? hip.z0 : shed ? shed.z0 :
           roof.z0 !== undefined
             ? plan.resolve(roof.z0)
             : FloorPlanRoofs.baseCeilingZ(plan, base);
         if (!Number.isFinite(z0))
           throw new Error("A cota z0 do telhado precisa ser numérica");
-        const geometry = shed ?? FloorPlanRoofGeometry.gableGeometry(plan, roof, { base, z0 });
+        const geometry = hip ?? shed ?? FloorPlanRoofGeometry.gableGeometry(plan, roof, { base, z0 });
         const { longitudinal, x0, x1, y0, y1, rise, ridgeLength } = geometry;
         const { ridgeX0: ridgeX, ridgeY0: ridgeY, ridgeX1: ridgeEndX, ridgeY1: ridgeEndY } = geometry;
         roof.bounds = () =>
@@ -129,8 +131,8 @@ const FloorPlanRoofs = {
             y: y0,
             w: x1 - x0,
             l: y1 - y0,
-            z0: shed ? shed.minZ : z0,
-            h: shed ? shed.peakZ - shed.minZ : rise,
+            z0: hip ? hip.minZ : shed ? shed.minZ : z0,
+            h: hip ? hip.peakZ - hip.minZ : shed ? shed.peakZ - shed.minZ : rise,
           });
         roof.geometry = () => {
           throw new Error(
@@ -251,7 +253,7 @@ const FloorPlanRoofs = {
             dy: "1.25em",
             class: "roof-label-details",
           });
-          details.textContent = `${shed ? "Borda alta" : "Cumeeira"}: ${plan.formatMeters(ridgeLength)} m — Altura: ${plan.formatMeters(rise)} m — Inclinação: ${plan.formatMeters(pitch)}°`;
+          details.textContent = `${hip ? "Encontro alto" : shed ? "Borda alta" : "Cumeeira"}: ${plan.formatMeters(ridgeLength)} m — Altura: ${plan.formatMeters(rise)} m — Inclinação: ${plan.formatMeters(pitch)}°`;
           if (roof.eaves?.pitch !== undefined) details.textContent += ` — Beiral: ${plan.formatMeters(this.eavePitch(roof))}°`;
           label.append(title, details);
           group.append(label);

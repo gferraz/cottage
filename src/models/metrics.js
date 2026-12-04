@@ -137,7 +137,7 @@ const FloorPlanMetrics = {
   },
 
   roofTypeLabel(type) {
-    return { gable: "duas águas", shed: "uma água" }[type] || type || "—";
+    return { gable: "duas águas", shed: "uma água", "bay-hip": "três águas (bay window)" }[type] || type || "—";
   },
 
   roofOrientationLabel(orientation) {

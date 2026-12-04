@@ -172,6 +172,12 @@ const FloorPlanRoofGeometry = {
   intersectingSurfaces(plan, roofs = plan.allRoofs ?? []) {
     const definitions = roofs.flatMap((roof) => {
       try { this.eavePitch(roof); } catch { return []; }
+      if (roof.type === "bay-hip") {
+        try {
+          const geometry = FloorPlanBayWindow.roofGeometry(plan, roof);
+          return [{ roof, polygons: geometry.polygons, planes: [...geometry.bounds, ...geometry.slopes] }];
+        } catch { return []; }
+      }
       if (roof.type === "shed") {
         try {
           const geometry = this.shedGeometry(plan, roof);

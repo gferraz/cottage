@@ -594,6 +594,12 @@ const FloorPlanWalls = {
           (floor.roofs ?? []).map((roof) => ({ ...roof, floorId: floor.id }))) ]
       : plan.allRoofs ?? [];
     return roofs.flatMap((roof) => {
+      if (roof.type === "bay-hip") {
+        try {
+          const { peakZ, bounds, slopes } = FloorPlanBayWindow.roofGeometry(plan, roof, false);
+          return [{ peakZ, bounds, slopes }];
+        } catch { return []; }
+      }
       if (roof.type === "shed") {
         try {
           const { peakZ, bounds, slopes } = FloorPlanRoofGeometry.shedGeometry(plan, roof, false);
