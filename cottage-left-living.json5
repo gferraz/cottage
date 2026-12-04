@@ -13,7 +13,7 @@
     walls: { thickness: 0.12, color: "desejo-ambar" },
     windows: { model: "cottage-sliding", glazing: { columns: 4, rows: 4 } }
   },
-  parameters: { floor_height: "18 * params.level_riser", level_riser: 0.17 },
+  parameters: { floor_height: "18 * params.level_riser", level_riser: 0.17, knee_setback: 1.0527192432 },
   terrain: {
     front: { edge: ["P001", "P002"], position: "top", label: "RUA/FRENTE" },
     rear: { edge: ["P013", "P014"], position: "bottom", label: "JARDIM" },
@@ -320,28 +320,40 @@
     },
     {
       id: "upper",
-      visible: false,
+      visible: true,
       storey: "upper",
       label: "2º Piso",
       z0: "ground-front.z0 + params.floor_height",
-      slab: { visible: false },
-      openings: [
-        {
+      slab: {
+        visible: true,
+        openings: [{
           id: "stair-well",
           parts: [
             { rectangle: ["upper-flight.x0", "upper-flight.y0", "first-landing.x1", "upper-flight.y1"] },
             { rectangle: ["lower-flight.x0", "lower-flight.y0", "lower-flight.x1", "lower-flight.y1"] }
           ]
-        }
-      ],
+        }]
+      },
       rooms: [
         {
-          id: "unused-living",
-          label: "2 Piso - TBD",
-          rectangle: ["living.x0", "living.y0", "living.x1", "foyer.y0"],
+          id: "unused-1",
+          from: ["upper-knee-front-left.x1", "upper-knee-front-left.y0"],
+          to:   ["upper-knee-rear-right.x0", "upper-knee-rear-right.y1"],
           unused: true
         },
-        { id: "unused-main", label: "2 Piso - TBD", copy: "main", unused: true }
+        {
+          id: "unused-2",
+          from: ["upper-knee-front-left.x0", "upper-knee-front-left.y1"],
+          to:   ["upper-knee-rear-left.x1", "upper-knee-rear-left.y0"],
+          unused: true
+        },
+        {
+          id: "unused-3",
+          from: ["upper-knee-front-right.x0", "upper-knee-front-right.y1"],
+          to:   ["upper-knee-rear-right.x1", "upper-knee-rear-right.y0"],
+          unused: true
+        }
+
       ]
     }
   ],
@@ -358,6 +370,7 @@
     },
     {
       id: "transversal-roof",
+      visible: false,
       label: "Transversal — Suíte e jantar",
       type: "gable",
       orientation: "transverse",
@@ -379,6 +392,44 @@
     }
   ],
   walls: [
+    // 1,30 / tan(51°): contorno das águas no nível de 1,30 m acima do piso.
+    {
+      id: "upper-knee-front-left", scope: "upper", color: "blue",
+      base: { level: "upper.z0" }, top: { level: "upper.z0 + 1.3" },
+      path: { points: [
+        ["frontal-roof.x0 + params.knee_setback", "main.y0"],
+        ["frontal-roof.x0 + params.knee_setback", "transversal-roof.y0 + params.knee_setback"],
+        ["main.x0", "transversal-roof.y0 + params.knee_setback"]
+      ] }
+    },
+    {
+      id: "upper-knee-front-right", scope: "upper", color: "blue",
+      base: { level: "upper.z0" }, top: { level: "upper.z0 + 1.3" },
+      path: { points: [
+        ["frontal-roof.x1 - params.knee_setback", "main.y0"],
+        ["frontal-roof.x1 - params.knee_setback", "transversal-roof.y0 + params.knee_setback"],
+        ["main.x1", "transversal-roof.y0 + params.knee_setback"]
+      ] }
+    },
+    {
+      id: "upper-knee-rear-left", scope: "upper", color: "blue",
+      base: { level: "upper.z0" }, top: { level: "upper.z0 + 1.3" },
+      path: { points: [
+        ["frontal-roof.x0 + params.knee_setback", "main.y1"],
+        ["frontal-roof.x0 + params.knee_setback", "transversal-roof.y1 - params.knee_setback"],
+        ["main.x0", "transversal-roof.y1 - params.knee_setback"]
+      ] }
+    },
+    {
+      id: "upper-knee-rear-right", scope: "upper", color: "blue",
+      base: { level: "upper.z0" }, top: { level: "upper.z0 + 1.3" },
+      path: { points: [
+        ["frontal-roof.x1 - params.knee_setback", "main.y1"],
+        ["frontal-roof.x1 - params.knee_setback", "transversal-roof.y1 - params.knee_setback"],
+        ["main.x1", "transversal-roof.y1 - params.knee_setback"]
+      ] }
+    },
+
     {
       id: "perimeter-plinth",
       color: "mate-amargo",
