@@ -108,6 +108,7 @@ const FloorPlanElements = {
     return {
       ...(id ? { id } : {}),
       [FloorPlanGeometry.nominalPosition]: true,
+      type: "nightstand",
       label: "Criado-mudo",
       title: `Criado-mudo — ${definition.title || definition.label || "Cama"}`,
       classes: "furniture storage nightstand",
@@ -131,6 +132,7 @@ const FloorPlanElements = {
     return {
       ...(id ? { id } : {}),
       [FloorPlanGeometry.nominalPosition]: true,
+      type: "storage-chest",
       label: "Recamier",
       title: `Recamier — ${definition.title || definition.label || "Cama Queen"}`,
       classes: "furniture storage storage-chest",

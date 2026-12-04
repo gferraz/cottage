@@ -134,6 +134,8 @@ const FloorPlanDom = {
     } = normalized;
     const element = document.createElement("div");
     element.className = `plan-item plan-generated${room ? " room" : ""}${classes ? ` ${classes}` : ""}${visible === false ? " plan-hidden" : ""}`;
+    if (data.type) element.dataset.itemType = data.type;
+    if (data.burners !== undefined) element.dataset.burners = String(data.burners);
     if (data.type === "round-table") {
       element.style.borderRadius = "50%";
     }

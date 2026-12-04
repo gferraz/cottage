@@ -200,7 +200,6 @@
         {
           id: "foyer",
           label: "foyer",
-          classes: "circulation",
           walls: ["front"],
           from: ["living.x1", "main.y0"],
           to: ["x0 + 2.4", "y0 + 2.3"],
@@ -226,7 +225,7 @@
             { type: "rug", pos: ["x0 + 0.5", "y0 + 0.8"], rotation: 90, size: [3, 2] },
             { type: "three-seat-sofa", pos: ["x0 + 0.2", "y0 + 1.1"], rotation: 270 },
             { pos: ["x0 + 0.2", "y0 + 0.2"], size: [0.6, 0.6, 0.45], color: "furniture" },
-            { pos: ["x0 + 1.65", "y0 + 1.5"], rotation: 90, size: [1.5, 0.6, 0.4], classes: "furniture" }
+            { pos: ["x0 + 1.65", "y0 + 1.5"], rotation: 90, size: [1.5, 0.6, 0.4] }
           ],
           walls: ["front", "rear", "left", "right"],
           windows: [
@@ -265,7 +264,6 @@
         {
           id: "porch",
           label: "Varanda",
-          classes: "outdoor porch",
           from: ["living.x1", "front-wing.y0"],
           to: ["front-wing.x1", "y0 + 2.5"],
           walls: []
@@ -358,10 +356,10 @@
             // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
             {
               id: "kitchen-fridge",
+              type: "fridge",
               label: "Geladeira de duas portas verticais",
               pos: ["x1 - 1.65", "y0"],
               size: [0.95, 0.75, 1.8],
-              classes: "appliance kitchen-fridge",
               color: "appliance"
             },
             // Altere burners para 4 ou 6; ajuste o balcão ao trocar a largura.
@@ -373,7 +371,6 @@
               label: "Balcão dos fundos",
               pos: ["x0 + 1.2", "y1 - 0.65"],
               size: ["kitchen.w - 1.2", 0.65, 0.9],
-              classes: "furniture",
               color: "furniture"
             },
             {
@@ -381,7 +378,6 @@
               label: "Balcão lateral — frente",
               pos: ["x1 - 0.65", "y0"],
               size: [0.65, 1.5, 0.9],
-              classes: "furniture",
               color: "furniture"
             },
             {
@@ -389,25 +385,24 @@
               label: "Balcão lateral — fundos",
               pos: ["x1 - 0.65", "y0 + 2.278"],
               size: [0.65, "kitchen.l - 2.928", 0.9],
-              classes: "furniture",
               color: "furniture"
             },
             // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
             {
               id: "kitchen-sink-left",
+              type: "sink",
               label: "Pia dupla — cuba esquerda",
               pos: ["x0 + 2.55", "y1 - 0.57", "kitchen.z0 + 0.9"],
               size: [0.5, 0.49, 0.02],
-              classes: "appliance kitchen-sink",
               color: "sanitary",
               overlays: ["kitchen-rear-counter"]
             },
             {
               id: "kitchen-sink-right",
+              type: "sink",
               label: "Pia dupla — cuba direita",
               pos: ["x0 + 3.1", "y1 - 0.57", "kitchen.z0 + 0.9"],
               size: [0.5, 0.49, 0.02],
-              classes: "appliance kitchen-sink",
               color: "sanitary",
               overlays: ["kitchen-rear-counter"]
             }

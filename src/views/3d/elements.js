@@ -24,8 +24,7 @@ const FloorPlan3DElements = {
 
   renderItems({ plan, THREE, scene, wallMaterial, finite, reportInvalid }) {
     (plan.allItems ?? []).forEach((item) => {
-      const classes = String(item.classes || "").split(/\s+/);
-      if (classes.includes("railing")) return;
+      if (item.type === "railing") return;
       const roundTable = item.type === "round-table";
       const kind = roundTable ? "table" : ["rug", "queen-bed", "twin-bed", "car", "table", "chair", "washing-machine", "three-seat-sofa", "armchair", "fireplace", "toilet", "vanity", "shower"]
         .find((name) => item.type === name);
@@ -73,7 +72,7 @@ const FloorPlan3DElements = {
         mesh.userData.domainId = item.id || "";
         group.add(mesh);
       };
-      if (classes.includes("kitchen-range")) {
+      if (item.type === "range") {
         box(1, 1, 0.94, 0, 0, 0.47, light);
         box(1, 1, 0.04, 0, 0, 0.96, glass);
         for (const cx of [-0.25, 0.25]) for (const cy of (item.burners === 6 ? [-0.32, 0, 0.32] : [-0.25, 0.25])) {
@@ -86,12 +85,13 @@ const FloorPlan3DElements = {
         // The range faces the open kitchen, towards decreasing X.
         box(0.02, 0.72, 0.42, -0.49, 0, 0.42, dark);
         box(0.025, 0.68, 0.04, -0.49, 0, 0.72, glass);
-      } else if (classes.includes("kitchen-fridge")) {
-        box(1, 1, 1, 0, 0, 0.5);
-        // Front faces the kitchen (+Y); the fine seam separates the two doors.
-        box(0.012, 0.012, 0.94, 0, 0.5, 0.5, dark);
-        for (const cx of [-0.055, 0.055]) box(0.018, 0.025, 0.4, cx, 0.51, 0.53, dark);
-      } else if (classes.includes("kitchen-sink")) {
+      } else if (item.type === "fridge") {
+        // Match the plan symbol: a deep body and two shallow front doors (+Y).
+        // Separate solids keep both door outlines visible from above.
+        box(1, 0.82, 1, 0, -0.09, 0.5);
+        for (const cx of [-0.25, 0.25]) box(0.48, 0.17, 0.98, cx, 0.415, 0.5, glass);
+        for (const cx of [-0.055, 0.055]) box(0.018, 0.025, 0.4, cx, 0.4875, 0.53, dark);
+      } else if (item.type === "sink") {
         // Each basin sits on the countertop; the inner surface reads as a recessed bowl.
         box(1, 1, 1, 0, 0, 0.5, glass);
         box(0.76, 0.72, 0.12, 0, 0, 0.94, dark);
@@ -298,7 +298,7 @@ const FloorPlan3DElements = {
     }
 
     (plan.allItems || [])
-      .filter((item) => String(item.classes || "").split(/\s+/).includes("railing"))
+      .filter((item) => item.type === "railing")
       .forEach((item) => {
         const x = Number(item.x);
         const y = Number(item.y);

@@ -57,7 +57,7 @@ test('queen and twin headboards rise 1.30 meters from their floor independently 
 
 test('2D car and table definitions receive useful 3D heights without duplicating railings', () => {
   const base = { x: 0, y: 0, w: 2, l: 4, z0: 0, h: 0 };
-  const { groups } = render([{ ...base, type: 'car' }, { ...base, type: 'table' }, { ...base, classes: 'architectural railing' }]);
+  const { groups } = render([{ ...base, type: 'car' }, { ...base, type: 'table' }, { ...base, type: 'railing', classes: '' }]);
   assert.equal(groups.length, 2);
   assert.equal(groups[0].children.length, 6);
   assert.equal(groups[1].children.length, 5);
@@ -127,7 +127,34 @@ test('bathroom types render distinct fixtures with configured rotation and eleva
 
 test('range renders the configured number of burners', () => {
   for (const burners of [4, 6]) {
-    const { groups } = render([{ type: 'range', burners, classes: 'appliance kitchen-range', x: 0, y: 0, w: 0.65, l: 0.78, z0: 0, h: 0.97 }]);
+    const { groups } = render([{ type: 'range', burners, classes: '', x: 0, y: 0, w: 0.65, l: 0.78, z0: 0, h: 0.97 }]);
     assert.equal(groups[0].children.filter(mesh => mesh.geometry.type === 'CylinderGeometry').length, burners);
   }
+});
+
+
+test('sink and fridge keep their 3D details without visual classes', () => {
+  for (const [type, count] of [['sink', 3], ['fridge', 5]]) {
+    const { groups, errors } = render([{ type, x: 0, y: 0, w: 0.95, l: 0.75, h: 1.8 }]);
+    assert.deepEqual(errors, []);
+    assert.equal(groups[0].children.length, count);
+  }
+});
+
+
+test('fridge has a deep body and two shallow doors visible from above within its envelope', () => {
+  const w = 0.95, l = 0.75, h = 1.8;
+  const { groups } = render([{ type: 'fridge', x: 2, y: 3, z0: 1, w, l, h, rotation: 90 }]);
+  const [body, left, right] = groups[0].children;
+  assert.equal(body.geometry.size[1], l * 0.82);
+  assert.equal(left.geometry.size[1], l * 0.17);
+  assert.deepEqual(left.geometry.size, right.geometry.size);
+  assert.ok(left.center[0] + left.geometry.size[0] / 2 < right.center[0] - right.geometry.size[0] / 2);
+  assert.ok(body.center[1] + body.geometry.size[1] / 2 < left.center[1] - left.geometry.size[1] / 2);
+  for (const mesh of groups[0].children) {
+    for (const [axis, extent] of [[0, w], [1, l]]) {
+      assert.ok(Math.abs(mesh.center[axis]) + mesh.geometry.size[axis] / 2 <= extent / 2 + 1e-9);
+    }
+  }
+  assert.equal(groups[0].rotation.z, Math.PI / 2);
 });

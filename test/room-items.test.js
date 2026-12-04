@@ -142,3 +142,14 @@ test("fogão usa burners para selecionar dimensões e valida valores", () => {
   assert.throws(() => plan.resolveItemType({ type: "range", burners: 5 }), /4 ou 6/);
   assert.throws(() => plan.resolveItemType({ type: "table", burners: 4 }), /fogões/);
 });
+
+
+test("kitchen sink and fridge resolve from types without classes", () => {
+  const fs = require("node:fs");
+  const config = FloorPlanParser.parse(fs.readFileSync("cottage-left-living.json5", "utf8"));
+  const plan = prepare(config);
+  for (const [id, type] of [["kitchen-fridge", "fridge"], ["kitchen-sink-left", "sink"], ["kitchen-sink-right", "sink"]]) {
+    assert.equal(item(plan, id)?.type, type);
+    assert.equal(item(plan, id)?.classes, undefined);
+  }
+});

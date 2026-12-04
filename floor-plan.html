@@ -337,7 +337,6 @@ p { margin: 0 0 18px; color: var(--theme-muted); font-size: 13px; }
   z-index: calc(5 + var(--layer, 0));
   opacity: 0.45;
 }
-.plan-item.furniture { background-color: var(--theme-furniture, #765438); }
 .layer-hidden { display: none !important; }
 .plan-hidden { display: none !important; }
 .reference-zone {
@@ -548,35 +547,35 @@ body:has(.hide-headroom) #comfort-legend {
   position: relative;
   z-index: 1;
 }
-.fireplace { background: #555; border: 2px solid #222; }
-.table { border: 2px solid #7a5b3a; background: #a67c52; z-index: 5; }
-.round-table { border-radius: 50%; }
-.plan-item.chair {
+[data-item-type="fireplace"] { background: #555; border: 2px solid #222; }
+:is([data-item-type="table"], [data-item-type="round-table"]) { border: 2px solid #7a5b3a; background: #a67c52; z-index: 5; }
+[data-item-type="round-table"] { border-radius: 50%; }
+[data-item-type="chair"] {
   border: 1px solid #7a5b3a;
   border-bottom: 4px solid #7a5b3a;
   border-radius: 3px;
 }
-.car { border: 2px solid #666; border-radius: 14px; background: #bbb; z-index: 5; }
-.plan-item.nightstand {
+[data-item-type="car"] { border: 2px solid #666; border-radius: 14px; background: #bbb; z-index: 5; }
+[data-item-type="nightstand"] {
   border: 1px solid #6e5241;
   border-radius: 2px;
 }
-.plan-item.storage-chest {
+[data-item-type="storage-chest"] {
   border: 1px solid #6e5241;
   border-radius: 2px;
 }
-.storage-chest::after {
+[data-item-type="storage-chest"]::after {
   content: none;
 }
-.storage-chest:hover::after {
+[data-item-type="storage-chest"]:hover::after {
   opacity: 1;
 }
-.queen-bed { border: 2px solid #6d7890; border-radius: 5px; background: #d9deea; }
-.plan-item.twin-bed {
+[data-item-type="queen-bed"] { border: 2px solid #6d7890; border-radius: 5px; background: #d9deea; }
+[data-item-type="twin-bed"] {
   border: 2px solid var(--theme-label);
   border-radius: 4px;
 }
-.twin-bed::before {
+[data-item-type="twin-bed"]::before {
   content: "";
   position: absolute;
   left: 12%;
@@ -586,7 +585,7 @@ body:has(.hide-headroom) #comfort-legend {
   border: 1px solid var(--theme-label);
   border-radius: 3px;
 }
-.twin-bed::after {
+[data-item-type="twin-bed"]::after {
   content: "";
   position: absolute;
   left: 0;
@@ -595,21 +594,35 @@ body:has(.hide-headroom) #comfort-legend {
   border-top: 1px solid var(--theme-label);
 }
 
-.three-seat-sofa { border: 2px solid #756070; border-radius: 10px; background: #cbb8c8; }
-.armchair { border: 2px solid #756070; border-radius: 12px; background: #d8c8d5; }
-.appliance { z-index: 6; border: 2px solid #53616b; border-radius: 3px; background: #d9e1e5; }
+[data-item-type="three-seat-sofa"] { border: 2px solid #756070; border-radius: 10px; background: #cbb8c8; }
+[data-item-type="armchair"] { border: 2px solid #756070; border-radius: 12px; background: #d8c8d5; }
+:is([data-item-type="washing-machine"], [data-item-type="range"], [data-item-type="fridge"], [data-item-type="sink"]) { z-index: 6; border: 2px solid #53616b; border-radius: 3px; background: #d9e1e5; }
 /* Equipamentos da cozinha vistos de cima. */
-.plan-item.kitchen-sink { border: 1px solid #87979d; border-radius: 4px; background: #dbe3e2; }
-.plan-item.kitchen-sink::after { content: ""; position: absolute; inset: 14%; border: 2px solid #87979d; border-radius: 18%; background: radial-gradient(circle at 50% 50%, #829196 0 8%, #eef2ef 10% 100%); }
-.plan-item.kitchen-range { border: 2px solid #596368; border-radius: 2px; background: #e5e8e7; }
-.plan-item.kitchen-range::after { content: ""; position: absolute; inset: 8%; background: radial-gradient(circle, #707a7c 0 16%, #d8dfdf 18% 29%, #677174 31% 35%, transparent 37%) 0 0 / 50% 50%; }
-.plan-item.kitchen-range-6::after { background-size: 50% 33.333%; }
-.plan-item.kitchen-fridge::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px solid #53616b; }
+[data-item-type="sink"] { border: 1px solid #87979d; border-radius: 4px; background: #dbe3e2; }
+[data-item-type="sink"]::after { content: ""; position: absolute; inset: 14%; border: 2px solid #87979d; border-radius: 18%; background: radial-gradient(circle at 50% 50%, #829196 0 8%, #eef2ef 10% 100%); }
+[data-item-type="range"] { border: 2px solid #596368; border-radius: 2px; background: #e5e8e7; }
+[data-item-type="range"]::after { content: ""; position: absolute; inset: 8%; background: radial-gradient(circle, #707a7c 0 16%, #d8dfdf 18% 29%, #677174 31% 35%, transparent 37%) 0 0 / 50% 50%; }
+[data-item-type="range"][data-burners="6"]::after { background-size: 50% 33.333%; }
+/* Corpo visto de cima e duas portas na face frontal (+Y). */
+[data-item-type="fridge"] { border-radius: 2px; }
+[data-item-type="fridge"]::before,
+[data-item-type="fridge"]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  width: 50%;
+  height: 18%;
+  box-sizing: border-box;
+  border: 1px solid #53616b;
+  background: #e9eef1;
+}
+[data-item-type="fridge"]::before { left: -1px; }
+[data-item-type="fridge"]::after { right: -1px; }
 
 
-.plan-item.closet-hangers { border: 2px solid #405cff; background-color: #f5ead6; background-image: repeating-linear-gradient(90deg, transparent 0 11%, #405cff 11% 12%, transparent 12% 20%); }
-.plan-item.closet-hangers::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #405cff; }
-.washing-machine::after { content: ""; position: absolute; inset: 18%; border: 2px solid #71808a; border-radius: 50%; background: #eef4f6; }
+[data-item-type="closet-hangers"] { border: 2px solid #405cff; background-color: #f5ead6; background-image: repeating-linear-gradient(90deg, transparent 0 11%, #405cff 11% 12%, transparent 12% 20%); }
+[data-item-type="closet-hangers"]::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #405cff; }
+[data-item-type="washing-machine"]::after { content: ""; position: absolute; inset: 18%; border: 2px solid #71808a; border-radius: 50%; background: #eef4f6; }
 
 .compound-room {
   border: none !important;
