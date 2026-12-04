@@ -226,24 +226,8 @@
             { model: "cottage-casement", from: "left", w: 0.6, dx: 0.5 },
             { model: "cottage-casement", from: "left", w: 0.6, dx: 2.7 },
             // Conjunto frontal de 2,80 m, centralizado nos 3,70 m do estar.
-            {
-              model: "cottage-sliding",
-              from: "front",
-              w: 0.7,
-              dx: 1.15,
-              dz: 1.1,
-              direction: "up",
-              glazing: { columns: 4, rows: 4 }
-            },
-            {
-              model: "cottage-sliding",
-              from: "front",
-              w: 0.7,
-              dx: 1.85,
-              dz: 1.1,
-              direction: "up",
-              glazing: { columns: 4, rows: 4 }
-            }
+            { model: "cottage-sliding", from: "front", w: 0.7, dx: 1.15, dz: 1.1, direction: "up", glazing: { columns: 4, rows: 4 } },
+            { model: "cottage-sliding", from: "front", w: 0.7, dx: 1.85, dz: 1.1, direction: "up", glazing: { columns: 4, rows: 4 } }
           ]
         },
         {
@@ -253,7 +237,14 @@
           to: ["main.x1", "y0 + 3.8"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ from: "left", to: "foyer", dy: 0.5, transom: true }],
-          windows: [{ model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 }]
+          windows: [
+            { model: "cottage-casement", from: "right", w: 0.6, dx: 0.5 },
+            // Janela frontal de 1,80 m: folhas externas fixas e centrais de correr.
+            { model: "cottage-fixed", from: "front", dx: 1.15, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-sliding", from: "front", dx: 1.6, w: 0.45, dz: 1.05, h: 1.2, direction: "left", glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-sliding", from: "front", dx: 2.05, w: 0.45, dz: 1.05, h: 1.2, direction: "right", glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-fixed", from: "front", dx: 2.5, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } }
+          ]
         },
         {
           id: "porch",
@@ -277,84 +268,38 @@
           label: "Copa",
           from: ["vestibule.x0", "vestibule.y1"],
           to: ["vestibule.x1", "master-bathroom.y1"],
-          items: [{ type: "table", pos: ["x0 + 0.2", "y0 + 1"], size: [1.4, 0.8, 0.75], chairs: ["front", "rear"] }]
+          items: [{ type: "table", pos: ["x0 + 0.1", "y0 + 1"], size: [1.4, 0.8, 0.75], chairs: ["front", "rear"] }]
         },
         {
           id: "kitchen",
           label: "Cozinha",
           from: ["foyer.xc", "master-bathroom.y1"],
           to: ["main.x1", "y0 + 3"],
-          walls: ["rear", "right"],
+          walls: ["front", "rear", "right"],
           // Quatro folhas de correr entre duas folhas fixas, centralizadas na pia dupla.
           windows: [
-            {
-              model: "cottage-fixed",
-              from: "rear",
-              dx: 1.725,
-              w: 0.45,
-              dz: 1.05,
-              h: 1.2,
-              glazing: { columns: 2, rows: 4 }
-            },
-            {
-              model: "cottage-sliding",
-              from: "rear",
-              dx: 2.175,
-              w: 0.45,
-              dz: 1.05,
-              h: 1.2,
-              direction: "left",
-              glazing: { columns: 2, rows: 4 }
-            },
-            {
-              model: "cottage-sliding",
-              from: "rear",
-              dx: 2.625,
-              w: 0.45,
-              dz: 1.05,
-              h: 1.2,
-              direction: "left",
-              glazing: { columns: 2, rows: 4 }
-            },
-            {
-              model: "cottage-sliding",
-              from: "rear",
-              dx: 3.075,
-              w: 0.45,
-              dz: 1.05,
-              h: 1.2,
-              direction: "right",
-              glazing: { columns: 2, rows: 4 }
-            },
-            {
-              model: "cottage-sliding",
-              from: "rear",
-              dx: 3.525,
-              w: 0.45,
-              dz: 1.05,
-              h: 1.2,
-              direction: "right",
-              glazing: { columns: 2, rows: 4 }
-            },
-            {
-              model: "cottage-fixed",
-              from: "rear",
-              dx: 3.975,
-              w: 0.45,
-              dz: 1.05,
-              h: 1.2,
-              glazing: { columns: 2, rows: 4 }
-            }
+            { model: "cottage-fixed", from: "rear", dx: 1.725, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-sliding", from: "rear", dx: 2.175, w: 0.45, dz: 1.05, h: 1.2, direction: "left", glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-sliding", from: "rear", dx: 2.625, w: 0.45, dz: 1.05, h: 1.2, direction: "left", glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-sliding", from: "rear", dx: 3.075, w: 0.45, dz: 1.05, h: 1.2, direction: "right", glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-sliding", from: "rear", dx: 3.525, w: 0.45, dz: 1.05, h: 1.2, direction: "right", glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-fixed", from: "rear", dx: 3.975, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } },
+            // Janela lateral de 1,80 m: folhas externas fixas e centrais de correr.
+            { model: "cottage-fixed", from: "right", dx: 0.6, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-sliding", from: "right", dx: 1.05, w: 0.45, dz: 1.05, h: 1.2, direction: "left", glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-sliding", from: "right", dx: 1.5, w: 0.45, dz: 1.05, h: 1.2, direction: "right", glazing: { columns: 2, rows: 4 } },
+            { model: "cottage-fixed", from: "right", dx: 1.95, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } }
           ],
           items: [
             // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
             { id: "kitchen-fridge", type: "fridge", label: "Geladeira", pos: ["x0 + 0.2", "y1 - 0.75"], rotation: 180, size: [0.95, 0.75, 1.8], color: "appliance" },
-            // Altere burners para 4 ou 6; ajuste o balcão ao trocar a largura.
-            { id: "kitchen-range", type: "range", burners: 6, pos: ["x1 - 0.67", "y0 + 1"] },
-            // Balcões em L: fundos com 65 cm de profundidade; lateral interrompida pelo fogão.
+            // Fogão na parede compartilhada com o banheiro, entre dois armários.
+            { id: "kitchen-range", type: "range", burners: 6, pos: ["master-bathroom.x0 + 1.8", "y0"], rotation: 180 },
+            // Balcões com 65 cm de profundidade; armários flanqueiam o fogão na frente.
             // A extremidade esquerda dos fundos fica livre para o futuro acesso ao terraço.
             { id: "kitchen-rear-counter", label: "Balcão dos fundos", pos: ["x0 + 1.2", "y1 - 0.65"], size: ["kitchen.w - 1.2", 0.65, 0.9], color: "furniture" },
-            { id: "kitchen-side-front-counter", label: "Balcão lateral — frente", pos: ["x1 - 0.65", "y0"], size: [0.65, 1.0, 0.9], color: "furniture" },
+            { id: "kitchen-range-left-counter",  pos: ["master-bathroom.x0 + 0.5", "y0"], size: [1.2, 0.65, 0.9], color: "furniture" },
+            { id: "kitchen-range-right-counter", pos: ["master-bathroom.x0 + 2.5", "y0"], size: [0.6, 0.65, 0.9], color: "furniture" },
             // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
             { id: "kitchen-sink-left", type: "sink", label: "Pia dupla — cuba esquerda", pos: ["x0 + 2.55", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] },
             { id: "kitchen-sink-right", type: "sink", label: "Pia dupla — cuba direita", pos: ["x0 + 3.1", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] }
