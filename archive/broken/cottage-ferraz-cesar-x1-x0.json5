@@ -39,7 +39,7 @@
     // Propriedades de cada elemento têm prioridade sobre os padrões.
     // walls aplica-se somente às paredes independentes.
     walls: {
-      base: { level: "ground.z0" },
+      base: "ground.z0",
       top: "roof",
       thickness: "params.wall_thickness",
       color: "desejo-ambar"
@@ -665,7 +665,7 @@
     {
       id: "front-wall",
       scope: "ground",
-      top: { level: "upper.z0" },
+      top: "upper.z0",
       path: {
         points: [
           ["hall.x0", "hall.y0"],
@@ -678,7 +678,7 @@
     {
       id: "office-walls",
       scope: "ground",
-      top: { level: "upper.z0" },
+      top: "upper.z0",
       path: {
         points: [
           ["office.x0", "office.y1"],
@@ -700,12 +700,12 @@
           ["x0", "house-right.y1"]
         ]
       },
-      base: { level: "upper.z0" },
+      base: "upper.z0",
     },
     // {
     //   id: "right-wall",
     //   scope: "ground",
-    //   top: { level: "upper.z0" },
+    //   top: "upper.z0",
     //   path: {
     //     points: [
     //       ["office.x0", "office.y1"],
@@ -717,7 +717,7 @@
     {
       id: "rear-wall",
       scope: "ground",
-      top: { level: "upper.z0" },
+      top: "upper.z0",
       path: {
         points: [
           ["kitchen.x0", "kitchen.y1"],
@@ -730,14 +730,14 @@
     {
       id: "left-wall",
       scope: "ground",
-      top: { level: "upper.z0" },
+      top: "upper.z0",
       from: ["house-left.x1", "living.y0"],
       to: ["x0", "mudroom.y1"],
     },
     {
       id: "upper-office-walls",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       path: {
         points: [
@@ -752,7 +752,7 @@
     {
       id: "upper-front-wall",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       path: {
         points: [
@@ -766,7 +766,7 @@
     {
       id: "upper-right-wall",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       path: {
         points: [
@@ -779,7 +779,7 @@
       id: "knee-wall-front-right",
       scope: "upper",
       color: "blue",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       path: {
         points: [
@@ -791,7 +791,7 @@
     {
       id: "upper-rear-wall",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       from: ["main.x0", "main.y1"],
       to: ["main.x1", "y0"]
@@ -799,7 +799,7 @@
     {
       id: "upper-left-wall",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       from: ["house-left.x1", "house-left.y0"],
       to: ["x0", "main.y1"]

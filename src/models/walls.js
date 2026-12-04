@@ -1227,7 +1227,7 @@ const FloorPlanWalls = {
         const base = baseDefinition === "terrain" ? "terrain" : "level";
         const baseZ = base === "terrain"
           ? terrainMinimumZ
-          : plan.resolve(baseDefinition?.level);
+          : plan.resolve(typeof baseDefinition === "object" ? baseDefinition?.level : baseDefinition);
         const roofOnly = ["roofs", "roof"].includes(definition.top);
         const undersideLimits = this.undersideLimits(plan, definition.top, thickness / 2);
         const stairFootprints = undersideLimits.map(limit => limit.stairFootprint).filter(Boolean);

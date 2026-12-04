@@ -74,7 +74,12 @@
             "base": {
               "anyOf": [
                 {
-                  "const": "terrain"
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Cota absoluta em metros, expressão ou terrain."
                 },
                 {
                   "type": "object",
@@ -95,7 +100,8 @@
                   "required": [
                     "level"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "deprecated": true
                 }
               ]
             },
@@ -3517,7 +3523,12 @@
         "base": {
           "anyOf": [
             {
-              "const": "terrain"
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Cota absoluta em metros, expressão ou terrain."
             },
             {
               "type": "object",
@@ -3538,7 +3549,8 @@
               "required": [
                 "level"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+                  "deprecated": true
             }
           ]
         },

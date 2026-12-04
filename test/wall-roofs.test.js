@@ -504,3 +504,12 @@ test('direct top levels preserve zero, numeric expressions and legacy wrapper ge
   assert.equal(walls.topLevel('upper-flight'), undefined);
   assert.equal(walls.topLevel('roofs'), undefined);
 });
+
+test('wall base accepts direct numeric and expression levels as well as the legacy wrapper', () => {
+  const resolve = value => value === 'upper.z0 - 0.15' ? 1.85 : Number(value);
+  for (const [base, expected] of [[0, 0], [1, 1], ['upper.z0 - 0.15', 1.85], [{ level: 1 }, 1]]) {
+    const plan = normalizeRoofWall(false, undefined, { from: [0, 0], to: [4, 0], base, top: 4 }, resolve);
+    assert.deepEqual(plan.errors, []);
+    assert.equal(plan.independentWalls.get('front-wall').baseZ, expected);
+  }
+});

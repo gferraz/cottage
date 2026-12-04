@@ -158,6 +158,14 @@ test('top level wrapper warns while direct numeric and expression levels stay cu
   assert.equal(warnings[0].code, 'top-level');
 });
 
+test('wall base wrapper warns for walls and defaults, while direct levels stay current', () => {
+  const warnings = model.collectDeprecations({ config: { walls: { base: { level: 0 } } }, walls: [
+    { base: { level: 'upper.z0' } }, { base: 0 }, { base: 'upper.z0' }, { base: 'terrain' },
+  ], roofs: [{ base: { level: 0 } }] });
+  assert.deepEqual(warnings.map(warning => warning.path), ['$.config.walls.base', '$.walls[0].base']);
+  assert.ok(warnings.every(warning => warning.code === 'base-level'));
+});
+
 test('floor-to-floor openings warn with source location; slab openings are current', () => {
   const config = FloorPlanParser.parse(`{ floors: [
     { id: 'ground', z0: 0 },

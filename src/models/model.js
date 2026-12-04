@@ -44,6 +44,11 @@ const FloorPlanModel = {
         emit(value, "eave", path, "roof-eave",
           "eave está depreciado. Use eaves: { left: valor, right: valor }; para arrays, use o primeiro e o segundo valores, respectivamente. eaves.left/right explícitos têm prioridade.");
       }
+      if (context === "walls" && value.base && typeof value.base === "object" &&
+          !Array.isArray(value.base) && Object.hasOwn(value.base, "level")) {
+        emit(value, "base", path, "base-level",
+          "base: { level: ... } está depreciado. Use base diretamente com o número ou a expressão de cota.");
+      }
       if (["rooms", "stairs", "parts", "walls"].includes(context) &&
           value.top && typeof value.top === "object" && !Array.isArray(value.top) &&
           Object.hasOwn(value.top, "level")) {

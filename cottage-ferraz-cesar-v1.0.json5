@@ -15,7 +15,7 @@
   viewport: { size: [24, 24], origin: [-25, 1] },
   // Configuração
   config: {
-    walls: { base: { level: "ground.z0" }, top: "roofs", thickness: 0.12, color: "desejo-ambar" },
+    walls: { base: "ground.z0", top: "roofs", thickness: 0.12, color: "desejo-ambar" },
     // Reserva preliminar de 30 cm perpendicular à água: estrutura com isolamento
     // entre peças, canal ventilado livre de aproximadamente 5 cm e acabamentos.
     // thickness é vertical: 0,30 / cos(51°), arredondado para cima.
@@ -590,7 +590,7 @@
       id: "garage-knee-wall-front",
       scope: "upper-rear",
       color: "blue",
-      base: { level: "upper-rear.z0" },
+      base: "upper-rear.z0",
       top: "roofs",
       from: ["garage.x0", "main.y1"],
       to: ["garage.x1", "y0"]
@@ -599,7 +599,7 @@
       id: "garage-knee-wall-rear",
       scope: "upper-rear",
       color: "blue",
-      base: { level: "upper-rear.z0" },
+      base: "upper-rear.z0",
       top: "roofs",
       from: ["garage.x0", "kitchen.y1"],
       to: ["garage.x1", "y0"]
@@ -661,7 +661,7 @@
     {
       id: "rear-wall",
       scope: "ground-rear",
-      base: { level: "ground-rear.z0" },
+      base: "ground-rear.z0",
       top: "upper-rear.z0",
       path: {
         points: [
@@ -682,7 +682,7 @@
     {
       id: "left-wall-rear",
       scope: "ground-rear",
-      base: { level: "ground-rear.z0" },
+      base: "ground-rear.z0",
       top: "upper-rear.z0",
       from: ["house-left.x0", "dining.y1"],
       to: ["x0", "mudroom.y1"]
@@ -692,14 +692,14 @@
       id: "upper-front-wall-offset",
       scope: "upper",
       color: "blue",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       from: ["knee-front-right.x1", "hall.y0"],
       to: ["office-main.x0", "hall.y0"]
     },
     {
       id: "bedroom-north-right",
       scope: "bedroom-north",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "upper.z0 + params.floor_height",
       from: ["bedroom-north.x0", "bedroom-north.y0"],
       to: ["x0", "hall.y1"]
@@ -708,7 +708,7 @@
       id: "bedroom-north-right-offset",
       scope: "bedroom-north",
       color: "blue",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "upper.z0 + params.floor_height",
       from: ["bedroom-north.x0", "hall.y1"],
       to: ["x0", "bedroom-north.y1"]
@@ -717,7 +717,7 @@
       id: "bedroom-north-rear",
       scope: "bedroom-north",
       color: "blue",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "upper.z0 + params.floor_height",
       from: ["bedroom-north.x0", "bedroom-north.y1"],
       to: ["bedroom-north.x1", "y0"]
@@ -725,14 +725,14 @@
     {
       id: "upper-service-left-wall",
       scope: "upper-rear",
-      base: { level: "upper-rear.z0" },
+      base: "upper-rear.z0",
       from: ["mudroom.x0", "kitchen.y1"],
       to: ["x0", "main.y1"]
     },
     {
       id: "upper-office-walls",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       path: {
         points: [
           ["main-right.x1", "office.y1"],
@@ -746,7 +746,7 @@
     {
       id: "upper-front-wall",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       path: {
         points: [["office-main.x0", "hall.y0"], ["hall.x0", "y0"], ["x0", "house-left.y0"], ["house-left.x0", "y0"]]
       }
@@ -755,20 +755,20 @@
     {
       id: "upper-right-wall-rear",
       scope: "upper-rear",
-      base: { level: "upper-rear.z0" },
+      base: "upper-rear.z0",
       from: ["house-right.x1", "kitchen.y0"],
       to: ["x0", "main.y1"]
     },
     {
       id: "knee-wall-front-right",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       path: { points: [["knee-front-right.x1", "main.y0"], ["x0", "y0 + 3.8"]] }
     },
     {
       id: "knee-wall-kitchen-right",
       scope: "upper-rear",
-      base: { level: "upper-rear.z0" },
+      base: "upper-rear.z0",
       top: "roofs",
       path: {
         points: [
@@ -782,7 +782,7 @@
       id: "knee-wall-service-right",
       scope: "upper-rear",
       color: "blue",
-      base: { level: "upper-rear.z0" },
+      base: "upper-rear.z0",
       top: "roofs",
       path: {
         points: [
@@ -794,21 +794,21 @@
     // {
     //   id: "upper-rear-wall",
     //   scope: "upper",
-    //   base: { level: "upper.z0" },
+    //   base: "upper.z0",
     //   from: ["house-left.x1", "main.y1"],
     //   to: ["main.x1", "y0"]
     // },
     {
       id: "upper-left-wall",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       from: ["house-left.x0", "house-left.y0"],
       to: ["x0", "stairs.y0"]
     },
     {
       id: "upper-left-wall-rear",
       scope: "upper-rear",
-      base: { level: "upper-rear.z0" },
+      base: "upper-rear.z0",
       from: ["house-left.x0", "stairs.y0"],
       to: ["x0", "main.y1"]
     }

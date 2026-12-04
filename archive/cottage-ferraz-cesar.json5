@@ -15,7 +15,7 @@
   viewport: { size: [24, 32], origin: [-25, 1] },
   // Configuração
   config: {
-    walls: { base: { level: "ground.z0" }, top: "roof", thickness: "params.wall_thickness", color: "desejo-ambar" },
+    walls: { base: "ground.z0", top: "roof", thickness: "params.wall_thickness", color: "desejo-ambar" },
     roofs: { type: "gable", pitch: 51, thickness: "params.roof_thickness_51", rake: 0.5, eaves: { pitch: 30 } },
     floors: { ceiling_height: "params.ground_height" }
   },
@@ -513,7 +513,7 @@
       color: "mate-amargo",
       scope: "ground",
       base: "terrain",
-      top: { level: "ground.z0" },
+      top: "ground.z0",
       // Mureta de fechamento entre terreno e piso; contorno do térreo.
       // Inclui varanda, terraço e garagem; a escada frontal fica externa.
       path: {
@@ -535,13 +535,13 @@
     {
       id: "front-wall",
       scope: "ground",
-      top: { level: "upper.z0" },
+      top: "upper.z0",
       path: { points: [["hall.x1", "hall.y0"], ["hall.x0", "y0"], ["x0", "house-left.y0"], ["house-left.x0", "y0"]] }
     },
     {
       id: "office-walls",
       scope: "ground",
-      top: { level: "upper.z0" },
+      top: "upper.z0",
       path: {
         points: [
           ["office.x1", "office.y1"],
@@ -559,12 +559,12 @@
       color: "blue",
       from: ["knee-rear-right.x0", "house-right.y1 - 2.6"],
       to:   ["x0", "house-right.y1"],
-      base: { level: "upper.z0" }
+      base: "upper.z0"
     },
     {
       id: "rear-wall",
       scope: "ground",
-      top: { level: "upper.z0" },
+      top: "upper.z0",
       path: {
         points: [
           ["kitchen.x1", "kitchen.y1"],
@@ -577,14 +577,14 @@
     {
       id: "left-wall",
       scope: "ground",
-      top: { level: "upper.z0" },
+      top: "upper.z0",
       from: ["house-left.x0", "living.y0"],
       to: ["x0", "mudroom.y1"]
     },
     {
       id: "upper-office-walls",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       path: {
         points: [
           ["main-right.x1", "office.y1"],
@@ -598,7 +598,7 @@
     {
       id: "upper-front-wall",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       path: {
         points: [["knee-front-right.x1", "hall.y0"], ["hall.x0", "y0"], ["x0", "house-left.y0"], ["house-left.x0", "y0"]]
       }
@@ -606,21 +606,21 @@
     {
       id: "upper-right-wall",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       path: { points: [["house-right.x1", "office.y1"], ["x0", "main.y1"]] }
     },
     {
       id: "knee-wall-front-right",
       scope: "upper",
       color: "blue",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       path: { points: [["knee-front-right.x1", "main.y0"], ["x0", "y0 + 4.6"]] }
     },
     {
       id: "knee-wall-kitchen-right",
       scope: "upper",
       color: "blue",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       path: {
         points: [
@@ -636,14 +636,14 @@
     {
       id: "upper-rear-wall",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       from: ["main.x1", "main.y1"],
       to: ["main.x0", "y0"]
     },
     {
       id: "upper-left-wall",
       scope: "upper",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       from: ["house-left.x0", "house-left.y0"],
       to: ["x0", "main.y1"]
     }

@@ -71,7 +71,7 @@
   walls: [
     {
       id: "front-wall",
-      base: { level: "ground.z0" },
+      base: "ground.z0",
       top: "roof",
       thickness: 0.12,
       path: {
@@ -87,7 +87,7 @@
     },
     {
       id: "right-wall",
-      base: { level: "ground.z0" },
+      base: "ground.z0",
       top: "roof",
       thickness: 0.12,
       path: {
@@ -99,8 +99,8 @@
     },
     {
       id: "rear-wall",
-      base: { level: "ground.z0" },
-      top: { level: "ground.z1" },
+      base: "ground.z0",
+      top: "ground.z1",
       thickness: 0.12,
       path: {
         points: [
@@ -113,7 +113,7 @@
     },
     {
       id: "left-wall",
-      base: { level: "ground.z0" },
+      base: "ground.z0",
       top: "roof",
       thickness: 0.12,
       path: {
@@ -127,7 +127,7 @@
     },
     // {
     //   id: "left-knee-wall",
-    //   base: { level: "upper.z0" },
+    //   base: "upper.z0",
     //   top: "roof",
     //   thickness: 0.12,
     //   color: "blue",
@@ -140,7 +140,7 @@
     // },
     {
       id: "knee-wall-front-left",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       thickness: 0.12,
       color: "blue",
@@ -154,7 +154,7 @@
     },
     {
       id: "knee-wall-unused-left",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       thickness: 0.12,
       color: "blue",
@@ -163,7 +163,7 @@
     },
     {
       id: "knee-wall-unused-right",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       thickness: 0.12,
       color: "blue",
@@ -176,7 +176,7 @@
     },
     {
       id: "knee-corner-front-right",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       thickness: 0.12,
       color: "blue",
@@ -190,7 +190,7 @@
     },
     {
       id: "knee-wall-middle-left",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       thickness: 0.12,
       color: "blue",
@@ -203,7 +203,7 @@
     },
     {
       id: "knee-wall-middle-right",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       thickness: 0.12,
       color: "blue",
@@ -216,7 +216,7 @@
     },
     {
       id: "knee-wall-back",
-      base: { level: "upper.z0" },
+      base: "upper.z0",
       top: "roof",
       thickness: 0.12,
       color: "blue",

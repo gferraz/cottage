@@ -170,7 +170,7 @@ Use `scope` com o ID de um pavimento ou cômodo:
 {
   id: "knee-wall-front-left",
   scope: "unused-north", // Também pode ser "upper", o ID do pavimento.
-  base: { level: "upper.z0" },
+  base: "upper.z0",
   top: "roofs",
   from: ["office.x0", "knee-top.y0"],
   to: ["left.x0", "knee-top.y0"]
@@ -299,7 +299,7 @@ Para paredes independentes, use `top: "roofs"` para alcançar automaticamente a 
 ```js
 {
   id: "front-wall",
-  base: { level: "ground.z0" },
+  base: "ground.z0",
   top: "roofs",
   thickness: 0.12,
   path: { points: [["office.x0", "office.y0"], ["office.x1", "office.y0"]] }
@@ -326,7 +326,7 @@ Paredes independentes com `top` referenciando apenas lances e patamares ficam pa
 {
   id: "fechamento-escada",
   scope: "ground",
-  base: { level: "lower-flight.z0" },
+  base: "lower-flight.z0",
   top: "stairs-2",
   alignment: "inside",
   inset: 0.03, // Face externa recuada 3 cm da borda dos degraus.
