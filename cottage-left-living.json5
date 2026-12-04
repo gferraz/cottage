@@ -95,7 +95,7 @@
   floors: [
     {
       id: "ground-center",
-      visible: true,
+      visible: false,
       storey: "ground",
       label: "1. Meio",
       // A diferença para o foyer é sempre exatamente de dois espelhos.
@@ -201,7 +201,7 @@
     },
     {
       id: "ground-front",
-      visible: true,
+      visible: false,
       storey: "ground",
       label: "1. Frente",
       z0: 0.45,
@@ -268,7 +268,7 @@
     },
     {
       id: "ground-rear",
-      visible: true,
+      visible: false,
       storey: "ground",
       label: "1. Fundos",
       z0: -0.34,
@@ -286,7 +286,7 @@
           label: "Cozinha",
           from: ["foyer.xc", "master-bathroom.y1"],
           to: ["main.x1", "y0 + 3"],
-          walls: ["front", "rear", "right"],
+          walls: ["rear", "right"],
           // Quatro folhas de correr entre duas folhas fixas, centralizadas na pia dupla.
           windows: [
             { model: "cottage-fixed", from: "rear", dx: 1.725, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } },
@@ -330,16 +330,25 @@
           id: "stair-well",
           parts: [
             { rectangle: ["upper-flight.x0", "upper-flight.y0", "first-landing.x1", "upper-flight.y1"] },
-            { rectangle: ["lower-flight.x0", "lower-flight.y0", "lower-flight.x1", "lower-flight.y1"] }
+            { rectangle: ["lower-flight.x0", "lower-flight.y0 + 1.2", "lower-flight.x1", "lower-flight.y1"] }
           ]
         }]
       },
       rooms: [
         {
-          id: "unused-1",
+          id: "east-bedroom",
+          label: "Quarto E",
           from: ["upper-knee-front-left.x1", "upper-knee-front-left.y0"],
-          to:   ["upper-knee-rear-right.x0", "upper-knee-rear-right.y1"],
-          unused: true
+          to:   ["x0 + 3", "upper-knee-front-right.y1"],
+          walls: ["front", "rear", "right"]
+        },
+        {
+          id: "north-bedroom",
+          label: "Quarto N",
+          from: ["east-bedroom.x1", "east-bedroom.y0"],
+          to:   ["upper-knee-front-right.x0", "upper-knee-front-right.y1"],
+          walls: ["front", "rear"]
+
         },
         {
           id: "unused-2",
