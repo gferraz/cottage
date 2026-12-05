@@ -77,11 +77,8 @@
       label: "Principal",
       anchor: { room: "foyer", x1: "office.x0", y0: "foyer.y0 + 1.6", z0: "ground-front.z0" },
       parts: [
-        // 13 espelhos de 17 cm; 12 pisos de 30 cm = 3,60 m até o patamar.
-        { id: "lower-flight", direction: "+y", risers: 13, riser: "params.level_riser", tread: 0.3, to: "z0 + 13 * params.level_riser" },
-        { id: "first-landing", direction: "-x" },
-        // Mais 5 espelhos de 17 cm; o piso superior fica a 18 × 17 cm do foyer.
-        { id: "upper-flight", direction: "+x", risers: 5, riser: "params.level_riser", tread: 0.3, to: "upper.z0" }
+        // Lance reto: 18 espelhos de 17 cm e 17 pisos de 30 cm.
+        { id: "lower-flight", direction: "+y", risers: 18, riser: "params.level_riser", tread: 0.3, to: "upper.z0" }
       ]
     }
   ],
@@ -322,7 +319,6 @@
         openings: [{
           id: "stair-well",
           parts: [
-            { rectangle: ["first-landing.x0", "upper-flight.y0", "upper-flight.x1", "upper-flight.y1"] },
             { rectangle: ["lower-flight.x0", "lower-flight.y0 + 1.2", "lower-flight.x1", "lower-flight.y1"] }
           ]
         }]
