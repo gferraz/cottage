@@ -337,21 +337,32 @@
         {
           id: "east-room",
           label: "Quarto E",
-          from: ["upper-knee-front-left.x0", "upper-knee-front-left.y1"],
-          to:   ["main-stairs.x0", "y0 + 2.58"],
+          from: ["main.x0", "upper-knee-front-left.y1"],
+          to:   ["x0 + 3.8", "y0 + 2.58"],
           unused: true,
-          walls: ["left", "right"]
+          walls: ["front", "left", "right"],
+          windows: [
+            // Janela vertical com peitoril a 0,90 m do piso.
+            { from: "left", model: "cottage-casement", w: 0.6, h: 1.5, dx: 1.5, dz: 0.8 }
+          ],
+          items: [
+            { type: "twin-bed", pos: ["x0 + 0.6", "y0"], nightstand: { side: "right" } },
+            { type: "twin-bed", pos: ["x0 + 2.1", "y0"], nightstand: { side: "right" } }
+          ]
         },
         {
           id: "south-room",
           label: "Quarto S",
-          from: ["upper-knee-front-left.x0", "east-room.y1"],
-          to:   ["living.x1", "upper-knee-rear-left.y0"],
+          from: ["main.x0", "east-room.y1"],
+          to:   ["x0 + 3.8", "upper-knee-rear-left.y0"],
           unused: true,
-          walls: ["front", "left", "right"],
+          walls: ["front", "rear", "left", "right"],
+          windows: [
+            { from: "left", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4,  dz: 0.8 }
+          ],
           items: [
             { type: "twin-bed", pos: ["x0 + 0.6", "y1 - 1.9"], rotation: 180, nightstand: { side: "left" } },
-            { type: "twin-bed", pos: ["x1 - 1.6", "y1 - 1.9"], rotation: 180, nightstand: { side: "right" } }
+            { type: "twin-bed", pos: ["x0 + 2.1", "y1 - 1.9"], rotation: 180, nightstand: { side: "left" } },
           ]
         },
         {
@@ -388,11 +399,11 @@
       pitch: 51
     },
     {
-      id: "office-roof",
+      id: "living-roof",
       visible: false,
       label: "Frontal — Estar",
       type: "gable",
-      base: "living",
+      rectangle: ["living.x0", "living.y0", "living.x1", "living.y1 + 1"],
       orientation: "longitudinal",
       z0: "upper.z0",
       pitch: 51
@@ -406,7 +417,7 @@
       path: { points: [
         ["frontal-roof.x0 + params.knee_setback", "main.y0"],
         ["frontal-roof.x0 + params.knee_setback", "transversal-roof.y0 + params.knee_setback"],
-        ["main.x0", "transversal-roof.y0 + params.knee_setback"]
+        ["main.x0", "transversal-roof.y0 + params.knee_setback"],
       ] }
     },
     {

@@ -240,10 +240,10 @@ test('rooms resolve independent wall bounds before walls are normalized', () => 
   assert.deepEqual(plan.errors, []);
   const room = plan.getRoomGeometry('room');
   assert.ok(Math.abs(room.x0() - 3) < 1e-9);
-  assert.ok(Math.abs(room.y0() - 0.9) < 1e-9);
+  assert.ok(Math.abs(room.y0() - 1) < 1e-9);
   assert.equal(plan.resolve('later.z1'), 3);
   assert.ok(Math.abs(plan.resolve('anchor.xc') - 2) < 1e-9);
-  assert.ok(Math.abs(plan.resolve('anchor.w') - 2.2) < 1e-9);
+  assert.ok(Math.abs(plan.resolve('anchor.w') - 2) < 1e-9);
 });
 
 test('wall cycles report a useful error without overflowing the stack', () => {

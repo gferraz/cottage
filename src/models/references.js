@@ -322,11 +322,11 @@ const FloorPlanReferences = {
         });
         const thickness = Number(definition.thickness ?? plan.catalog.walls?.thickness ?? 0.12);
         if (!Number.isFinite(thickness) || thickness <= 0) throw new Error("A espessura da parede precisa ser positiva");
-        const x = Math.min(...resolved.map(([x]) => x)) - thickness / 2;
-        const y = Math.min(...resolved.map(([, y]) => y)) - thickness / 2;
+        const x = Math.min(...resolved.map(([x]) => x));
+        const y = Math.min(...resolved.map(([, y]) => y));
         return FloorPlanGeometryBox.fromValues({ x, y,
-          w: Math.max(...resolved.map(([x]) => x)) + thickness / 2 - x,
-          l: Math.max(...resolved.map(([, y]) => y)) + thickness / 2 - y });
+          w: Math.max(...resolved.map(([x]) => x)) - x,
+          l: Math.max(...resolved.map(([, y]) => y)) - y });
       });
       const base = () => guarded("z0", () => {
         const value = definition.base ?? "terrain";

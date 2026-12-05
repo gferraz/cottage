@@ -1840,7 +1840,6 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
 .comfort-legend i { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.3em; }
 .comfort-legend .comfort-low { background: rgba(240, 140, 35, 0.14); }
 .comfort-legend .comfort-mid-low { background: rgba(185, 195, 75, 0.24); }
-.comfort-legend .comfort-medium { background: rgba(105, 175, 110, 0.24); }
 .comfort-legend .comfort-high { background: rgba(255, 255, 255, 0.35); border: 1px solid #ccc; }
 
 .comfort-legend .comfort-below { background: rgba(210, 110, 25, 0.24); }
@@ -2952,8 +2951,7 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
         Altura livre: <span><i class="comfort-below"></i>&lt; 1,30 m</span>
         <span><i class="comfort-low"></i>1,30–2,10 m</span>
         <span><i class="comfort-mid-low"></i>2,10–2,30 m</span>
-        <span><i class="comfort-medium"></i>2,30–2,85 m</span>
-        <span><i class="comfort-high"></i>2,85–3,10 m</span>
+        <span><i class="comfort-high"></i>2,30–3,10 m</span>
         <span><i class="comfort-blue"></i>≥ 3,10 m</span>
       </p>
       <div class="site" id="floor-plan">
@@ -10237,7 +10235,7 @@ window.FloorPlanRoofs = FloorPlanRoofs;
 
 // Pure height-band analysis. All regions use the supplied physical roof underside.
 const FloorPlanHeadroomAnalysis = {
-  thresholds: [1.3, 2.1, 2.3, 2.85, 3.1],
+  thresholds: [1.3, 2.1, 2.3, 3.1],
 
   stairSurfaces(rooms = []) {
     return rooms.flatMap((room) => room.parts.flatMap((part) => {
@@ -10419,7 +10417,7 @@ const FloorPlanHeadroomView = {
         : `${label}: altura ≥ ${plan.formatMeters(height)} m — ${plan.formatMeters(area)} m²`;
       path.append(title);
       svg.append(path);
-      if (labelPosition && bandArea > 1e-6 && (rangeText || allLabels || height < 2.85)) {
+      if (labelPosition && bandArea > 1e-6 && (rangeText || allLabels || height < 3.1)) {
         const text = rangeText ?? (allLabels && height === 0 ? "1,3−" : `${height.toLocaleString("pt-BR")}+`);
         const width = text.length * 0.09;
         // Labels use a 0.14 m font. Narrow adjacent bands still keep their
@@ -10463,14 +10461,14 @@ window.FloorPlanHeadroomView = FloorPlanHeadroomView;
 
 
 const FloorPlanHeadroom = {
-  thresholds: [1.3, 2.1, 2.3, 2.85, 3.1],
+  thresholds: [1.3, 2.1, 2.3, 3.1],
 
   enabled(plan, roomId) {
     return plan.roomDefinitions.get(roomId)?.comfort_zones
       ?? plan.roomFloorConfigs.get(roomId)?.comfort_zones
       ?? plan.currentConfig?.comfort_zones ?? true;
   },
-  colors: ["rgba(240, 140, 35, 0.14)", "rgba(185, 195, 75, 0.24)", "rgba(105, 175, 110, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.28)"],
+  colors: ["rgba(240, 140, 35, 0.14)", "rgba(185, 195, 75, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.28)"],
 
   area(polygon) {
     return FloorPlanGeometryOperations.area(polygon);
@@ -12520,11 +12518,11 @@ const FloorPlanReferences = {
         });
         const thickness = Number(definition.thickness ?? plan.catalog.walls?.thickness ?? 0.12);
         if (!Number.isFinite(thickness) || thickness <= 0) throw new Error("A espessura da parede precisa ser positiva");
-        const x = Math.min(...resolved.map(([x]) => x)) - thickness / 2;
-        const y = Math.min(...resolved.map(([, y]) => y)) - thickness / 2;
+        const x = Math.min(...resolved.map(([x]) => x));
+        const y = Math.min(...resolved.map(([, y]) => y));
         return FloorPlanGeometryBox.fromValues({ x, y,
-          w: Math.max(...resolved.map(([x]) => x)) + thickness / 2 - x,
-          l: Math.max(...resolved.map(([, y]) => y)) + thickness / 2 - y });
+          w: Math.max(...resolved.map(([x]) => x)) - x,
+          l: Math.max(...resolved.map(([, y]) => y)) - y });
       });
       const base = () => guarded("z0", () => {
         const value = definition.base ?? "terrain";
@@ -16684,7 +16682,6 @@ const FloorPlanStairHeadroom = {
     if (minimum < 1.3 - 1e-8) return "#e6b484";
     if (minimum < 2.1 - 1e-8) return "#f3cea3";
     if (minimum < 2.3 - 1e-8) return "#d6d9a2";
-    if (minimum < 2.85 - 1e-8) return "#bfd4b4";
     if (minimum < 3.1 - 1e-8) return "#f7f5ef";
     return "#b9d2eb";
   },

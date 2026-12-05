@@ -38,7 +38,7 @@ const FloorPlanHeadroomView = {
         : `${label}: altura ≥ ${plan.formatMeters(height)} m — ${plan.formatMeters(area)} m²`;
       path.append(title);
       svg.append(path);
-      if (labelPosition && bandArea > 1e-6 && (rangeText || allLabels || height < 2.85)) {
+      if (labelPosition && bandArea > 1e-6 && (rangeText || allLabels || height < 3.1)) {
         const text = rangeText ?? (allLabels && height === 0 ? "1,3−" : `${height.toLocaleString("pt-BR")}+`);
         const width = text.length * 0.09;
         // Labels use a 0.14 m font. Narrow adjacent bands still keep their
