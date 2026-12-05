@@ -325,16 +325,24 @@
       },
       rooms: [
         {
-          id: "unused-1",
-          from: ["upper-knee-front-left.x1", "upper-knee-front-left.y0"],
-          to:   ["upper-knee-rear-right.x0", "upper-knee-rear-right.y1"],
-          unused: true
+          id: "west-bathroom",
+          label: "Banheiro W",
+
+          from: ["upper-knee-front-right.x0 - 2", "transversal-roof.yc"],
+          to:   ["upper-knee-front-right.x1", "upper-knee-rear-right.y0"],
+          walls: ["front", "rear", "left", "right"]
+        }, {
+          id: "north-bathroom",
+          label: "Banheiro N",
+          from: ["upper-knee-front-right.x0 - 2", "upper-knee-front-right.y1"],
+          to:   ["upper-knee-front-right.x1", "transversal-roof.yc"],
+          walls: ["front", "left", "right"]
         },
         {
           id: "east-room",
           label: "Quarto E",
           from: ["main.x0", "upper-knee-front-left.y1"],
-          to:   ["x0 + 3.8", "y0 + 2.58"],
+          to:   ["x0 + 3.8", "transversal-roof.yc"],
           unused: true,
           walls: ["front", "left", "right"],
           windows: [
@@ -360,14 +368,7 @@
             { type: "twin-bed", pos: ["x0 + 0.6", "y1 - 1.9"], rotation: 180, nightstand: { side: "left" } },
             { type: "twin-bed", pos: ["x0 + 2.1", "y1 - 1.9"], rotation: 180, nightstand: { side: "left" } },
           ]
-        },
-        {
-          id: "unused-3",
-          from: ["upper-knee-front-right.x0", "upper-knee-front-right.y1"],
-          to:   ["upper-knee-rear-right.x1", "upper-knee-rear-right.y0"],
-          unused: true
         }
-
       ]
     }
   ],
