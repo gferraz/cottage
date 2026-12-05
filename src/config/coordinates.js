@@ -120,19 +120,12 @@ const FloorPlanCoordinates = {
 
   reflectX(config, catalog = window.FloorPlanCatalog) {
     const preserved = new Set(["terrain", "building", "parameters", "id", "label", "title", "summary", "$schema", "classes", "color"]);
-    const clone = (value) => {
-      if (!value || typeof value !== "object") return value;
-      const result = Array.isArray(value) ? value.map(clone)
-        : Object.fromEntries(Reflect.ownKeys(value).map(key => [key, clone(value[key])]));
-      return window.FloorPlanParser?.copyLocation(value, result) ?? result;
-    };
     const visit = (value, key) => {
-      if (preserved.has(key)) return clone(value);
+      if (preserved.has(key)) return FloorPlanParser.cloneWithMetadata(value);
       if (!value || typeof value !== "object") return this.scalar(value);
       const result = Array.isArray(value) ? value.map((child) => visit(child))
         : Object.fromEntries(Object.entries(value).map(([name, child]) => [name, visit(child, name)]));
-      for (const symbol of Object.getOwnPropertySymbols(value)) result[symbol] = value[symbol];
-      return window.FloorPlanParser?.copyLocation(value, result) ?? result;
+      return FloorPlanParser.copyMetadata(value, result);
     };
     const result = visit(config);
     const side = (value) => value === "left" ? "right" : value === "right" ? "left" : value;

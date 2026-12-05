@@ -148,8 +148,7 @@ const FloorPlanModel = {
             return [name, visit(child, name)];
           }));
       }
-      for (const symbol of Object.getOwnPropertySymbols(value)) result[symbol] = value[symbol];
-      return window.FloorPlanParser?.copyLocation(value, result) ?? result;
+      return FloorPlanParser.copyMetadata(value, result);
     };
     return visit(config);
   },
@@ -367,12 +366,13 @@ const FloorPlanModel = {
   },
 
   fromConfig(config) {
+    const coordinatesNormalized = Boolean(config[this.coordinateSystemKey]);
     const coordinateSystem = config[this.coordinateSystemKey] ?? config.coordinate_system ?? "cartesian";
     if (!["cartesian", "legacy"].includes(coordinateSystem)) throw new Error(`Sistema de coordenadas desconhecido: ${coordinateSystem}`);
     const warnings = config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
     config = this.normalizeRoomItems(config);
-    if (coordinateSystem === "cartesian" && !config[this.coordinateSystemKey]) {
+    if (coordinateSystem === "cartesian" && !coordinatesNormalized) {
       config = FloorPlanCoordinates.reflectX(config);
     }
     delete config.coordinate_system;

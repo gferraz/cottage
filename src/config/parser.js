@@ -15,6 +15,23 @@ const FloorPlanParser = {
     return target;
   },
 
+  copyMetadata(source, target, transform = value => value) {
+    for (const key of Object.getOwnPropertySymbols(source)) {
+      const descriptor = Object.getOwnPropertyDescriptor(source, key);
+      if ("value" in descriptor) descriptor.value = transform(descriptor.value);
+      Object.defineProperty(target, key, descriptor);
+    }
+    return this.copyLocation(source, target);
+  },
+
+  cloneWithMetadata(value) {
+    if (!value || typeof value !== "object") return value;
+    const clone = child => this.cloneWithMetadata(child);
+    const result = Array.isArray(value) ? value.map(clone)
+      : Object.fromEntries(Object.entries(value).map(([key, child]) => [key, clone(child)]));
+    return this.copyMetadata(value, result, clone);
+  },
+
   errorLocation(error, config) {
     const direct = this.location(error.opening);
     if (direct) return direct;

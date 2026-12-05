@@ -2999,6 +2999,23 @@ const FloorPlanParser = {
     return target;
   },
 
+  copyMetadata(source, target, transform = value => value) {
+    for (const key of Object.getOwnPropertySymbols(source)) {
+      const descriptor = Object.getOwnPropertyDescriptor(source, key);
+      if ("value" in descriptor) descriptor.value = transform(descriptor.value);
+      Object.defineProperty(target, key, descriptor);
+    }
+    return this.copyLocation(source, target);
+  },
+
+  cloneWithMetadata(value) {
+    if (!value || typeof value !== "object") return value;
+    const clone = child => this.cloneWithMetadata(child);
+    const result = Array.isArray(value) ? value.map(clone)
+      : Object.fromEntries(Object.entries(value).map(([key, child]) => [key, clone(child)]));
+    return this.copyMetadata(value, result, clone);
+  },
+
   errorLocation(error, config) {
     const direct = this.location(error.opening);
     if (direct) return direct;
@@ -4124,19 +4141,12 @@ const FloorPlanCoordinates = {
 
   reflectX(config, catalog = window.FloorPlanCatalog) {
     const preserved = new Set(["terrain", "building", "parameters", "id", "label", "title", "summary", "$schema", "classes", "color"]);
-    const clone = (value) => {
-      if (!value || typeof value !== "object") return value;
-      const result = Array.isArray(value) ? value.map(clone)
-        : Object.fromEntries(Reflect.ownKeys(value).map(key => [key, clone(value[key])]));
-      return window.FloorPlanParser?.copyLocation(value, result) ?? result;
-    };
     const visit = (value, key) => {
-      if (preserved.has(key)) return clone(value);
+      if (preserved.has(key)) return FloorPlanParser.cloneWithMetadata(value);
       if (!value || typeof value !== "object") return this.scalar(value);
       const result = Array.isArray(value) ? value.map((child) => visit(child))
         : Object.fromEntries(Object.entries(value).map(([name, child]) => [name, visit(child, name)]));
-      for (const symbol of Object.getOwnPropertySymbols(value)) result[symbol] = value[symbol];
-      return window.FloorPlanParser?.copyLocation(value, result) ?? result;
+      return FloorPlanParser.copyMetadata(value, result);
     };
     const result = visit(config);
     const side = (value) => value === "left" ? "right" : value === "right" ? "left" : value;
@@ -4717,8 +4727,7 @@ const FloorPlanModel = {
             return [name, visit(child, name)];
           }));
       }
-      for (const symbol of Object.getOwnPropertySymbols(value)) result[symbol] = value[symbol];
-      return window.FloorPlanParser?.copyLocation(value, result) ?? result;
+      return FloorPlanParser.copyMetadata(value, result);
     };
     return visit(config);
   },
@@ -4936,12 +4945,13 @@ const FloorPlanModel = {
   },
 
   fromConfig(config) {
+    const coordinatesNormalized = Boolean(config[this.coordinateSystemKey]);
     const coordinateSystem = config[this.coordinateSystemKey] ?? config.coordinate_system ?? "cartesian";
     if (!["cartesian", "legacy"].includes(coordinateSystem)) throw new Error(`Sistema de coordenadas desconhecido: ${coordinateSystem}`);
     const warnings = config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
     config = this.normalizeRoomItems(config);
-    if (coordinateSystem === "cartesian" && !config[this.coordinateSystemKey]) {
+    if (coordinateSystem === "cartesian" && !coordinatesNormalized) {
       config = FloorPlanCoordinates.reflectX(config);
     }
     delete config.coordinate_system;

@@ -12,6 +12,21 @@ require('../src/models/terrain.js');
 const parser = globalThis.FloorPlanParser;
 const model = globalThis.FloorPlanModel;
 
+test('metadata copying preserves nested locations and symbol descriptors without sharing structures', () => {
+  const source = parser.parse('{\n  parameters: { height: 3 },\n  rooms: [{ id: "room" }]\n}', { filename: 'copy.json5' });
+  const key = Symbol('internal');
+  Object.defineProperty(source.rooms[0], key, { value: { nested: [1] }, enumerable: false, configurable: true });
+  const copy = parser.cloneWithMetadata(source);
+  assert.deepEqual(copy, source);
+  assert.notEqual(copy.rooms, source.rooms);
+  assert.notEqual(copy.rooms[0][key], source.rooms[0][key]);
+  assert.equal(Object.getOwnPropertyDescriptor(copy.rooms[0], key).enumerable, false);
+  assert.deepEqual(parser.location(copy.parameters, 'height'), parser.location(source.parameters, 'height'));
+  assert.deepEqual(parser.location(copy.rooms[0]), parser.location(source.rooms[0]));
+  copy.rooms[0][key].nested.push(2);
+  assert.deepEqual(source.rooms[0][key].nested, [1]);
+});
+
 test('parameters resolve arithmetic and dependent values before defaults and keep input intact', () => {
   const config = { parameters: { thickness: 0.12, height: 3, double: 'params.height * 2' },
     config: { walls: { thickness: 'params.thickness' }, floors: { ceiling_height: 'params.height' } },
