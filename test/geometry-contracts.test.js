@@ -53,6 +53,23 @@ test("slab opening references expose the envelope and detect cycles and duplicat
   assert.ok(prepare(config).errors.some(error => /Circular opening reference: well/.test(error.message)));
 });
 
+test("lazy geometry detects indirect cycles and clears its guard after failure", () => {
+  let cycle = true;
+  let second;
+  const first = FloorPlanReferences.guardedGeometry("first", "item", () => cycle ? second() : 7);
+  second = FloorPlanReferences.guardedGeometry("second", "item", () => first());
+  assert.throws(() => first(), /Circular item reference: first/);
+  cycle = false;
+  assert.equal(first(), 7);
+});
+
+test("zone reference keeps its existing dimensions and elevation center", () => {
+  const plan = prepare({ floors: [{ id: "ground", z0: 2, ceiling_height: 3,
+    zones: [{ id: "zone", pos: [1, 2, 2], size: [3, 4, 2] }], rooms: [] }] });
+  assert.deepEqual(["x0", "x1", "y0", "y1", "w", "l", "zc", "area"].map(key => plan.resolve(`zone.${key}`)),
+    [-4, -1, 2, 6, 3, 4, 3, 12]);
+});
+
 test("compound references preserve each part elevation and distinguish envelope from occupied area", () => {
   const plan = prepare(fixture());
   assert.deepEqual(plan.errors, []);

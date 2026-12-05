@@ -12357,8 +12357,20 @@ const FloorPlanReferences = {
     plan.validateGlobalObjectIds(config);
   },
 
+  guardedGeometry(id, kind, resolve) {
+    let resolving = false;
+    return () => {
+      if (resolving) throw new Error(`Circular ${kind} reference: ${id}`);
+      resolving = true;
+      try {
+        return resolve();
+      } finally {
+        resolving = false;
+      }
+    };
+  },
+
   registerSlabOpeningReferences(plan, config) {
-    const resolving = new Set();
     const seen = new Set();
     for (const floor of config.floors ?? [config]) {
       for (const slab of FloorPlanOpenings.slabDefinitions(floor) ?? []) {
@@ -12371,21 +12383,15 @@ const FloorPlanReferences = {
             continue;
           }
           seen.add(id);
-          const geometry = () => {
-            if (resolving.has(id)) throw new Error(`Circular opening reference: ${id}`);
-            resolving.add(id);
-            try {
-              const parts = opening.parts ?? [opening];
-              if (!Array.isArray(parts) || !parts.length) throw new Error("A abertura precisa de ao menos uma parte em parts.");
-              const boxes = parts.map(part => {
-                const value = plan.normalizeGeometryAtFloor(part, floor);
-                return { ...value, z0: value.z0 ?? floor.z0 ?? 0, z1: value.z1 ?? value.z0 ?? floor.z0 ?? 0 };
-              });
-              return FloorPlanGeometryBox.envelope(boxes);
-            } finally {
-              resolving.delete(id);
-            }
-          };
+          const geometry = this.guardedGeometry(id, "opening", () => {
+            const parts = opening.parts ?? [opening];
+            if (!Array.isArray(parts) || !parts.length) throw new Error("A abertura precisa de ao menos uma parte em parts.");
+            const boxes = parts.map(part => {
+              const value = plan.normalizeGeometryAtFloor(part, floor);
+              return { ...value, z0: value.z0 ?? floor.z0 ?? 0, z1: value.z1 ?? value.z0 ?? floor.z0 ?? 0 };
+            });
+            return FloorPlanGeometryBox.envelope(boxes);
+          });
           plan.references.set(id, FloorPlanGeometryBox.fromGeometry(geometry, { compound: !!opening.parts, label: id }));
         }
       }
@@ -12554,41 +12560,22 @@ const FloorPlanReferences = {
     ];
     zones.forEach(({ zone, floor }) => {
       if (!zone.id || plan.references?.has(zone.id)) return;
-      const geometry = () => plan.normalizeGeometryAtFloor(zone, floor);
-      plan.references.set(zone.id, {
-        x0: () => geometry().x,
-        x1: () => geometry().x + geometry().w,
-        xc: () => geometry().x + geometry().w / 2,
-        y0: () => geometry().y,
-        y1: () => geometry().y + geometry().l,
-        yc: () => geometry().y + geometry().l / 2,
-        zc: () => (geometry().z0 + geometry().z1) / 2,
-        w: () => geometry().w,
-        l: () => geometry().l,
-        area: () => geometry().w * geometry().l,
-      });
+      const geometry = this.guardedGeometry(zone.id, "zone", () => plan.normalizeGeometryAtFloor(zone, floor));
+      const box = FloorPlanGeometryBox.fromGeometry(geometry, { label: zone.id });
+      plan.references.set(zone.id, Object.fromEntries(
+        ["x0", "x1", "xc", "y0", "y1", "yc", "zc", "w", "l", "area"].map(method => [method, box[method]]),
+      ));
     });
   },
 
   registerStaticItemReferences(plan, config) {
-    const resolving = new Set();
     for (const expanded of [false, true]) {
       (config.floors ?? [config]).forEach((floor) => {
         (expanded ? (window.FloorPlanElements?.items(plan, floor) ?? floor.items ?? []) : (floor.items ?? [])).forEach((item) => {
           if (!item.id || plan.references.has(item.id)) return;
-          const geometry = () => {
-            if (resolving.has(item.id)) {
-              throw new Error(`Circular item reference: ${item.id}`);
-            }
-            resolving.add(item.id);
-            try {
-              return FloorPlanGeometryBox.fromValues(
-                plan.normalizeGeometryAtFloor(plan.resolveItemType(item), floor),
-              );
-            } finally {
-              resolving.delete(item.id);
-            }
-          };
+          const geometry = this.guardedGeometry(item.id, "item", () => FloorPlanGeometryBox.fromValues(
+            plan.normalizeGeometryAtFloor(plan.resolveItemType(item), floor),
+          ));
           plan.references.set(item.id, Object.fromEntries(
             ["x0", "x1", "xc", "y0", "y1", "yc", "z0", "z1", "zc", "w", "l", "h", "area"]
               .map((method) => [method, () => geometry()[method]()]),
