@@ -5,6 +5,16 @@ globalThis.window = globalThis;
 require('../src/models/openings.js');
 require('../src/config/coordinates.js');
 
+test('wall aliases preserve qualified IDs and do not change lateral or unrelated names', () => {
+  for (const [external, internal] of [['front', 'top'], ['rear', 'bottom'],
+    ['room.front', 'room.top'], ['room.rear', 'room.bottom'], ['room.left', 'room.left'],
+    ['room.right', 'room.right'], ['front-room', 'front-room']]) {
+    assert.equal(FloorPlanCoordinates.internalWall(external), internal);
+    assert.equal(FloorPlanCoordinates.publicWall(internal), external);
+  }
+  assert.equal(FloorPlanCoordinates.internalWall(null), null);
+});
+
 test('coordinate state selects the default and prevents repeated reflection', () => {
   const source = { coordinate_system: 'cartesian', rooms: [{ id: 'room', pos: [2, 0], size: [3, 2] }] };
   const state = FloorPlanCoordinates.readState(source);

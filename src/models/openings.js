@@ -165,9 +165,7 @@ const FloorPlanOpenings = {
 
   errorForDisplay(error) {
     if (!["door", "window", "opening"].includes(error.category ?? "opening") || !error.opening) return error;
-    const side = value => typeof value === "string"
-      ? value.replace(/(^|\.)(top|bottom)$/, (_, prefix, name) => prefix + ({ top: "front", bottom: "rear" }[name]))
-      : value;
+    const side = value => FloorPlanCoordinates.publicWall(value);
     const opening = { ...error.opening };
     for (const key of ["from", "wall"]) if (key in opening) opening[key] = side(opening[key]);
     const reference = error.opening.from;
@@ -188,8 +186,8 @@ const FloorPlanOpenings = {
   collect(owner, { roomId } = {}) {
     const entries = [];
     this.visit(owner, (entry, type, key) => {
-      const from = String(entry.wall ?? entry.from ?? "").trim().replace(/(^|\.)(front|rear)$/, (_, prefix, side) => prefix + ({ front: "top", rear: "bottom" }[side]));
-      const localSide = { front: "top", rear: "bottom" }[from] ?? from;
+      const from = FloorPlanCoordinates.internalWall(String(entry.wall ?? entry.from ?? "").trim());
+      const localSide = from;
       const relative = roomId && /^(top|right|bottom|left)$/.test(localSide);
       const result = {
         ...entry,
@@ -577,7 +575,7 @@ const FloorPlanOpenings = {
 
   normalizeOpening(plan, opening) {
     if (opening.bayRoomId) return FloorPlanBayWindow.normalizeOpening(plan, opening);
-    const reference = String(opening.wall ?? opening.from ?? "").replace(/(^|\.)(front|rear)$/, (_, prefix, side) => prefix + ({ front: "top", rear: "bottom" }[side]));
+    const reference = FloorPlanCoordinates.internalWall(String(opening.wall ?? opening.from ?? ""));
     const match = reference
       .trim()
       .match(/^(.+)\.(top|left|right|bottom)$/);

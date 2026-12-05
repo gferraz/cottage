@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 globalThis.window = globalThis;
+require('../src/config/coordinates.js');
 require('../src/models/openings.js');
 const FloorPlan = vm.runInNewContext(fs.readFileSync('src/main.js', 'utf8') + '\nFloorPlan;', {
   window: {}, FloorPlanOpenings: globalThis.FloorPlanOpenings, FloorPlanWalls: { renderIndependentWalls(plan) { plan.independentRendered = true; } },

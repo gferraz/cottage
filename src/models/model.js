@@ -121,7 +121,7 @@ const FloorPlanModel = {
   },
 
   normalizeWallSides(config) {
-    const side = (value) => value === "front" ? "top" : value === "rear" ? "bottom" : value;
+    const side = value => FloorPlanCoordinates.internalWall(value);
     const visit = (value, key) => {
       if (!value || typeof value !== "object") return value;
       let result;
