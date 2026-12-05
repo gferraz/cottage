@@ -133,7 +133,7 @@ test('sample project prepares both types without errors or mutating the input', 
   plan.prepareProject(input);
   assert.deepEqual(plan.errors, []);
   assert.deepEqual(plan.warnings.map(warning => [warning.code, warning.path]),
-    [['floor-stairs', '$.floors[0].stairs']]);
+    [['legacy-coordinate-system', '$.coordinate_system'], ['floor-stairs', '$.floors[0].stairs']]);
   assert.equal(JSON.stringify(input), before);
   assert.equal(plan.getRoomGeometry('stairs').normalizedParts.length, 5);
 });

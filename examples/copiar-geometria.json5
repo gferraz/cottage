@@ -1,4 +1,5 @@
 {
+  coordinate_system: "legacy",
   $schema: "../floor-plan.schema.json",
   title: "Copiar geometria",
   config: { floors: { ceiling_height: 3 } },

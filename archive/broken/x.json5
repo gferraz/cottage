@@ -1,5 +1,6 @@
 // Planta Cottage Ferraz-César.
 {
+  coordinate_system: "legacy",
   title: "Cottage Ferraz-César",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
   summary: "Residência de dois pavimentos em terreno cadastrado com diferença de cota de 6 m entre frente e fundos. O programa reúne ambientes sociais, íntimos e de serviço, além de varanda frontal e terraço posterior.",

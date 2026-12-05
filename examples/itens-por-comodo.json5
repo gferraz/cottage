@@ -1,4 +1,5 @@
 {
+  coordinate_system: "legacy",
   title: "Itens por cômodo",
   viewport: { origin: [0, 0], size: [12, 10] },
   floors: [{

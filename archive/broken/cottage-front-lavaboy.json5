@@ -22,6 +22,7 @@
 // Coordenadas em metros. x0/y0/z0 em "to" referem-se à origem de "from".
 // Paredes: top: "roof" termina na cobertura e omite trechos sem telhado acima.
 {
+  coordinate_system: "legacy",
   $schema: "./floor-plan.schema.json",
 
   // [01] Metadados e apresentação

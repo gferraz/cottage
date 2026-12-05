@@ -2,6 +2,7 @@ const FloorPlanModel = {
   // Symbol metadata survives internal object spreads but is omitted by JSON.stringify.
   deprecationWarningsKey: Symbol("deprecationWarnings"),
   floorHeightDerivedKey: Symbol("floor-height-derived"),
+  coordinateSystemKey: Symbol("normalized-coordinate-system"),
 
   collectDeprecations(config) {
     const warnings = [];
@@ -12,6 +13,10 @@ const FloorPlanModel = {
           ?? window.FloorPlanParser?.location(value),
       });
     };
+    if (config.coordinate_system === "legacy") {
+      emit(config, "coordinate_system", "$", "legacy-coordinate-system",
+        "coordinate_system: legacy está depreciado. Converta a geometria para o sistema cartesiano e remova a propriedade ou use cartesian.");
+    }
     const visit = (value, path = "$", context = "", independentStair = false) => {
       if (!value || typeof value !== "object") return;
       if (Array.isArray(value)) {
@@ -362,16 +367,18 @@ const FloorPlanModel = {
   },
 
   fromConfig(config) {
-    const coordinateSystem = config.coordinate_system;
+    const coordinateSystem = config[this.coordinateSystemKey] ?? config.coordinate_system ?? "cartesian";
+    if (!["cartesian", "legacy"].includes(coordinateSystem)) throw new Error(`Sistema de coordenadas desconhecido: ${coordinateSystem}`);
     const warnings = config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
     config = this.normalizeRoomItems(config);
-    if (config.coordinate_system === "cartesian") {
+    if (coordinateSystem === "cartesian" && !config[this.coordinateSystemKey]) {
       config = FloorPlanCoordinates.reflectX(config);
-      delete config.coordinate_system;
     }
+    delete config.coordinate_system;
     config = this.resolveFloorLevels(this.applyDefaults(config));
     if (window.FloorPlanBayWindow) config = FloorPlanBayWindow.expandRoofs(config);
+    Object.defineProperty(config, this.coordinateSystemKey, { value: coordinateSystem, configurable: true });
     if (warnings.length) config[this.deprecationWarningsKey] = warnings;
     if (config.terrain?.grading !== undefined) FloorPlanTerrainGeometry.profile(config.terrain.grading);
     const floors = config.floors ?? [config];

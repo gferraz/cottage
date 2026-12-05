@@ -1,4 +1,5 @@
 {
+  "coordinate_system": "legacy",
   "title": "Cottage Ferraz-César - 2º piso",
   "terrain": {
     "front": { "edge": ["P1", "P2"], "position": "top", "label": "RUA/FRENTE" },

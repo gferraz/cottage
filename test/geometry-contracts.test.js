@@ -44,9 +44,9 @@ test("slab opening references expose the envelope and detect cycles and duplicat
   ] }, rooms: [{ id: "circulation", from: ["well.x0 - 1", "well.y0"], to: ["well.x1 + 1", "well.y1"] }] }] };
   const plan = prepare(config);
   assert.deepEqual(plan.errors, []);
-  assert.deepEqual(["x0", "x1", "y0", "y1", "w", "l", "z0"].map(key => plan.resolve(`well.${key}`)), [1, 4, 2, 5, 3, 3, 3]);
-  assert.equal(plan.resolve("single.x1"), 8);
-  assert.equal(plan.resolve("circulation.x1"), 5);
+  assert.deepEqual(["x0", "x1", "y0", "y1", "w", "l", "z0"].map(key => plan.resolve(`well.${key}`)), [-4, -1, 2, 5, 3, 3, 3]);
+  assert.equal(plan.resolve("single.x1"), -6);
+  assert.equal(plan.resolve("circulation.x1"), 0);
   config.floors[0].slab.openings.push({ id: "well", rectangle: [0, 0, 1, 1] });
   assert.ok(prepare(config).errors.some(error => /ID global duplicado: well/.test(error.message)));
   config.floors[0].slab.openings[0].parts[0].rectangle[0] = "well.x0";
@@ -81,9 +81,9 @@ test("canonical room parts retain ownership, elevation and orientation without c
   const room = plan.getRoomGeometry("compound");
   const low = room.normalizedParts[0];
   assert.deepEqual([low.id, low.ownerId, low.floorId, low.z0, low.z1, low.rotation,
-    low.classes, low.risers], ["low", "compound", "ground", 2, 3, 90, "stair-flight", 7]);
+    low.classes, low.risers], ["low", "compound", "ground", 2, 3, 270, "stair-flight", 7]);
   assert.deepEqual(room.geometryParts, [
-    { x: -0.5, y: 5.5, w: 2, l: 1 }, { x: 2, y: 5, w: 1, l: 2 },
+    { x: -1.5, y: 5.5, w: 2, l: 1 }, { x: -3, y: 5, w: 1, l: 2 },
   ]);
   const lazy = plan.roomReferences.get("compound");
   assert.equal(lazy.normalizedParts, room.normalizedParts);
@@ -149,7 +149,7 @@ test("resolution contexts nest without writing the caller's legacy policy fields
   plan.roomGeometryCache.clear();
   close(plan.getRoomGeometry("compound").z1(), 5);
   const item = plan.resolveItemType({ pos: ["room.x0", 0], size: [1, 1] });
-  close(plan.normalizeGeometryAtFloor(item, { z0: 6 }).x, 0.06);
+  close(plan.normalizeGeometryAtFloor(item, { z0: 6 }).x, -4);
   close(plan.normalizeGeometryAtFloor(item, { z0: 6 }).z0, 6);
   assert.throws(() => plan.normalizeGeometryAtFloor({ pos: ["missing.x0", 0], size: [1, 1] },
     { z0: 8 }), /Unknown room reference/);
@@ -240,12 +240,12 @@ test("failed item resolution restores reference policy and cache before subseque
   assert.throws(() => plan.normalizeGeometry(definition), /Unknown room reference/);
   assert.equal(plan.itemReferenceContext, undefined);
   assert.equal(plan.itemRoomBoundsCache, cache);
-  close(plan.resolve("room.x0"), 0);
+  close(plan.resolve("room.x0"), -4);
   const item = plan.normalizeGeometry(plan.resolveItemType({
     pos: ["room.x0", 0], size: [1, 1],
   }));
-  close(item.x, 0.06);
-  close(plan.resolve("room.x0"), 0);
+  close(item.x, -4);
+  close(plan.resolve("room.x0"), -4);
 });
 
 test("compound resolution failure cleans recursion state and permits a corrected retry", () => {

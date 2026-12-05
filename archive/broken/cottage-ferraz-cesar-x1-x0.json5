@@ -23,6 +23,7 @@
 // Em path.points, x0/y0 referem-se ao ponto anterior.
 // Paredes: top: "roof" termina na cobertura e omite trechos sem telhado acima.
 {
+  coordinate_system: "legacy",
   $schema: "./floor-plan.schema.json",
 
   // [01] Metadados e apresentação

@@ -1,4 +1,5 @@
 {
+  coordinate_system: "legacy",
   title: "Portas, janelas e vãos — coleções separadas",
   config: {
     doors: { w: 0.9, h: 2.1, z0: 0 },

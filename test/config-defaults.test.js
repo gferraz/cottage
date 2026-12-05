@@ -25,9 +25,9 @@ test('roof and floor defaults cover global and floor roofs without mutating inpu
   assert.equal(result.floors[0].ceiling_height, 3);
   assert.equal(result.floors[1].ceiling_height, 2.5);
   assert.equal(result.floors[0].roofs[0].pitch, 30);
-  assert.deepEqual(result.floors[0].roofs[0].rake, [0, 1]);
+  assert.deepEqual(result.floors[0].roofs[0].rake, [1, 0]);
   assert.deepEqual(source, original);
-  assert.deepEqual(model.applyDefaults(result.config), result.config);
+  assert.deepEqual(JSON.parse(JSON.stringify(model.applyDefaults(result.config))), JSON.parse(JSON.stringify(result.config)));
 });
 
 test('legacy single-floor configurations support defaults and existing configs stay compatible', () => {

@@ -1,4 +1,5 @@
 {
+  coordinate_system: "legacy",
   title: "Escadas por percurso — três lances e semi-pirâmide",
   viewport: { size: [12, 7], origin: [1.5, 2.5] },
   config: { stairs: { width: 1.2, riser: 0.17, tread: 0.28 } },

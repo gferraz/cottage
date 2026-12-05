@@ -13,7 +13,11 @@
     walls: { thickness: 0.12, color: "desejo-ambar" },
     windows: { model: "cottage-sliding", glazing: { columns: 4, rows: 4 } }
   },
-  parameters: { floor_height: "18 * params.level_riser", level_riser: 0.17, knee_setback: 1.0527192432 },
+  parameters: {
+    floor_height: "18 * params.level_riser",
+    level_riser: 0.17,
+    knee_setback: 1.0527192432
+  },
   terrain: {
     front: { edge: ["P001", "P002"], position: "top", label: "RUA/FRENTE" },
     rear: { edge: ["P013", "P014"], position: "bottom", label: "JARDIM" },

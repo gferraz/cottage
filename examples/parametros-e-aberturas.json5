@@ -1,4 +1,5 @@
 {
+  coordinate_system: "legacy",
   $schema: "../floor-plan.schema.json",
   title: "Exemplo de edição",
   // Exemplo JSON5: chaves sem aspas, comentários e parâmetros reutilizáveis.

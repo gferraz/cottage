@@ -1,4 +1,5 @@
 {
+  "coordinate_system": "legacy",
   "terrain": {
     "front": { "edge": ["P1", "P2"], "position": "top", "label": "RUA/FRENTE" },
     "rear": { "edge": ["P18", "P19"], "position": "bottom", "label": "JARDIM" },

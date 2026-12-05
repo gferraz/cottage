@@ -6,6 +6,16 @@ globalThis.window = globalThis;
 require('../src/models/openings.js');
 for (const name of ['config/parser', 'config/catalog', 'config/coordinates', 'models/model', 'models/openings', 'models/validation']) require(`../src/${name}.js`);
 
+test('coordinates default to cartesian and remain stable on reload', () => {
+  const source = { rooms: [{ id: 'room', pos: [2, 0], size: [3, 2] }] };
+  const result = FloorPlanModel.fromConfig(source);
+  const explicit = FloorPlanModel.fromConfig({ ...source, coordinate_system: 'cartesian' });
+  assert.deepEqual(result.floors[0].rooms[0].pos, explicit.floors[0].rooms[0].pos);
+  assert.deepEqual(result.floors[0].rooms[0].pos, [-5, 0]);
+  const reloaded = FloorPlanModel.fromConfig(result.config);
+  assert.deepEqual(reloaded.floors[0].rooms[0].pos, [-5, 0]);
+});
+
 test('collections determine categories, keep legacy typed openings and preserve source locations', () => {
   const config = FloorPlanParser.parse(`{
     doors: [{ from: 'room.front', type: 'window' }],
@@ -26,7 +36,7 @@ test('room collections expand local walls and all collection aliases normalize',
   }] }).config;
   const entries = FloorPlanOpenings.roomOpenings({}, config);
   assert.deepEqual(entries.map(e => [e.type, e.from, e.roomId]), [
-    ['opening', 'room.left', 'room'], ['door', 'room.top', 'room'], ['window', 'room.bottom', 'room'],
+    ['opening', 'room.right', 'room'], ['door', 'room.top', 'room'], ['window', 'room.bottom', 'room'],
   ]);
 });
 

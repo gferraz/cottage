@@ -12,9 +12,10 @@
   "properties": {
     "coordinate_system": {
       "enum": [
-        "cartesian"
+        "cartesian",
+        "legacy"
       ],
-      "description": "Geometria local numérica ou paramétrica: X cresce para a direita e Y para cima na planta (fundos). X = 0 na lateral direita do corpo principal; coordenadas X à esquerda são negativas. Terreno georreferenciado e building mantêm o referencial de implantação."
+      "description": "cartesian é o padrão: X cresce para a direita e Y para os fundos. legacy identifica o referencial anterior, com X espelhado, e está depreciado. Terreno georreferenciado e building mantêm seu referencial de implantação."
     },
     "$schema": {
       "type": "string"
