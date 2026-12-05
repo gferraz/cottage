@@ -658,37 +658,21 @@ const FloorPlanLists = {
 
     plan.errors.forEach(
       (originalError) => {
-        const error = FloorPlanOpenings.errorForDisplay(originalError);
-        const { index, id, opening, category = "opening", message } = error;
+        const { label, message, location, source } = FloorPlanDiagnostics.present(originalError, plan.currentConfig);
         const item = document.createElement("div");
         item.className = "error-list-item";
-        const labels = {
-          window: "Janela",
-          item: "Item",
-          room: "Cômodo",
-          presentation: "Apresentação",
-          opening: "Vão",
-          door: "Porta",
-          collision: "Colisão",
-          overlap: "Sobreposição",
-          zone: "Zona",
-          object: "Objeto",
-          guide: "Guia",
-          floor: "Piso",
-          wall: "Parede",
-        };
-        const name = id || (index === undefined ? "" : ` ${index + 1}`);
-        item.textContent = `${labels[category] || "Erro"}${name ? ` ${name}` : ""}: ${message} `;
-        const location = error.location ?? FloorPlanParser.errorLocation(error, plan.currentConfig);
+        item.textContent = `${label}: ${message} `;
         if (location) {
           const sourceLocation = document.createElement("div");
           sourceLocation.className = "error-source-location";
-          sourceLocation.textContent = FloorPlanParser.formatLocation(location);
+          sourceLocation.textContent = location;
           item.append(sourceLocation);
         }
-        const source = document.createElement("code");
-        if (opening !== undefined) source.textContent = JSON.stringify(opening);
-        item.append(source);
+        if (source) {
+          const code = document.createElement("code");
+          code.textContent = source;
+          item.append(code);
+        }
         target.append(item);
       },
     );

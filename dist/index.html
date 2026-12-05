@@ -3978,6 +3978,30 @@ const FloorPlanOpenings = {
 window.FloorPlanOpenings = FloorPlanOpenings;
 
 
+const FloorPlanDiagnostics = {
+  labels: {
+    window: "Janela", item: "Item", room: "Cômodo", presentation: "Apresentação",
+    opening: "Vão", door: "Porta", collision: "Colisão", overlap: "Sobreposição",
+    zone: "Zona", object: "Objeto", guide: "Guia", floor: "Piso", wall: "Parede",
+  },
+
+  present(error, config) {
+    const displayed = FloorPlanOpenings.errorForDisplay(error);
+    const category = displayed.category ?? "opening";
+    const name = displayed.id || (displayed.index === undefined ? "" : String(displayed.index + 1));
+    const location = error.location ?? FloorPlanParser.errorLocation(error, config);
+    return {
+      label: `${this.labels[category] || "Erro"}${name ? ` ${name}` : ""}`,
+      message: displayed.message,
+      source: displayed.opening === undefined ? "" : JSON.stringify(displayed.opening),
+      location: location ? FloorPlanParser.formatLocation(location) : "",
+    };
+  },
+};
+
+window.FloorPlanDiagnostics = FloorPlanDiagnostics;
+
+
 const FloorPlanCoordinates = {
   reflectedPosition: Symbol("reflected-position"),
   // Small arithmetic trees keep references and parameters symbolic during an
@@ -14268,37 +14292,21 @@ const FloorPlanLists = {
 
     plan.errors.forEach(
       (originalError) => {
-        const error = FloorPlanOpenings.errorForDisplay(originalError);
-        const { index, id, opening, category = "opening", message } = error;
+        const { label, message, location, source } = FloorPlanDiagnostics.present(originalError, plan.currentConfig);
         const item = document.createElement("div");
         item.className = "error-list-item";
-        const labels = {
-          window: "Janela",
-          item: "Item",
-          room: "Cômodo",
-          presentation: "Apresentação",
-          opening: "Vão",
-          door: "Porta",
-          collision: "Colisão",
-          overlap: "Sobreposição",
-          zone: "Zona",
-          object: "Objeto",
-          guide: "Guia",
-          floor: "Piso",
-          wall: "Parede",
-        };
-        const name = id || (index === undefined ? "" : ` ${index + 1}`);
-        item.textContent = `${labels[category] || "Erro"}${name ? ` ${name}` : ""}: ${message} `;
-        const location = error.location ?? FloorPlanParser.errorLocation(error, plan.currentConfig);
+        item.textContent = `${label}: ${message} `;
         if (location) {
           const sourceLocation = document.createElement("div");
           sourceLocation.className = "error-source-location";
-          sourceLocation.textContent = FloorPlanParser.formatLocation(location);
+          sourceLocation.textContent = location;
           item.append(sourceLocation);
         }
-        const source = document.createElement("code");
-        if (opening !== undefined) source.textContent = JSON.stringify(opening);
-        item.append(source);
+        if (source) {
+          const code = document.createElement("code");
+          code.textContent = source;
+          item.append(code);
+        }
         target.append(item);
       },
     );
@@ -14309,6 +14317,17 @@ window.FloorPlanLists = FloorPlanLists;
 
 
 const FloorPlanTextExport = {
+  appendErrorSection(plan, lines) {
+    if (!plan.errors.length) return;
+    lines.push("", "## Elementos com erro", "");
+    for (const error of plan.errors) {
+      const { label, message, source, location } = FloorPlanDiagnostics.present(error, plan.currentConfig);
+      const details = source ? ` \`${plan.markdownText(source)}\`` : "";
+      const where = location ? ` (${plan.markdownText(location)})` : "";
+      lines.push(`- **${label}:**${details} ${plan.markdownText(message)}${where}`);
+    }
+  },
+
   appendOpeningTables(plan, lines, features, level) {
     for (const [type, title, empty] of [
       ["door", "Portas", "Nenhuma porta definida"],
@@ -14655,35 +14674,7 @@ const FloorPlanTextExport = {
       });
     }
 
-    if (plan.errors.length > 0) {
-      lines.push(
-        "",
-        "## Elementos com erro",
-        "",
-        ...plan.errors.map((error) => {
-          const { opening, id, category = "opening", message } = FloorPlanOpenings.errorForDisplay(error);
-          const labels = {
-            window: "Janela",
-            item: "Item",
-            room: "Cômodo",
-            presentation: "Apresentação",
-            opening: "Passagem",
-            collision: "Colisão",
-            overlap: "Sobreposição",
-            zone: "Zona",
-            object: "Objeto",
-            guide: "Guia",
-            floor: "Piso",
-          };
-          const label = `${labels[category] || "Erro"}${id ? ` ${id}` : ""}`;
-          const source =
-            opening === undefined
-              ? ""
-              : ` \`${plan.markdownText(JSON.stringify(opening))}\``;
-          return `- **${label}:**${source} ${plan.markdownText(message)}`;
-        }),
-      );
-    }
+    this.appendErrorSection(plan, lines);
 
     lines.push("", "## ASCII art", "", "```text", plan.asciiLayout(), "```");
 
@@ -14904,37 +14895,7 @@ const FloorPlanTextExport = {
       });
     }
 
-    if (plan.errors.length > 0) {
-      lines.push(
-        "",
-        "## Elementos com erro",
-        "",
-        ...plan.errors.map((error) => {
-          const { opening, id, category = "opening", message } = FloorPlanOpenings.errorForDisplay(error);
-          const labels = {
-            window: "Janela",
-            item: "Item",
-            room: "Cômodo",
-            presentation: "Apresentação",
-            opening: "Vão",
-            door: "Porta",
-            wall: "Parede",
-            collision: "Colisão",
-            overlap: "Sobreposição",
-            zone: "Zona",
-            object: "Objeto",
-            guide: "Guia",
-            floor: "Piso",
-          };
-          const label = `${labels[category] || "Erro"}${id ? ` ${id}` : ""}`;
-          const source =
-            opening === undefined
-              ? ""
-              : ` \`${plan.markdownText(JSON.stringify(opening))}\``;
-          return `- **${label}:**${source} ${plan.markdownText(message)}`;
-        }),
-      );
-    }
+    this.appendErrorSection(plan, lines);
 
     lines.push("", "## ASCII art");
     asciiByStorey.forEach(({ label, layout }) => {

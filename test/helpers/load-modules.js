@@ -12,6 +12,7 @@ const src = (module) =>
 
 // Keep this list in the same relative order as floor-plan.html.
 src("models/openings");
+src("models/diagnostics");
 src("config/coordinates");
 src("models/expressions");
 src("models/geometry-operations");
