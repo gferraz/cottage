@@ -72,7 +72,7 @@ test('room walls accept direct top expressions and independent wall references r
   assert.deepEqual(plan.errors, []);
   assert.equal(plan.references.get('limit').z1(), 2.85);
   assert.equal(plan.independentWalls.get('limit').topZ, 2.85);
-  assert.equal(plan.walls.get('room-left').z1, 2.85);
+  assert.equal(plan.walls.get('room-right').z1, 2.85);
 });
 
 test('compound stair part walls generate 3D wall volumes at the part elevation and keep owner identity', () => {

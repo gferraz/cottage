@@ -33,13 +33,13 @@ const item = (plan, definition) => plan.normalizeGeometry(plan.resolveItemType(d
 test('only item formulas use inner edges, dimensions and centers; shared solid walls count once', () => {
   const plan = prepare(fixture());
   const g = item(plan, { pos: ['room.x0', 'room.y0'], size: ['room.w', 'room.l'] });
-  close(g.x, 0.06); close(g.y, 0.06); close(g.w, 4.88); close(g.l, 3.94);
+  close(g.x, -4.94); close(g.y, 0.06); close(g.w, 4.88); close(g.l, 3.94);
   const centered = item(plan, { pos: ['room.xc', 'room.yc'], size: [1, 1] });
-  close(centered.x, 2.5); close(centered.y, 2.03);
-  close(plan.resolve('room.x0'), 0);
+  close(centered.x, -2.5); close(centered.y, 2.03);
+  close(plan.resolve('room.x0'), -5);
   close(plan.resolve('room.w'), 5);
-  close(plan.getRoomGeometry('dependent').x0(), 5);
-  close(plan.normalizeGeometry({ pos: ['room.x0', 'room.y0'], size: [1, 1] }).x, 0);
+  close(plan.getRoomGeometry('dependent').x0(), -6);
+  close(plan.normalizeGeometry({ pos: ['room.x0', 'room.y0'], size: [1, 1] }).x, -5);
 });
 
 test('guides, zones and roof references retain their original geometry, including nested room formulas', () => {
@@ -47,7 +47,7 @@ test('guides, zones and roof references retain their original geometry, includin
   plan.references.set('roof', { x0: () => 8, y0: () => 9 });
   for (const id of ['guide', 'zone']) {
     const g = item(plan, { pos: [`${id}.x0`, `${id}.y0`], size: [1, 1] });
-    close(g.x, 0); close(g.y, 0);
+    close(g.x, id === 'guide' ? 0 : -5); close(g.y, 0);
   }
   const roof = item(plan, { pos: ['roof.x0', 'roof.y0'], size: [1, 1] });
   close(roof.x, 8); close(roof.y, 9);
@@ -63,19 +63,19 @@ test('independent walls use their own thickness, scope and height; virtual walls
   ] });
   const plan = prepare(config);
   const g = item(plan, { rectangle: ['room.x0', 'room.y0', 'room.x1', 'room.y1'] });
-  close(g.x, 0); close(g.y, 0); close(g.w, 4.94); close(g.l, 3.85);
+  close(g.x, -4.94); close(g.y, 0); close(g.w, 4.94); close(g.l, 3.85);
   const upper = item(plan, { pos: ['upstairs.x0', 'upstairs.y1'], size: [1, 1] });
-  close(upper.x, 0); close(upper.y, 4);
+  close(upper.x, -5); close(upper.y, 4);
 });
 
 test('copy, inset and outset use the same inner room geometry as coordinate formulas', () => {
   const plan = prepare(fixture());
   const copied = item(plan, { copy: 'room' });
-  close(copied.x, 0.06); close(copied.w, 4.88);
+  close(copied.x, -4.94); close(copied.w, 4.88);
   const inset = item(plan, { inset: ['room', 0.4, 0.2] });
-  close(inset.x, 0.46); close(inset.y, 0.26); close(inset.w, 4.08);
+  close(inset.x, -4.54); close(inset.y, 0.26); close(inset.w, 4.08);
   const outset = item(plan, { outset: ['room', 0.1, 0.1] });
-  close(outset.x, -0.04); close(outset.y, -0.04);
+  close(outset.x, -5.04); close(outset.y, -0.04);
 });
 
 test('lazy forward item references keep item semantics without shrinking a referenced item again', () => {
@@ -86,9 +86,9 @@ test('lazy forward item references keep item semantics without shrinking a refer
   ];
   const plan = prepare(config);
   const g = item(plan, plan.currentConfig.floors[0].items[0]);
-  close(g.x, 1.06); close(g.y, 0);
+  close(g.x, -2.06); close(g.y, 0);
   assert.throws(() => item(plan, { pos: ['missing.x0', 0], size: [1, 1] }), /Unknown/);
-  close(plan.resolve('room.x0'), 0);
+  close(plan.resolve('room.x0'), -5);
   assert.equal(plan.itemReferenceContext, undefined);
 });
 

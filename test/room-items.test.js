@@ -41,18 +41,18 @@ test("room items inherit room position and elevation and generate accessories wi
   const plan = prepare(config);
   assert.deepEqual(plan.errors, []);
   assert.deepEqual(plan.preparedProject.floorErrors.get(plan.model.floors[0]), []);
-  assert.deepEqual([item(plan, "bed").x, item(plan, "bed").y, item(plan, "bed").z0], [5, 8, 3.2]);
+  assert.deepEqual([item(plan, "bed").x, item(plan, "bed").y, item(plan, "bed").z0], [-6.6, 8, 3.2]);
   assert.equal(item(plan, "bed").floorId, "upper");
-  assert.ok(Math.abs(item(plan, "bed-nightstand-left").x - 4.45) < 1e-8);
+  assert.ok(Math.abs(item(plan, "bed-nightstand-left").x + 7.15) < 1e-8);
   assert.equal(item(plan, "bed-nightstand-right").z0, 3.2);
-  assert.equal(item(plan, "outside").x, 0);
+  assert.equal(item(plan, "outside").x, -1);
   assert.equal(item(plan, "outside").z0, 3);
   assert.deepEqual(config, original);
   config.floors[0].rooms[0].pos = [10, 12, 4];
   const moved = prepare(config);
-  assert.deepEqual([item(moved, "bed").x, item(moved, "bed").y, item(moved, "bed").z0], [11, 14, 4]);
+  assert.deepEqual([item(moved, "bed").x, item(moved, "bed").y, item(moved, "bed").z0], [-12.6, 14, 4]);
   const reloaded = prepare(plan.currentConfig);
-  assert.equal(item(reloaded, "bed").x, 5);
+  assert.equal(item(reloaded, "bed").x, -6.6);
   assert.equal(reloaded.allItems.length, plan.allItems.length);
 });
 
@@ -67,14 +67,14 @@ test("local arithmetic and vertical offsets coexist with absolute forward item r
   ];
   const plan = prepare(config);
   assert.deepEqual(plan.errors, []);
-  assert.deepEqual([item(plan, "a").x, item(plan, "a").y, item(plan, "a").z0], [7, 7, 3.5]);
-  assert.equal(item(plan, "rect").x, 4);
+  assert.deepEqual([item(plan, "a").x, item(plan, "a").y, item(plan, "a").z0], [-8, 7, 3.5]);
+  assert.equal(item(plan, "rect").x, -5);
   assert.equal(item(plan, "rect").w, 1);
   assert.equal(item(plan, "ends").z0, 3.2);
   assert.equal(item(plan, "ends").z1, 4.2);
 });
 
-test("cartesian room items reflect once, including rotated items and automatic chairs", () => {
+test("implicit and explicit cartesian items match, including rotated items and automatic chairs", () => {
   const config = source();
   config.floors[0].rooms[0].items = [
     { id: "table", type: "table", pos: [1, 2], rotation: 90 },
@@ -86,7 +86,7 @@ test("cartesian room items reflect once, including rotated items and automatic c
   for (const entry of normal.allItems) {
     const mirror = reflected.allItems.find(candidate =>
       candidate.classes === entry.classes &&
-      Math.abs(candidate.x + candidate.w / 2 + entry.x + entry.w / 2) < 1e-8 &&
+      Math.abs(candidate.x + candidate.w / 2 - entry.x - entry.w / 2) < 1e-8 &&
       Math.abs(candidate.y + candidate.l / 2 - entry.y - entry.l / 2) < 1e-8);
     assert.ok(mirror, entry.id);
     assert.equal(mirror.z0, entry.z0);
@@ -100,7 +100,7 @@ test("single-floor compound rooms use their envelope and nested IDs stay globall
   ], items: [{ id: "local", pos: [1, 1], size: [0.5, 0.5, 0.5] }] }] };
   const plan = prepare(config);
   assert.deepEqual(plan.errors, []);
-  assert.deepEqual([item(plan, "local").x, item(plan, "local").y], [3, 4]);
+  assert.deepEqual([item(plan, "local").x, item(plan, "local").y], [-3.5, 4]);
   config.items = [{ id: "local", pos: [0, 0], size: [1, 1] }];
   assert.ok(prepare(config).errors.some(error => error.message.includes("ID global duplicado: local")));
 });
@@ -112,11 +112,11 @@ test("room items retain inner wall offsets, alternate coordinates and source dia
   room.items = [{ id: "local", x: 1, y: 1, w: 0.5, l: 0.5, h: 0.5 }];
   const plan = prepare(config);
   const inner = FloorPlanWalls.itemRoomBounds(plan, "room");
-  assert.equal(item(plan, "local").x, inner.x0() + 1);
+  assert.equal(item(plan, "local").x, inner.x1() - 1.5);
   assert.equal(item(plan, "local").y, inner.y0() + 1);
   config.coordinate_system = "cartesian";
   const reflected = prepare(config);
-  assert.ok(Math.abs(item(reflected, "local").x + 0.5 + item(plan, "local").x) < 1e-8);
+  assert.equal(item(reflected, "local").x, item(plan, "local").x);
   const parsed = FloorPlanParser.parse(`{
     z0: 0, ceiling_height: 3,
     rooms: [{id: "r", pos: [0, 0], size: [4, 4, 3],

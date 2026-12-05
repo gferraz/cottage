@@ -177,15 +177,15 @@ test('padding covers perimeter wall thickness without extending slopes into adja
 test('room top accepts the same level and roof forms as independent walls', () => {
   const levelPlan = prepare({ ceiling_height: 3, rooms: [{ id: 'room', pos: [0, 0], size: [2, 2],
     top: { level: 2.4 }, walls: ['left'] }] });
-  assert.equal(levelPlan.walls.get('room-left').z1, 2.4);
+  assert.equal(levelPlan.walls.get('room-right').z1, 2.4);
   const roofPlan = prepare({ ceiling_height: 3,
     roofs: [{ id: 'roof', type: 'gable', orientation: 'longitudinal', pitch: 45, z0: 3,
       rectangle: [0, 0, 2, 2] }],
     rooms: [{ id: 'room', pos: [0, 0], size: [2, 2], top: 'roof', walls: ['left'] }],
   });
   assert.deepEqual(roofPlan.errors.filter((entry) => entry.category === 'wall'), []);
-  assert.equal(roofPlan.walls.get('room-left').roofOnly, true);
-  assert.equal(roofPlan.walls.get('room-left').z1, 4);
+  assert.equal(roofPlan.walls.get('room-right').roofOnly, true);
+  assert.equal(roofPlan.walls.get('room-right').z1, 4);
 });
 
 test('direct object IDs and ID lists work for room and independent tops', () => {
@@ -199,7 +199,7 @@ test('direct object IDs and ID lists work for room and independent tops', () => 
   };
   const plan = prepare(source);
   assert.deepEqual(plan.errors.filter((entry) => entry.category === 'wall'), []);
-  assert.equal(plan.walls.get('room-left').undersideLimits[0].id, 'slab');
+  assert.equal(plan.walls.get('room-right').undersideLimits[0].id, 'slab');
   assert.deepEqual(plan.independentWalls.get('direct-wall').top, ['slab']);
   assert.equal(height(walls.undersideLimits(plan, 'slab')[0], 1, 1), 2);
   const [roof] = walls.undersideLimits(plan, 'gable');
@@ -214,12 +214,12 @@ test('a named roof caps the full thickness of a wall at its lateral edge', () =>
       z0: 3, rectangle: [0, 0, 4, 6.5] }],
     rooms: [{ id: 'garage', pos: [0, 0], size: [4, 6.5], top: 'garage-roof', walls: ['right'] }],
   });
-  const wall = plan.walls.get('garage-right');
+  const wall = plan.walls.get('garage-left');
   const faces = walls.boxFaces(...wall.pos, ...wall.pos.map((value, index) => value + wall.size[index]));
   const solids = walls.wallSolids(faces, [], false, wall.undersideLimits);
   assert.ok(solids.length > 0);
   for (const point of solids.flat(2)) {
-    assert.ok(point[2] <= 3 + Math.min(point[0], 4 - point[0]) + 1e-8,
+    assert.ok(point[2] <= 3 + Math.min(-point[0], 4 + point[0]) + 1e-8,
       `wall protrudes above roof at ${point}`);
   }
 });
@@ -239,10 +239,10 @@ test('rooms resolve independent wall bounds before walls are normalized', () => 
   const plan = prepare(source);
   assert.deepEqual(plan.errors, []);
   const room = plan.getRoomGeometry('room');
-  assert.ok(Math.abs(room.x0() - 3) < 1e-9);
+  assert.ok(Math.abs(room.x1() + 3) < 1e-9);
   assert.ok(Math.abs(room.y0() - 1) < 1e-9);
   assert.equal(plan.resolve('later.z1'), 3);
-  assert.ok(Math.abs(plan.resolve('anchor.xc') - 2) < 1e-9);
+  assert.ok(Math.abs(plan.resolve('anchor.xc') + 2) < 1e-9);
   assert.ok(Math.abs(plan.resolve('anchor.w') - 2) < 1e-9);
 });
 
@@ -284,9 +284,9 @@ test('declared stair overlaps cap room walls while roofs still govern uncovered 
     const faces = walls.boxFaces(...wall.pos, ...wall.pos.map((value, index) => value + wall.size[index]));
     const solids = walls.wallSolids(faces, walls.roofLimits(plan, plan.currentConfig), wall.roofOnly, wall.undersideLimits);
     const vertices = solids.flat(2);
-    assert.ok(vertices.some(([x, , z]) => x > 2.1 && z > 3));
-    for (const [x, , z] of vertices.filter(([x]) => x < 2 - 1e-8))
-      assert.ok(z <= 1.5 + x / 2 + 1e-8, `${relation}: wall protrudes through stair`);
+    assert.ok(vertices.some(([x, , z]) => x < -2.1 && z > 3));
+    for (const [x, , z] of vertices.filter(([x]) => x > -2 + 1e-8))
+      assert.ok(z <= 1.5 - x / 2 + 1e-8, `${relation}: wall protrudes through stair`);
   }
 });
 
@@ -373,7 +373,7 @@ test('stair wall alignment and inset resolve to the expected face positions', ()
     });
     assert.deepEqual(plan.errors, []);
     const wall = plan.independentWalls.get('enclosure');
-    assert.ok(Math.abs(wall.path.points[0][0] - center) < 1e-8);
+    assert.ok(Math.abs(wall.path.points[0][0] + center) < 1e-8);
     const elements = [];
     plan.add = options => {
       elements.push(options);
@@ -410,15 +410,15 @@ test('landing enclosure and upper walls share the flight inset and meet at the l
     });
     assert.deepEqual(plan.errors, []);
     const enclosure = plan.independentWalls.get('enclosure');
-    assert.deepEqual(enclosure.path.points, [[0.06, 0], [0.06, 1.94], [1.14, 1.94], [1.14, 0]]);
+    assert.deepEqual(enclosure.path.points, [[-0.06, 0], [-0.06, 1.94], [-1.14, 1.94], [-1.14, 0]]);
     for (const side of ['left', 'right', 'top', 'bottom']) {
       const wall = plan.walls.get(`staircase.platform-${side}`);
       assert.ok(wall, side);
-      assert.ok(wall.x >= -1e-8 && wall.y >= -1e-8);
-      assert.ok(wall.x + wall.w <= 1.2 + 1e-8 && wall.y + wall.l <= 2 + 1e-8);
+      assert.ok(wall.x >= -1.2 - 1e-8 && wall.y >= -1e-8);
+      assert.ok(wall.x + wall.w <= 1e-8 && wall.y + wall.l <= 2 + 1e-8);
       if (classes === 'stair-landing') {
         assert.equal(wall.z0, 2);
-        assert.equal(height(enclosure.undersideLimits[0], 0.6, 1), wall.z0);
+        assert.equal(height(enclosure.undersideLimits[0], -0.6, 1), wall.z0);
         assert.equal(wall.basePlane, undefined);
       } else {
         assert.ok(wall.basePlane, 'flight walls retain their inclined base');

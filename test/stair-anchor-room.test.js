@@ -20,7 +20,7 @@ test('unique anchor room supplies inside wall faces without reducing flight dime
     stairs: [stair({ x0: 0, y0: 0, z0: 0 })] });
   assert.deepEqual(plan.errors, []);
   const part = plan.getRoomGeometry('stairs').normalizedParts[0];
-  close(part.x, 0.06); close(part.y, 0.06); close(part.w, 1.2); close(part.l, 1.4);
+  close(part.x, -1.26); close(part.y, 0.06); close(part.w, 1.2); close(part.l, 1.4);
 });
 
 test('shared boundaries require room and use the selected side even for a neighbour-owned wall', () => {
@@ -31,7 +31,7 @@ test('shared boundaries require room and use the selected side even for a neighb
     const plan = prepare({ rooms, stairs: [stair({ room: id, [key]: 4, y0: 1 })] });
     assert.deepEqual(plan.errors, []);
     const part = plan.getRoomGeometry('stairs').normalizedParts[0];
-    close(part.x + (key === 'x1' ? part.w : 0), face);
+    close(part.x + (key === 'x0' ? part.w : 0), -face);
   }
 });
 
@@ -60,7 +60,7 @@ test('outdoor rooms and interior absolute coordinates keep anchors unchanged', (
   const plan = prepare({ rooms: [{ ...room('yard'), classes: 'outdoor' }], stairs: [stair({ x1: 2, y1: 2 })] });
   assert.deepEqual(plan.errors, []);
   const first = plan.getRoomGeometry('stairs').normalizedParts[0];
-  close(first.x + first.w, 2); close(first.y + first.l, 2);
+  close(first.x, -2); close(first.y + first.l, 2);
 });
 
 test('only the anchor belongs to its room; later parts can cross into another room', () => {
@@ -68,7 +68,7 @@ test('only the anchor belongs to its room; later parts can cross into another ro
     anchor: { x0: 1, y0: 1 }, parts: [{ direction: '+x', to: 1.02, run: 5 }] }] });
   assert.deepEqual(plan.errors, []);
   const first = plan.getRoomGeometry('stairs').normalizedParts[0];
-  close(first.x + first.w, 6);
+  close(first.x, -6);
 });
 
 test('the cottage stair clears the office wall and does not cap a lateral wall', () => {
@@ -104,7 +104,7 @@ test('explicit anchor room does not evaluate rooms derived from this stair or it
     const plan = prepare(source);
     assert.deepEqual(plan.errors, []);
     close(plan.getRoomGeometry('vestibule').y0(), plan.getRoomGeometry('stairs').y1());
-    close(plan.getRoomGeometry('stairs').x0(), 0);
+    close(plan.getRoomGeometry('stairs').x0(), -1.2);
     assert.equal(JSON.stringify(source), before);
     delete source.stairs[0].anchor.room;
     const unresolved = prepare(source);
