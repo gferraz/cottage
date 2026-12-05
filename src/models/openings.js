@@ -163,6 +163,19 @@ const FloorPlanOpenings = {
 
   collections: { openings: "opening", doors: "door", windows: "window" },
 
+  errorForDisplay(error) {
+    if (!["door", "window", "opening"].includes(error.category ?? "opening") || !error.opening) return error;
+    const side = value => typeof value === "string"
+      ? value.replace(/(^|\.)(top|bottom)$/, (_, prefix, name) => prefix + ({ top: "front", bottom: "rear" }[name]))
+      : value;
+    const opening = { ...error.opening };
+    for (const key of ["from", "wall"]) if (key in opening) opening[key] = side(opening[key]);
+    const reference = error.opening.from;
+    const message = typeof reference === "string" && side(reference) !== reference
+      ? error.message.split(reference).join(side(reference)) : error.message;
+    return { ...error, opening, message };
+  },
+
   visit(owner, callback) {
     for (const [key, category] of Object.entries(this.collections)) {
       (owner?.[key] ?? []).forEach((entry, index) => {
@@ -581,9 +594,16 @@ const FloorPlanOpenings = {
       if (surfaceError) throw new Error(surfaceError);
       throw new Error(`Unknown opening room reference: ${roomId}`);
     }
-    const target = String(opening.to ?? "exterior").trim() || "exterior";
+    const targetReference = String(opening.to ?? "exterior").trim() || "exterior";
+    let target = targetReference;
+    let targetPart = null;
     if (target !== "exterior" && !plan.rooms?.has(target)) {
-      throw new Error(`Unknown opening target: ${target}`);
+      const match = targetReference.match(/^([\w-]+)\.([\w-]+)$/);
+      const owner = match && plan.rooms?.get(match[1]);
+      if (!owner) throw new Error(`Unknown opening target: ${targetReference}`);
+      targetPart = owner.partReferences?.get(match[2]);
+      if (!targetPart) throw new Error(`Unknown opening target part: ${targetReference}`);
+      target = match[1];
     }
 
     const verticalDefaults = this.verticalDefaults(plan);
@@ -608,7 +628,7 @@ const FloorPlanOpenings = {
     let targetRoom = null;
     const sourceWall = plan.wallSegment(room, wall);
     if (target !== "exterior") {
-      targetRoom = plan.rooms.get(target);
+      targetRoom = targetPart ?? plan.rooms.get(target);
       const oppositeWall = {
         top: "bottom",
         right: "left",
@@ -705,6 +725,7 @@ const FloorPlanOpenings = {
       id,
       from: reference,
       to: target,
+      ...(targetPart ? { targetPart: targetReference } : {}),
       type,
       position,
       w: width,

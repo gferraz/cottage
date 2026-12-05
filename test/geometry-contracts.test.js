@@ -37,6 +37,22 @@ const fixture = () => ({ floors: [{ id: "ground", z0: 2, ceiling_height: 3, room
   ] },
 ] }] });
 
+test("slab opening references expose the envelope and detect cycles and duplicate IDs", () => {
+  const config = { floors: [{ id: "upper", z0: 3, ceiling_height: 3, slab: { openings: [
+    { id: "well", parts: [{ rectangle: [1, 2, 2, 5] }, { rectangle: [1, 4, 4, 5] }] },
+    { id: "single", rectangle: [6, 7, 8, 9] },
+  ] }, rooms: [{ id: "circulation", from: ["well.x0 - 1", "well.y0"], to: ["well.x1 + 1", "well.y1"] }] }] };
+  const plan = prepare(config);
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual(["x0", "x1", "y0", "y1", "w", "l", "z0"].map(key => plan.resolve(`well.${key}`)), [1, 4, 2, 5, 3, 3, 3]);
+  assert.equal(plan.resolve("single.x1"), 8);
+  assert.equal(plan.resolve("circulation.x1"), 5);
+  config.floors[0].slab.openings.push({ id: "well", rectangle: [0, 0, 1, 1] });
+  assert.ok(prepare(config).errors.some(error => /ID global duplicado: well/.test(error.message)));
+  config.floors[0].slab.openings[0].parts[0].rectangle[0] = "well.x0";
+  assert.ok(prepare(config).errors.some(error => /Circular opening reference: well/.test(error.message)));
+});
+
 test("compound references preserve each part elevation and distinguish envelope from occupied area", () => {
   const plan = prepare(fixture());
   assert.deepEqual(plan.errors, []);

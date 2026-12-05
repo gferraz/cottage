@@ -979,6 +979,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   pointer-events: none;
 }
 
+:where(.room-part) { background: rgba(255, 255, 255, 0.95); }
 .room {
   border: 2px solid transparent;
   background: rgba(255, 255, 255, 0.95);
@@ -2352,6 +2353,7 @@ body:has(.hide-headroom) #comfort-legend {
   pointer-events: none;
 }
 
+:where(.room-part) { background: rgba(255, 255, 255, 0.95); }
 .room {
   border: 2px solid transparent;
   background: rgba(255, 255, 255, 0.95);
@@ -3312,6 +3314,19 @@ const FloorPlanOpenings = {
 
   collections: { openings: "opening", doors: "door", windows: "window" },
 
+  errorForDisplay(error) {
+    if (!["door", "window", "opening"].includes(error.category ?? "opening") || !error.opening) return error;
+    const side = value => typeof value === "string"
+      ? value.replace(/(^|\.)(top|bottom)$/, (_, prefix, name) => prefix + ({ top: "front", bottom: "rear" }[name]))
+      : value;
+    const opening = { ...error.opening };
+    for (const key of ["from", "wall"]) if (key in opening) opening[key] = side(opening[key]);
+    const reference = error.opening.from;
+    const message = typeof reference === "string" && side(reference) !== reference
+      ? error.message.split(reference).join(side(reference)) : error.message;
+    return { ...error, opening, message };
+  },
+
   visit(owner, callback) {
     for (const [key, category] of Object.entries(this.collections)) {
       (owner?.[key] ?? []).forEach((entry, index) => {
@@ -3730,9 +3745,16 @@ const FloorPlanOpenings = {
       if (surfaceError) throw new Error(surfaceError);
       throw new Error(`Unknown opening room reference: ${roomId}`);
     }
-    const target = String(opening.to ?? "exterior").trim() || "exterior";
+    const targetReference = String(opening.to ?? "exterior").trim() || "exterior";
+    let target = targetReference;
+    let targetPart = null;
     if (target !== "exterior" && !plan.rooms?.has(target)) {
-      throw new Error(`Unknown opening target: ${target}`);
+      const match = targetReference.match(/^([\w-]+)\.([\w-]+)$/);
+      const owner = match && plan.rooms?.get(match[1]);
+      if (!owner) throw new Error(`Unknown opening target: ${targetReference}`);
+      targetPart = owner.partReferences?.get(match[2]);
+      if (!targetPart) throw new Error(`Unknown opening target part: ${targetReference}`);
+      target = match[1];
     }
 
     const verticalDefaults = this.verticalDefaults(plan);
@@ -3757,7 +3779,7 @@ const FloorPlanOpenings = {
     let targetRoom = null;
     const sourceWall = plan.wallSegment(room, wall);
     if (target !== "exterior") {
-      targetRoom = plan.rooms.get(target);
+      targetRoom = targetPart ?? plan.rooms.get(target);
       const oppositeWall = {
         top: "bottom",
         right: "left",
@@ -3854,6 +3876,7 @@ const FloorPlanOpenings = {
       id,
       from: reference,
       to: target,
+      ...(targetPart ? { targetPart: targetReference } : {}),
       type,
       position,
       w: width,
@@ -12278,6 +12301,7 @@ const FloorPlanReferences = {
     FloorPlanReferences.registerStaticItemReferences(plan, config);
     FloorPlanReferences.registerWallReferences(plan, config);
     plan.registerRoofReferences(config);
+    FloorPlanReferences.registerSlabOpeningReferences(plan, config);
     plan.roomDefinitions.forEach((_room, id) => {
       try {
         plan.getRoomGeometry(id);
@@ -12293,6 +12317,41 @@ const FloorPlanReferences = {
     });
     FloorPlanWalls.normalizeRoomWalls(plan, config);
     plan.validateGlobalObjectIds(config);
+  },
+
+  registerSlabOpeningReferences(plan, config) {
+    const resolving = new Set();
+    const seen = new Set();
+    for (const floor of config.floors ?? [config]) {
+      for (const slab of FloorPlanOpenings.slabDefinitions(floor) ?? []) {
+        for (const opening of slab.openings ?? []) {
+          const id = opening.id;
+          if (!id) continue;
+          if (FloorPlanValidation.isReservedId(id) || seen.has(id) || plan.references.has(id)) {
+            plan.errors.push({ category: "opening", id, opening,
+              message: `${FloorPlanValidation.isReservedId(id) ? "ID reservado" : "ID global duplicado"}: ${id}` });
+            continue;
+          }
+          seen.add(id);
+          const geometry = () => {
+            if (resolving.has(id)) throw new Error(`Circular opening reference: ${id}`);
+            resolving.add(id);
+            try {
+              const parts = opening.parts ?? [opening];
+              if (!Array.isArray(parts) || !parts.length) throw new Error("A abertura precisa de ao menos uma parte em parts.");
+              const boxes = parts.map(part => {
+                const value = plan.normalizeGeometryAtFloor(part, floor);
+                return { ...value, z0: value.z0 ?? floor.z0 ?? 0, z1: value.z1 ?? value.z0 ?? floor.z0 ?? 0 };
+              });
+              return FloorPlanGeometryBox.envelope(boxes);
+            } finally {
+              resolving.delete(id);
+            }
+          };
+          plan.references.set(id, FloorPlanGeometryBox.fromGeometry(geometry, { compound: !!opening.parts, label: id }));
+        }
+      }
+    }
   },
 
   registerGlobalPartReferences(plan) {
@@ -14194,7 +14253,8 @@ const FloorPlanLists = {
     }
 
     plan.errors.forEach(
-      (error) => {
+      (originalError) => {
+        const error = FloorPlanOpenings.errorForDisplay(originalError);
         const { index, id, opening, category = "opening", message } = error;
         const item = document.createElement("div");
         item.className = "error-list-item";
@@ -14586,7 +14646,8 @@ const FloorPlanTextExport = {
         "",
         "## Elementos com erro",
         "",
-        ...plan.errors.map(({ opening, id, category = "opening", message }) => {
+        ...plan.errors.map((error) => {
+          const { opening, id, category = "opening", message } = FloorPlanOpenings.errorForDisplay(error);
           const labels = {
             window: "Janela",
             item: "Item",
@@ -14834,7 +14895,8 @@ const FloorPlanTextExport = {
         "",
         "## Elementos com erro",
         "",
-        ...plan.errors.map(({ opening, id, category = "opening", message }) => {
+        ...plan.errors.map((error) => {
+          const { opening, id, category = "opening", message } = FloorPlanOpenings.errorForDisplay(error);
           const labels = {
             window: "Janela",
             item: "Item",

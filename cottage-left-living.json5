@@ -47,7 +47,7 @@
   zones: [
     { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
     { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red" },
-    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 8.8], visible: false, color: "blue" }
+    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 9.2], visible: false, color: "blue" }
   ],
   stairs: [
     {
@@ -202,7 +202,7 @@
           label: "foyer",
           walls: ["front"],
           from: ["living.x1", "main.y0"],
-          to: ["x0 + 2.4", "y0 + 1.6"],
+          to: ["x0 + 2.4", "y0 + 1.8"],
           doors: [{ from: "front", to: "porch", opens: "outside", w: 1 }]
         },
         {
@@ -316,35 +316,75 @@
       z0: "ground-front.z0 + params.floor_height",
       slab: {
         visible: true,
-        openings: [{
-          id: "stair-well",
-          parts: [
-            { rectangle: ["lower-flight.x0", "lower-flight.y0 + 1.2", "lower-flight.x1", "lower-flight.y1"] }
-          ]
-        }]
+        openings: [
+          { id: "stair-well", rectangle: ["lower-flight.x0", "lower-flight.y0 + 1.2", "lower-flight.x1", "lower-flight.y1"] }
+        ]
       },
       rooms: [
         {
+          id: "great-bedroom",
+          label: "Quarto grande",
+          from: ["knee-front-left.x1", "main.y0"],
+          to:   ["knee-front-right.x0", "circulation.y0"],
+          walls: ["front", "rear"],
+          doors: [{ wall: "rear", to: "circulation.part-1"}],
+          windows: [
+            { from: "front", model: "cottage-casement", w: 0.6, h: 1.5, dx: 2, dz: 0.8 }
+          ]
+        },
+        {
+          id: "circulation",
+          parts: [
+            { rectangle: ["stair-well.x1", "stair-well.y0", "stair-well.x1 + 1.1", "transversal-roof.yc"] },
+            { rectangle: ["stair-well.x0 - 1.1", "transversal-roof.yc", "stair-well.x1 + 1.1", "stair-well.y1 + 0.6"] }
+          ]
+        },
+        {
+          id: "playroom",
+          label: "Estar",
+          from: ["circulation.x0", "circulation.y1"],
+          to: ["main.x1 - 1.1", "main.y1"],
+          walls: ["rear", "right"]
+        },
+        {
           id: "west-bathroom",
           label: "Banheiro W",
-
-          from: ["upper-knee-front-right.x0 - 2", "transversal-roof.yc"],
-          to:   ["upper-knee-front-right.x1", "upper-knee-rear-right.y0"],
-          walls: ["front", "rear", "left", "right"]
+          from: ["circulation.x1", "transversal-roof.yc"],
+          to:   ["knee-front-right.x1", "circulation.y1"],
+          walls: ["front", "rear", "left", "right"],
+          doors: [{ wall: "left", dy: 0.8 }],
+          windows: [
+            { from: "right", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4, dz: 0.8 }
+          ],
+          items: [
+            { type: "shower", pos: ["x1 - 0.96", "y0 + 0.06"] },
+            { type: "toilet", pos: ["x0 + 1.15", "y0 + 0.06"] },
+            { type: "vanity", pos: ["x0 + 0.06", "y0 + 0.06"] }
+          ]
         }, {
           id: "north-bathroom",
           label: "Banheiro N",
-          from: ["upper-knee-front-right.x0 - 2", "upper-knee-front-right.y1"],
-          to:   ["upper-knee-front-right.x1", "transversal-roof.yc"],
-          walls: ["front", "left", "right"]
+          from: ["circulation.x1", "knee-front-right.y1"],
+          to:   ["knee-front-right.x1", "transversal-roof.yc"],
+          walls: ["front", "left", "right"],
+          doors: [{ wall: "left"}],
+          windows: [
+            { from: "right", model: "cottage-casement", w: 0.6, h: 1.5, dx: 1.5, dz: 0.8 }
+          ],
+          items: [
+            { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
+            { type: "toilet", pos: ["x0 + 1.15", "y1 - 0.76"], rotation: 180 },
+            { type: "vanity", pos: ["x0 + 0.06", "y1 - 0.56"], rotation: 180 }
+          ]
         },
         {
           id: "east-room",
           label: "Quarto E",
-          from: ["main.x0", "upper-knee-front-left.y1"],
-          to:   ["x0 + 3.8", "transversal-roof.yc"],
+          from: ["main.x0", "knee-front-left.y1"],
+          to:   ["stair-well.x0", "transversal-roof.yc"],
           unused: true,
-          walls: ["front", "left", "right"],
+          walls: ["rear", "left", "right"],
+          doors: [{ wall: "rear", to: "circulation", dx: "east-room.w - 0.95" }],
           windows: [
             // Janela vertical com peitoril a 0,90 m do piso.
             { from: "left", model: "cottage-casement", w: 0.6, h: 1.5, dx: 1.5, dz: 0.8 }
@@ -358,9 +398,10 @@
           id: "south-room",
           label: "Quarto S",
           from: ["main.x0", "east-room.y1"],
-          to:   ["x0 + 3.8", "upper-knee-rear-left.y0"],
+          to:   ["circulation.x0", "knee-rear-left.y0"],
           unused: true,
           walls: ["front", "rear", "left", "right"],
+          doors: [{ wall: "right", to: "circulation", dy: 0.1 }],
           windows: [
             { from: "left", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4,  dz: 0.8 }
           ],
@@ -374,7 +415,7 @@
   ],
   roofs: [
     {
-      id: "frontal-roof",
+      id: "main-roof",
       visible: false,
       label: "Frontal principal",
       type: "gable",
@@ -391,7 +432,7 @@
       orientation: "transverse",
       // O vão mantém a cumeeira centrada na bay window e 0,50 m abaixo da frontal.
       // 0,404892 m = 0,50 / tan(51°), aplicado a cada metade do vão.
-      rectangle: ["dining.x0", "bay-suite.yc - frontal-roof.w / 2 + 0.4048920166", "master-bedroom.x1", "bay-suite.yc + frontal-roof.w / 2 - 0.4048920166"],
+      rectangle: ["dining.x0", "bay-suite.yc - main-roof.w / 2 + 0.4048920166", "master-bedroom.x1", "bay-suite.yc + main-roof.w / 2 - 0.4048920166"],
       z0: "upper.z0",
       pitch: 51
     },
@@ -409,42 +450,32 @@
   walls: [
     // 1,30 / tan(51°): contorno das águas no nível de 1,30 m acima do piso.
     {
-      id: "upper-knee-front-left", scope: "upper", color: "blue",
+      id: "knee-front-left", scope: "upper", color: "blue",
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
-        ["frontal-roof.x0 + params.knee_setback", "main.y0"],
-        ["frontal-roof.x0 + params.knee_setback", "transversal-roof.y0 + params.knee_setback"],
+        ["main-roof.x0 + params.knee_setback", "main.y0"],
+        ["main-roof.x0 + params.knee_setback", "transversal-roof.y0 + params.knee_setback"],
         ["main.x0", "transversal-roof.y0 + params.knee_setback"],
       ] }
     },
     {
-      id: "upper-knee-front-right", scope: "upper", color: "blue",
+      id: "knee-front-right", scope: "upper", color: "blue",
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
-        ["frontal-roof.x1 - params.knee_setback", "main.y0"],
-        ["frontal-roof.x1 - params.knee_setback", "transversal-roof.y0 + params.knee_setback"],
+        ["main-roof.x1 - params.knee_setback", "main.y0"],
+        ["main-roof.x1 - params.knee_setback", "transversal-roof.y0 + params.knee_setback"],
         ["main.x1", "transversal-roof.y0 + params.knee_setback"]
       ] }
     },
     {
-      id: "upper-knee-rear-left", scope: "upper", color: "blue",
+      id: "knee-rear-left", scope: "upper", color: "blue",
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
-        ["frontal-roof.x0 + params.knee_setback", "main.y1"],
-        ["frontal-roof.x0 + params.knee_setback", "transversal-roof.y1 - params.knee_setback"],
+        ["main-roof.x0 + params.knee_setback", "main.y1"],
+        ["main-roof.x0 + params.knee_setback", "transversal-roof.y1 - params.knee_setback"],
         ["main.x0", "transversal-roof.y1 - params.knee_setback"]
       ] }
     },
-    {
-      id: "upper-knee-rear-right", scope: "upper", color: "blue",
-      base: "upper.z0", top: "upper.z0 + 1.3",
-      path: { points: [
-        ["frontal-roof.x1 - params.knee_setback", "main.y1"],
-        ["frontal-roof.x1 - params.knee_setback", "transversal-roof.y1 - params.knee_setback"],
-        ["main.x1", "transversal-roof.y1 - params.knee_setback"]
-      ] }
-    },
-
     {
       id: "perimeter-plinth",
       color: "mate-amargo",

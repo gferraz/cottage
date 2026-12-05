@@ -657,7 +657,8 @@ const FloorPlanLists = {
     }
 
     plan.errors.forEach(
-      (error) => {
+      (originalError) => {
+        const error = FloorPlanOpenings.errorForDisplay(originalError);
         const { index, id, opening, category = "opening", message } = error;
         const item = document.createElement("div");
         item.className = "error-list-item";

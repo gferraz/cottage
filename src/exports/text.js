@@ -350,7 +350,8 @@ const FloorPlanTextExport = {
         "",
         "## Elementos com erro",
         "",
-        ...plan.errors.map(({ opening, id, category = "opening", message }) => {
+        ...plan.errors.map((error) => {
+          const { opening, id, category = "opening", message } = FloorPlanOpenings.errorForDisplay(error);
           const labels = {
             window: "Janela",
             item: "Item",
@@ -598,7 +599,8 @@ const FloorPlanTextExport = {
         "",
         "## Elementos com erro",
         "",
-        ...plan.errors.map(({ opening, id, category = "opening", message }) => {
+        ...plan.errors.map((error) => {
+          const { opening, id, category = "opening", message } = FloorPlanOpenings.errorForDisplay(error);
           const labels = {
             window: "Janela",
             item: "Item",

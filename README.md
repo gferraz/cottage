@@ -375,6 +375,8 @@ Use as coleções `doors`, `windows` e `openings` na raiz de plantas com piso ú
 
 `to` omitido significa exterior. Sem `dx`/`dy` e `w`, a aplicação encontra o segmento comum, centraliza a abertura e usa os padrões acima. Os campos explícitos do elemento prevalecem sobre os padrões de `config`, que prevalecem sobre o catálogo. Use `dx` ao longo de qualquer parede; `dy` continua aceito nas verticais. O ID explícito é preservado; quando omitido, é gerado como `from-to-deslocamento-em-cm`. Para definir janelas como entidades independentes, declare-as em `windows` no pavimento (ou na raiz de uma planta de piso único), com ID próprio e `from` qualificado, por exemplo `{ id: "janela-sala", from: "sala.front", w: 1.5 }`. O formato local dentro do cômodo continua aceito. Portas e janelas são desenhadas com quatro bordas; vãos livres mostram apenas as bordas laterais.
 
+Para direcionar uma porta ou vão a uma parte específica de um cômodo composto, use `to: "circulation.part-1"` ou `to: "circulation.nome-da-parte"`. O segmento e a posição são calculados pela parte indicada, enquanto a comunicação continua identificando o cômodo proprietário. Partes sem ID recebem `part-1`, `part-2` etc. conforme a ordem; use IDs explícitos para referências estáveis ao reordenar as partes.
+
 Por compatibilidade, `openings` com `type: "door"`, `"window"` ou `"opening"` continua interpretado pela categoria antiga e gera aviso de depreciação. Mova a entrada para a coleção correspondente e remova `type`. Em `doors` e `windows`, a coleção sempre tem prioridade sobre `type`; o schema exige que um `type` redundante corresponda à coleção. Os padrões antigos `config.openings.door/window/opening` também continuam aceitos com aviso. A prioridade é por propriedade: padrões novos → padrões antigos → catálogo.
 
 Veja o [exemplo carregável com dois pavimentos](examples/portas-janelas-vaos.json5). A planta principal, os exemplos e os fixtures de uso corrente foram migrados. Estudos históricos em `archive/` mantêm a sintaxe original para preservar o registro e exercitar a compatibilidade; carregar um arquivo não altera sua fonte automaticamente.
@@ -551,6 +553,8 @@ A laje acompanha a união dos ambientes do piso, preservando recortes e excluind
 Sem `label`, a laje usa o `label` do piso onde está situada. O `id` da laje é opcional; quando omitido, o sistema gera uma chave automaticamente.
 
 Declare recortes em `slab.openings`, sem `from` ou `to`: a laje proprietária determina a cota. Uma abertura aceita um retângulo ou `parts` para a união de vários retângulos, inclusive formatos em L. Sobreposições entre partes são recortadas uma única vez, sem preencher o envelope do conjunto.
+
+Uma abertura com `id` pode ser usada em expressões geométricas, por exemplo `stair-well.x1` ou `stair-well.y0`. Para uma abertura com várias partes, as coordenadas, dimensões e `area` descrevem o retângulo envolvente; o recorte da laje preserva a forma das partes. O ID deve ser globalmente único. Referências circulares são rejeitadas.
 
 ```json5
 slab: {

@@ -69,6 +69,7 @@ const FloorPlanReferences = {
     FloorPlanReferences.registerStaticItemReferences(plan, config);
     FloorPlanReferences.registerWallReferences(plan, config);
     plan.registerRoofReferences(config);
+    FloorPlanReferences.registerSlabOpeningReferences(plan, config);
     plan.roomDefinitions.forEach((_room, id) => {
       try {
         plan.getRoomGeometry(id);
@@ -84,6 +85,41 @@ const FloorPlanReferences = {
     });
     FloorPlanWalls.normalizeRoomWalls(plan, config);
     plan.validateGlobalObjectIds(config);
+  },
+
+  registerSlabOpeningReferences(plan, config) {
+    const resolving = new Set();
+    const seen = new Set();
+    for (const floor of config.floors ?? [config]) {
+      for (const slab of FloorPlanOpenings.slabDefinitions(floor) ?? []) {
+        for (const opening of slab.openings ?? []) {
+          const id = opening.id;
+          if (!id) continue;
+          if (FloorPlanValidation.isReservedId(id) || seen.has(id) || plan.references.has(id)) {
+            plan.errors.push({ category: "opening", id, opening,
+              message: `${FloorPlanValidation.isReservedId(id) ? "ID reservado" : "ID global duplicado"}: ${id}` });
+            continue;
+          }
+          seen.add(id);
+          const geometry = () => {
+            if (resolving.has(id)) throw new Error(`Circular opening reference: ${id}`);
+            resolving.add(id);
+            try {
+              const parts = opening.parts ?? [opening];
+              if (!Array.isArray(parts) || !parts.length) throw new Error("A abertura precisa de ao menos uma parte em parts.");
+              const boxes = parts.map(part => {
+                const value = plan.normalizeGeometryAtFloor(part, floor);
+                return { ...value, z0: value.z0 ?? floor.z0 ?? 0, z1: value.z1 ?? value.z0 ?? floor.z0 ?? 0 };
+              });
+              return FloorPlanGeometryBox.envelope(boxes);
+            } finally {
+              resolving.delete(id);
+            }
+          };
+          plan.references.set(id, FloorPlanGeometryBox.fromGeometry(geometry, { compound: !!opening.parts, label: id }));
+        }
+      }
+    }
   },
 
   registerGlobalPartReferences(plan) {

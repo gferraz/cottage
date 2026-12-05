@@ -72,6 +72,32 @@ test('rendered features retain categories and markdown separates doors, windows 
   assert.ok(text.indexOf('opening-id') > text.indexOf('### Vãos'));
 });
 
+test('opening errors display front and rear without changing internal references', () => {
+  const error = { category: 'window', message: 'Opening position is outside wall bedroom.top',
+    opening: { from: 'bedroom.top', wall: 'bottom', dx: 4 } };
+  const display = FloorPlanOpenings.errorForDisplay(error);
+  assert.equal(display.message, 'Opening position is outside wall bedroom.front');
+  assert.deepEqual(display.opening, { from: 'bedroom.front', wall: 'rear', dx: 4 });
+  assert.equal(error.opening.from, 'bedroom.top');
+  assert.equal(FloorPlanOpenings.errorForDisplay({ category: 'room', message: 'x', opening: error.opening }).opening.from, 'bedroom.top');
+});
+
+test('qualified compound targets use the selected part and keep the owning room as destination', (t) => {
+  t.mock.method(FloorPlanWalls, 'resolveRoomSide', () => ({ id: 'wall' }));
+  const config = FloorPlanParser.parse(JSON.stringify({ z0: 0, ceiling_height: 3, rooms: [
+    { id: 'bedroom', rectangle: [0, 0, 4, 2], doors: [{ wall: 'rear', to: 'hall.part-1' }] },
+    { id: 'hall', parts: [{ rectangle: [2, 2, 3, 4] }, { id: 'wing', rectangle: [0, 4, 3, 5] }] },
+  ] }), { filename: 'plan.json5' });
+  const { plan } = prepare(config);
+  const door = plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.part-1', type: 'door' });
+  assert.equal(door.to, 'hall');
+  assert.equal(door.targetPart, 'hall.part-1');
+  assert.ok(Math.abs(door.x - 2.1) < 1e-9);
+  assert.throws(() => plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.missing', type: 'door' }), /Unknown opening target part/);
+  assert.throws(() => plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.part-1', type: 'door', dx: 0 }), /not connected/);
+  assert.throws(() => plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.wing', type: 'door' }), /not connected/);
+});
+
 test('independent windows preserve identity and geometry when moved out of rooms', (t) => {
   t.mock.method(FloorPlanWalls, 'resolveRoomSide', () => ({ id: 'parede-sala' }));
   const room = { id: 'sala', pos: [0, 0], size: [6, 4], walls: ['top', 'right', 'bottom', 'left'] };
