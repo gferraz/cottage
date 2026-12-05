@@ -5,6 +5,20 @@ globalThis.window = globalThis;
 require('../src/models/openings.js');
 require('../src/config/coordinates.js');
 
+test('coordinate state selects the default and prevents repeated reflection', () => {
+  const source = { coordinate_system: 'cartesian', rooms: [{ id: 'room', pos: [2, 0], size: [3, 2] }] };
+  const state = FloorPlanCoordinates.readState(source);
+  assert.deepEqual(state, { system: 'cartesian', normalized: false });
+  const normalized = FloorPlanCoordinates.markNormalized(FloorPlanCoordinates.normalize(source, state), state);
+  assert.deepEqual(normalized.rooms[0].pos, [-5, 0]);
+  assert.equal(source.coordinate_system, 'cartesian');
+  assert.deepEqual(source.rooms[0].pos, [2, 0]);
+  assert.deepEqual(FloorPlanCoordinates.readState(normalized), { system: 'cartesian', normalized: true });
+  assert.deepEqual(FloorPlanCoordinates.normalize(normalized, FloorPlanCoordinates.readState(normalized)).rooms[0].pos, [-5, 0]);
+  assert.equal(JSON.stringify(normalized).includes('normalized-coordinate-system'), false);
+  assert.throws(() => FloorPlanCoordinates.readState({ coordinate_system: 'invalid' }), /Sistema de coordenadas desconhecido/);
+});
+
 test('Symbolic reflection preserves local origins, asymmetric insets and roof defaults', () => {
   const config = {
     config: { roofs: { eaves: { left: 'params.a', right: 'params.b', pitch: 30 }, rake: [0.1, 0.4] } },

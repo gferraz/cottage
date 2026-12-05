@@ -1,5 +1,24 @@
 const FloorPlanCoordinates = {
+  normalizedKey: Symbol("normalized-coordinate-system"),
   reflectedPosition: Symbol("reflected-position"),
+
+  readState(config) {
+    const normalized = Boolean(config[this.normalizedKey]);
+    const system = config[this.normalizedKey] ?? config.coordinate_system ?? "cartesian";
+    if (!["cartesian", "legacy"].includes(system)) throw new Error(`Sistema de coordenadas desconhecido: ${system}`);
+    return { system, normalized };
+  },
+
+  normalize(config, state) {
+    const result = state.system === "cartesian" && !state.normalized ? this.reflectX(config) : config;
+    delete result.coordinate_system;
+    return result;
+  },
+
+  markNormalized(config, state) {
+    Object.defineProperty(config, this.normalizedKey, { value: state.system, configurable: true });
+    return config;
+  },
   // Small arithmetic trees keep references and parameters symbolic during an
   // axis change. No user expression is evaluated as JavaScript.
   expression(value) {

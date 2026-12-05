@@ -2,7 +2,6 @@ const FloorPlanModel = {
   // Symbol metadata survives internal object spreads but is omitted by JSON.stringify.
   deprecationWarningsKey: Symbol("deprecationWarnings"),
   floorHeightDerivedKey: Symbol("floor-height-derived"),
-  coordinateSystemKey: Symbol("normalized-coordinate-system"),
 
   collectDeprecations(config) {
     const warnings = [];
@@ -366,19 +365,14 @@ const FloorPlanModel = {
   },
 
   fromConfig(config) {
-    const coordinatesNormalized = Boolean(config[this.coordinateSystemKey]);
-    const coordinateSystem = config[this.coordinateSystemKey] ?? config.coordinate_system ?? "cartesian";
-    if (!["cartesian", "legacy"].includes(coordinateSystem)) throw new Error(`Sistema de coordenadas desconhecido: ${coordinateSystem}`);
+    const coordinateState = FloorPlanCoordinates.readState(config);
     const warnings = config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
     config = this.normalizeRoomItems(config);
-    if (coordinateSystem === "cartesian" && !coordinatesNormalized) {
-      config = FloorPlanCoordinates.reflectX(config);
-    }
-    delete config.coordinate_system;
+    config = FloorPlanCoordinates.normalize(config, coordinateState);
     config = this.resolveFloorLevels(this.applyDefaults(config));
     if (window.FloorPlanBayWindow) config = FloorPlanBayWindow.expandRoofs(config);
-    Object.defineProperty(config, this.coordinateSystemKey, { value: coordinateSystem, configurable: true });
+    FloorPlanCoordinates.markNormalized(config, coordinateState);
     if (warnings.length) config[this.deprecationWarningsKey] = warnings;
     if (config.terrain?.grading !== undefined) FloorPlanTerrainGeometry.profile(config.terrain.grading);
     const floors = config.floors ?? [config];
@@ -388,7 +382,7 @@ const FloorPlanModel = {
     };
     return {
       config,
-      coordinateSystem,
+      coordinateSystem: coordinateState.system,
       warnings,
       floors,
       viewport,
