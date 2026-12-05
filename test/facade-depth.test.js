@@ -2,6 +2,24 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
 require('../src/views/facades.js');
+require('../src/models/walls.js');
+
+test('slab at foundation top remains visible over the foundation at either depth', () => {
+  for (const edge of ['min', 'max']) {
+    const slab = { depth: 1, slabZ: 0.45, occluder: {} };
+    const foundation = { depth: 0, foundationTop: 0.45, occluder: {} };
+    assert.deepEqual(FloorPlanFacades.occludingFaces(slab, [slab, foundation], edge), []);
+    assert.deepEqual(FloorPlanFacades.occludingFaces(foundation, [slab, foundation], edge), [slab]);
+  }
+});
+
+test('slab projection follows polygon edges instead of their bounding boxes', () => {
+  const parts = [{ x: 0, y: 0, w: 2, l: 2, polygon: [[0, 0], [2, 1], [0, 2]] }];
+  assert.deepEqual(FloorPlanFacades.slabProjection(parts, true, 'max'), [
+    { start: 0, end: 1, depth: 2 }, { start: 1, end: 2, depth: 2 },
+    { start: 0, end: 2, depth: 0 },
+  ]);
+});
 
 test('bay faces and their windows share a depth in every elevation', () => {
   const wall = { bayFace: 'left', sourceSides: [{ side: 'left' }], from: [0, 0], to: [0.6, 0.6] };

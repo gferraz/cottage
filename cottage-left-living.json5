@@ -21,7 +21,7 @@
       profile: [
         { id: "tp-01-rua", y: 0, z: 0 },
         { id: "tp-02-entrada", y: 3.2, z: 0.15 },
-        { id: "tp-03-inicio-descida", y: 12, z: -0.5 },
+        { id: "tp-03-inicio-descida", y: 12, z: -0.8 },
         { id: "tp-04-fundos-casa", y: 23.8, z: -2 },
         { id: "tp-05-jardim", y: 29, z: -3 },
         { id: "tp-06-fundos-terreno", y: 44.32, z: -6 }
@@ -54,10 +54,10 @@
       id: "foyer-dining-stairs",
       label: "Desnível Foyer",
       scope: "ground-center",
-      from: ["foyer.x0", "foyer.y1 + 0.28", "ground-center.z0"],
+      from: ["foyer.x0", "foyer.y1 + 3 * 0.28 ", "ground-center.z0"],
       to: ["lower-flight.x0", "foyer.y1", "ground-front.z0"],
       orientation: "longitudinal",
-      risers: 2,
+      risers: 3,
       tread: 0.28
     },
     {
@@ -75,7 +75,7 @@
     {
       id: "main-stairs",
       label: "Principal",
-      anchor: { room: "foyer", x1: "office.x0", y0: "foyer.y0 + 1.6", z0: "ground-front.z0" },
+      anchor: { room: "foyer", x1: "office.x0", y0: "foyer.y1", z0: "ground-front.z0" },
       parts: [
         // Lance reto: 18 espelhos de 17 cm e 17 pisos de 30 cm.
         { id: "lower-flight", direction: "+y", risers: 18, riser: "params.level_riser", tread: 0.3, to: "upper.z0" }
@@ -88,8 +88,8 @@
       visible: false,
       storey: "ground",
       label: "1. Meio",
-      // A diferença para o foyer é sempre exatamente de dois espelhos.
-      z0: "ground-front.z0 - 2 * params.level_riser",
+      // A diferença para o foyer é sempre exatamente 3 espelhos.
+      z0: "ground-front.z0 - 3 * params.level_riser",
       z1: "upper.z0",
       slab: { visible: true },
       rooms: [
@@ -202,7 +202,7 @@
           label: "foyer",
           walls: ["front"],
           from: ["living.x1", "main.y0"],
-          to: ["x0 + 2.4", "y0 + 2.3"],
+          to: ["x0 + 2.4", "y0 + 1.6"],
           doors: [{ from: "front", to: "porch", opens: "outside", w: 1 }]
         },
         {
@@ -261,7 +261,7 @@
       visible: false,
       storey: "ground",
       label: "1. Fundos",
-      z0: -0.34,
+      z0: "ground-center.z0",
       slab: { visible: true },
       rooms: [
         {

@@ -7,8 +7,15 @@ const FloorPlanFacades = {
 
   occludingFaces(face, faces, facadeEdge) {
     const direction = facadeEdge === "min" ? 1 : -1;
-    return faces.filter((other) => other.occluder &&
-      direction * (face.depth - other.depth) > 0.01);
+    return faces.filter((other) => {
+      if (!other.occluder || other === face) return false;
+      const sameSlabLevel = face.slabZ !== undefined && other.foundationTop !== undefined &&
+        Math.abs(face.slabZ - other.foundationTop) < 1e-7;
+      if (sameSlabLevel) return false;
+      const foundationUnderSlab = face.foundationTop !== undefined && other.slabZ !== undefined &&
+        Math.abs(face.foundationTop - other.slabZ) < 1e-7;
+      return foundationUnderSlab || direction * (face.depth - other.depth) > 0.01;
+    });
   },
 
   roofWithinDepth(geometry, { side, facadeEdge, edge, depth, explicitDepth, coversProjectedWall }) {
@@ -21,6 +28,23 @@ const FloorPlanFacades = {
 
   includesWall(wall, facadeWall) {
     return Boolean(wall.bayFace) || wall.sourceSides?.every((source) => source.side !== facadeWall);
+  },
+
+  slabProjection(parts, side, facadeEdge) {
+    const strips = [];
+    for (const part of parts) {
+      const polygon = part.polygon ?? [[part.x, part.y], [part.x + part.w, part.y],
+        [part.x + part.w, part.y + part.l], [part.x, part.y + part.l]];
+      for (let i = 0; i < polygon.length; i++) {
+        const a = polygon[i], b = polygon[(i + 1) % polygon.length];
+        const start = side ? a[1] : a[0], end = side ? b[1] : b[0];
+        if (Math.abs(end - start) < 1e-8) continue;
+        const depthA = side ? a[0] : a[1], depthB = side ? b[0] : b[1];
+        strips.push({ start: Math.min(start, end), end: Math.max(start, end),
+          depth: facadeEdge === "min" ? Math.min(depthA, depthB) : Math.max(depthA, depthB) });
+      }
+    }
+    return strips;
   },
 
   openingDepth(opening, wall, side) {
@@ -76,14 +100,7 @@ const FloorPlanFacades = {
     const rooms = floorConfigs.flatMap((floorConfig) =>
       (floorConfig?.rooms ?? []).flatMap((definition) => {
         try {
-          const floorIndex = floorConfigs.indexOf(floorConfig);
-          const floorZ0 = Number(floorConfig?.z0 ?? 0);
-          const nextFloorZ0 = Number(floorConfigs.slice(floorIndex + 1)
-            .find(candidate => Number(candidate.z0) > floorZ0)?.z0);
-          const wallMaxHeight = Number(floorConfig?.ceiling_height ?? floorConfig?.wall_max_height ?? 0);
-          const defaultWallHeight = Number.isFinite(nextFloorZ0)
-            ? Math.min(Math.max(0, nextFloorZ0 - floorZ0), wallMaxHeight)
-            : wallMaxHeight;
+          const defaultWallHeight = Number(floorConfig?.ceiling_height ?? floorConfig?.wall_max_height ?? 0);
           const resolved = plan.getRoomGeometry(definition.id);
           const parts = definition.parts?.length ? resolved.normalizedParts : null;
           const geometry = resolved.nominalGeometry;
@@ -997,12 +1014,11 @@ const FloorPlanFacades = {
           path: { points: [wall.from.slice(0, 2), wall.to.slice(0, 2)] },
           baseZ: wall.z0, topZ: wall.z1, top: wall.roofOnly ? "roof" : undefined,
         }));
-      [...(plan.independentWalls?.values() ?? []), ...oppositeWalls].forEach((wall) => {
+      const independentWalls = [...(plan.independentWalls?.values() ?? [])];
+      [...independentWalls, ...oppositeWalls].forEach((wall) => {
         const points = wall.path?.points ?? [];
         points.slice(0, -1).forEach((point, segmentIndex) => {
-          const [[x0, y0], [x1, y1]] = wall.sourceRoomIds
-            ? [point, points[segmentIndex + 1]]
-            : FloorPlanWalls.wallSegment(wall, point, points[segmentIndex + 1]);
+          const [[x0, y0], [x1, y1]] = [point, points[segmentIndex + 1]];
           const dx = x1 - x0;
           const dy = y1 - y0;
           const length = Math.hypot(dx, dy);
@@ -1072,6 +1088,7 @@ const FloorPlanFacades = {
         svg.append(face);
         const outline = appendWallOutline(polygons, "facade-independent-wall-outline", wall.id);
         addFace(depth, [face, outline], true);
+        if (wall.base === "terrain") facadeFaces.at(-1).foundationTop = wall.topZ;
       });
 
       facadeOpenings
@@ -1202,12 +1219,7 @@ const FloorPlanFacades = {
       // conceal it without filling the open space beneath the slab.
       for (const slab of plan.allSlabs ?? []) {
         const strips = new Map();
-        for (const part of slab.parts) {
-          const depth = side
-            ? part.x + (facadeEdge === "min" ? 0 : part.w)
-            : part.y + (facadeEdge === "min" ? 0 : part.l);
-          const start = side ? part.y : part.x;
-          const end = start + (side ? part.l : part.w);
+        for (const { depth, start, end } of this.slabProjection(slab.parts, side, facadeEdge)) {
           if (!strips.has(depth)) strips.set(depth, []);
           strips.get(depth).push([start, end]);
         }
@@ -1230,6 +1242,7 @@ const FloorPlanFacades = {
             title.textContent = `Laje: ${slab.label} · espessura ${plan.formatMeters(slab.thickness)} m`;
             face.append(title);
             addFace(depth, [face], true);
+            facadeFaces.at(-1).slabZ = slab.z;
           }
         }
       }
