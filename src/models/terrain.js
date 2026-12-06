@@ -56,7 +56,7 @@ const FloorPlanTerrainGeometry = {
     let bounds;
     const sourceSystem = FloorPlanCoordinates.readState(plan.model.config).system;
     const frame = plan.model.coordinateFrame ?? "legacy";
-    const system = sourceSystem === frame ? "legacy" : "cartesian";
+    const system = FloorPlanCoordinates.axesDiffer(sourceSystem, frame) ? "cartesian" : "legacy";
     const position = placement?.position ?? { x: 0, y: 0 };
     const resolve = (value, axis) => {
       if (typeof value === "number") return value;

@@ -136,7 +136,10 @@ const FloorPlanTerrain = {
       bounds: { x0: minX + offsetX, x1: maxX + offsetX,
         y0: minY + offsetY, y1: maxY + offsetY },
       grading: FloorPlanTerrainGeometry.orientGrid(FloorPlanTerrainGeometry.profile(terrain.grading), frontLength,
-        FloorPlanCoordinates.readState(plan.model?.config ?? plan.currentConfig ?? {}).system === "cartesian"),
+        FloorPlanCoordinates.axesDiffer(
+          FloorPlanCoordinates.readState(plan.model?.config ?? plan.currentConfig ?? {}).system,
+          plan.model?.coordinateFrame,
+        )),
       frontY: edgeMean(frontEdge, "y"),
       rearY: edgeMean(rearEdge, "y"),
       frontZ: edgeMean(frontEdge, "z"),

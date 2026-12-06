@@ -39,6 +39,10 @@ const FloorPlanCoordinates = {
     return adapter;
   },
 
+  axesDiffer(system, frame = "legacy") {
+    return (system ?? "legacy") !== frame;
+  },
+
   // Temporary boundary between the historical model axis and the authored
   // coordinates. Remove this conversion when the model itself is Cartesian.
   authoredX(reference, system, field = "x0") {

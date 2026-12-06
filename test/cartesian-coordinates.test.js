@@ -62,6 +62,13 @@ test('transitional X boundary resolves both bounds and terrain placement', () =>
   assert.deepEqual(['x0', 'xc', 'x1'].map(field => FloorPlanCoordinates.terrainX(ref, bounds, 4, 'legacy', field)), [6, 8.5, 11]);
 });
 
+test('input and internal coordinate frames determine whether X differs', () => {
+  assert.equal(FloorPlanCoordinates.axesDiffer('cartesian', 'legacy'), true);
+  assert.equal(FloorPlanCoordinates.axesDiffer('legacy', 'cartesian'), true);
+  assert.equal(FloorPlanCoordinates.axesDiffer('cartesian', 'cartesian'), false);
+  assert.equal(FloorPlanCoordinates.axesDiffer('legacy', 'legacy'), false);
+});
+
 test('reflection records the resulting X anchor for rotated positions', () => {
   const source = { items: [{ id: 'table', pos: [2, 1], size: [3, 1], rotation: 30 }] };
   const result = FloorPlanCoordinates.reflectX(source);

@@ -454,7 +454,7 @@ const FloorPlanModel = {
         z: floor.storey ? storeyLevels.get(floor.storey) : Number(floor.z0 ?? 0),
         y: Math.min(...references.map(reference => reference.y0())),
         x: Math.min(...references.map(reference => FloorPlanCoordinates.authoredX(
-          reference, plan.model?.coordinateSystem,
+          reference, FloorPlanCoordinates.axesDiffer(plan.model?.coordinateSystem, plan.model?.coordinateFrame) ? "cartesian" : "legacy",
         ))),
       };
     });

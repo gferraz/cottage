@@ -23,6 +23,14 @@ test('presentation sorts by Z, front Y and authored X without changing the model
   assert.deepEqual(floors, source);
 });
 
+test('Cartesian domain references sort from left to right without reflection', () => {
+  const floors = [{ id: 'right', rooms: [{ id: 'right' }] }, { id: 'left', rooms: [{ id: 'left' }] }];
+  const reference = x => ({ x0: () => x, x1: () => x + 2, y0: () => 0 });
+  const plan = { model: { floors, coordinateSystem: 'cartesian', coordinateFrame: 'cartesian' },
+    roomReferences: new Map([['right', reference(4)], ['left', reference(-4)]]) };
+  assert.deepEqual(FloorPlanModel.presentationFloors(plan).map(floor => floor.id), ['left', 'right']);
+});
+
 test('storeys group split levels before sorting front to rear', () => {
   const floors = [
     { id: 'rear', storey: 'ground', z0: -0.34, rooms: [{ id: 'rear' }] },

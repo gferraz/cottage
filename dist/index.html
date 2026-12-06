@@ -4138,6 +4138,10 @@ const FloorPlanCoordinates = {
     return adapter;
   },
 
+  axesDiffer(system, frame = "legacy") {
+    return (system ?? "legacy") !== frame;
+  },
+
   // Temporary boundary between the historical model axis and the authored
   // coordinates. Remove this conversion when the model itself is Cartesian.
   authoredX(reference, system, field = "x0") {
@@ -4951,7 +4955,7 @@ const FloorPlanModel = {
         z: floor.storey ? storeyLevels.get(floor.storey) : Number(floor.z0 ?? 0),
         y: Math.min(...references.map(reference => reference.y0())),
         x: Math.min(...references.map(reference => FloorPlanCoordinates.authoredX(
-          reference, plan.model?.coordinateSystem,
+          reference, FloorPlanCoordinates.axesDiffer(plan.model?.coordinateSystem, plan.model?.coordinateFrame) ? "cartesian" : "legacy",
         ))),
       };
     });
@@ -6503,7 +6507,7 @@ const FloorPlanTerrainGeometry = {
     let bounds;
     const sourceSystem = FloorPlanCoordinates.readState(plan.model.config).system;
     const frame = plan.model.coordinateFrame ?? "legacy";
-    const system = sourceSystem === frame ? "legacy" : "cartesian";
+    const system = FloorPlanCoordinates.axesDiffer(sourceSystem, frame) ? "cartesian" : "legacy";
     const position = placement?.position ?? { x: 0, y: 0 };
     const resolve = (value, axis) => {
       if (typeof value === "number") return value;
@@ -6923,7 +6927,10 @@ const FloorPlanTerrain = {
       bounds: { x0: minX + offsetX, x1: maxX + offsetX,
         y0: minY + offsetY, y1: maxY + offsetY },
       grading: FloorPlanTerrainGeometry.orientGrid(FloorPlanTerrainGeometry.profile(terrain.grading), frontLength,
-        FloorPlanCoordinates.readState(plan.model?.config ?? plan.currentConfig ?? {}).system === "cartesian"),
+        FloorPlanCoordinates.axesDiffer(
+          FloorPlanCoordinates.readState(plan.model?.config ?? plan.currentConfig ?? {}).system,
+          plan.model?.coordinateFrame,
+        )),
       frontY: edgeMean(frontEdge, "y"),
       rearY: edgeMean(rearEdge, "y"),
       frontZ: edgeMean(frontEdge, "z"),
