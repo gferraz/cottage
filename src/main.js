@@ -527,10 +527,45 @@ class FloorPlan {
   }
 
   renderFacade3D() {
+    if (!this.facade3dActivated) return;
     this.errors = this.errors.filter((error) => error.source !== "facade-3d");
     const result = window.FloorPlanFacades3D?.render(this, { direction: "front" });
     this.updateErrorList();
     return result;
+  }
+
+  activateFacade3D() {
+    if (!this.currentConfig || !this.facade3dLayer) return;
+    this.facade3dActivated = true;
+    this.facade3dObserver?.disconnect();
+    try {
+      this.renderFacade3D();
+    } catch (error) {
+      const detail = error?.stack || error?.message || String(error);
+      this.errors.push({ category: "presentation", message: `Falha ao renderizar a fachada 3D: ${detail}` });
+      this.facade3dLayer.replaceChildren();
+      const message = document.createElement("pre");
+      message.className = "facade-3d-error";
+      message.textContent = `Falha ao renderizar a fachada 3D:\n${detail}`;
+      this.facade3dLayer.append(message);
+      this.updateErrorList();
+    }
+  }
+
+  observeFacade3D() {
+    const section = this.facade3dLayer?.closest(".facade-3d-section");
+    if (!section) return;
+    section.hidden = false;
+    if (this.facade3dActivated) {
+      this.activateFacade3D();
+    } else if (typeof IntersectionObserver === "undefined") {
+      this.activateFacade3D();
+    } else if (!this.facade3dObserver) {
+      this.facade3dObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) this.activateFacade3D();
+      }, { rootMargin: "300px" });
+      this.facade3dObserver.observe(section);
+    }
   }
 
   formatSolarTime(hour) {
@@ -1080,23 +1115,7 @@ class FloorPlan {
     ];
     const facades = config.facades ?? defaultFacades;
     this.renderFacades(facades);
-    if (this.facade3dLayer) {
-      this.facade3dLayer.closest(".facade-3d-section")?.toggleAttribute("hidden", false);
-      try {
-        this.renderFacade3D();
-      } catch (error) {
-        const detail = error?.stack || error?.message || String(error);
-        this.errors.push({
-          category: "presentation",
-          message: `Falha ao renderizar a fachada 3D: ${detail}`,
-        });
-        this.facade3dLayer.replaceChildren();
-        const message = document.createElement("pre");
-        message.className = "facade-3d-error";
-        message.textContent = `Falha ao renderizar a fachada 3D:\n${detail}`;
-        this.facade3dLayer.append(message);
-      }
-    }
+    this.observeFacade3D();
     this.updateSummary();
     this.updateErrorList();
     [this.downloadButton, this.markdownButton, this.dxfButton].forEach(

@@ -63,6 +63,7 @@ const FloorPlanHtmlExport = {
       return;
     }
 
+    if (!plan.facade3dActivated) plan.activateFacade3D();
     const hasFacade3DCanvas = Boolean(
       plan.facade3dLayer?.querySelector("canvas.facade-3d-canvas"),
     );

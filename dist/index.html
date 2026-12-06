@@ -358,7 +358,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   margin: 0;
 }
 .facade-3d-section {
-  order: 4;
+  order: 8;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -610,7 +610,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 }
 
 .plan-details {
-  order: 8;
+  order: 9;
   display: block;
   width: min(100%, 1240px);
   margin: 18px auto 0;
@@ -1594,9 +1594,9 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     letter-spacing: 0.14em;
   }
 
-  .facade-3d-section > h2::before { content: "01 / PERSPECTIVA"; }
-  .plan-layout > h2::before { content: "02 / PLANTA BAIXA"; }
-  .facade-secondary-section > h2::before { content: "03 / ELEVAÇÕES"; }
+  .facade-3d-section > h2::before { content: "03 / PERSPECTIVA"; }
+  .plan-layout > h2::before { content: "01 / PLANTA BAIXA"; }
+  .facade-secondary-section > h2::before { content: "02 / ELEVAÇÕES"; }
   .plan-details > h2::before { content: "04 / QUADRO TÉCNICO"; }
 
   .facade-3d-section {
@@ -1723,7 +1723,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     position: sticky;
     top: 76px;
     grid-column: 1;
-    grid-row: 4;
+    grid-row: 3 / span 4;
     align-self: start;
     width: 140px;
     margin: 0;
@@ -2928,9 +2928,9 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
     </div>
     <nav class="project-navigation" aria-label="Seções do projeto">
       <span>Explorar projeto</span>
-      <a class="navigation-perspective" href="#facade-3d-section">Perspectiva</a>
       <a href="#floor-plan-title">Planta baixa</a>
       <a class="navigation-elevations" href="#secondary-facade-section">Elevações</a>
+      <a class="navigation-perspective" href="#facade-3d-section">Perspectiva</a>
       <a href="#technical-section-title">Quadro técnico</a>
     </nav>
     <div class="plan-controls">
@@ -2960,6 +2960,31 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
         <span>Multi-pisos</span>
       </label>
     </div>
+
+    <div class="plan-layout">
+      <h2 id="floor-plan-title">Planta baixa</h2>
+      <p id="viewport-summary" class="viewport-summary">Viewport não carregado.</p>
+      <p id="comfort-legend" class="comfort-legend" hidden>
+        Altura livre: <span><i class="comfort-below"></i>&lt; 1,30 m</span>
+        <span><i class="comfort-low"></i>1,30–2,10 m</span>
+        <span><i class="comfort-mid-low"></i>2,10–2,30 m</span>
+        <span><i class="comfort-high"></i>2,30–3,10 m</span>
+        <span><i class="comfort-blue"></i>≥ 3,10 m</span>
+      </p>
+      <div class="site" id="floor-plan">
+        <svg class="terrain-layer" id="terrain-layer" aria-label="Limite do terreno"></svg>
+        <svg class="guides-layer" id="guides-layer" aria-label="Linhas-guia"></svg>
+        <div class="direction front">FRENTE ↓</div>
+        <div class="direction rear">FUNDO ↑</div>
+      </div>
+    </div>
+
+    <section class="facade-section facade-secondary-section" id="secondary-facade-section" hidden aria-labelledby="secondary-facade-list-title">
+      <h2 id="secondary-facade-list-title">Elevações</h2>
+      <div id="facade-list"></div>
+      <div id="secondary-facade-list"></div>
+    </section>
+
     <section class="facade-section facade-3d-section" id="facade-3d-section" hidden aria-labelledby="facade-3d-list-title">
       <h2 id="facade-3d-list-title">Perspectiva da edificação</h2>
       <div class="solar-controls">
@@ -3000,29 +3025,6 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
       <div id="facade-3d-list"></div>
     </section>
 
-    <div class="plan-layout">
-      <h2 id="floor-plan-title">Planta baixa</h2>
-      <p id="viewport-summary" class="viewport-summary">Viewport não carregado.</p>
-      <p id="comfort-legend" class="comfort-legend" hidden>
-        Altura livre: <span><i class="comfort-below"></i>&lt; 1,30 m</span>
-        <span><i class="comfort-low"></i>1,30–2,10 m</span>
-        <span><i class="comfort-mid-low"></i>2,10–2,30 m</span>
-        <span><i class="comfort-high"></i>2,30–3,10 m</span>
-        <span><i class="comfort-blue"></i>≥ 3,10 m</span>
-      </p>
-      <div class="site" id="floor-plan">
-        <svg class="terrain-layer" id="terrain-layer" aria-label="Limite do terreno"></svg>
-        <svg class="guides-layer" id="guides-layer" aria-label="Linhas-guia"></svg>
-        <div class="direction front">FRENTE ↓</div>
-        <div class="direction rear">FUNDO ↑</div>
-      </div>
-    </div>
-
-    <section class="facade-section facade-secondary-section" id="secondary-facade-section" hidden aria-labelledby="secondary-facade-list-title">
-      <h2 id="secondary-facade-list-title">Elevações</h2>
-      <div id="facade-list"></div>
-      <div id="secondary-facade-list"></div>
-    </section>
 
     <div class="plan-details">
       <h2 class="technical-section-title" id="technical-section-title">Quadro técnico</h2>
@@ -16572,6 +16574,7 @@ const FloorPlanHtmlExport = {
       return;
     }
 
+    if (!plan.facade3dActivated) plan.activateFacade3D();
     const hasFacade3DCanvas = Boolean(
       plan.facade3dLayer?.querySelector("canvas.facade-3d-canvas"),
     );
@@ -17833,10 +17836,45 @@ class FloorPlan {
   }
 
   renderFacade3D() {
+    if (!this.facade3dActivated) return;
     this.errors = this.errors.filter((error) => error.source !== "facade-3d");
     const result = window.FloorPlanFacades3D?.render(this, { direction: "front" });
     this.updateErrorList();
     return result;
+  }
+
+  activateFacade3D() {
+    if (!this.currentConfig || !this.facade3dLayer) return;
+    this.facade3dActivated = true;
+    this.facade3dObserver?.disconnect();
+    try {
+      this.renderFacade3D();
+    } catch (error) {
+      const detail = error?.stack || error?.message || String(error);
+      this.errors.push({ category: "presentation", message: `Falha ao renderizar a fachada 3D: ${detail}` });
+      this.facade3dLayer.replaceChildren();
+      const message = document.createElement("pre");
+      message.className = "facade-3d-error";
+      message.textContent = `Falha ao renderizar a fachada 3D:\n${detail}`;
+      this.facade3dLayer.append(message);
+      this.updateErrorList();
+    }
+  }
+
+  observeFacade3D() {
+    const section = this.facade3dLayer?.closest(".facade-3d-section");
+    if (!section) return;
+    section.hidden = false;
+    if (this.facade3dActivated) {
+      this.activateFacade3D();
+    } else if (typeof IntersectionObserver === "undefined") {
+      this.activateFacade3D();
+    } else if (!this.facade3dObserver) {
+      this.facade3dObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) this.activateFacade3D();
+      }, { rootMargin: "300px" });
+      this.facade3dObserver.observe(section);
+    }
   }
 
   formatSolarTime(hour) {
@@ -18386,23 +18424,7 @@ class FloorPlan {
     ];
     const facades = config.facades ?? defaultFacades;
     this.renderFacades(facades);
-    if (this.facade3dLayer) {
-      this.facade3dLayer.closest(".facade-3d-section")?.toggleAttribute("hidden", false);
-      try {
-        this.renderFacade3D();
-      } catch (error) {
-        const detail = error?.stack || error?.message || String(error);
-        this.errors.push({
-          category: "presentation",
-          message: `Falha ao renderizar a fachada 3D: ${detail}`,
-        });
-        this.facade3dLayer.replaceChildren();
-        const message = document.createElement("pre");
-        message.className = "facade-3d-error";
-        message.textContent = `Falha ao renderizar a fachada 3D:\n${detail}`;
-        this.facade3dLayer.append(message);
-      }
-    }
+    this.observeFacade3D();
     this.updateSummary();
     this.updateErrorList();
     [this.downloadButton, this.markdownButton, this.dxfButton].forEach(

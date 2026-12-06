@@ -296,7 +296,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   margin: 0;
 }
 .facade-3d-section {
-  order: 4;
+  order: 8;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -548,7 +548,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 }
 
 .plan-details {
-  order: 8;
+  order: 9;
   display: block;
   width: min(100%, 1240px);
   margin: 18px auto 0;
@@ -1532,9 +1532,9 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     letter-spacing: 0.14em;
   }
 
-  .facade-3d-section > h2::before { content: "01 / PERSPECTIVA"; }
-  .plan-layout > h2::before { content: "02 / PLANTA BAIXA"; }
-  .facade-secondary-section > h2::before { content: "03 / ELEVAÇÕES"; }
+  .facade-3d-section > h2::before { content: "03 / PERSPECTIVA"; }
+  .plan-layout > h2::before { content: "01 / PLANTA BAIXA"; }
+  .facade-secondary-section > h2::before { content: "02 / ELEVAÇÕES"; }
   .plan-details > h2::before { content: "04 / QUADRO TÉCNICO"; }
 
   .facade-3d-section {
@@ -1661,7 +1661,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     position: sticky;
     top: 76px;
     grid-column: 1;
-    grid-row: 4;
+    grid-row: 3 / span 4;
     align-self: start;
     width: 140px;
     margin: 0;
