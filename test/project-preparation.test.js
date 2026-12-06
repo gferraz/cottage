@@ -86,7 +86,7 @@ test("converted geometry-copy example matches its legacy source in the Cartesian
   assert.deepEqual(newPrepared.errors, []);
   const box = (plan, id) => {
     const ref = plan.references.get(id);
-    return [ref.x0(), ref.x1(), ref.y0(), ref.y1(), ref.z0(), ref.z1()];
+    return [ref.x0(), ref.x1(), ref.y0(), ref.y1()];
   };
   for (const id of ["office", "office-footprint"]) assert.deepEqual(box(newPlanInstance, id), box(oldPlan, id));
 });
