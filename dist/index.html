@@ -4135,6 +4135,21 @@ const FloorPlanCoordinates = {
     return adapter;
   },
 
+  // Temporary boundary between the historical model axis and the authored
+  // coordinates. Remove this conversion when the model itself is Cartesian.
+  authoredX(reference, system, field = "x0") {
+    if (system !== "cartesian") return reference[field]();
+    const opposite = { x0: "x1", x1: "x0", xc: "xc" }[field];
+    if (!opposite) throw new Error(`Referência X desconhecida: ${field}`);
+    return -reference[opposite]();
+  },
+
+  terrainX(reference, bounds, position, system, field) {
+    const authored = this.authoredX(reference, system, field);
+    const origin = system === "cartesian" ? -bounds.x1 : bounds.x0;
+    return authored - origin + Number(position ?? 0);
+  },
+
   normalize(config, state, adapter = this.adapterFor(state)) {
     if (state.normalized) return config;
     const result = adapter.normalize(config);
@@ -4925,8 +4940,9 @@ const FloorPlanModel = {
         floor,
         z: floor.storey ? storeyLevels.get(floor.storey) : Number(floor.z0 ?? 0),
         y: Math.min(...references.map(reference => reference.y0())),
-        x: Math.min(...references.map(reference => plan.model?.coordinateSystem === "cartesian"
-          ? -reference.x1() : reference.x0())),
+        x: Math.min(...references.map(reference => FloorPlanCoordinates.authoredX(
+          reference, plan.model?.coordinateSystem,
+        ))),
       };
     });
     const compare = (a, b) => {
@@ -6411,7 +6427,7 @@ const FloorPlanTerrainGeometry = {
     const grid = grading.grid;
     const placement = plan.model.config.building;
     let bounds;
-    const reflected = FloorPlanCoordinates.readState(plan.model.config).system === "cartesian";
+    const system = FloorPlanCoordinates.readState(plan.model.config).system;
     const position = placement?.position ?? { x: 0, y: 0 };
     const resolve = (value, axis) => {
       if (typeof value === "number") return value;
@@ -6436,9 +6452,9 @@ const FloorPlanTerrainGeometry = {
         };
         if (["x0", "x1", "xc"].includes(method)) {
           bounds ??= plan.buildingReferenceBounds();
-          const actual = reflected ? { x0: "x1", x1: "x0", xc: "xc" }[method] : method;
-          return reflected ? -measure(actual) + bounds.x1 + Number(position.x ?? 0)
-            : measure(actual) - bounds.x0 + Number(position.x ?? 0);
+          return FloorPlanCoordinates.terrainX({
+            x0: () => measure("x0"), x1: () => measure("x1"), xc: () => measure("xc"),
+          }, bounds, position.x, system, method);
         }
         if (["y0", "y1", "yc"].includes(method)) {
           bounds ??= plan.buildingReferenceBounds();

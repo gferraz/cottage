@@ -12,7 +12,7 @@ const FloorPlanTerrainGeometry = {
     const grid = grading.grid;
     const placement = plan.model.config.building;
     let bounds;
-    const reflected = FloorPlanCoordinates.readState(plan.model.config).system === "cartesian";
+    const system = FloorPlanCoordinates.readState(plan.model.config).system;
     const position = placement?.position ?? { x: 0, y: 0 };
     const resolve = (value, axis) => {
       if (typeof value === "number") return value;
@@ -37,9 +37,9 @@ const FloorPlanTerrainGeometry = {
         };
         if (["x0", "x1", "xc"].includes(method)) {
           bounds ??= plan.buildingReferenceBounds();
-          const actual = reflected ? { x0: "x1", x1: "x0", xc: "xc" }[method] : method;
-          return reflected ? -measure(actual) + bounds.x1 + Number(position.x ?? 0)
-            : measure(actual) - bounds.x0 + Number(position.x ?? 0);
+          return FloorPlanCoordinates.terrainX({
+            x0: () => measure("x0"), x1: () => measure("x1"), xc: () => measure("xc"),
+          }, bounds, position.x, system, method);
         }
         if (["y0", "y1", "yc"].includes(method)) {
           bounds ??= plan.buildingReferenceBounds();

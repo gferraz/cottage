@@ -5,6 +5,13 @@ require("./helpers/load-modules");
 
 const { FloorPlanGeometryBox } = globalThis;
 
+test("Cartesian bounds retain axis ordering across the origin", () => {
+  const box = FloorPlanGeometryBox.fromValues({ x: -7, y: -3, z0: -2, w: 10, l: 8, h: 5 });
+  assert.deepEqual([box.x0(), box.xc(), box.x1()], [-7, -2, 3]);
+  assert.deepEqual([box.y0(), box.yc(), box.y1()], [-3, 1, 5]);
+  assert.deepEqual([box.z0(), box.zc(), box.z1()], [-2, 0.5, 3]);
+});
+
 test("nominal envelope spans separated parts and elevations without filling their occupied area", () => {
   const parts = [
     { x: -3, y: 2, w: 1, l: 2, z0: -1, z1: 0, h: 1, rotation: 45 },

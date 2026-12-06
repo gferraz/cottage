@@ -23,6 +23,16 @@ test('four starting directions anchor the envelope and compute six risers and fi
   }
 });
 
+test('stair directions retain their sign and ascending elevations', () => {
+  for (const direction of ['+x', '-x', '+y', '-y']) {
+    const [part] = generate([flight(direction)]);
+    assert.equal(part.stairAxis, direction.endsWith('x') ? 'horizontal' : 'vertical');
+    assert.equal(part.stairDirection, direction.startsWith('+') ? 'forward' : 'reverse');
+    assert.equal(part.stairRise, 'up');
+    assert.ok(part.z0 < part.z1);
+  }
+});
+
 test('L curves connect at full width in every orientation', () => {
   for (const a of ['+x', '-x', '+y', '-y']) for (const b of ['+x', '-x', '+y', '-y']) {
     if (a.endsWith(b.at(-1))) continue;

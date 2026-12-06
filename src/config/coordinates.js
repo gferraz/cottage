@@ -38,6 +38,21 @@ const FloorPlanCoordinates = {
     return adapter;
   },
 
+  // Temporary boundary between the historical model axis and the authored
+  // coordinates. Remove this conversion when the model itself is Cartesian.
+  authoredX(reference, system, field = "x0") {
+    if (system !== "cartesian") return reference[field]();
+    const opposite = { x0: "x1", x1: "x0", xc: "xc" }[field];
+    if (!opposite) throw new Error(`Referência X desconhecida: ${field}`);
+    return -reference[opposite]();
+  },
+
+  terrainX(reference, bounds, position, system, field) {
+    const authored = this.authoredX(reference, system, field);
+    const origin = system === "cartesian" ? -bounds.x1 : bounds.x0;
+    return authored - origin + Number(position ?? 0);
+  },
+
   normalize(config, state, adapter = this.adapterFor(state)) {
     if (state.normalized) return config;
     const result = adapter.normalize(config);

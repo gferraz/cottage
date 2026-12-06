@@ -54,6 +54,14 @@ test('an injected adapter is called once and receives symbolic geometry', () => 
   assert.equal(calls, 1);
 });
 
+test('transitional X boundary resolves both bounds and terrain placement', () => {
+  const ref = { x0: () => -8, x1: () => -3, xc: () => -5.5 };
+  const bounds = { x0: -10, x1: -2 };
+  assert.deepEqual(['x0', 'xc', 'x1'].map(field => FloorPlanCoordinates.authoredX(ref, 'cartesian', field)), [3, 5.5, 8]);
+  assert.deepEqual(['x0', 'xc', 'x1'].map(field => FloorPlanCoordinates.terrainX(ref, bounds, 4, 'cartesian', field)), [5, 7.5, 10]);
+  assert.deepEqual(['x0', 'xc', 'x1'].map(field => FloorPlanCoordinates.terrainX(ref, bounds, 4, 'legacy', field)), [6, 8.5, 11]);
+});
+
 test('Symbolic reflection preserves local origins, asymmetric insets and roof defaults', () => {
   const config = {
     config: { roofs: { eaves: { left: 'params.a', right: 'params.b', pitch: 30 }, rake: [0.1, 0.4] } },
