@@ -15,6 +15,17 @@ const FloorPlanFacadeGeometry = {
     };
   },
 
+  viewportWidth(direction, configuredWidth, span, padding) {
+    return direction === "left" || direction === "right"
+      ? Math.max(configuredWidth, span + 2 * padding) : configuredWidth;
+  },
+
+  windowSymbolPoints(points, kind, direction, frame) {
+    if (kind !== "opening" || direction !== "front" || frame !== "cartesian") return points;
+    const [x1, y1, x2, y2] = points;
+    return [1 - x1, y1, 1 - x2, y2];
+  },
+
   depthOrderedFaces(faces, facadeEdge) {
     const direction = facadeEdge === "min" ? 1 : -1;
     // Stable ties preserve the order: surface, outline, then openings.

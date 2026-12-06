@@ -18,7 +18,7 @@ Esses arquivos permanecem identificados como históricos durante a transição. 
 
 ## Verificações pendentes
 
-- Conferir em todas as plantas ativas a planta baixa, fachadas, perspectiva, sobreposições e exportações, comparando com os registros anteriores.
+- A revisão visual das cinco plantas ativas no modelo cartesiano experimental foi concluída; a comparação das exportações pertence à próxima etapa.
 - A planta e a fachada frontal das kitnets foram verificadas no navegador após o ajuste da margem do terreno; a edificação não aparece mais cortada lateralmente.
 - Migrar o modelo interno para o contrato cartesiano, revisar as fronteiras de saída e retirar a adaptação temporária de implantação e seu marcador após a conversão.
 
@@ -55,3 +55,21 @@ Para executar toda a suíte no referencial experimental:
 ```sh
 node --require ./test/helpers/cartesian-default.js --test test/*.test.js
 ```
+
+### Verificação visual do modelo cartesiano
+
+Uma cópia temporária do distribuível com o modelo cartesiano direto foi aberta no navegador. A planta baixa e a fachada frontal de `cottage-left-living.json5` e a fachada e perspectiva de `kitnets-balneario-camboriu.json5` carregaram sem erros de console. As setas das janelas na fachada frontal das kitnets inicialmente apareciam invertidas; a projeção dos símbolos foi corrigida e conferida novamente. A revisão visual foi concluída para as cinco plantas; ainda falta comparar as exportações completas antes de mudar o padrão da aplicação.
+
+### Revisão visual concluída
+
+No navegador, com o modelo cartesiano experimental e a seleção de visibilidade inicial de cada arquivo, foram percorridas a planta baixa, a fachada frontal, as três fachadas secundárias e a perspectiva das cinco plantas:
+
+| Arquivo | Resultado |
+| --- | --- |
+| `cottage-ferraz-cesar-2-level-floors.json5` | Vistas e terreno carregados; sem erros de console. |
+| `cottage-ferraz-cesar-v1.0.json5` | Vistas e terreno carregados; sem erros de console. |
+| `cottage-ferraz-cesar-pisos-livres.json5` | Vistas e terreno carregados; sem erros de console. |
+| `cottage-left-living.json5` | Vistas e terreno carregados; sem erros de console. |
+| `kitnets-balneario-camboriu.json5` | Vistas carregadas; a fachada lateral maior que a área da planta foi reenquadrada e verificada novamente. |
+
+A conferência cobre as vistas apresentadas e as seleções iniciais, não todas as combinações de filtros, dimensões e câmera. A próxima etapa é comparar as exportações HTML e DXF.

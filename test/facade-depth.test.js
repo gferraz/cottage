@@ -89,3 +89,22 @@ for (const facadeEdge of ['min', 'max']) {
       { ...options, explicitDepth: true, coversProjectedWall: true }), true);
   });
 }
+
+
+test('front window symbols retain their visual direction in both model frames', () => {
+  const points = [0.15, 0.5, 0.85, 0.5];
+  assert.deepEqual(FloorPlanFacadeGeometry.windowSymbolPoints(points, 'opening', 'front', 'cartesian'),
+    [0.85, 0.5, 0.15000000000000002, 0.5]);
+  for (const [kind, direction, frame] of [['grid', 'front', 'cartesian'],
+    ['opening', 'rear', 'cartesian'], ['opening', 'front', 'legacy']])
+    assert.deepEqual(FloorPlanFacadeGeometry.windowSymbolPoints(points, kind, direction, frame), points);
+  assert.deepEqual(points, [0.15, 0.5, 0.85, 0.5]);
+});
+
+
+test('side elevations fit a building wider than the plan viewport without clipping', () => {
+  assert.equal(FloorPlanFacadeGeometry.viewportWidth('left', 14, 14.45, 0.5), 15.45);
+  assert.equal(FloorPlanFacadeGeometry.viewportWidth('right', 14, 14.45, 0.5), 15.45);
+  assert.equal(FloorPlanFacadeGeometry.viewportWidth('left', 24, 14.45, 0.5), 24);
+  assert.equal(FloorPlanFacadeGeometry.viewportWidth('front', 14, 14.45, 0.5), 14);
+});

@@ -401,7 +401,8 @@ const FloorPlanFacades = {
       const max = Math.max(...coordinates);
       const padding = 0.5;
       const width = Math.max(max - rawMin, 1);
-      const viewportWidth = Number(plan.viewport?.size?.[0] ?? width + padding * 2);
+      const configuredWidth = Number(plan.viewport?.size?.[0] ?? width + padding * 2);
+      const viewportWidth = FloorPlanFacadeGeometry.viewportWidth(direction, configuredWidth, width, padding);
       const frontAligned = direction === "front";
       const viewportOriginX = Number(plan.viewport?.origin?.[0] ?? 0);
       const buildingOffsetX =
@@ -467,7 +468,7 @@ const FloorPlanFacades = {
       const svg = document.createElementNS(svgNamespace, "svg");
       svg.classList.add("facade-view");
       svg.setAttribute("width", `${viewWidth}`);
-      svg.style.width = `${viewWidth}px`;
+      svg.style.width = viewportWidth > configuredWidth ? "100%" : `${viewWidth}px`;
       svg.setAttribute("height", `${viewHeight}`);
       svg.setAttribute(
         "viewBox",
@@ -1136,7 +1137,9 @@ const FloorPlanFacades = {
             rect.style.stroke = framing.color;
             rect.style.strokeWidth = `${Math.max(1, framing.frame * scale)}`;
             rect.style.vectorEffect = "non-scaling-stroke";
-            for (const { points: [x1, y1, x2, y2], kind } of FloorPlanOpenings.windowLines(opening)) {
+            for (const { points, kind } of FloorPlanOpenings.windowLines(opening)) {
+              const [x1, y1, x2, y2] = FloorPlanFacadeGeometry.windowSymbolPoints(
+                points, kind, direction, plan.model?.coordinateFrame);
               const line = document.createElementNS(svgNamespace, "line");
               line.setAttribute("x1", `${windowX + x1 * windowWidth}`);
               line.setAttribute("y1", `${windowY + y1 * windowHeight}`);
