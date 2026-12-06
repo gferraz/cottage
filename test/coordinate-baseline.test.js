@@ -85,6 +85,26 @@ test("doors on all four sides retain their Cartesian positions and hinges", () =
   ]);
 });
 
+test("equivalent legacy and Cartesian definitions retain the same room and opening geometry", () => {
+  const source = { coordinate_system: "cartesian", floors: [{ id: "ground", z0: -1, ceiling_height: 3,
+    rooms: [{ id: "room", rectangle: [-7, -3, 2, 4], walls: ["front", "rear", "left", "right"],
+      doors: [
+        { id: "front-door", wall: "front", dx: 1, w: 0.8 },
+        { id: "rear-door", wall: "rear", dx: 3, w: 1 },
+        { id: "left-door", wall: "left", dy: 2, w: 0.9 },
+        { id: "right-door", wall: "right", dy: 4, w: 0.7 },
+      ] }],
+  }] };
+  const legacy = FloorPlanCoordinates.reflectX(FloorPlanModel.normalizeWallSides(source));
+  legacy.coordinate_system = "legacy";
+  const cartesianPlan = prepare(source);
+  const legacyPlan = prepare(legacy);
+  assert.deepEqual(cartesianRoom(legacyPlan, "room"), cartesianRoom(cartesianPlan, "room"));
+  const openings = plan => plan.allOpenings.map(({ id, wall, x, y, w, h, hinge }) =>
+    [id, wall, ...[x, y, w, h].map(round), hinge]);
+  assert.deepEqual(openings(legacyPlan), openings(cartesianPlan));
+});
+
 test("DXF retains the physical perimeter of a Cartesian room", () => {
   const plan = prepare({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
     { id: "room", rectangle: [2, 3, 8, 7], walls: ["front", "rear", "left", "right"] },
@@ -101,4 +121,26 @@ test("DXF retains the physical perimeter of a Cartesian room", () => {
     .map(entry => [round(-Number(entry["10"])), round(Number(entry["20"])),
       round(-Number(entry["11"])), round(Number(entry["21"]))]);
   assert.deepEqual(walls, [[8, 3, 2, 3], [8, 7, 2, 7], [8, 3, 8, 7], [2, 3, 2, 7]]);
+});
+
+test("DXF sends lines, labels and door arcs through its output frame", () => {
+  const plan = prepare({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
+    { id: "room", label: "Sala", rectangle: [2, 3, 8, 7], walls: ["front", "rear", "left", "right"],
+      doors: [{ id: "door", wall: "front", dx: 1, w: 0.8 }] },
+  ] }] });
+  const expected = FloorPlanExport.toDxf(plan);
+  const frame = FloorPlanExport.dxfFrame;
+  let points = 0, arcs = 0;
+  try {
+    FloorPlanExport.dxfFrame = {
+      point(...values) { points++; return frame.point(...values); },
+      arc(...values) { arcs++; return frame.arc(...values); },
+    };
+    assert.equal(FloorPlanExport.toDxf(plan), expected);
+    assert.ok(points > 2);
+    assert.ok(arcs > 0);
+    assert.match(expected, /\nTEXT\n/);
+  } finally {
+    FloorPlanExport.dxfFrame = frame;
+  }
 });

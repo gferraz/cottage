@@ -1,4 +1,11 @@
 const FloorPlanExport = {
+  // The current exporter writes the model frame directly. Keep point and arc
+  // conversion together at the DXF boundary when that frame changes.
+  dxfFrame: {
+    point(x, y, z = 0) { return [x, y, z]; },
+    arc(start, end) { return [start, end]; },
+  },
+
   roofMetrics(plan, roof) {
     if (roof.type === "bay-hip") {
       try { return FloorPlanBayWindow.roofGeometry(plan, roof); } catch { return null; }
@@ -86,29 +93,37 @@ const FloorPlanExport = {
         lines.push(String(value));
       });
     };
-    const line = (layer, x1, y1, x2, y2, z1 = 0, z2 = z1) =>
-      add(0, "LINE", 8, layer, 10, x1, 20, y1, 30, z1, 11, x2, 21, y2, 31, z2);
-    const text = (layer, value, x, y, height = 0.25) =>
-      add(0, "TEXT", 8, layer, 10, x, 20, y, 30, 0, 40, height, 1, value);
-    const arc = (layer, x, y, radius, start, end) =>
+    const line = (layer, x1, y1, x2, y2, z1 = 0, z2 = z1) => {
+      const [a, b, c] = this.dxfFrame.point(x1, y1, z1);
+      const [d, e, f] = this.dxfFrame.point(x2, y2, z2);
+      add(0, "LINE", 8, layer, 10, a, 20, b, 30, c, 11, d, 21, e, 31, f);
+    };
+    const text = (layer, value, x, y, height = 0.25) => {
+      const [a, b, c] = this.dxfFrame.point(x, y);
+      add(0, "TEXT", 8, layer, 10, a, 20, b, 30, c, 40, height, 1, value);
+    };
+    const arc = (layer, x, y, radius, start, end) => {
+      const [a, b, c] = this.dxfFrame.point(x, y);
+      const [first, last] = this.dxfFrame.arc(start, end);
       add(
         0,
         "ARC",
         8,
         layer,
         10,
-        x,
+        a,
         20,
-        y,
+        b,
         30,
-        0,
+        c,
         40,
         radius,
         50,
-        start,
+        first,
         51,
-        end,
+        last,
       );
+    };
 
     add(0, "SECTION", 2, "HEADER", 9, "$ACADVER", 1, "AC1009", 0, "ENDSEC");
     add(0, "SECTION", 2, "TABLES", 0, "TABLE", 2, "LAYER", 70, 15);
