@@ -33,7 +33,7 @@ test("terrain triangles retain a ridge crossing the middle of the path", () => {
   assert.ok(faces.flat().every(([x, , z]) => Math.abs(z - (1 - Math.abs(x - 5) / 5)) < 1e-8));
 });
 
-test("the cottage driveway resolves in the Cartesian project against the garage", () => {
+test("the cottage paths reach the garage and the porch stairs in the Cartesian project", () => {
   const fs = require("node:fs");
   for (const name of ["models/terrain", "models/metrics", "config/catalog", "models/geometry",
     "models/geometry-domain", "models/walls", "models/model", "models/validation",
@@ -42,10 +42,25 @@ test("the cottage driveway resolves in the Cartesian project against the garage"
   window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync("lib/windows.json5", "utf8"));
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject(FloorPlanParser.parse(fs.readFileSync("cottage-left-living.json5", "utf8")));
-  assert.equal(plan.allPaths.length, 1, JSON.stringify(plan.errors));
-  const [driveway] = plan.allPaths;
+  const driveway = plan.allPaths.find(path => path.id === "garage-driveway");
+  assert.ok(driveway, JSON.stringify(plan.errors));
   const garage = plan.getRoomGeometry("garage");
   const arrival = driveway.points.filter(p => p[1] === garage.y0());
   assert.equal(arrival.length, 2);
   assert.ok(arrival.every(([x]) => x > garage.x0() && x < garage.x1()));
+
+  const sidewalk = plan.allPaths.find(path => path.id === "porch-sidewalk");
+  assert.ok(sidewalk, JSON.stringify(plan.errors));
+  const stairs = plan.references.get("front-stairs");
+  const atStairs = sidewalk.points.filter(([, y]) => y === stairs.y0());
+  assert.equal(atStairs.length, 2);
+  assert.ok(Math.abs(atStairs[0][0] + atStairs[1][0] - 2 * stairs.xc()) < 1e-8);
+  const placement = plan.model.config.building.position;
+  const bounds = plan.buildingReferenceBounds();
+  const atStreet = sidewalk.points.filter(([, y]) => y - bounds.y0 + placement.y === 0);
+  assert.equal(atStreet.length, 2);
+  assert.ok(atStreet.every(([x]) => {
+    const localX = bounds.x1 - x + placement.x;
+    return localX >= 0 && localX <= 18.387;
+  }));
 });

@@ -63,6 +63,16 @@
         a: [["garage.x0 + 0.4", -3], ["garage.x0 + 0.4", "garage.y0"]],
         b: [["garage.x1 - 0.6", -3], ["garage.x1 - 0.6", 6], ["garage.x1 - 0.4", "garage.y0"]]
       }
+    },
+    {
+      id: "porch-sidewalk",
+      label: "Calçada da varanda",
+      type: "sidewalk",
+      thickness: 0.08,
+      edges: {
+        a: [["front-stairs.xc - 0.9", -3], ["front-stairs.xc - 0.9", "front-stairs.y0"]],
+        b: [["front-stairs.xc + 0.9", -3], ["front-stairs.xc + 0.9", "front-stairs.y0"]]
+      }
     }
   ],
   zones: [
