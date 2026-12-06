@@ -113,9 +113,9 @@ test("floor features are prepared once and shared by diagnostics and global list
   ];
   config.floors[0].rooms[0].walls = ["front"];
   config.floors[0].rooms[0].doors = [{ id: "entry", wall: "front", transom: true }];
-  const original = FloorPlanReferences.prepareFloorFeatures;
+  const original = FloorPlanFloorFeatures.prepareFloorFeatures;
   const calls = [];
-  t.mock.method(FloorPlanReferences, "prepareFloorFeatures", function(plan, floor) {
+  t.mock.method(FloorPlanFloorFeatures, "prepareFloorFeatures", function(plan, floor) {
     calls.push(floor.id);
     return original.call(this, plan, floor);
   });

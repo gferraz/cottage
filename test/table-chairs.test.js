@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
 for (const name of ['config/catalog', 'models/geometry-box', 'models/geometry',
-  'models/geometry-domain', 'models/references', 'models/opening-definitions', 'models/openings', 'models/items', 'views/elements', 'main']) require(`../src/${name}.js`);
+  'models/geometry-domain', 'models/references', 'models/opening-definitions', 'models/openings', 'models/items', 'models/floor-features', 'views/elements', 'main']) require(`../src/${name}.js`);
 function prepare(table, z0 = 0) {
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     itemTypes: FloorPlanCatalog.items, currentFloorHeight: 0, references: new Map(), partReferenceStack: [],

@@ -26,9 +26,9 @@ const FloorPlanProject = {
       });
     }
     const floorFeatures = new Map(model.floors.map((floor) =>
-      [floor, FloorPlanReferences.prepareFloorFeatures(plan, floor)]));
+      [floor, FloorPlanFloorFeatures.prepareFloorFeatures(plan, floor)]));
     const floorErrors = new Map([...floorFeatures].map(([floor, features]) => [floor, features.errors]));
-    plan.prepareGlobalLists(config, floorFeatures);
+    FloorPlanFloorFeatures.prepareGlobalLists(plan, config, floorFeatures);
     FloorPlanRoomArea.prepareNetAreas(plan);
     plan.allSlabs = FloorPlanSlabs.collect(plan);
     FloorPlanHeadroom.prepare(plan);

@@ -15,6 +15,7 @@ src("config/parser");
 src("models/opening-definitions");
 src("models/opening-geometry");
 src("models/items");
+src("models/floor-features");
 src("models/openings");
 src("models/diagnostics");
 src("config/coordinates");
