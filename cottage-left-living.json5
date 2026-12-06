@@ -73,6 +73,16 @@
         a: [["front-stairs.xc - 0.9", -3], ["front-stairs.xc - 0.9", "front-stairs.y0"]],
         b: [["front-stairs.xc + 0.9", -3], ["front-stairs.xc + 0.9", "front-stairs.y0"]]
       }
+    },
+    {
+      id: "front-connector-sidewalk",
+      label: "Calçada de ligação frontal",
+      type: "sidewalk",
+      thickness: 0.08,
+      edges: {
+        a: [["garage.x1 - 0.6", "front-stairs.y0 - 1.4"], ["front-stairs.xc - 0.9", "front-stairs.y0 - 1.4"]],
+        b: [["garage.x1 - 0.6", "front-stairs.y0 - 0.2"], ["front-stairs.xc - 0.9", "front-stairs.y0 - 0.2"]]
+      }
     }
   ],
   zones: [

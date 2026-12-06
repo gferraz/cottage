@@ -63,4 +63,12 @@ test("the cottage paths reach the garage and the porch stairs in the Cartesian p
     const localX = bounds.x1 - x + placement.x;
     return localX >= 0 && localX <= 18.387;
   }));
+
+  const connector = plan.allPaths.find(path => path.id === "front-connector-sidewalk");
+  assert.ok(connector, JSON.stringify(plan.errors));
+  for (const path of [driveway, sidewalk]) {
+    const touches = connector.points.filter(point => path.points.some((start, index) =>
+      FloorPlanPaths.onSegment(start, path.points[(index + 1) % path.points.length], point)));
+    assert.equal(touches.length, 2);
+  }
 });
