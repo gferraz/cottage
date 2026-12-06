@@ -78,7 +78,7 @@ test('editor example and active file parse and all schema references exist', () 
     Object.values(value).forEach(visit);
   };
   visit(schema);
-  for (const file of ['test/fixtures/examples/parametros-e-aberturas.json5', 'test/fixtures/archive/cottage-ferraz-cesar.json5']) {
+  for (const file of ['test/fixtures/legacy/examples/parametros-e-aberturas.json5', 'test/fixtures/archive/cottage-ferraz-cesar.json5']) {
     const config = parser.parse(fs.readFileSync(file, 'utf8'), { filename: file });
     assert.ok(model.fromConfig(config).floors.length);
   }

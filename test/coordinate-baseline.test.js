@@ -22,6 +22,25 @@ const cartesianRoom = (plan, id) => {
   return [id, ...[-room.x1(), -room.x0(), room.y0(), room.y1(), room.z0()].map(round)];
 };
 
+test("Cartesian bounds preserve negative coordinates and asymmetric references", () => {
+  const plan = prepare({ floors: [{ id: "ground", z0: 1.25, ceiling_height: 3, rooms: [
+    { id: "west", rectangle: [-7, -3, -2, 1], walls: [] },
+    { id: "east", rectangle: [1, -2, 4, 3], walls: [] },
+  ] }] });
+  assert.deepEqual(["west", "east"].map(id => cartesianRoom(plan, id)), [
+    ["west", -7, -2, -3, 1, 1.25],
+    ["east", 1, 4, -2, 3, 1.25],
+  ]);
+});
+
+test("asymmetric terrain grid preserves cadastral elevations", () => {
+  const reference = { frontStart: { x: 10, y: 20 }, grading: {
+    grid: { x: [0, 4], rows: [{ y: 0, z: [1, 3] }, { y: 6, z: [2, 7] }] },
+  } };
+  const at = (x, y) => round(FloorPlanTerrainGeometry.elevationAt(reference, x, y));
+  assert.deepEqual([at(10, 20), at(14, 20), at(10, 26), at(14, 26)], [1, 3, 2, 7]);
+});
+
 test("reference plan retains room, stair, slab and placement geometry", () => {
   const source = FloorPlanParser.parse(fs.readFileSync("test/fixtures/cottage-left-living.json5", "utf8"));
   const plan = prepare(source, [["window", "Opening position is outside wall master-bathroom.left"]]);
