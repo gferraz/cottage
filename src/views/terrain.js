@@ -42,8 +42,7 @@ const FloorPlanTerrain = {
         : { x: planOffsetX, y: planOffsetY };
     const bounds = plan.buildingReferenceBounds();
     if (!bounds) return;
-    const edge = anchor === "terrain.front-start" && plan.model?.coordinateFrame === "cartesian" ? "x1" : "x0";
-    const translation = FloorPlanTerrainGeometry.buildingTranslation(anchorPoint, { x: localX, y: localY }, bounds, edge);
+    const translation = FloorPlanTerrainGeometry.buildingTranslation(anchorPoint, { x: localX, y: localY }, bounds);
     plan.root.style.setProperty("--building-offset-x", translation.x);
     plan.root.style.setProperty("--building-offset-y", translation.y);
     if (plan.terrainReference) {

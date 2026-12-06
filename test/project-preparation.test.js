@@ -460,18 +460,16 @@ test("terrain grid formulas resolve building references in terrain coordinates",
   assert.equal(FloorPlanTerrainGeometry.profile(plan.currentConfig.terrain.grading).grid.rows[1].z[3], -0.25);
 });
 
-test("terrain grid references resolve identically with a direct Cartesian model", () => {
+test("Cartesian terrain grid references use the building minimum X edge", () => {
   require('../src/models/metrics');
   const config = source();
-  config.building = { reference: 'room', position: { x: 4, y: 3 } };
-  config.terrain = { grading: { grid: { x: [0, 'room.x0', 'room.x1', 'room.x1 + 2'],
+  config.building = { reference: 'room', position: { x: -8, y: 3 } };
+  config.terrain = { grading: { grid: { x: [-10, 'room.x0', 'room.x1', 0],
     rows: [{ y: 0, z: [0] }, { y: 'room.y1', z: [-1, -4] }] } } };
-  const direct = newPlan(), historical = newPlan();
+  const direct = newPlan();
   const adapter = { coordinateFrame: 'cartesian', normalize: input => FloorPlanParser.cloneWithMetadata(input) };
   direct.prepareProject(config, { coordinateAdapter: adapter });
-  historical.prepareProject(config);
-  assert.deepEqual(direct.currentConfig.terrain.grading.grid, historical.currentConfig.terrain.grading.grid);
-  assert.deepEqual(direct.currentConfig.terrain.grading.grid.x, [0, 4, 8, 10]);
+  assert.deepEqual(direct.currentConfig.terrain.grading.grid.x, [-10, -8, -4, 0]);
   assert.equal(direct.getRoomGeometry('room').x0(), 0);
   const reloaded = FloorPlanModel.fromConfig(direct.model.config);
   assert.equal(reloaded.coordinateFrame, 'cartesian');

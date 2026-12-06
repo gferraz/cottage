@@ -195,9 +195,16 @@ test("DXF retains the physical perimeter of a Cartesian room", () => {
     else if (entity) entity[code] = value;
   }
   const walls = entities.filter(entry => entry.type === "LINE" && entry["8"] === "WALLS")
-    .map(entry => [round(-Number(entry["10"])), round(Number(entry["20"])),
-      round(-Number(entry["11"])), round(Number(entry["21"]))]);
+    .map(entry => [round(Number(entry["10"])), round(Number(entry["20"])),
+      round(Number(entry["11"])), round(Number(entry["21"]))]);
   assert.deepEqual(walls, [[8, 3, 2, 3], [8, 7, 2, 7], [8, 3, 8, 7], [2, 3, 2, 7]]);
+});
+
+test("DXF reflection keeps Cartesian door arcs counterclockwise", () => {
+  assert.deepEqual(FloorPlanExport.dxfFrame.point(-3, 2, -1, true), [3, 2, -1]);
+  assert.deepEqual(FloorPlanExport.dxfFrame.arc(0, 90, true), [90, 180]);
+  assert.deepEqual(FloorPlanExport.dxfFrame.arc(270, 360, true), [180, 270]);
+  assert.deepEqual(FloorPlanExport.dxfFrame.arc(0, 90, false), [0, 90]);
 });
 
 test("DXF sends lines, labels and door arcs through its output frame", () => {
