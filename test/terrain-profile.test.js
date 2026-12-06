@@ -168,3 +168,17 @@ test("grid expands trailing elevations and triangulates each cell consistently",
     { x: [0, 1], rows: [{ y: 0, z: [0] }, { y: 0, z: [1] }] }
   ]) assert.throws(() => terrain.profile({ grid }), /terrain.grading.grid/);
 });
+
+test("Cartesian grid displays its smallest X on the public left", () => {
+  const grading = terrain.profile({ grid: { x: [0, 4, 10], rows: [
+    { y: 0, z: [1, 2, 4] }, { y: 10, z: [1, 2, 4] }
+  ] } });
+  const oriented = terrain.orientGrid(grading, 12, true);
+  assert.deepEqual(oriented.grid.x, [2, 8, 12]);
+  assert.deepEqual(oriented.grid.rows[0].z, [4, 2, 1]);
+  const site = { frontStart: { x: 5, y: 0 }, grading: oriented };
+  assert.equal(terrain.elevationAt(site, 17, 5), 1);
+  assert.equal(terrain.elevationAt(site, 7, 5), 4);
+  assert.deepEqual(grading.grid.x, [0, 4, 10]);
+  assert.equal(terrain.orientGrid(grading, 12, false), grading);
+});

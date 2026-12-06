@@ -1,4 +1,12 @@
 const FloorPlanTerrainGeometry = {
+  orientGrid(grading, frontLength, reflected) {
+    if (!grading?.grid || !reflected) return grading;
+    const { grid } = grading;
+    return { ...grading, grid: {
+      x: grid.x.map(x => frontLength - x).reverse(),
+      rows: grid.rows.map(row => ({ ...row, z: [...row.z].reverse() }))
+    } };
+  },
   resolveGrid(plan, grading) {
     if (!grading?.grid) return grading;
     const grid = grading.grid;
