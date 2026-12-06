@@ -9,7 +9,13 @@ const FloorPlanItems = {
       const nightstand = item.nightstand ?? plan.itemTypes?.[item.type]?.nightstand;
 
       const definition = plan.itemTypes?.[item.type];
-      const side = nightstand?.side ?? definition?.nightstand?.side ?? (item.type === "twin-bed" ? "right" : "both");
+      let side = nightstand?.side ?? definition?.nightstand?.side ?? (item.type === "twin-bed" ? "right" : "both");
+      // The accessory side is authored in the source frame; reflection swaps
+      // the bed's local left and right even when the side comes from defaults.
+      if (plan.model?.coordinateSystem && FloorPlanCoordinates.axesDiffer(plan.model.coordinateSystem, plan.model.coordinateFrame)) {
+        if (side === "left") side = "right";
+        else if (side === "right") side = "left";
+      }
       const sides = nightstand === undefined || side === "none" ? [] : side === "both" ? ["left", "right"] : [side];
       const recamier = item.recamier ?? definition?.recamier;
       return [item, ...this.chairItems(plan, floor, item), ...(recamier === true ? [{
@@ -38,6 +44,7 @@ const FloorPlanItems = {
     const clearance = 0.05 + 0.45 / 2;
     if (table.type === "round-table") {
       // Sample the ellipse by arc length, including circular tables.
+      const xSign = plan.model?.coordinateFrame === "legacy" ? -1 : 1;
       const points = Array.from({ length: 721 }, (_, index) => {
         const angle = index * Math.PI / 360;
         return { x: w / 2 * Math.cos(angle), y: l / 2 * Math.sin(angle), angle };
@@ -54,9 +61,9 @@ const FloorPlanItems = {
         while (points[segment].distance < distance) segment++;
         const a = points[segment - 1], b = points[segment];
         const angle = a.angle + (b.angle - a.angle) * (distance - a.distance) / (b.distance - a.distance);
-        const nx = Math.cos(angle) / w, ny = Math.sin(angle) / l;
+        const nx = xSign * Math.cos(angle) / w, ny = Math.sin(angle) / l;
         const norm = Math.hypot(nx, ny);
-        seats.push({ x: w / 2 * Math.cos(angle) + clearance * nx / norm,
+        seats.push({ x: xSign * w / 2 * Math.cos(angle) + clearance * nx / norm,
           y: l / 2 * Math.sin(angle) + clearance * ny / norm,
           rotation: Math.atan2(-nx, ny) * 180 / Math.PI });
       }

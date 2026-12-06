@@ -125,7 +125,10 @@ const FloorPlanOpeningGeometry = {
       }
     }
 
-    const shift = hasPosition ? Math.round(position * 100) : 0;
+    // IDs describe the physical Cartesian offset, independent of the model frame.
+    const authoredPosition = horizontal && plan.model?.coordinateFrame === "legacy"
+      ? wallLength - width - position : position;
+    const shift = hasPosition ? Math.round(authoredPosition * 100 + 1e-9) : 0;
     const id = opening.id || `${roomId}-${target}-${shift}`;
     const openingDefaults = verticalDefaults[type] || {};
     const floorZ0 = Number(plan.currentFloorHeight) || 0;

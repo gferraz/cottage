@@ -99,6 +99,7 @@ const FloorPlanExport = {
       });
     };
     const line = (layer, x1, y1, x2, y2, z1 = 0, z2 = z1) => {
+      if (Math.hypot(x2 - x1, y2 - y1, z2 - z1) < 1e-9) return;
       const [a, b, c] = this.dxfFrame.point(x1, y1, z1, reflected);
       const [d, e, f] = this.dxfFrame.point(x2, y2, z2, reflected);
       add(0, "LINE", 8, layer, 10, a, 20, b, 30, c, 11, d, 21, e, 31, f);

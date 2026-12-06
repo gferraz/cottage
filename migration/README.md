@@ -73,3 +73,9 @@ No navegador, com o modelo cartesiano experimental e a seleção de visibilidade
 | `kitnets-balneario-camboriu.json5` | Vistas carregadas; a fachada lateral maior que a área da planta foi reenquadrada e verificada novamente. |
 
 A conferência cobre as vistas apresentadas e as seleções iniciais, não todas as combinações de filtros, dimensões e câmera. A próxima etapa é comparar as exportações HTML e DXF.
+
+### Comparação das exportações
+
+O teste `test/dxf-coordinate-equivalence.test.js` compara os DXFs das cinco plantas em ambos os modelos: linhas, arcos e textos são comparados por camada e coordenadas físicas, com tolerância de 0,00001 m, sem depender da ordem ou sentido dos segmentos. Ele também compara os identificadores das aberturas. A comparação encontrou diferenças na posição de criados-mudos, na distribuição das cadeiras de mesas redondas e no fogão de seis bocas; a adaptação temporária foi corrigida. Segmentos de comprimento quase zero deixaram de ser exportados.
+
+Os HTMLs de `cottage-left-living.json5` foram gerados nos dois modelos e abertos no navegador: ambos contêm cinco pavimentos, quatro fachadas e uma imagem de perspectiva, sem scripts. A planta, fachada e perspectiva do HTML cartesiano foram inspecionadas. A comparação visual completa de HTML para os outros quatro arquivos não foi realizada.
