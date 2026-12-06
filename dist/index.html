@@ -3851,7 +3851,7 @@ window.FloorPlanDiagnostics = FloorPlanDiagnostics;
 
 // Transitional bridge between the historical and Cartesian X axes.
 const FloorPlanLegacyCoordinateReflection = {
-  get reflectedPosition() { return FloorPlanCoordinates.reflectedPosition; },
+  get positionAnchorX() { return FloorPlanCoordinates.positionAnchorX; },
   // Small arithmetic trees keep references and parameters symbolic during an
   // axis change. No user expression is evaluated as JavaScript.
   expression(value) {
@@ -4016,7 +4016,9 @@ const FloorPlanLegacyCoordinateReflection = {
         const width = widthOf(entry) ?? 0;
         entry.pos = point(entry.pos);
         entry.pos[0] = this.arithmetic("-", entry.pos[0], width);
-        if (entry.rotation !== undefined || window.FloorPlanStairPath?.isPath(entry)) entry[this.reflectedPosition] = true;
+        // After reflection, pos identifies the maximum X edge of the
+        // footprint rather than its minimum. Preserve that anchor explicitly.
+        if (entry.rotation !== undefined || window.FloorPlanStairPath?.isPath(entry)) entry[this.positionAnchorX] = "max";
       }
       if (entry.anchor && window.FloorPlanStairPath?.isPath(entry)) {
         const anchor = entry.anchor;
@@ -4108,7 +4110,7 @@ const FloorPlanCoordinateAdapters = {
 
 const FloorPlanCoordinates = {
   normalizedKey: Symbol("normalized-coordinate-system"),
-  reflectedPosition: Symbol("reflected-position"),
+  positionAnchorX: Symbol("position-anchor-x"),
 
   internalWall(value) {
     return typeof value === "string"
@@ -15602,9 +15604,9 @@ const FloorPlanStairPath = {
       if (flight) incoming = d;
     }
     // Explicit anchors refer to the first flight; legacy pos anchors the envelope.
-    const reflected = Boolean(stair[window.FloorPlanCoordinates?.reflectedPosition]);
+    const positionAnchorX = stair[window.FloorPlanCoordinates?.positionAnchorX] ?? 'min';
     const anchored = anchor ? [result[0]] : result;
-    const highX = anchor ? xKey === 'x1' : reflected;
+    const highX = anchor ? xKey === 'x1' : positionAnchorX === 'max';
     const dx = origin[0] - (highX
       ? Math.max(...anchored.map(part => part.x + part.w))
       : Math.min(...anchored.map(part => part.x)));
@@ -15998,8 +16000,8 @@ const FloorPlanGeometryDomain = {
       const c = snap(Math.abs(Math.cos(angle))), s = snap(Math.abs(Math.sin(angle)));
       const width = geometry.w * c + geometry.l * s;
       const length = geometry.w * s + geometry.l * c;
-      const reflected = data[window.FloorPlanCoordinates?.reflectedPosition];
-      geometry.x += (reflected ? -1 : 1) * (width - geometry.w) / 2;
+      const anchorX = data[window.FloorPlanCoordinates?.positionAnchorX] ?? "min";
+      geometry.x += (anchorX === "max" ? -1 : 1) * (width - geometry.w) / 2;
       geometry.y += (length - geometry.l) / 2;
     }
     return geometry;

@@ -62,6 +62,14 @@ test('transitional X boundary resolves both bounds and terrain placement', () =>
   assert.deepEqual(['x0', 'xc', 'x1'].map(field => FloorPlanCoordinates.terrainX(ref, bounds, 4, 'legacy', field)), [6, 8.5, 11]);
 });
 
+test('reflection records the resulting X anchor for rotated positions', () => {
+  const source = { items: [{ id: 'table', pos: [2, 1], size: [3, 1], rotation: 30 }] };
+  const result = FloorPlanCoordinates.reflectX(source);
+  assert.deepEqual(result.items[0].pos, [-5, 1]);
+  assert.equal(result.items[0][FloorPlanCoordinates.positionAnchorX], 'max');
+  assert.equal(source.items[0][FloorPlanCoordinates.positionAnchorX], undefined);
+});
+
 test('Symbolic reflection preserves local origins, asymmetric insets and roof defaults', () => {
   const config = {
     config: { roofs: { eaves: { left: 'params.a', right: 'params.b', pitch: 30 }, rake: [0.1, 0.4] } },

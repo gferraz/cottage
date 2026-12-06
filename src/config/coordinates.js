@@ -11,7 +11,7 @@ const FloorPlanCoordinateAdapters = {
 
 const FloorPlanCoordinates = {
   normalizedKey: Symbol("normalized-coordinate-system"),
-  reflectedPosition: Symbol("reflected-position"),
+  positionAnchorX: Symbol("position-anchor-x"),
 
   internalWall(value) {
     return typeof value === "string"

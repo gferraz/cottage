@@ -196,9 +196,9 @@ const FloorPlanStairPath = {
       if (flight) incoming = d;
     }
     // Explicit anchors refer to the first flight; legacy pos anchors the envelope.
-    const reflected = Boolean(stair[window.FloorPlanCoordinates?.reflectedPosition]);
+    const positionAnchorX = stair[window.FloorPlanCoordinates?.positionAnchorX] ?? 'min';
     const anchored = anchor ? [result[0]] : result;
-    const highX = anchor ? xKey === 'x1' : reflected;
+    const highX = anchor ? xKey === 'x1' : positionAnchorX === 'max';
     const dx = origin[0] - (highX
       ? Math.max(...anchored.map(part => part.x + part.w))
       : Math.min(...anchored.map(part => part.x)));

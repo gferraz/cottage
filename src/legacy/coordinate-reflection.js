@@ -1,6 +1,6 @@
 // Transitional bridge between the historical and Cartesian X axes.
 const FloorPlanLegacyCoordinateReflection = {
-  get reflectedPosition() { return FloorPlanCoordinates.reflectedPosition; },
+  get positionAnchorX() { return FloorPlanCoordinates.positionAnchorX; },
   // Small arithmetic trees keep references and parameters symbolic during an
   // axis change. No user expression is evaluated as JavaScript.
   expression(value) {
@@ -165,7 +165,9 @@ const FloorPlanLegacyCoordinateReflection = {
         const width = widthOf(entry) ?? 0;
         entry.pos = point(entry.pos);
         entry.pos[0] = this.arithmetic("-", entry.pos[0], width);
-        if (entry.rotation !== undefined || window.FloorPlanStairPath?.isPath(entry)) entry[this.reflectedPosition] = true;
+        // After reflection, pos identifies the maximum X edge of the
+        // footprint rather than its minimum. Preserve that anchor explicitly.
+        if (entry.rotation !== undefined || window.FloorPlanStairPath?.isPath(entry)) entry[this.positionAnchorX] = "max";
       }
       if (entry.anchor && window.FloorPlanStairPath?.isPath(entry)) {
         const anchor = entry.anchor;

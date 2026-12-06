@@ -112,8 +112,8 @@ const FloorPlanGeometryDomain = {
       const c = snap(Math.abs(Math.cos(angle))), s = snap(Math.abs(Math.sin(angle)));
       const width = geometry.w * c + geometry.l * s;
       const length = geometry.w * s + geometry.l * c;
-      const reflected = data[window.FloorPlanCoordinates?.reflectedPosition];
-      geometry.x += (reflected ? -1 : 1) * (width - geometry.w) / 2;
+      const anchorX = data[window.FloorPlanCoordinates?.positionAnchorX] ?? "min";
+      geometry.x += (anchorX === "max" ? -1 : 1) * (width - geometry.w) / 2;
       geometry.y += (length - geometry.l) / 2;
     }
     return geometry;
