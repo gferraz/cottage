@@ -51,7 +51,7 @@
   zones: [
     { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
     { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red" },
-    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 9.5], visible: "true", color: "#fff2ad" }
+    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 9.5], visible: false, color: "#fff2ad" }
   ],
   stairs: [
     {
@@ -269,6 +269,22 @@
       slab: { visible: true },
       rooms: [
         {
+          id: "garage",
+          label: "Garagem",
+          top: "rear-transverse-roof",
+          pos: ["main.x0 - 4", "main.y1"],
+          size: [4, 6.5],
+          walls: ["front", "right", "rear", "left"],
+          doors: [
+            { from: "front", to: "exterior", w: 3.2 },
+            { from: "rear", to: "exterior", w: 3.2 }
+          ],
+          items: [
+            { title: "Carro", pos: ["garage.x1 - 2.8", "garage.y0 + 1"], size: [1.8, 4], type: "car", classes: "car" }
+          ],
+          classes: "service garage"
+        },
+        {
           id: "breakfast-nook",
           label: "Copa",
           from: ["vestibule.x0", "vestibule.y1"],
@@ -311,10 +327,10 @@
           ]
         },
         {
-          id: "launtry",
+          id: "laundry",
           label: "Lavanderia",
           from: ["main.x0", "powder.y1"],
-          to: ["dining.x1", "main.y1"],
+          to: ["dining.x1", "y0 + 1.8"],
           walls: ["rear", "left", "right"]
         },
         {
@@ -324,11 +340,11 @@
           to: ["dining.x1", "y0 + 1.2"],
           walls: ["rear", "left", "right"],
           doors: [
-            { wall: "right" }
+            { wall: "right", opens: "outside" }
           ],
           items: [
-            { type: "vanity", pos: ["x0 + 0.1", "y1 - 0.56"], rotation: 180 },
-            { type: "toilet", pos: ["x0 + 1.15", "y1 - 0.76"], rotation: 180 }
+            { type: "toilet", pos: ["x0 + 0.1", "y1 - 0.76"], rotation: 180 },
+            { type: "vanity", pos: ["x0 + 1.05", "y1 - 0.46"], size: [0.8, 0.4, 0.85], rotation: 180 }
           ]
         }
       ]
@@ -437,6 +453,17 @@
     }
   ],
   roofs: [
+    {
+      id: "rear-transverse-roof",
+      label: "Telhado dos fundos",
+      from: ["garage.x0", "garage.y0"],
+      to: ["kitchen.x1", "garage.y1"],
+      z0: "upper.z0 - 1",
+      orientation: "transverse",
+      pitch: 51,
+      eaves: { left: 0.5, right: 0.5 },
+      rake: 0.5
+    },
     {
       id: "main-roof",
       visible: false,
