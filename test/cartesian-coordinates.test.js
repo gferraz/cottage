@@ -29,6 +29,31 @@ test('coordinate state selects the default and prevents repeated reflection', ()
   assert.throws(() => FloorPlanCoordinates.readState({ coordinate_system: 'invalid' }), /Sistema de coordenadas desconhecido/);
 });
 
+test('coordinate adapters select the source convention and leave source unchanged', () => {
+  assert.equal(FloorPlanCoordinates.adapterFor({ system: 'cartesian' }), FloorPlanCoordinateAdapters.cartesian);
+  assert.equal(FloorPlanCoordinates.adapterFor({ system: 'legacy' }), FloorPlanCoordinateAdapters.legacy);
+  const source = { coordinate_system: 'legacy', rooms: [{ id: 'room', pos: [2, 0], size: [3, 2] }] };
+  const result = FloorPlanCoordinates.normalize(source, FloorPlanCoordinates.readState(source));
+  assert.deepEqual(result.rooms[0].pos, [2, 0]);
+  assert.equal(source.coordinate_system, 'legacy');
+  assert.notEqual(result.rooms[0], source.rooms[0]);
+  assert.throws(() => FloorPlanCoordinates.adapterFor({ system: 'unknown' }), /Sistema de coordenadas desconhecido/);
+});
+
+test('an injected adapter is called once and receives symbolic geometry', () => {
+  const source = { rooms: [{ id: 'room', pos: ['params.x', 0], size: [3, 2] }] };
+  const state = FloorPlanCoordinates.readState(source);
+  let calls = 0;
+  const adapter = { normalize(config) {
+    calls++;
+    assert.equal(config.rooms[0].pos[0], 'params.x');
+    return FloorPlanParser.cloneWithMetadata(config);
+  } };
+  const result = FloorPlanCoordinates.markNormalized(FloorPlanCoordinates.normalize(source, state, adapter), state);
+  assert.equal(FloorPlanCoordinates.normalize(result, FloorPlanCoordinates.readState(result), adapter), result);
+  assert.equal(calls, 1);
+});
+
 test('Symbolic reflection preserves local origins, asymmetric insets and roof defaults', () => {
   const config = {
     config: { roofs: { eaves: { left: 'params.a', right: 'params.b', pitch: 30 }, rake: [0.1, 0.4] } },

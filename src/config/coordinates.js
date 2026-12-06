@@ -1,3 +1,14 @@
+// Transitional adapters target the historical internal axis until the domain
+// is migrated. Afterwards only the legacy adapter will need reflection.
+const FloorPlanCoordinateAdapters = {
+  cartesian: {
+    normalize(config) { return FloorPlanLegacyCoordinateReflection.reflectX(config); },
+  },
+  legacy: {
+    normalize(config) { return FloorPlanParser.cloneWithMetadata(config); },
+  },
+};
+
 const FloorPlanCoordinates = {
   normalizedKey: Symbol("normalized-coordinate-system"),
   reflectedPosition: Symbol("reflected-position"),
@@ -21,8 +32,15 @@ const FloorPlanCoordinates = {
     return { system, normalized };
   },
 
-  normalize(config, state) {
-    const result = state.system === "cartesian" && !state.normalized ? this.reflectX(config) : config;
+  adapterFor(state) {
+    const adapter = FloorPlanCoordinateAdapters[state.system];
+    if (!adapter) throw new Error(`Sistema de coordenadas desconhecido: ${state.system}`);
+    return adapter;
+  },
+
+  normalize(config, state, adapter = this.adapterFor(state)) {
+    if (state.normalized) return config;
+    const result = adapter.normalize(config);
     delete result.coordinate_system;
     return result;
   },
@@ -37,3 +55,4 @@ const FloorPlanCoordinates = {
 };
 
 window.FloorPlanCoordinates = FloorPlanCoordinates;
+window.FloorPlanCoordinateAdapters = FloorPlanCoordinateAdapters;

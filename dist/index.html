@@ -4095,6 +4095,17 @@ const FloorPlanLegacyCoordinateReflection = {
 window.FloorPlanLegacyCoordinateReflection = FloorPlanLegacyCoordinateReflection;
 
 
+// Transitional adapters target the historical internal axis until the domain
+// is migrated. Afterwards only the legacy adapter will need reflection.
+const FloorPlanCoordinateAdapters = {
+  cartesian: {
+    normalize(config) { return FloorPlanLegacyCoordinateReflection.reflectX(config); },
+  },
+  legacy: {
+    normalize(config) { return FloorPlanParser.cloneWithMetadata(config); },
+  },
+};
+
 const FloorPlanCoordinates = {
   normalizedKey: Symbol("normalized-coordinate-system"),
   reflectedPosition: Symbol("reflected-position"),
@@ -4118,8 +4129,15 @@ const FloorPlanCoordinates = {
     return { system, normalized };
   },
 
-  normalize(config, state) {
-    const result = state.system === "cartesian" && !state.normalized ? this.reflectX(config) : config;
+  adapterFor(state) {
+    const adapter = FloorPlanCoordinateAdapters[state.system];
+    if (!adapter) throw new Error(`Sistema de coordenadas desconhecido: ${state.system}`);
+    return adapter;
+  },
+
+  normalize(config, state, adapter = this.adapterFor(state)) {
+    if (state.normalized) return config;
+    const result = adapter.normalize(config);
     delete result.coordinate_system;
     return result;
   },
@@ -4134,6 +4152,7 @@ const FloorPlanCoordinates = {
 };
 
 window.FloorPlanCoordinates = FloorPlanCoordinates;
+window.FloorPlanCoordinateAdapters = FloorPlanCoordinateAdapters;
 
 
 // Arithmetic is shared; each caller supplies only its allowed reference lookup.
@@ -4823,12 +4842,12 @@ const FloorPlanModel = {
     return result;
   },
 
-  fromConfig(config) {
+  fromConfig(config, coordinateAdapter) {
     const coordinateState = FloorPlanCoordinates.readState(config);
     const warnings = config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
     config = this.normalizeRoomItems(config);
-    config = FloorPlanCoordinates.normalize(config, coordinateState);
+    config = FloorPlanCoordinates.normalize(config, coordinateState, coordinateAdapter);
     config = this.resolveFloorLevels(this.applyDefaults(config));
     if (window.FloorPlanBayWindow) config = FloorPlanBayWindow.expandRoofs(config);
     FloorPlanCoordinates.markNormalized(config, coordinateState);

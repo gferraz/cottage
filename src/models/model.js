@@ -364,12 +364,12 @@ const FloorPlanModel = {
     return result;
   },
 
-  fromConfig(config) {
+  fromConfig(config, coordinateAdapter) {
     const coordinateState = FloorPlanCoordinates.readState(config);
     const warnings = config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
     config = this.normalizeRoomItems(config);
-    config = FloorPlanCoordinates.normalize(config, coordinateState);
+    config = FloorPlanCoordinates.normalize(config, coordinateState, coordinateAdapter);
     config = this.resolveFloorLevels(this.applyDefaults(config));
     if (window.FloorPlanBayWindow) config = FloorPlanBayWindow.expandRoofs(config);
     FloorPlanCoordinates.markNormalized(config, coordinateState);
