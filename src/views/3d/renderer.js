@@ -3,6 +3,13 @@
  * element group to a focused renderer in this directory.
  */
 const FloorPlanFacades3D = {
+  // The historical model's X axis is reflected at the scene boundary.
+  // Geometry and Z remain untouched; the mirror is centered on the bounds.
+  orientScene(scene, centerX) {
+    scene.scale.x = -1;
+    scene.position.x = centerX * 2;
+  },
+
   nextFloorAbove(plan, floor) {
     const floors = plan.currentConfig?.floors ?? [];
     const candidates = floors.slice(floors.indexOf(floor) + 1);
@@ -309,8 +316,7 @@ const FloorPlanFacades3D = {
     const centerX = (drawingBounds.x0 + drawingBounds.x1) / 2;
     const centerY = (drawingBounds.y0 + drawingBounds.y1) / 2;
     const centerZ = (drawingBounds.z0 + drawingBounds.z1) / 2;
-    scene.scale.x = -1;
-    scene.position.x = centerX * 2;
+    this.orientScene(scene, centerX);
     const camera = new THREE.OrthographicCamera(
       -1,
       1,

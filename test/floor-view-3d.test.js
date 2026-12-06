@@ -6,6 +6,16 @@ const vm = require('node:vm');
 const path = require('node:path');
 require('../src/models/metrics.js');
 const renderer = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/views/3d/renderer.js'), 'utf8') + '\nFloorPlanFacades3D;', { window: {}, FloorPlanMetrics });
+
+test('3D scene mirror preserves the center and leaves the other axes unchanged', () => {
+  const scene = { scale: { x: 1, y: 1, z: 1 }, position: { x: 0, y: 0, z: 0 } };
+  renderer.orientScene(scene, -3);
+  assert.equal(scene.scale.x * -3 + scene.position.x, -3);
+  assert.equal(scene.scale.x * -5 + scene.position.x, -1);
+  assert.equal(scene.scale.x * -1 + scene.position.x, -5);
+  assert.deepEqual(scene.scale, { x: -1, y: 1, z: 1 });
+  assert.deepEqual(scene.position, { x: -6, y: 0, z: 0 });
+});
 const plan = () => {
   const entries = [{ id: 'down', floorId: 'ground' }, { id: 'up', floorId: 'upper' }];
   return { currentFloorId: 'ground', currentConfig: { floors: [{ id: 'ground', z0: 0 }, { id: 'upper', z0: 3 }] },
