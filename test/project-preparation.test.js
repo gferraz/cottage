@@ -75,6 +75,22 @@ test("legacy input converts once to the same Cartesian room and openings", () =>
   assert.deepEqual(legacy.floors[0].rooms[0].rectangle, [2, 3, 8, 7]);
 });
 
+test("converted geometry-copy example matches its legacy source in the Cartesian model", () => {
+  const read = file => FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, "..", file), "utf8"));
+  const oldPlan = newPlan(), newPlanInstance = newPlan();
+  const oldPrepared = oldPlan.prepareProject(read("examples/legacy/copiar-geometria.json5"),
+    { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
+  const newPrepared = newPlanInstance.prepareProject(read("examples/copiar-geometria.json5"),
+    { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
+  assert.deepEqual(oldPrepared.errors, []);
+  assert.deepEqual(newPrepared.errors, []);
+  const box = (plan, id) => {
+    const ref = plan.references.get(id);
+    return [ref.x0(), ref.x1(), ref.y0(), ref.y1(), ref.z0(), ref.z1()];
+  };
+  for (const id of ["office", "office-footprint"]) assert.deepEqual(box(newPlanInstance, id), box(oldPlan, id));
+});
+
 test("project preparation expands furniture without the view module", (t) => {
   const view = globalThis.FloorPlanElements;
   t.after(() => { globalThis.FloorPlanElements = view; });

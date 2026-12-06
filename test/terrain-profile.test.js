@@ -196,6 +196,22 @@ test("cadastral projection uses the front and points into an asymmetric lot", ()
   assert.deepEqual(corners, original);
 });
 
+test("Cartesian cadastral frame keeps X right and Y into the lot for either boundary order", () => {
+  for (const corners of [
+    [{ easting: 0, northing: 0 }, { easting: 10, northing: 0 },
+      { easting: 10, northing: -8 }, { easting: 0, northing: -8 }],
+    [{ easting: 10, northing: 0 }, { easting: 0, northing: 0 },
+      { easting: 0, northing: -8 }, { easting: 10, northing: -8 }],
+  ]) {
+    const frame = terrain.cadastralFrame(corners, { cartesian: true });
+    const points = corners.map(point => terrain.cadastralPoint(frame, point));
+    assert.ok(frame.ux * frame.vy - frame.uy * frame.vx > 0);
+    assert.deepEqual([points[0].x || 0, points[0].y || 0], [0, 0]);
+    assert.ok(points[2].y > 0 && points[3].y > 0);
+    assert.ok(Math.abs(points[1].x) === 10);
+  }
+});
+
 test("Cartesian grid displays its smallest X on the public left", () => {
   const grading = terrain.profile({ grid: { x: [0, 4, 10], rows: [
     { y: 0, z: [1, 2, 4] }, { y: 10, z: [1, 2, 4] }

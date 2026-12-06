@@ -1,10 +1,10 @@
 const FloorPlanTerrainGeometry = {
   // Cadastral coordinates enter through this frame before layout padding.
-  cadastralFrame(corners) {
+  cadastralFrame(corners, { cartesian = false } = {}) {
     const first = corners[0], second = corners[1];
     const dx = second.easting - first.easting, dy = second.northing - first.northing;
     const length = Math.hypot(dx, dy);
-    const ux = dx / length, uy = dy / length;
+    let ux = dx / length, uy = dy / length;
     let vx = -uy, vy = ux;
     const centroid = corners.reduce((sum, point) => ({
       easting: sum.easting + point.easting,
@@ -15,6 +15,13 @@ const FloorPlanTerrainGeometry = {
     if ((centroid.easting - first.easting) * vx + (centroid.northing - first.northing) * vy < 0) {
       vx *= -1;
       vy *= -1;
+    }
+    // Facing into the lot, right and rear must form a right-handed XY frame.
+    // Keep the first cadastral point as origin, even if the front then has
+    // negative X coordinates. The default retains historical behaviour.
+    if (cartesian && ux * vy - uy * vx < 0) {
+      ux *= -1;
+      uy *= -1;
     }
     return { origin: first, length, ux, uy, vx, vy };
   },

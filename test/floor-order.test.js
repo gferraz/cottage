@@ -29,6 +29,8 @@ test('Cartesian domain references sort from left to right without reflection', (
   const plan = { model: { floors, coordinateSystem: 'cartesian', coordinateFrame: 'cartesian' },
     roomReferences: new Map([['right', reference(4)], ['left', reference(-4)]]) };
   assert.deepEqual(FloorPlanModel.presentationFloors(plan).map(floor => floor.id), ['left', 'right']);
+  plan.model.coordinateSystem = 'legacy';
+  assert.deepEqual(FloorPlanModel.presentationFloors(plan).map(floor => floor.id), ['left', 'right']);
 });
 
 test('storeys group split levels before sorting front to rear', () => {
