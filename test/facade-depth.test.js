@@ -5,6 +5,16 @@ require('../src/views/facade-geometry.js');
 require('../src/views/facades.js');
 require('../src/models/walls.js');
 
+test('front SVG projection reflects geometry and keeps label anchors readable', () => {
+  assert.equal(FloorPlanFacadeGeometry.frontProjection(120), 'translate(120 0) scale(-1 1)');
+  assert.deepEqual(FloorPlanFacadeGeometry.frontLabelProjection(15, 'rotate(90)', 'start'), {
+    transform: 'rotate(90) translate(30 0) scale(-1 1)', anchor: 'end',
+  });
+  assert.deepEqual(FloorPlanFacadeGeometry.frontLabelProjection(-5, '', 'middle'), {
+    transform: 'translate(-10 0) scale(-1 1)', anchor: 'middle',
+  });
+});
+
 test('slab at foundation top remains visible over the foundation at either depth', () => {
   for (const edge of ['min', 'max']) {
     const slab = { depth: 1, slabZ: 0.45, occluder: {} };

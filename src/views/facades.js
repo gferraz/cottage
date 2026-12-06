@@ -1293,13 +1293,14 @@ const FloorPlanFacades = {
         // readable while reflecting every geometric layer in the same frame.
         const drawing = document.createElementNS(svgNamespace, "g");
         drawing.classList.add("facade-front-projection");
-        drawing.setAttribute("transform", `translate(${viewWidth} 0) scale(-1 1)`);
+        drawing.setAttribute("transform", FloorPlanFacadeGeometry.frontProjection(viewWidth));
         svg.querySelectorAll("text").forEach((label) => {
           const x = Number(label.getAttribute("x") ?? 0);
           const transform = label.getAttribute("transform") || "";
-          label.setAttribute("transform", `${transform} translate(${2 * x} 0) scale(-1 1)`.trim());
           const anchor = label.getAttribute("text-anchor") || "start";
-          if (anchor !== "middle") label.setAttribute("text-anchor", anchor === "start" ? "end" : "start");
+          const projected = FloorPlanFacadeGeometry.frontLabelProjection(x, transform, anchor);
+          label.setAttribute("transform", projected.transform);
+          if (anchor !== "middle") label.setAttribute("text-anchor", projected.anchor);
         });
         [...svg.children].forEach((element) => {
           if (element !== defs) drawing.append(element);

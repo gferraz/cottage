@@ -1,4 +1,17 @@
 const FloorPlanFacadeGeometry = {
+  // SVG uses a rightward X axis; this boundary keeps the current front view
+  // projection and its text readable without changing model coordinates.
+  frontProjection(width) {
+    return `translate(${width} 0) scale(-1 1)`;
+  },
+
+  frontLabelProjection(x, transform = "", anchor = "start") {
+    return {
+      transform: `${transform} translate(${2 * x} 0) scale(-1 1)`.trim(),
+      anchor: anchor === "middle" ? anchor : anchor === "start" ? "end" : "start",
+    };
+  },
+
   depthOrderedFaces(faces, facadeEdge) {
     const direction = facadeEdge === "min" ? 1 : -1;
     // Stable ties preserve the order: surface, outline, then openings.
