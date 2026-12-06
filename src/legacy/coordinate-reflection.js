@@ -1,6 +1,17 @@
 // Transitional bridge between the historical and Cartesian X axes.
 const FloorPlanLegacyCoordinateReflection = {
   get positionAnchorX() { return FloorPlanCoordinates.positionAnchorX; },
+
+  // The former terrain frame starts at the first front vertex but points
+  // left. Convert its building offset once after reference bounds exist.
+  prepareSitePlacement(plan, config) {
+    const building = config.building;
+    if (!config.terrain?.boundary_order?.length || !building?.position ||
+        (building.anchor && building.anchor !== "terrain.front-start")) return;
+    const x = Number(building.position.x);
+    if (!Number.isFinite(x)) throw new Error("Building position needs numeric x and y values");
+    building.position.x = -x - plan.buildingReferenceBounds().width;
+  },
   // Small arithmetic trees keep references and parameters symbolic during an
   // axis change. No user expression is evaluated as JavaScript.
   expression(value) {

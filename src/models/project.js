@@ -3,7 +3,6 @@ const FloorPlanProject = {
   prepare(plan, source, { coordinateAdapter } = {}) {
     const model = FloorPlanModel.fromConfig(source, coordinateAdapter);
     const config = model.config;
-    model.cartesianSite = config.site_coordinate_system === "cartesian";
     plan.preparedProject = null;
     plan.model = model;
     plan.currentConfig = config;
@@ -17,19 +16,9 @@ const FloorPlanProject = {
     plan.warnings = model.warnings;
     plan.itemTypes = { ...(plan.catalog.items ?? {}), ...(config["item-types"] ?? {}) };
     plan.prepareRoomReferences(config);
-    // Temporary bridge for migrated site coordinates while the model still
-    // renders its historical X axis. Remove when the model becomes Cartesian.
-    if (config.site_coordinate_system === "cartesian" && model.coordinateFrame === "legacy") {
-      if (config.building?.position) {
-        config.building.position.x = -Number(config.building.position.x) - plan.buildingReferenceBounds().width;
-      }
-      const grid = config.terrain?.grading?.grid;
-      if (grid) {
-        const corners = config.terrain.boundary_order.map(id => config.terrain.corners[id]);
-        const frontLength = FloorPlanTerrainGeometry.cadastralFrame(corners).length;
-        grid.x = grid.x.map(value => typeof value === "number" ? value + frontLength : `(${value}) + ${frontLength}`);
-      }
-      delete config.site_coordinate_system;
+    if (model.coordinateSystem === "legacy" && model.coordinateFrame === "cartesian" &&
+        !FloorPlanCoordinates.readState(source).normalized) {
+      FloorPlanLegacyCoordinateReflection.prepareSitePlacement(plan, config);
     }
     if (config.terrain?.grading?.grid) config.terrain.grading = FloorPlanTerrainGeometry.resolveGrid(plan, config.terrain.grading);
     for (const { stair } of model.stairs) {

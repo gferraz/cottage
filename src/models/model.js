@@ -387,8 +387,7 @@ const FloorPlanModel = {
     return {
       config,
       coordinateSystem: coordinateState.system,
-      // Normalization currently targets the historical frame by default.
-      // An injected adapter can prepare an independent Cartesian model.
+      // The selected adapter identifies the model frame after normalization.
       coordinateFrame,
       warnings,
       floors,

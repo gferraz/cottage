@@ -3876,6 +3876,17 @@ window.FloorPlanDiagnostics = FloorPlanDiagnostics;
 // Transitional bridge between the historical and Cartesian X axes.
 const FloorPlanLegacyCoordinateReflection = {
   get positionAnchorX() { return FloorPlanCoordinates.positionAnchorX; },
+
+  // The former terrain frame starts at the first front vertex but points
+  // left. Convert its building offset once after reference bounds exist.
+  prepareSitePlacement(plan, config) {
+    const building = config.building;
+    if (!config.terrain?.boundary_order?.length || !building?.position ||
+        (building.anchor && building.anchor !== "terrain.front-start")) return;
+    const x = Number(building.position.x);
+    if (!Number.isFinite(x)) throw new Error("Building position needs numeric x and y values");
+    building.position.x = -x - plan.buildingReferenceBounds().width;
+  },
   // Small arithmetic trees keep references and parameters symbolic during an
   // axis change. No user expression is evaluated as JavaScript.
   expression(value) {
@@ -4122,16 +4133,17 @@ const FloorPlanLegacyCoordinateReflection = {
 window.FloorPlanLegacyCoordinateReflection = FloorPlanLegacyCoordinateReflection;
 
 
-// Transitional adapters target the historical internal axis until the domain
-// is migrated. Afterwards only the legacy adapter will need reflection.
+// The domain uses Cartesian coordinates; the legacy adapter is transitional.
 const FloorPlanCoordinateAdapters = {
   cartesian: {
-    normalize(config) { return FloorPlanLegacyCoordinateReflection.reflectX(config); },
-  },
-  legacy: {
+    coordinateFrame: "cartesian",
     normalize(config) { return FloorPlanParser.cloneWithMetadata(config); },
   },
-  // Opt-in adapters for testing the target domain before switching defaults.
+  legacy: {
+    coordinateFrame: "cartesian",
+    normalize(config) { return FloorPlanLegacyCoordinateReflection.reflectX(config); },
+  },
+  // Named adapters remain available for migration tests.
   cartesianDirect: {
     coordinateFrame: "cartesian",
     normalize(config) { return FloorPlanParser.cloneWithMetadata(config); },
@@ -4922,8 +4934,7 @@ const FloorPlanModel = {
     return {
       config,
       coordinateSystem: coordinateState.system,
-      // Normalization currently targets the historical frame by default.
-      // An injected adapter can prepare an independent Cartesian model.
+      // The selected adapter identifies the model frame after normalization.
       coordinateFrame,
       warnings,
       floors,
@@ -5223,17 +5234,6 @@ const FloorPlanLegend = {
 
 
 const FloorPlanExport = {
-  // DXF coordinates always use the physical Cartesian X axis. Reflection
-  // reverses arc orientation, so swap the transformed end angles as well.
-  dxfFrame: {
-    point(x, y, z = 0, reflected = false) { return [reflected ? -x || 0 : x, y, z]; },
-    arc(start, end, reflected = false) {
-      if (!reflected) return [start, end];
-      const angle = value => ((180 - value) % 360 + 360) % 360;
-      return [angle(end), angle(start)];
-    },
-  },
-
   roofMetrics(plan, roof) {
     if (roof.type === "bay-hip") {
       try { return FloorPlanBayWindow.roofGeometry(plan, roof); } catch { return null; }
@@ -5315,7 +5315,6 @@ const FloorPlanExport = {
     const config = plan.currentConfig ?? plan.config;
     if (!config)
       throw new Error("Carregue uma planta antes de exportar o DXF.");
-    const reflected = plan.model?.coordinateFrame === "legacy";
     const lines = [];
     const add = (...values) => {
       values.forEach((value) => {
@@ -5324,34 +5323,29 @@ const FloorPlanExport = {
     };
     const line = (layer, x1, y1, x2, y2, z1 = 0, z2 = z1) => {
       if (Math.hypot(x2 - x1, y2 - y1, z2 - z1) < 1e-9) return;
-      const [a, b, c] = this.dxfFrame.point(x1, y1, z1, reflected);
-      const [d, e, f] = this.dxfFrame.point(x2, y2, z2, reflected);
-      add(0, "LINE", 8, layer, 10, a, 20, b, 30, c, 11, d, 21, e, 31, f);
+      add(0, "LINE", 8, layer, 10, x1, 20, y1, 30, z1, 11, x2, 21, y2, 31, z2);
     };
     const text = (layer, value, x, y, height = 0.25) => {
-      const [a, b, c] = this.dxfFrame.point(x, y, 0, reflected);
-      add(0, "TEXT", 8, layer, 10, a, 20, b, 30, c, 40, height, 1, value);
+      add(0, "TEXT", 8, layer, 10, x, 20, y, 30, 0, 40, height, 1, value);
     };
     const arc = (layer, x, y, radius, start, end) => {
-      const [a, b, c] = this.dxfFrame.point(x, y, 0, reflected);
-      const [first, last] = this.dxfFrame.arc(start, end, reflected);
       add(
         0,
         "ARC",
         8,
         layer,
         10,
-        a,
+        x,
         20,
-        b,
+        y,
         30,
-        c,
+        0,
         40,
         radius,
         50,
-        first,
+        start,
         51,
-        last,
+        end,
       );
     };
 
@@ -6213,7 +6207,7 @@ const FloorPlanViewport = {
   },
 
   setTerrainOffset(plan, x = 0, y = 0) {
-    if (!plan.viewport || (plan.model?.coordinateFrame !== "cartesian" && !plan.model?.cartesianSite)) return;
+    if (!plan.viewport || plan.model?.coordinateFrame !== "cartesian") return;
     const previous = plan.viewportTerrainOffset ?? [0, 0];
     plan.viewport.origin[0] += x - previous[0];
     plan.viewport.origin[1] += y - previous[1];
@@ -17948,7 +17942,6 @@ const FloorPlanProject = {
   prepare(plan, source, { coordinateAdapter } = {}) {
     const model = FloorPlanModel.fromConfig(source, coordinateAdapter);
     const config = model.config;
-    model.cartesianSite = config.site_coordinate_system === "cartesian";
     plan.preparedProject = null;
     plan.model = model;
     plan.currentConfig = config;
@@ -17962,19 +17955,9 @@ const FloorPlanProject = {
     plan.warnings = model.warnings;
     plan.itemTypes = { ...(plan.catalog.items ?? {}), ...(config["item-types"] ?? {}) };
     plan.prepareRoomReferences(config);
-    // Temporary bridge for migrated site coordinates while the model still
-    // renders its historical X axis. Remove when the model becomes Cartesian.
-    if (config.site_coordinate_system === "cartesian" && model.coordinateFrame === "legacy") {
-      if (config.building?.position) {
-        config.building.position.x = -Number(config.building.position.x) - plan.buildingReferenceBounds().width;
-      }
-      const grid = config.terrain?.grading?.grid;
-      if (grid) {
-        const corners = config.terrain.boundary_order.map(id => config.terrain.corners[id]);
-        const frontLength = FloorPlanTerrainGeometry.cadastralFrame(corners).length;
-        grid.x = grid.x.map(value => typeof value === "number" ? value + frontLength : `(${value}) + ${frontLength}`);
-      }
-      delete config.site_coordinate_system;
+    if (model.coordinateSystem === "legacy" && model.coordinateFrame === "cartesian" &&
+        !FloorPlanCoordinates.readState(source).normalized) {
+      FloorPlanLegacyCoordinateReflection.prepareSitePlacement(plan, config);
     }
     if (config.terrain?.grading?.grid) config.terrain.grading = FloorPlanTerrainGeometry.resolveGrid(plan, config.terrain.grading);
     for (const { stair } of model.stairs) {

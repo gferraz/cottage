@@ -27,33 +27,19 @@ As caixas de seleção dos pisos mudam apenas o desenho: marque um ou mais pisos
 
 ## Editar a planta
 
-O arquivo ativo é `cottage-ferraz-cesar.json5`. O índice no início contém marcadores para buscar com Ctrl+F / Cmd+F. Listas de objetos com `id` ficam em ordem alfabética; listas sem IDs e coordenadas mantêm sua ordem. A ordem das seções do primeiro nível é preservada. As aberturas laterais ficam junto ao cômodo, em `rooms[].openings`; `from: "left"` refere-se à face `x0` do cômodo (à direita na planta girada). Vãos entre pavimentos continuam em `floors[].openings`.
-
-A versão separada `cottage-ferraz-cesar-cartesiana.json` usa `coordinate_system: "cartesian"`: X cresce da esquerda para a direita e Y da frente para os fundos (de baixo para cima na planta). O corpo principal ocupa X de −10 a 0; a origem X está na lateral direita. É uma cópia independente com medidas numéricas resolvidas, sem as fórmulas paramétricas do original. Paredes locais e aberturas usam `left = x0` e `right = x1`; os beirais longitudinais seguem essa mesma ordem. Nas coberturas transversais, `eaves.left/right` continuam representando frente/fundos. Coordenadas cadastrais do terreno, implantação e cotas Z são preservadas. A aplicação adapta esse arquivo ao referencial interno ao carregar; o arquivo original permanece no formato anterior. A convenção cartesiana aceita medidas numéricas e fórmulas em `pos/size`, `from/to`, `rectangle`, `inset`, `outset` e `path.points`.
+As cinco plantas em uso estão na raiz do repositório, incluindo `cottage-left-living.json5` e `cottage-ferraz-cesar-2-level-floors.json5`. Elas usam coordenadas cartesianas e preservam as fórmulas paramétricas. Paredes e aberturas usam `left = x0`, `right = x1`, `front = y0` e `rear = y1`. Nos telhados transversais, `eaves.left/right` indicam frente e fundos.
 
 O sistema cartesiano é o padrão quando `coordinate_system` é omitido. Plantas que usam o referencial anterior devem declará-lo explicitamente com `coordinate_system: "legacy"`; essa opção está depreciada e gera um aviso de migração.
 
 ### Contrato de coordenadas da migração
 
-No referencial cartesiano compartilhado pela edificação e pelo terreno, X cresce para a direita, Y cresce da frente para os fundos e Z cresce para cima. As origens locais podem ser diferentes; coordenadas negativas são válidas. Para cada eixo, os limites `0` e `1` indicam respectivamente o menor e o maior valor, e o centro fica entre eles. Assim, `left = x0`, `right = x1`, `front = y0` e `rear = y1`. Largura, comprimento e altura são medidas não negativas. Essa é a convenção pública e o contrato pretendido para todos os cálculos internos após a migração.
+No referencial cartesiano compartilhado pela edificação e pelo terreno, X cresce para a direita, Y cresce da frente para os fundos e Z cresce para cima. As origens locais podem ser diferentes; coordenadas negativas são válidas. Para cada eixo, os limites `0` e `1` indicam respectivamente o menor e o maior valor, e o centro fica entre eles. Assim, `left = x0`, `right = x1`, `front = y0` e `rear = y1`. Largura, comprimento e altura são medidas não negativas. Essa é a convenção pública e o padrão do modelo interno.
 
 Nas plantas migradas, a origem local do terreno é o primeiro vértice de `boundary_order`, no canto frontal direito do ponto de vista de quem olha para a fachada. X cresce para a direita, de modo que a frente do terreno à esquerda da origem tem X negativo; `building` define a implantação da edificação nesse referencial. As plantas com origem ou orientação anterior serão adaptadas gradualmente, preservando a posição física da edificação, os dados cadastrais e as cotas. A relação entre origens deve ser explícita; com eixos paralelos, é uma translação. As coordenadas da tela e de cada formato de exportação são referenciais de saída e devem ser convertidas explicitamente nas respectivas fronteiras.
 
-O contrato interno ainda não está implementado: atualmente a entrada cartesiana é refletida em X para o referencial histórico. Os testes de linha de base convertem os resultados de volta para coordenadas físicas cartesianas; essa compensação é transitória e deve ser removida quando o modelo passar a usar o contrato diretamente. A compatibilidade `legacy` fica isolada na entrada durante a migração; após a adaptação das plantas, o objetivo é removê-la e manter um único sistema de coordenadas.
+O modelo interno usa coordenadas cartesianas diretamente. A reflexão em `src/legacy/coordinate-reflection.js` é usada somente para entrada legada e testes de comparação; o suporte legado é temporário e será removido após a adaptação dos arquivos restantes. As coordenadas de tela e dos formatos de exportação são tratadas nas respectivas saídas.
 
-O [inventário da migração](migration/README.md) distingue as plantas ativas dos arquivos históricos e registra as verificações pendentes.
-
-As cinco plantas da raiz usam a origem frontal direita para implantação e relevo e identificam esse referencial com `site_coordinate_system: "cartesian"`. Enquanto o modelo interno ainda utiliza o eixo histórico, uma conversão temporária na preparação permite carregá-las preservando a implantação e o relevo. Essa conversão será removida quando o modelo cartesiano se tornar o padrão. As versões anteriores estão em `migration/legacy-site/` para comparação durante a migração.
-
-Durante a transição do referencial interno, a reflexão entre os dois sistemas está isolada em `src/legacy/coordinate-reflection.js`. Ela ainda é usada pelo carregamento cartesiano atual; mover a conversão para a entrada legada será uma etapa posterior. Os testes em `test/coordinate-baseline.test.js` registram posições físicas de referência para essa migração.
-
-A versão `cottage-ferraz-cesar-cartesiana-parametrica.json5` usa os mesmos eixos cartesianos e preserva `parameters` e as fórmulas entre objetos. É a alternativa para continuar editando o projeto com X crescente da esquerda para a direita. A conversão ajusta limites X, posições pela largura, aberturas, rotações e lados dos beirais, sem alterar Y, Z ou a implantação. Os padrões de beirais são escritos em cada telhado para respeitar sua orientação. A adaptação para o desenho acontece simbolicamente antes da resolução dos parâmetros. O original não é substituído.
-
-Para regenerar essa cópia a partir do original (sobrescrevendo somente a versão paramétrica cartesiana):
-
-```sh
-node bin/migrate-cartesian.cjs
-```
+As cinco plantas da raiz usam diretamente o referencial cartesiano para implantação e relevo, sem marcador separado. As versões anteriores ficam em `migration/legacy-site/`. O [inventário da migração](migration/README.md) registra as verificações e pendências.
 
 Nas fórmulas de **itens**, referências a cômodos usam automaticamente os limites internos em planta: `x0`, `x1`, `y0`, `y1`, centros, largura, comprimento e área consideram as faces das paredes. Por exemplo, `"bedroom-east.x0 + 0.4"` indica 40 cm livres a partir da face interna, sem somar metade da espessura. O cálculo considera paredes sólidas do cômodo, compartilhadas com vizinhos e independentes coincidentes com seus limites no mesmo piso; paredes virtuais não descontam espaço. Em limites parcialmente cobertos, o afastamento retangular usa a maior espessura coincidente naquele lado.
 

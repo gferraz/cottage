@@ -1,7 +1,6 @@
 {
   $schema: "./floor-plan.schema.json",
   coordinate_system: "cartesian",
-  site_coordinate_system: "cartesian",
   title: "Kitnets — Balneário Camboriú — estudo da imagem",
   summary: "Reconstrução aproximada da imagem fornecida: lote 12 × 24 m, corpo de 12 × 14,45 m, recuo frontal de 7,55 m e fundos de 2 m. Divisões medidas proporcionalmente na imagem; áreas P/M/T nas legendas transcritas da referência, não recalculadas nem garantidas. Alturas hipotéticas: mezaninos a 2,50 m e segundo pavimento a 5,20 m. Banheiros, portas internas, cobertura e escada comum não definidos na referência e não projetados neste estudo. A faixa tracejada do hall é apenas reserva de circulação. A indicação de 40% do mezanino térreo é anotação da imagem, sem verificação normativa. Localização informada pela imagem do mapa: latitude −26,987737, longitude −48,641739. Frente para a Rua Bulgária, aproximadamente sul-sudoeste (SSO), azimute 202,5°; fundos a 22,5°. Orientação estimada a partir da indicação do usuário, sem levantamento topográfico. Os vértices do terreno usam um referencial métrico local rotacionado, não coordenadas cadastrais ou UTM; lote retangular e nivelado assumido para o estudo.",
   parameters: {

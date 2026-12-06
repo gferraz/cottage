@@ -3,7 +3,6 @@
 {
   $schema: "./floor-plan.schema.json",
   coordinate_system: "cartesian",
-  site_coordinate_system: "cartesian",
   title: "Cottage Ferraz-César — estar à esquerda",
   summary: "Estar e escritório intercambiados. Estar longitudinal, girado 90°, com 3,70 m de largura alinhada ao jantar e mobiliário redistribuído.",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],

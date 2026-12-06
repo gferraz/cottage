@@ -4,7 +4,7 @@ O contrato é X crescente para a direita de quem olha para a fachada, Y crescent
 
 ## Arquivos em uso
 
-- As cinco plantas JSON5 na raiz já têm implantação cartesiana e usam temporariamente `site_coordinate_system: "cartesian"`.
+- As cinco plantas JSON5 na raiz usam implantação cartesiana sem marcador separado.
 - Os cinco exemplos carregáveis em `examples/` declaram coordenadas cartesianas e não têm implantação de terreno a converter.
 
 ## Arquivos históricos
@@ -20,9 +20,9 @@ Esses arquivos permanecem identificados como históricos durante a transição. 
 
 - A revisão visual das cinco plantas ativas no modelo cartesiano experimental foi concluída; a comparação das exportações pertence à próxima etapa.
 - A planta e a fachada frontal das kitnets foram verificadas no navegador após o ajuste da margem do terreno; a edificação não aparece mais cortada lateralmente.
-- Migrar o modelo interno para o contrato cartesiano, revisar as fronteiras de saída e retirar a adaptação temporária de implantação e seu marcador após a conversão.
+- Tratar os arquivos históricos, mantendo a entrada legada durante sua adaptação.
 
-A primeira troca experimental do modelo interno para o adaptador cartesiano direto apresentou 60 falhas. Após ajustar as verificações para cada referencial e preservar testes explícitos da reflexão histórica, as duas suítes passam: a padrão e a experimental cartesiana. A mudança ainda não foi ativada na aplicação; a validação visual e das exportações no modelo cartesiano permanece pendente.
+A primeira troca experimental do modelo interno para o adaptador cartesiano direto apresentou 60 falhas. Após ajustar as verificações para cada referencial e preservar testes explícitos da reflexão histórica, as duas suítes passam: a padrão e a experimental cartesiana. O modelo cartesiano passou a ser o padrão da aplicação após a revisão visual e os testes de exportação descritos abaixo.
 
 ## Diagnóstico da troca experimental
 
@@ -37,7 +37,7 @@ Na primeira execução experimental com os adaptadores padrão invertidos, 60 te
 | Implantação e preparação | `building-placement` (1), `project-preparation` (2) | Substituir comparações dependentes do referencial interno por equivalência de posição física e relevo. |
 | Outra falha | 1 resultado sem arquivo de teste identificado no registro | Localizar na próxima execução detalhada. |
 
-A aplicação ainda usa o modelo histórico como padrão. Os testes diretos são executados por injeção e não alteram a convenção do modelo em produção.
+A aplicação usa o modelo cartesiano como padrão; testes históricos continuam usando um adaptador explícito para comparação.
 
 ### Escadas e paredes: primeira correção
 
@@ -48,7 +48,7 @@ node --test test/stair-anchor-room.test.js
 node --require ./test/helpers/cartesian-default.js --test test/stair-anchor-room.test.js
 ```
 
-Os demais grupos de escadas, paredes, cômodos, aberturas, itens, lajes, percursos e DXF também foram adaptados e passam nas duas suítes. Isso não ativa o modelo cartesiano na aplicação.
+Os demais grupos de escadas, paredes, cômodos, aberturas, itens, lajes, percursos e DXF também foram adaptados e passam nas duas suítes. O modelo cartesiano foi posteriormente ativado como padrão.
 
 Para executar toda a suíte no referencial experimental:
 
@@ -58,7 +58,7 @@ node --require ./test/helpers/cartesian-default.js --test test/*.test.js
 
 ### Verificação visual do modelo cartesiano
 
-Uma cópia temporária do distribuível com o modelo cartesiano direto foi aberta no navegador. A planta baixa e a fachada frontal de `cottage-left-living.json5` e a fachada e perspectiva de `kitnets-balneario-camboriu.json5` carregaram sem erros de console. As setas das janelas na fachada frontal das kitnets inicialmente apareciam invertidas; a projeção dos símbolos foi corrigida e conferida novamente. A revisão visual foi concluída para as cinco plantas; ainda falta comparar as exportações completas antes de mudar o padrão da aplicação.
+Uma cópia temporária do distribuível com o modelo cartesiano direto foi aberta no navegador. A planta baixa e a fachada frontal de `cottage-left-living.json5` e a fachada e perspectiva de `kitnets-balneario-camboriu.json5` carregaram sem erros de console. As setas das janelas na fachada frontal das kitnets inicialmente apareciam invertidas; a projeção dos símbolos foi corrigida e conferida novamente. A revisão visual foi concluída para as cinco plantas antes da ativação do padrão cartesiano.
 
 ### Revisão visual concluída
 
@@ -76,6 +76,16 @@ A conferência cobre as vistas apresentadas e as seleções iniciais, não todas
 
 ### Comparação das exportações
 
-O teste `test/dxf-coordinate-equivalence.test.js` compara os DXFs das cinco plantas em ambos os modelos: linhas, arcos e textos são comparados por camada e coordenadas físicas, com tolerância de 0,00001 m, sem depender da ordem ou sentido dos segmentos. Ele também compara os identificadores das aberturas. A comparação encontrou diferenças na posição de criados-mudos, na distribuição das cadeiras de mesas redondas e no fogão de seis bocas; a adaptação temporária foi corrigida. Segmentos de comprimento quase zero deixaram de ser exportados.
+O teste `test/dxf-coordinate-equivalence.test.js` verifica que os DXFs das cinco plantas e os identificadores das aberturas permanecem estáveis após recarregar o modelo cartesiano. Linhas, arcos e textos são comparados por camada e coordenadas físicas, com tolerância de 0,00001 m, sem depender da ordem ou sentido dos segmentos. Também verifica que uma planta legada convertida no carregamento é exportada em coordenadas cartesianas. A comparação encontrou diferenças na posição de criados-mudos, na distribuição das cadeiras de mesas redondas e no fogão de seis bocas; a adaptação temporária foi corrigida. Segmentos de comprimento quase zero deixaram de ser exportados.
 
-Os HTMLs de `cottage-left-living.json5` foram gerados nos dois modelos e abertos no navegador: ambos contêm cinco pavimentos, quatro fachadas e uma imagem de perspectiva, sem scripts. A planta, fachada e perspectiva do HTML cartesiano foram inspecionadas. A comparação visual completa de HTML para os outros quatro arquivos não foi realizada.
+Os HTMLs de `cottage-left-living.json5` foram gerados nos dois modelos e abertos no navegador: ambos contêm cinco pavimentos, quatro fachadas e uma imagem de perspectiva, sem scripts. A planta, fachada e perspectiva do HTML cartesiano foram inspecionadas. Os outros quatro HTMLs cartesianos foram gerados e suas fachadas frontais abertas no navegador; a estrutura de pavimentos, fachadas e perspectiva foi conferida. Não foi feita uma comparação visual exaustiva de cada pavimento exportado.
+
+### Padrão cartesiano ativado
+
+O modelo cartesiano foi ativado como padrão. As cinco plantas foram novamente carregadas no distribuível: todas identificaram o referencial `cartesian`, renderizaram cômodos e geraram quatro fachadas. As fachadas frontais do cottage com estar à esquerda e das kitnets foram verificadas no navegador, sem erros de console. A ponte e o marcador de implantação foram removidos; a entrada legada permanece para carregamento e visualização de arquivos históricos.
+
+As exportações têm como alvo apenas o modelo cartesiano. A comparação histórica de DXF foi usada para validar a migração; a reflexão do eixo legado foi removida do exportador DXF. Entradas legadas são convertidas durante o carregamento, antes de qualquer exportação.
+
+A ponte de implantação para o modelo interno histórico e o marcador `site_coordinate_system` foram removidos das plantas ativas e do esquema. O carregamento cartesiano preserva as coordenadas de implantação e relevo sem conversão adicional.
+
+Na verificação da remoção do marcador, `archive/cottage-ferraz-cesar-front-gables.json5`, que declara `coordinate_system: "legacy"` e tem terreno cadastrado, apresentou deslocamento da construção. A posição de `building` ancorada em `terrain.front-start` agora é convertida uma vez na entrada legada, depois da resolução dos limites, sem modificar o arquivo. Planta e fachada foram verificadas no navegador. A conversão de malhas de relevo em arquivos legados declarados como `legacy` não foi validada nesta etapa.

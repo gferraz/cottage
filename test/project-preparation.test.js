@@ -517,22 +517,21 @@ test("migrated terrain grid preserves elevations at the same physical points", (
 });
 
 
-test("migrated site plans also load in the current renderer without changing their placement or terrain", () => {
+test("active site plans prepare in Cartesian coordinates without changing their placement", () => {
   require('../src/models/metrics');
   for (const file of ["cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
     "cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "kitnets-balneario-camboriu.json5"]) {
-    const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
-    const original = read(`migration/legacy-site/${file}`), migrated = read(file);
-    const a = newPlan(), b = newPlan();
-    const historical = { normalize: config => FloorPlanLegacyCoordinateReflection.reflectX(config) };
-    a.prepareProject(original, { coordinateAdapter: historical });
-    b.prepareProject(migrated, { coordinateAdapter: historical });
-    assert.ok(Math.abs(a.currentConfig.building.position.x - b.currentConfig.building.position.x) < 1e-7, file);
-    assert.equal(migrated.site_coordinate_system, "cartesian");
-    if (original.terrain.grading?.grid) {
-      const old = a.currentConfig.terrain.grading.grid, current = b.currentConfig.terrain.grading.grid;
-      old.x.forEach((x, i) => assert.ok(Math.abs(x - current.x[i]) < 1e-7, file));
-      assert.deepEqual(current.rows, old.rows);
+    const source = FloorPlanParser.parse(fs.readFileSync(file, "utf8"));
+    const expected = structuredClone(source.building.position);
+    const plan = newPlan();
+    plan.prepareProject(source);
+    assert.equal(plan.model.coordinateFrame, "cartesian", file);
+    assert.deepEqual(plan.currentConfig.building.position, expected, file);
+    assert.deepEqual(source.building.position, expected, file);
+    assert.equal(Object.hasOwn(source, "site_coordinate_system"), false, file);
+    if (source.terrain.grading?.grid) {
+      source.terrain.grading.grid.x.forEach((x, i) =>
+        assert.ok(Math.abs(x - plan.currentConfig.terrain.grading.grid.x[i]) < 1e-7, file));
     }
   }
 });
@@ -552,4 +551,33 @@ test("the model records the coordinate frame of the selected default adapter", (
   } finally {
     FloorPlanCoordinateAdapters.cartesian = previous;
   }
+});
+
+
+test("the default model uses the Cartesian frame without reflecting input geometry", () => {
+  const plan = newPlan();
+  plan.prepareProject({ floors: [{ id: 'ground', z0: 0, ceiling_height: 3, rooms: [
+    { id: 'room', rectangle: [-7, -3, 2, 4], walls: [] },
+  ] }] });
+  assert.equal(plan.model.coordinateFrame, 'cartesian');
+  const room = plan.getRoomGeometry('room');
+  assert.deepEqual([room.x0(), room.x1(), room.y0(), room.y1()], [-7, 2, -3, 4]);
+});
+
+
+test("legacy terrain placement is converted once while preserving the source", () => {
+  require('../src/models/metrics');
+  const input = FloorPlanParser.parse(fs.readFileSync('archive/cottage-ferraz-cesar-front-gables.json5', 'utf8'));
+  const before = structuredClone(input.building.position);
+  const plan = newPlan();
+  plan.prepareProject(input);
+  const width = plan.buildingReferenceBounds().width;
+  assert.equal(plan.model.coordinateFrame, 'cartesian');
+  assert.ok(Math.abs(plan.currentConfig.building.position.x + before.x + width) < 1e-7);
+  assert.equal(plan.currentConfig.building.position.y, before.y);
+  assert.deepEqual(input.building.position, before);
+  const position = structuredClone(plan.currentConfig.building.position);
+  const reload = newPlan();
+  reload.prepareProject(plan.currentConfig);
+  assert.deepEqual(reload.currentConfig.building.position, position);
 });

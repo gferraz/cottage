@@ -206,13 +206,6 @@ test("DXF retains the physical perimeter of a Cartesian room", () => {
     : [[8, 3, 2, 3], [8, 7, 2, 7], [8, 3, 8, 7], [2, 3, 2, 7]]).map(line => line.join(","))));
 });
 
-test("DXF reflection keeps Cartesian door arcs counterclockwise", () => {
-  assert.deepEqual(FloorPlanExport.dxfFrame.point(-3, 2, -1, true), [3, 2, -1]);
-  assert.deepEqual(FloorPlanExport.dxfFrame.arc(0, 90, true), [90, 180]);
-  assert.deepEqual(FloorPlanExport.dxfFrame.arc(270, 360, true), [180, 270]);
-  assert.deepEqual(FloorPlanExport.dxfFrame.arc(0, 90, false), [0, 90]);
-});
-
 test("DXF door geometry respects end hinge, outside swing and a 45-degree angle", () => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
@@ -231,28 +224,6 @@ test("DXF door geometry respects end hinge, outside swing and a 45-degree angle"
   const leaf = entities.find(entry => entry.type === "LINE" && entry["8"] === "DOORS");
   assert.deepEqual(["10", "20", "40", "50", "51"].map(key => round(Number(arc[key]))), [2, 0, 1, 180, 225]);
   assert.deepEqual(["10", "20", "11", "21"].map(key => round(Number(leaf[key]))), [2, 0, 1.292893, -0.707107]);
-});
-
-test("DXF sends lines, labels and door arcs through its output frame", () => {
-  const plan = prepare({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
-    { id: "room", label: "Sala", rectangle: [2, 3, 8, 7], walls: ["front", "rear", "left", "right"],
-      doors: [{ id: "door", wall: "front", dx: 1, w: 0.8 }] },
-  ] }] });
-  const expected = FloorPlanExport.toDxf(plan);
-  const frame = FloorPlanExport.dxfFrame;
-  let points = 0, arcs = 0;
-  try {
-    FloorPlanExport.dxfFrame = {
-      point(...values) { points++; return frame.point(...values); },
-      arc(...values) { arcs++; return frame.arc(...values); },
-    };
-    assert.equal(FloorPlanExport.toDxf(plan), expected);
-    assert.ok(points > 2);
-    assert.ok(arcs > 0);
-    assert.match(expected, /\nTEXT\n/);
-  } finally {
-    FloorPlanExport.dxfFrame = frame;
-  }
 });
 
 test("DXF writes direct Cartesian wall coordinates without reflection", () => {

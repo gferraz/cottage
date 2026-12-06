@@ -1,13 +1,14 @@
-// Transitional adapters target the historical internal axis until the domain
-// is migrated. Afterwards only the legacy adapter will need reflection.
+// The domain uses Cartesian coordinates; the legacy adapter is transitional.
 const FloorPlanCoordinateAdapters = {
   cartesian: {
-    normalize(config) { return FloorPlanLegacyCoordinateReflection.reflectX(config); },
-  },
-  legacy: {
+    coordinateFrame: "cartesian",
     normalize(config) { return FloorPlanParser.cloneWithMetadata(config); },
   },
-  // Opt-in adapters for testing the target domain before switching defaults.
+  legacy: {
+    coordinateFrame: "cartesian",
+    normalize(config) { return FloorPlanLegacyCoordinateReflection.reflectX(config); },
+  },
+  // Named adapters remain available for migration tests.
   cartesianDirect: {
     coordinateFrame: "cartesian",
     normalize(config) { return FloorPlanParser.cloneWithMetadata(config); },

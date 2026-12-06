@@ -4,7 +4,6 @@ const assert = require('node:assert/strict');
 require(root+'/test/helpers/load-modules');
 for (const n of ['models/terrain','models/metrics','config/catalog','models/geometry','models/geometry-domain','models/walls','models/model','models/validation','models/references','views/elements','views/3d/slabs','models/headroom','exports/dxf','main']) require(root+'/src/'+n+'.js');
 window.FloorPlanWindowLibrary=FloorPlanParser.parse(fs.readFileSync('lib/windows.json5','utf8'));
-const old={normalize: c=>FloorPlanLegacyCoordinateReflection.reflectX(c)};
 // Compare physical DXF entities independent of ordering, line direction and
 // insignificant floating point differences; retain duplicates and layer names.
 const normalize = dxf => {
@@ -30,18 +29,38 @@ const normalize = dxf => {
     return JSON.stringify([entry.type, entry['8'], entry['1'], ...['10', '20', '30', '40'].map(number)]);
   }).sort();
 };
-test('all active plans export the same physical DXF entities in either model frame', () => {
+test('active plans retain Cartesian DXF entities and opening IDs after reload', () => {
   for (const file of ['cottage-ferraz-cesar-2-level-floors.json5', 'cottage-ferraz-cesar-v1.0.json5',
     'cottage-ferraz-cesar-pisos-livres.json5', 'cottage-left-living.json5', 'kitnets-balneario-camboriu.json5']) {
     const source = FloorPlanParser.parse(fs.readFileSync(file, 'utf8'));
-    const make = adapter => {
+    const make = input => {
       const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
-      plan.prepareProject(source, { coordinateAdapter: adapter });
+      plan.prepareProject(input);
+      assert.equal(plan.model.coordinateFrame, 'cartesian');
       return {
+        config: plan.model.config,
         entities: normalize(FloorPlanExport.toDxf(plan)),
         openings: [...plan.allOpenings, ...plan.allWindows].map(opening => opening.id).sort(),
       };
     };
-    assert.deepEqual(make(FloorPlanCoordinateAdapters.cartesianDirect), make(old), file);
+    const first = make(source);
+    const second = make(first.config);
+    assert.deepEqual(second.entities, first.entities, file);
+    assert.deepEqual(second.openings, first.openings, file);
   }
+});
+
+test('legacy input is converted on loading before Cartesian DXF export', () => {
+  const cartesian = { coordinate_system: 'cartesian', floors: [{ id: 'ground', z0: 0,
+    ceiling_height: 3, rooms: [{ id: 'room', rectangle: [-7, -3, 2, 4],
+      walls: ['front', 'rear', 'left', 'right'] }] }] };
+  const legacy = FloorPlanCoordinates.reflectX(cartesian);
+  legacy.coordinate_system = 'legacy';
+  const make = source => {
+    const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+    plan.prepareProject(source);
+    assert.equal(plan.model.coordinateFrame, 'cartesian');
+    return normalize(FloorPlanExport.toDxf(plan));
+  };
+  assert.deepEqual(make(legacy), make(cartesian));
 });

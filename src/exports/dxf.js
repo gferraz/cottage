@@ -1,15 +1,4 @@
 const FloorPlanExport = {
-  // DXF coordinates always use the physical Cartesian X axis. Reflection
-  // reverses arc orientation, so swap the transformed end angles as well.
-  dxfFrame: {
-    point(x, y, z = 0, reflected = false) { return [reflected ? -x || 0 : x, y, z]; },
-    arc(start, end, reflected = false) {
-      if (!reflected) return [start, end];
-      const angle = value => ((180 - value) % 360 + 360) % 360;
-      return [angle(end), angle(start)];
-    },
-  },
-
   roofMetrics(plan, roof) {
     if (roof.type === "bay-hip") {
       try { return FloorPlanBayWindow.roofGeometry(plan, roof); } catch { return null; }
@@ -91,7 +80,6 @@ const FloorPlanExport = {
     const config = plan.currentConfig ?? plan.config;
     if (!config)
       throw new Error("Carregue uma planta antes de exportar o DXF.");
-    const reflected = plan.model?.coordinateFrame === "legacy";
     const lines = [];
     const add = (...values) => {
       values.forEach((value) => {
@@ -100,34 +88,29 @@ const FloorPlanExport = {
     };
     const line = (layer, x1, y1, x2, y2, z1 = 0, z2 = z1) => {
       if (Math.hypot(x2 - x1, y2 - y1, z2 - z1) < 1e-9) return;
-      const [a, b, c] = this.dxfFrame.point(x1, y1, z1, reflected);
-      const [d, e, f] = this.dxfFrame.point(x2, y2, z2, reflected);
-      add(0, "LINE", 8, layer, 10, a, 20, b, 30, c, 11, d, 21, e, 31, f);
+      add(0, "LINE", 8, layer, 10, x1, 20, y1, 30, z1, 11, x2, 21, y2, 31, z2);
     };
     const text = (layer, value, x, y, height = 0.25) => {
-      const [a, b, c] = this.dxfFrame.point(x, y, 0, reflected);
-      add(0, "TEXT", 8, layer, 10, a, 20, b, 30, c, 40, height, 1, value);
+      add(0, "TEXT", 8, layer, 10, x, 20, y, 30, 0, 40, height, 1, value);
     };
     const arc = (layer, x, y, radius, start, end) => {
-      const [a, b, c] = this.dxfFrame.point(x, y, 0, reflected);
-      const [first, last] = this.dxfFrame.arc(start, end, reflected);
       add(
         0,
         "ARC",
         8,
         layer,
         10,
-        a,
+        x,
         20,
-        b,
+        y,
         30,
-        c,
+        0,
         40,
         radius,
         50,
-        first,
+        start,
         51,
-        last,
+        end,
       );
     };
 
