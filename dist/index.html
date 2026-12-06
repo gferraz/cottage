@@ -93,6 +93,7 @@ body {
 .plan-controls [hidden] {
   display: none !important;
 }
+.site.hide-items .plan-furniture { display: none !important; }
 
 .visibility-switch {
   display: flex;
@@ -1724,6 +1725,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     grid-row: 2 / span 4;
     align-self: start;
     width: 140px;
+    max-height: calc(100vh - 86px);
+    overflow-y: auto;
     margin: 0;
   }
 
@@ -1749,6 +1752,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px 8px;
     width: 100%;
+    max-height: none;
+    overflow: visible;
     margin-bottom: 16px;
   }
   .plan-workspace > .plan-controls > button { margin-bottom: 4px; }
@@ -2058,6 +2063,7 @@ p { margin: 0 0 18px; color: var(--theme-muted); font-size: 13px; }
 }
 
 .site.is-panning { cursor: grabbing; }
+.site.hide-items .plan-furniture { display: none !important; }
 
 .floor-export-stack {
   display: flex;
@@ -2947,6 +2953,10 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
         <div id="slab-list"></div>
       </fieldset>
       <span class="visibility-heading" hidden>Mostrar:</span>
+      <label class="visibility-switch" hidden>
+        <input id="show-items" type="checkbox" checked />
+        <span>Itens</span>
+      </label>
       <label class="visibility-switch" hidden>
         <input id="show-headroom" type="checkbox" checked />
         <span>Faixas de alturas</span>
@@ -7489,7 +7499,7 @@ const FloorPlanFacades = {
           (opening.diagonal || facadeWalls.includes(opening.wall)) &&
           facadeRoomIds.has(String(opening.roomId || "")),
       );
-      const facadeItems = plan.allItems.length
+      const facadeItems = plan.showItems === false ? [] : plan.allItems.length
         ? plan.allItems
         : plan.itemElements;
       const itemValue = (item, property) =>
@@ -9088,6 +9098,7 @@ const FloorPlanFacades3D = {
 
   visibilityView(source) {
     const plan = Object.create(this.floorView(source));
+    if (source.showItems === false) plan.allItems = [];
     const stairIds = new Set((source.allStairs ?? []).map(entry => entry.id));
     const stairWall = wall => wall.sourceRoomIds?.length && wall.sourceRoomIds.every(id => stairIds.has(id));
     plan.wallRenderParts = [
@@ -12205,6 +12216,7 @@ const FloorPlanElements = {
   addItem(plan, item) {
     const resolvedItem = plan.resolveItemType(item);
     const element = plan.add({ ...resolvedItem, showLabel: true });
+    element.classList.add("plan-furniture");
     element.allowedOverlaps = plan.normalizeOverlapTargets(
       resolvedItem.overlaps,
     );
@@ -17357,7 +17369,7 @@ class FloorPlan {
    * @param {Object|null} [options.catalog] Catálogo de tipos e cores reutilizáveis.
    * @param {number} [options.scale=56] Escala inicial em pixels por metro.
    */
-  constructor({ root, catalog = null, terrainLayer = null, guidesLayer = null, facadeLayer = null, secondaryFacadeLayer = null, facade3dLayer = null, facade3dCameraControls = null, solarSeasonSelect = null, solarTimeDisplay = null, solarTimePrevious = null, solarTimeNext = null, viewportSummary = null, titleElement = null, floorOptions = null, roomList = null, itemList = null, roofList = null, floorSummary = null, roomCountSummary = null, summary = null, usefulAreaSummary = null, boundsSummary = null, terrainSummary = null, openingList = null, windowList = null, naturalList = null, errorList = null, downloadButton = null, markdownButton = null, dxfButton = null, multiFloorSwitch = null, roofSwitch = null, headroomSwitch = null, visibilityHeading = null, jsonInput = null, layerOptions = null, scale = 56 }) {
+  constructor({ root, catalog = null, terrainLayer = null, guidesLayer = null, facadeLayer = null, secondaryFacadeLayer = null, facade3dLayer = null, facade3dCameraControls = null, solarSeasonSelect = null, solarTimeDisplay = null, solarTimePrevious = null, solarTimeNext = null, viewportSummary = null, titleElement = null, floorOptions = null, roomList = null, itemList = null, roofList = null, floorSummary = null, roomCountSummary = null, summary = null, usefulAreaSummary = null, boundsSummary = null, terrainSummary = null, openingList = null, windowList = null, naturalList = null, errorList = null, downloadButton = null, markdownButton = null, dxfButton = null, multiFloorSwitch = null, roofSwitch = null, headroomSwitch = null, itemsSwitch = null, visibilityHeading = null, jsonInput = null, layerOptions = null, scale = 56 }) {
     this.root = root;
     this.catalog = catalog || window.FloorPlanCatalog || { colors: {}, items: {}, openings: {} };
     this.terrainLayer = terrainLayer;
@@ -17479,6 +17491,15 @@ class FloorPlan {
         this.renderMultiFloorUnderlay();
       });
     }
+    this.itemsSwitch = itemsSwitch;
+    this.showItems = itemsSwitch?.checked ?? true;
+    itemsSwitch?.addEventListener("change", () => {
+      this.showItems = itemsSwitch.checked;
+      this.root.classList.toggle("hide-items", !this.showItems);
+      if (!this.currentConfig) return;
+      this.renderFacades(this.facadeDefinitions);
+      this.renderFacade3D();
+    });
     this.headroomSwitch = headroomSwitch;
     if (headroomSwitch) {
       headroomSwitch.checked = true;
@@ -18027,7 +18048,9 @@ class FloorPlan {
 
   updateVisibilityHeading() {
     this.headroomSwitch?.closest(".visibility-switch")?.toggleAttribute("hidden", !this.currentConfig);
+    this.itemsSwitch?.closest(".visibility-switch")?.toggleAttribute("hidden", !this.currentConfig);
     const hasSwitch = Boolean(
+      (this.itemsSwitch && this.currentConfig) ||
       (this.headroomSwitch && this.currentConfig) ||
       (this.multiFloorSwitch && !this.multiFloorSwitch.hidden),
     );
@@ -18629,6 +18652,7 @@ const floor = new FloorPlan({
   multiFloorSwitch: document.querySelector("#show-multi-floor"),
   roofSwitch: document.querySelector("#show-roofs"),
   headroomSwitch: document.querySelector("#show-headroom"),
+  itemsSwitch: document.querySelector("#show-items"),
   jsonInput: document.querySelector("#json-file"),
   layerOptions: document.querySelector("#layer-options"),
   visibilityHeading: document.querySelector(".visibility-heading"),

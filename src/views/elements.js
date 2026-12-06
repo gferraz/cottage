@@ -3,6 +3,7 @@ const FloorPlanElements = {
   addItem(plan, item) {
     const resolvedItem = plan.resolveItemType(item);
     const element = plan.add({ ...resolvedItem, showLabel: true });
+    element.classList.add("plan-furniture");
     element.allowedOverlaps = plan.normalizeOverlapTargets(
       resolvedItem.overlaps,
     );

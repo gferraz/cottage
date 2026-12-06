@@ -730,7 +730,7 @@ const FloorPlanFacades = {
           (opening.diagonal || facadeWalls.includes(opening.wall)) &&
           facadeRoomIds.has(String(opening.roomId || "")),
       );
-      const facadeItems = plan.allItems.length
+      const facadeItems = plan.showItems === false ? [] : plan.allItems.length
         ? plan.allItems
         : plan.itemElements;
       const itemValue = (item, property) =>

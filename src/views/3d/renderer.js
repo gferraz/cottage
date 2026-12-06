@@ -69,6 +69,7 @@ const FloorPlanFacades3D = {
 
   visibilityView(source) {
     const plan = Object.create(this.floorView(source));
+    if (source.showItems === false) plan.allItems = [];
     const stairIds = new Set((source.allStairs ?? []).map(entry => entry.id));
     const stairWall = wall => wall.sourceRoomIds?.length && wall.sourceRoomIds.every(id => stairIds.has(id));
     plan.wallRenderParts = [

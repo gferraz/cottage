@@ -51,7 +51,7 @@
   zones: [
     { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
     { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red" },
-    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 9.2], visible: false, color: "blue" }
+    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 9.5], visible: "true", color: "#fff2ad" }
   ],
   stairs: [
     {
@@ -128,7 +128,7 @@
           id: "master-bathroom",
           label: "Banheiro",
           from: ["master-bedroom.x0", "master-bedroom.y1"],
-          to: ["main.x1", "y0 + 2"],
+          to: ["main.x1", "main.y1"],
           walls: ["front", "rear", "left", "right"],
           windows: [
             // Janelas laterais com venezianas externas de abrir previstas.
@@ -261,7 +261,7 @@
     },
     {
       id: "ground-rear",
-      visible: false,
+      visible: true,
       storey: "ground",
       label: "1. Fundos",
       z0: "ground-center.z0",
@@ -308,6 +308,27 @@
             // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
             { id: "kitchen-sink-left", type: "sink", label: "Pia dupla — cuba esquerda", pos: ["x0 + 2.55", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] },
             { id: "kitchen-sink-right", type: "sink", label: "Pia dupla — cuba direita", pos: ["x0 + 3.1", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] }
+          ]
+        },
+        {
+          id: "launtry",
+          label: "Lavanderia",
+          from: ["main.x0", "powder.y1"],
+          to: ["dining.x1", "main.y1"],
+          walls: ["rear", "left", "right"]
+        },
+        {
+          id: "powder",
+          label: "Lavabo",
+          from: ["main.x0", "dining.y1"],
+          to: ["dining.x1", "y0 + 1.2"],
+          walls: ["rear", "left", "right"],
+          doors: [
+            { wall: "right" }
+          ],
+          items: [
+            { type: "vanity", pos: ["x0 + 0.1", "y1 - 0.56"], rotation: 180 },
+            { type: "toilet", pos: ["x0 + 1.15", "y1 - 0.76"], rotation: 180 }
           ]
         }
       ]

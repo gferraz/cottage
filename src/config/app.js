@@ -32,6 +32,7 @@ const floor = new FloorPlan({
   multiFloorSwitch: document.querySelector("#show-multi-floor"),
   roofSwitch: document.querySelector("#show-roofs"),
   headroomSwitch: document.querySelector("#show-headroom"),
+  itemsSwitch: document.querySelector("#show-items"),
   jsonInput: document.querySelector("#json-file"),
   layerOptions: document.querySelector("#layer-options"),
   visibilityHeading: document.querySelector(".visibility-heading"),

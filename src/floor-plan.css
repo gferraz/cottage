@@ -31,6 +31,7 @@ body {
 .plan-controls [hidden] {
   display: none !important;
 }
+.site.hide-items .plan-furniture { display: none !important; }
 
 .visibility-switch {
   display: flex;
@@ -1662,6 +1663,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     grid-row: 2 / span 4;
     align-self: start;
     width: 140px;
+    max-height: calc(100vh - 86px);
+    overflow-y: auto;
     margin: 0;
   }
 
@@ -1687,6 +1690,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px 8px;
     width: 100%;
+    max-height: none;
+    overflow: visible;
     margin-bottom: 16px;
   }
   .plan-workspace > .plan-controls > button { margin-bottom: 4px; }
