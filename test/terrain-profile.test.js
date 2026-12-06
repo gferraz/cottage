@@ -260,6 +260,11 @@ test("terrain rendering projects the cadastral front into the selected model fra
   assert.equal(points(cartesian)[1][0], 2);
   assert.equal(cartesian.terrainReference.frontStart.x, 12);
   assert.equal(cartesian.terrainArea, historical.terrainArea);
+  const labels = cartesian.terrainLayer.children.filter(element => element.attrs.class === "terrain-label");
+  assert.equal(labels[0].attrs["text-anchor"], "end");
+  assert.equal(labels[0].attrs.x, 11.82);
+  assert.equal(labels[1].attrs["text-anchor"], undefined);
+  assert.equal(labels[1].attrs.x, 2.18);
 });
 
 test("Cartesian grid displays its smallest X on the public left", () => {

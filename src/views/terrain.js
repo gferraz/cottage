@@ -185,10 +185,12 @@ const FloorPlanTerrain = {
           class: "terrain-point",
         }),
       );
+      const labelOnRight = plan.model?.coordinateFrame === "cartesian" && point.x > (minX + maxX) / 2 + offsetX;
       const label = create("text", {
-        x: point.x + 0.18,
+        x: point.x + (labelOnRight ? -0.18 : 0.18),
         y: point.y - 0.18,
         class: "terrain-label",
+        ...(labelOnRight ? { "text-anchor": "end" } : {}),
       });
       label.textContent = point.id;
       plan.terrainLayer.append(label);
