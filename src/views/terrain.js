@@ -40,13 +40,11 @@ const FloorPlanTerrain = {
             y: planOffsetY,
           }
         : { x: planOffsetX, y: planOffsetY };
-    const targetX = anchorPoint.x + localX;
-    const targetY = anchorPoint.y + localY;
-
     const bounds = plan.buildingReferenceBounds();
     if (!bounds) return;
-    plan.root.style.setProperty("--building-offset-x", targetX - bounds.x0);
-    plan.root.style.setProperty("--building-offset-y", targetY - bounds.y0);
+    const translation = FloorPlanTerrainGeometry.buildingTranslation(anchorPoint, { x: localX, y: localY }, bounds);
+    plan.root.style.setProperty("--building-offset-x", translation.x);
+    plan.root.style.setProperty("--building-offset-y", translation.y);
     if (plan.terrainReference) {
       plan.terrainReference.flatAreas = (plan.model?.config?.terrain?.grading?.flatAreas ?? []).map((area) => {
         const ref = plan.references.get(area.reference);
@@ -56,11 +54,7 @@ const FloorPlanTerrain = {
         if (![margin, transition].every(v => Number.isFinite(v) && v >= 0)) {
           throw new Error("As margens da área plana precisam ser numéricas e não negativas");
         }
-        return { x0: ref.x0() + targetX - bounds.x0 - margin,
-          x1: ref.x1() + targetX - bounds.x0 + margin,
-          y0: ref.y0() + targetY - bounds.y0 - margin,
-          y1: ref.y1() + targetY - bounds.y0 + margin,
-          z: ref.z0(), transition };
+        return FloorPlanTerrainGeometry.translatedFlatArea(ref, translation, margin, transition);
       });
     }
   },

@@ -169,6 +169,17 @@ test("grid expands trailing elevations and triangulates each cell consistently",
   ]) assert.throws(() => terrain.profile({ grid }), /terrain.grading.grid/);
 });
 
+test("building placement translates bounds and flat areas without changing axis direction", () => {
+  const bounds = { x0: -8, x1: 2, y0: -3, y1: 5 };
+  const translation = terrain.buildingTranslation({ x: 10, y: -4 }, { x: -2, y: 6 }, bounds);
+  assert.deepEqual(translation, { x: 16, y: 5 });
+  const reference = FloorPlanGeometryBox.fromValues({ x: -7, y: -2, z0: -1, w: 3, l: 4, h: 2 });
+  assert.deepEqual(terrain.translatedFlatArea(reference, translation, 0.5, 1), {
+    x0: 8.5, x1: 12.5, y0: 2.5, y1: 7.5, z: -1, transition: 1,
+  });
+  assert.deepEqual(bounds, { x0: -8, x1: 2, y0: -3, y1: 5 });
+});
+
 test("cadastral projection uses the front and points into an asymmetric lot", () => {
   const corners = [
     { easting: 100, northing: 200, z: 1 }, { easting: 106, northing: 208, z: 2 },

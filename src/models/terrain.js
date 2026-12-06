@@ -24,6 +24,23 @@ const FloorPlanTerrainGeometry = {
     return { ...point, x: dx * frame.ux + dy * frame.uy, y: dx * frame.vx + dy * frame.vy };
   },
 
+  buildingTranslation(anchor, position, bounds) {
+    return {
+      x: anchor.x + position.x - bounds.x0,
+      y: anchor.y + position.y - bounds.y0,
+    };
+  },
+
+  translatedFlatArea(reference, translation, margin, transition) {
+    return {
+      x0: reference.x0() + translation.x - margin,
+      x1: reference.x1() + translation.x + margin,
+      y0: reference.y0() + translation.y - margin,
+      y1: reference.y1() + translation.y + margin,
+      z: reference.z0(), transition,
+    };
+  },
+
   orientGrid(grading, frontLength, reflected) {
     if (!grading?.grid || !reflected) return grading;
     const { grid } = grading;
