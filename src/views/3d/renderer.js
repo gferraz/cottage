@@ -5,9 +5,9 @@
 const FloorPlanFacades3D = {
   // The historical model's X axis is reflected at the scene boundary.
   // Geometry and Z remain untouched; the mirror is centered on the bounds.
-  orientScene(scene, centerX) {
-    scene.scale.x = -1;
-    scene.position.x = centerX * 2;
+  orientScene(scene, centerX, frame = "legacy") {
+    scene.scale.x = frame === "cartesian" ? 1 : -1;
+    scene.position.x = frame === "cartesian" ? 0 : centerX * 2;
   },
 
   nextFloorAbove(plan, floor) {
@@ -316,7 +316,7 @@ const FloorPlanFacades3D = {
     const centerX = (drawingBounds.x0 + drawingBounds.x1) / 2;
     const centerY = (drawingBounds.y0 + drawingBounds.y1) / 2;
     const centerZ = (drawingBounds.z0 + drawingBounds.z1) / 2;
-    this.orientScene(scene, centerX);
+    this.orientScene(scene, centerX, plan.model?.coordinateFrame);
     const camera = new THREE.OrthographicCamera(
       -1,
       1,

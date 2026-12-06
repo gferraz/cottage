@@ -1288,7 +1288,7 @@ const FloorPlanFacades = {
         }
       }
 
-      if (direction === "front") {
+      if (FloorPlanFacadeGeometry.reflectsFront(direction, plan.model?.coordinateFrame)) {
         // Looking at the front reverses the plan's horizontal axis. Keep text
         // readable while reflecting every geometric layer in the same frame.
         const drawing = document.createElementNS(svgNamespace, "g");

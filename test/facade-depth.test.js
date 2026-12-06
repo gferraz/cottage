@@ -6,6 +6,9 @@ require('../src/views/facades.js');
 require('../src/models/walls.js');
 
 test('front SVG projection reflects geometry and keeps label anchors readable', () => {
+  assert.equal(FloorPlanFacadeGeometry.reflectsFront('front', 'legacy'), true);
+  assert.equal(FloorPlanFacadeGeometry.reflectsFront('front', 'cartesian'), false);
+  assert.equal(FloorPlanFacadeGeometry.reflectsFront('rear', 'legacy'), false);
   assert.equal(FloorPlanFacadeGeometry.frontProjection(120), 'translate(120 0) scale(-1 1)');
   assert.deepEqual(FloorPlanFacadeGeometry.frontLabelProjection(15, 'rotate(90)', 'start'), {
     transform: 'rotate(90) translate(30 0) scale(-1 1)', anchor: 'end',

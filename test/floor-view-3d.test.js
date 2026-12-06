@@ -15,6 +15,9 @@ test('3D scene mirror preserves the center and leaves the other axes unchanged',
   assert.equal(scene.scale.x * -1 + scene.position.x, -5);
   assert.deepEqual(scene.scale, { x: -1, y: 1, z: 1 });
   assert.deepEqual(scene.position, { x: -6, y: 0, z: 0 });
+  renderer.orientScene(scene, -3, 'cartesian');
+  assert.deepEqual(scene.scale, { x: 1, y: 1, z: 1 });
+  assert.deepEqual(scene.position, { x: 0, y: 0, z: 0 });
 });
 const plan = () => {
   const entries = [{ id: 'down', floorId: 'ground' }, { id: 'up', floorId: 'upper' }];
