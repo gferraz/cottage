@@ -769,19 +769,19 @@ class FloorPlan {
   }
 
   updateOverlaps() {
-    return FloorPlanLayers.updateOverlaps(this);
+    return FloorPlanLayerView.updateOverlaps(this);
   }
 
   cycleLayer() {
-    return FloorPlanLayers.cycleLayer(this);
+    return FloorPlanLayerView.cycleLayer(this);
   }
 
   updateLayerVisibility() {
-    return FloorPlanLayers.updateLayerVisibility(this);
+    return FloorPlanLayerView.updateLayerVisibility(this);
   }
 
   renderMultiFloorUnderlay(floorConfig = null) {
-    return FloorPlanLayers.renderMultiFloorUnderlay(this, floorConfig);
+    return FloorPlanLayerView.renderMultiFloorUnderlay(this, floorConfig);
   }
   clearView() {
     FloorPlanRenderer.clearGenerated(this.root);

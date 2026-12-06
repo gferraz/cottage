@@ -13265,6 +13265,31 @@ const FloorPlanLayers = {
     return cutoff === "above-zero" ? layer > 0 : cutoff === null || layer <= cutoff;
   },
 
+  calculateRoomArea(plan) {
+    return FloorPlanMetrics.calculateRoomArea(plan);
+  },
+
+  calculateUnionArea(plan, rectangles) {
+    return FloorPlanMetrics.calculateUnionArea(rectangles);
+  },
+
+  calculateNetRoomArea(plan, room) {
+    return FloorPlanMetrics.calculateNetRoomArea(plan, room);
+  },
+
+  subtractRectangles(plan, rectangle, cutters) {
+    return FloorPlanMetrics.subtractRectangles(rectangle, cutters);
+  },
+
+  fragmentWalls(plan, fragment, source, sourceWalls) {
+    return FloorPlanMetrics.fragmentWalls(fragment, source, sourceWalls);
+  },
+};
+
+window.FloorPlanLayers = FloorPlanLayers;
+
+
+const FloorPlanLayerView = {
   updateOverlaps(plan) {
     const rooms = [...plan.roomElements, ...plan.stairElements];
     // Projected stairs belong to another floor; their layer graph has already
@@ -13354,7 +13379,7 @@ const FloorPlanLayers = {
         );
         element.classList.toggle(
           "layer-hidden",
-          !this.isLayerVisible(layer, cutoff),
+          !FloorPlanLayers.isLayerVisible(layer, cutoff),
         );
       });
     window.FloorPlanStairHeadroomView?.updateVisibility(plan);
@@ -13390,26 +13415,6 @@ const FloorPlanLayers = {
         input.checked = input.value === String(cutoff ?? "all");
       });
     }
-  },
-
-  calculateRoomArea(plan) {
-    return FloorPlanMetrics.calculateRoomArea(plan);
-  },
-
-  calculateUnionArea(plan, rectangles) {
-    return FloorPlanMetrics.calculateUnionArea(rectangles);
-  },
-
-  calculateNetRoomArea(plan, room) {
-    return FloorPlanMetrics.calculateNetRoomArea(plan, room);
-  },
-
-  subtractRectangles(plan, rectangle, cutters) {
-    return FloorPlanMetrics.subtractRectangles(rectangle, cutters);
-  },
-
-  fragmentWalls(plan, fragment, source, sourceWalls) {
-    return FloorPlanMetrics.fragmentWalls(fragment, source, sourceWalls);
   },
 
   renderMultiFloorUnderlay(plan, floorConfig = null) {
@@ -13584,7 +13589,7 @@ const FloorPlanLayers = {
   },
 };
 
-window.FloorPlanLayers = FloorPlanLayers;
+window.FloorPlanLayerView = FloorPlanLayerView;
 
 
 const FloorPlanLists = {
@@ -18067,19 +18072,19 @@ class FloorPlan {
   }
 
   updateOverlaps() {
-    return FloorPlanLayers.updateOverlaps(this);
+    return FloorPlanLayerView.updateOverlaps(this);
   }
 
   cycleLayer() {
-    return FloorPlanLayers.cycleLayer(this);
+    return FloorPlanLayerView.cycleLayer(this);
   }
 
   updateLayerVisibility() {
-    return FloorPlanLayers.updateLayerVisibility(this);
+    return FloorPlanLayerView.updateLayerVisibility(this);
   }
 
   renderMultiFloorUnderlay(floorConfig = null) {
-    return FloorPlanLayers.renderMultiFloorUnderlay(this, floorConfig);
+    return FloorPlanLayerView.renderMultiFloorUnderlay(this, floorConfig);
   }
   clearView() {
     FloorPlanRenderer.clearGenerated(this.root);
