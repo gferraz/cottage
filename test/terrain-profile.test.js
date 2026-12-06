@@ -180,6 +180,16 @@ test("building placement translates bounds and flat areas without changing axis 
   assert.deepEqual(bounds, { x0: -8, x1: 2, y0: -3, y1: 5 });
 });
 
+test("Cartesian right-edge placement preserves the reflected physical building position", () => {
+  const oldBounds = { x0: 2, x1: 12, y0: 1, y1: 9 };
+  const newBounds = { x0: -12, x1: -2, y0: 1, y1: 9 };
+  const oldOffset = terrain.buildingTranslation({ x: 0, y: 0 }, { x: 4, y: 3 }, oldBounds);
+  const newOffset = terrain.buildingTranslation({ x: 0, y: 0 }, { x: -4, y: 3 }, newBounds, "x1");
+  assert.equal(newBounds.x0 + newOffset.x, -(oldBounds.x1 + oldOffset.x));
+  assert.equal(newBounds.x1 + newOffset.x, -(oldBounds.x0 + oldOffset.x));
+  assert.equal(newBounds.y0 + newOffset.y, oldBounds.y0 + oldOffset.y);
+});
+
 test("cadastral projection uses the front and points into an asymmetric lot", () => {
   const corners = [
     { easting: 100, northing: 200, z: 1 }, { easting: 106, northing: 208, z: 2 },

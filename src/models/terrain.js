@@ -31,9 +31,9 @@ const FloorPlanTerrainGeometry = {
     return { ...point, x: dx * frame.ux + dy * frame.uy, y: dx * frame.vx + dy * frame.vy };
   },
 
-  buildingTranslation(anchor, position, bounds) {
+  buildingTranslation(anchor, position, bounds, edge = "x0") {
     return {
-      x: anchor.x + position.x - bounds.x0,
+      x: anchor.x + position.x - bounds[edge],
       y: anchor.y + position.y - bounds.y0,
     };
   },
