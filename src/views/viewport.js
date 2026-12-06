@@ -1,6 +1,5 @@
 const FloorPlanViewport = {
-  // The site is currently rotated 180 degrees in CSS, so a screen drag has
-  // the same sign as the corresponding change of the viewport origin.
+  // The historical view reverses both screen axes; the Cartesian view reverses Y.
   originAfterDrag(origin, dx, dy, scale, frame = "legacy") {
     return [origin[0] + (frame === "cartesian" ? -dx : dx) / scale, origin[1] + dy / scale];
   },
@@ -22,12 +21,25 @@ const FloorPlanViewport = {
       throw new Error("Viewport origin must contain two numeric metre values");
     }
     plan.viewport = { size, origin };
+    plan.viewportTerrainOffset = [0, 0];
     if (plan.root.dataset) plan.root.dataset.coordinateFrame = plan.model?.coordinateFrame ?? "legacy";
     plan.root.style.setProperty("--viewport-width", size[0]);
     plan.root.style.setProperty("--viewport-height", size[1]);
     plan.root.style.setProperty("--viewport-origin-x", origin[0]);
     plan.root.style.setProperty("--viewport-origin-y", origin[1]);
     this.resize(plan);
+  },
+
+  setTerrainOffset(plan, x = 0, y = 0) {
+    if (!plan.viewport || plan.model?.coordinateFrame !== "cartesian") return;
+    const previous = plan.viewportTerrainOffset ?? [0, 0];
+    plan.viewport.origin[0] += x - previous[0];
+    plan.viewport.origin[1] += y - previous[1];
+    plan.viewportTerrainOffset = [x, y];
+    plan.root.style.setProperty("--viewport-origin-x", plan.viewport.origin[0]);
+    plan.root.style.setProperty("--viewport-origin-y", plan.viewport.origin[1]);
+    this.updateTerrain(plan);
+    this.updateSummary(plan);
   },
 
   resize(plan) {
@@ -48,7 +60,8 @@ const FloorPlanViewport = {
   updateSummary(plan) {
     if (!plan.viewportSummary) return;
     const [width, height] = plan.viewport.size;
-    const [originX, originY] = plan.viewport.origin;
+    const offset = plan.viewportTerrainOffset ?? [0, 0];
+    const [originX, originY] = plan.viewport.origin.map((value, index) => value - offset[index]);
     plan.viewportSummary.textContent = `Viewport: ${plan.formatMeters(width)}m × ${plan.formatMeters(height)}m · origem (${plan.formatMeters(originX)}, ${plan.formatMeters(originY)})m · escala ${plan.viewportScale.toFixed(2)} px/m`;
   },
 

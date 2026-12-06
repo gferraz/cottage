@@ -12,6 +12,24 @@ test('drag translates the rotated viewport in metres without mutating its starti
   assert.deepEqual(FloorPlanViewport.originAfterDrag(origin, -20, 60, 20, 'cartesian'), [-6, 6]);
 });
 
+test('terrain padding shifts Cartesian viewport once and preserves panning', () => {
+  const styles = new Map();
+  const plan = { model: { coordinateFrame: 'cartesian' }, viewport: { origin: [-13, -1], size: [14, 26] },
+    viewportScale: 10, viewportSummary: {}, formatMeters: String,
+    root: { style: { setProperty: (key, value) => styles.set(key, value) } } };
+  FloorPlanViewport.setTerrainOffset(plan, 14, 2);
+  assert.deepEqual(plan.viewport.origin, [1, 1]);
+  assert.match(plan.viewportSummary.textContent, /origem \(-13, -1\)/);
+  FloorPlanViewport.setTerrainOffset(plan, 14, 2);
+  assert.deepEqual(plan.viewport.origin, [1, 1]);
+  plan.viewport.origin[0] -= 3;
+  FloorPlanViewport.setTerrainOffset(plan, 15, 2);
+  assert.deepEqual(plan.viewport.origin, [-1, 1]);
+  FloorPlanViewport.setTerrainOffset(plan);
+  assert.deepEqual(plan.viewport.origin, [-16, -1]);
+  assert.equal(styles.get('--viewport-origin-x'), -16);
+});
+
 test('responsive scale changes redraw existing elevations once at the new scale', () => {
   const styles = new Map();
   const definitions = [{ direction: 'front' }];

@@ -235,6 +235,33 @@ test("current site plans start at the Cartesian front-right cadastral corner", (
   }
 });
 
+test("terrain rendering projects the cadastral front into the selected model frame", (t) => {
+  require("../src/views/terrain.js");
+  const previous = globalThis.document;
+  t.after(() => { globalThis.document = previous; });
+  globalThis.document = { createElementNS: () => ({ attrs: {}, setAttribute(key, value) { this.attrs[key] = value; } }),
+    querySelector: () => null };
+  const layer = () => ({ children: [], replaceChildren() { this.children = []; },
+    append(element) { this.children.push(element); }, setAttribute() {} });
+  const makePlan = frame => ({ terrainLayer: layer(), guidesLayer: layer(),
+    root: { style: { setProperty() {}, removeProperty() {} } },
+    model: { coordinateFrame: frame, config: { coordinate_system: "cartesian" } }, updateTerrainViewport() {} });
+  const input = { boundary_order: ["a", "b", "c", "d"], corners: {
+    a: { easting: 0, northing: 0 }, b: { easting: 10, northing: 0 },
+    c: { easting: 10, northing: -8 }, d: { easting: 0, northing: -8 },
+  } };
+  const historical = makePlan("legacy"), cartesian = makePlan("cartesian");
+  FloorPlanTerrain.render(historical, input);
+  FloorPlanTerrain.render(cartesian, input);
+  const points = plan => plan.terrainLayer.children[0].attrs.points.split(" ").map(pair => pair.split(",").map(Number));
+  assert.equal(points(historical)[0][0], 2);
+  assert.equal(points(historical)[1][0], 12);
+  assert.equal(points(cartesian)[0][0], 12);
+  assert.equal(points(cartesian)[1][0], 2);
+  assert.equal(cartesian.terrainReference.frontStart.x, 12);
+  assert.equal(cartesian.terrainArea, historical.terrainArea);
+});
+
 test("Cartesian grid displays its smallest X on the public left", () => {
   const grading = terrain.profile({ grid: { x: [0, 4, 10], rows: [
     { y: 0, z: [1, 2, 4] }, { y: 10, z: [1, 2, 4] }

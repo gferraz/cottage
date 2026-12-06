@@ -65,8 +65,10 @@ const FloorPlanTerrain = {
       !plan.terrainLayer ||
       !terrain?.corners ||
       !terrain.boundary_order?.length
-    )
+    ) {
+      window.FloorPlanViewport?.setTerrainOffset(plan);
       return;
+    }
 
     const order = terrain.boundary_order;
     const corners = order.map((id) => {
@@ -83,7 +85,9 @@ const FloorPlanTerrain = {
     const second = corners[1];
     const frontEasting = second.easting - first.easting;
     const frontNorthing = second.northing - first.northing;
-    const frame = FloorPlanTerrainGeometry.cadastralFrame(corners);
+    const frame = FloorPlanTerrainGeometry.cadastralFrame(corners, {
+      cartesian: plan.model?.coordinateFrame === "cartesian",
+    });
     const { length: frontLength, ux, uy, vx, vy } = frame;
     const normalizeAzimuth = (degrees) => (degrees + 360) % 360;
     const gridBearing = (easting, northing) =>
@@ -110,6 +114,7 @@ const FloorPlanTerrain = {
     const terrainPadding = 2;
     const offsetX = -minX + terrainPadding;
     const offsetY = -minY + terrainPadding;
+    window.FloorPlanViewport?.setTerrainOffset(plan, offsetX, offsetY);
     localCorners.forEach((point) => {
       point.x += offsetX;
       point.y += offsetY;
