@@ -30,7 +30,7 @@ const FloorPlanOpeningGeometry = {
       target = match[1];
     }
 
-    const verticalDefaults = FloorPlanOpenings.verticalDefaults(plan);
+    const verticalDefaults = FloorPlanOpeningDefinitions.verticalDefaults(plan);
     const defaults = Object.fromEntries(
       Object.entries(verticalDefaults).map(([key, definition]) => [
         key,
@@ -141,11 +141,11 @@ const FloorPlanOpeningGeometry = {
         "Opening z0 must be finite and h must be greater than zero",
       );
     }
-    const configDefaults = FloorPlanOpenings.windowDefaults(plan, opening);
+    const configDefaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const normalized = {
       ...opening,
-      ...(type === "door" ? FloorPlanOpenings.doorAppearance(opening) : {}),
-      ...(type === "window" ? FloorPlanOpenings.windowAppearance({ ...configDefaults, ...opening, windowType: opening.windowType ?? (opening.type === "window" ? undefined : opening.type) ?? configDefaults.type ?? "fixed" }) : {}),
+      ...(type === "door" ? FloorPlanOpeningDefinitions.doorAppearance(opening) : {}),
+      ...(type === "window" ? FloorPlanOpeningDefinitions.windowAppearance({ ...configDefaults, ...opening, windowType: opening.windowType ?? (opening.type === "window" ? undefined : opening.type) ?? configDefaults.type ?? "fixed" }) : {}),
       id,
       from: reference,
       to: target,
@@ -204,7 +204,7 @@ const FloorPlanOpeningGeometry = {
         h: height + frame,
         z1: normalized.z1 + frame,
       };
-      normalized.components = FloorPlanOpenings.doorComponents(normalized);
+      normalized.components = FloorPlanOpeningDefinitions.doorComponents(normalized);
     }
     FloorPlanGeometryBox.attach(normalized, {
       label: normalized.id,

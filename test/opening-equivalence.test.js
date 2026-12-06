@@ -82,6 +82,22 @@ test('opening errors display front and rear without changing internal references
   assert.equal(FloorPlanOpenings.errorForDisplay({ category: 'room', message: 'x', opening: error.opening }).opening.from, 'bedroom.top');
 });
 
+test('opening geometry resolves a door without the rendering module', (t) => {
+  const previous = globalThis.FloorPlanOpenings;
+  t.after(() => { globalThis.FloorPlanOpenings = previous; });
+  globalThis.FloorPlanOpenings = undefined;
+  t.mock.method(FloorPlanWalls, 'resolveRoomSide', () => ({ id: 'room-top' }));
+  const room = FloorPlanGeometryBox.fromValues({ x: 0, y: 0, w: 4, l: 3 });
+  const plan = { rooms: new Map([['room', room]]), currentConfig: {}, currentFloorHeight: 0,
+    catalog: {}, resolve: value => value,
+    wallSegment: (reference, side) => FloorPlanOpeningGeometry.wallSegment(reference, side) };
+  const result = FloorPlanOpeningGeometry.normalizeOpening(plan, { type: 'door', from: 'room.front' });
+  assert.equal(result.from, 'room.top');
+  assert.equal(result.w, 0.8);
+  assert.equal(result.wallId, 'room-top');
+  assert.equal(result.components.length, 4);
+});
+
 test('qualified compound targets use the selected part and keep the owning room as destination', (t) => {
   t.mock.method(FloorPlanWalls, 'resolveRoomSide', () => ({ id: 'wall' }));
   const config = FloorPlanParser.parse(JSON.stringify({ z0: 0, ceiling_height: 3, rooms: [

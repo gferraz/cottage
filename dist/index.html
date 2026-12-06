@@ -3166,6 +3166,92 @@ const FloorPlanParser = {
 window.FloorPlanParser = FloorPlanParser;
 
 
+const FloorPlanOpeningDefinitions = {
+  types: { fixed: "Fixa", casement: "De abrir", sliding: "De correr", awning: "Maxim-ar", tilt: "Basculante" },
+
+  windowAppearance(opening) {
+    const type = opening.windowType ?? opening.type ?? "fixed";
+    if (!Object.hasOwn(this.types, type)) throw new Error(`Tipo de abertura de janela inválido: ${type}`);
+    const direction = opening.direction ?? "right";
+    if (!Object.hasOwn({ left: true, right: true, up: true }, direction)) {
+      throw new Error(`Direção de janela deslizante inválida: ${direction}`);
+    }
+    const framing = opening.framing ?? {};
+    if (!framing || typeof framing !== "object" || Array.isArray(framing)) throw new Error("framing precisa ser um objeto");
+    const frameWidth = framing.frame ?? 0.04;
+    const mullionWidth = framing.mullion ?? frameWidth * 0.6;
+    if (![frameWidth, mullionWidth].every(value => Number.isFinite(value) && value >= 0 && value <= 0.2)) throw new Error("A largura da moldura e dos montantes deve estar entre 0 e 0,2 m");
+    const frameColor = framing.color ?? "#454545";
+    if (typeof frameColor !== "string" || !frameColor.trim()) throw new Error("A cor da moldura precisa ser um texto válido");
+    const glazing = opening.glazing ?? { columns: 4, rows: 4 };
+    if (!glazing || typeof glazing !== "object" || Array.isArray(glazing)) throw new Error("A grade de vidros precisa de columns e rows");
+    const columns = glazing.columns ?? 1;
+    const rows = glazing.rows ?? 1;
+    if (![columns, rows].every(value => Number.isInteger(value) && value >= 1 && value <= 32)) {
+      throw new Error("A grade de vidros precisa de 1 a 32 colunas e linhas");
+    }
+    return { windowType: type, direction, glazing: { columns, rows }, framing: { frame: frameWidth, mullion: mullionWidth, color: frameColor } };
+  },
+
+  windowDefaults(plan, opening = {}) {
+    const configDefaults = plan.currentConfig?.config?.windows ?? {};
+    const modelId = opening.model ?? configDefaults.model;
+    const model = modelId ? window.FloorPlanWindowLibrary?.[modelId] : {};
+    if (modelId && !model) throw new Error(`Modelo de janela desconhecido: ${modelId}`);
+    const openingType = opening.type === "window" ? undefined : opening.type;
+    return { ...model, ...configDefaults, ...opening, type: openingType ?? configDefaults.type ?? model?.type ?? "fixed" };
+  },
+
+  doorAppearance(opening) {
+    const hinge = opening.hinge ?? "start";
+    const opens = opening.opens ?? "inside";
+    const angle = opening.angle ?? 90;
+    if (!["start", "end"].includes(hinge)) throw new Error("hinge deve ser start ou end");
+    if (!["inside", "outside"].includes(opens)) throw new Error("opens deve ser inside ou outside");
+    if (!Number.isFinite(angle) || angle <= 0 || angle > 180) throw new Error("angle deve ser maior que 0 e no máximo 180 graus");
+    return { hinge, opens, angle };
+  },
+
+  doorComponents(door) {
+    const frame = 0.04;
+    const along = door.horizontal ? "x" : "y";
+    const part = (kind, offset, w, z0, h) => ({
+      ...door.element, kind, [along]: door[along] + offset, w, z0, h, z1: z0 + h,
+    });
+    return [
+      part("frame", -frame, frame, door.z0, door.h + frame),
+      part("frame", door.w, frame, door.z0, door.h + frame),
+      part("frame", 0, door.w, door.z1, frame),
+      part("leaf", 0, door.w, door.z0, door.h),
+    ];
+  },
+
+  verticalDefaults(plan) {
+    const defaults = {
+      door: { w: 0.8, z0: 0, h: 2.1 },
+      opening: { w: 1.0, z0: 0, h: 2.1 },
+      window: { w: 0.9, z0: 0.9, h: 1.5 },
+      ...(plan.catalog.openings || {}),
+    };
+    for (const type of Object.keys(defaults)) {
+      const config = plan.currentConfig?.config ?? {};
+      const key = { door: "doors", window: "windows", opening: "openings" }[type];
+      const windowModel = type === "window" && config.windows?.model
+        ? window.FloorPlanWindowLibrary?.[config.windows.model] ?? {}
+        : {};
+      const configured = { ...windowModel, ...(config.openings?.[type] ?? {}), ...(config[key] ?? {}) };
+      defaults[type] = { ...defaults[type] };
+      for (const key of ["w", "h", "z0"]) {
+        if (configured[key] !== undefined) defaults[type][key] = configured[key];
+      }
+    }
+    return defaults;
+  },
+};
+
+window.FloorPlanOpeningDefinitions = FloorPlanOpeningDefinitions;
+
+
 const FloorPlanOpeningGeometry = {
   normalizeOpening(plan, opening) {
     if (opening.bayRoomId) return FloorPlanBayWindow.normalizeOpening(plan, opening);
@@ -3198,7 +3284,7 @@ const FloorPlanOpeningGeometry = {
       target = match[1];
     }
 
-    const verticalDefaults = FloorPlanOpenings.verticalDefaults(plan);
+    const verticalDefaults = FloorPlanOpeningDefinitions.verticalDefaults(plan);
     const defaults = Object.fromEntries(
       Object.entries(verticalDefaults).map(([key, definition]) => [
         key,
@@ -3309,11 +3395,11 @@ const FloorPlanOpeningGeometry = {
         "Opening z0 must be finite and h must be greater than zero",
       );
     }
-    const configDefaults = FloorPlanOpenings.windowDefaults(plan, opening);
+    const configDefaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const normalized = {
       ...opening,
-      ...(type === "door" ? FloorPlanOpenings.doorAppearance(opening) : {}),
-      ...(type === "window" ? FloorPlanOpenings.windowAppearance({ ...configDefaults, ...opening, windowType: opening.windowType ?? (opening.type === "window" ? undefined : opening.type) ?? configDefaults.type ?? "fixed" }) : {}),
+      ...(type === "door" ? FloorPlanOpeningDefinitions.doorAppearance(opening) : {}),
+      ...(type === "window" ? FloorPlanOpeningDefinitions.windowAppearance({ ...configDefaults, ...opening, windowType: opening.windowType ?? (opening.type === "window" ? undefined : opening.type) ?? configDefaults.type ?? "fixed" }) : {}),
       id,
       from: reference,
       to: target,
@@ -3372,7 +3458,7 @@ const FloorPlanOpeningGeometry = {
         h: height + frame,
         z1: normalized.z1 + frame,
       };
-      normalized.components = FloorPlanOpenings.doorComponents(normalized);
+      normalized.components = FloorPlanOpeningDefinitions.doorComponents(normalized);
     }
     FloorPlanGeometryBox.attach(normalized, {
       label: normalized.id,
@@ -3420,39 +3506,14 @@ window.FloorPlanOpeningGeometry = FloorPlanOpeningGeometry;
 
 
 const FloorPlanOpenings = {
-  types: { fixed: "Fixa", casement: "De abrir", sliding: "De correr", awning: "Maxim-ar", tilt: "Basculante" },
+  types: FloorPlanOpeningDefinitions.types,
 
-  windowAppearance(opening) {
-    const type = opening.windowType ?? opening.type ?? "fixed";
-    if (!Object.hasOwn(this.types, type)) throw new Error(`Tipo de abertura de janela inválido: ${type}`);
-    const direction = opening.direction ?? "right";
-    if (!Object.hasOwn({ left: true, right: true, up: true }, direction)) {
-      throw new Error(`Direção de janela deslizante inválida: ${direction}`);
-    }
-    const framing = opening.framing ?? {};
-    if (!framing || typeof framing !== "object" || Array.isArray(framing)) throw new Error("framing precisa ser um objeto");
-    const frameWidth = framing.frame ?? 0.04;
-    const mullionWidth = framing.mullion ?? frameWidth * 0.6;
-    if (![frameWidth, mullionWidth].every(value => Number.isFinite(value) && value >= 0 && value <= 0.2)) throw new Error("A largura da moldura e dos montantes deve estar entre 0 e 0,2 m");
-    const frameColor = framing.color ?? "#454545";
-    if (typeof frameColor !== "string" || !frameColor.trim()) throw new Error("A cor da moldura precisa ser um texto válido");
-    const glazing = opening.glazing ?? { columns: 4, rows: 4 };
-    if (!glazing || typeof glazing !== "object" || Array.isArray(glazing)) throw new Error("A grade de vidros precisa de columns e rows");
-    const columns = glazing.columns ?? 1;
-    const rows = glazing.rows ?? 1;
-    if (![columns, rows].every(value => Number.isInteger(value) && value >= 1 && value <= 32)) {
-      throw new Error("A grade de vidros precisa de 1 a 32 colunas e linhas");
-    }
-    return { windowType: type, direction, glazing: { columns, rows }, framing: { frame: frameWidth, mullion: mullionWidth, color: frameColor } };
+  windowAppearance(...args) {
+    return FloorPlanOpeningDefinitions.windowAppearance(...args);
   },
 
-  windowDefaults(plan, opening = {}) {
-    const configDefaults = plan.currentConfig?.config?.windows ?? {};
-    const modelId = opening.model ?? configDefaults.model;
-    const model = modelId ? window.FloorPlanWindowLibrary?.[modelId] : {};
-    if (modelId && !model) throw new Error(`Modelo de janela desconhecido: ${modelId}`);
-    const openingType = opening.type === "window" ? undefined : opening.type;
-    return { ...model, ...configDefaults, ...opening, type: openingType ?? configDefaults.type ?? model?.type ?? "fixed" };
+  windowDefaults(...args) {
+    return FloorPlanOpeningDefinitions.windowDefaults(...args);
   },
 
   // Normalized coordinates keep facade symbols independent of scale and orientation.
@@ -3484,14 +3545,8 @@ const FloorPlanOpenings = {
     return lines;
   },
 
-  doorAppearance(opening) {
-    const hinge = opening.hinge ?? "start";
-    const opens = opening.opens ?? "inside";
-    const angle = opening.angle ?? 90;
-    if (!["start", "end"].includes(hinge)) throw new Error("hinge deve ser start ou end");
-    if (!["inside", "outside"].includes(opens)) throw new Error("opens deve ser inside ou outside");
-    if (!Number.isFinite(angle) || angle <= 0 || angle > 180) throw new Error("angle deve ser maior que 0 e no máximo 180 graus");
-    return { hinge, opens, angle };
+  doorAppearance(...args) {
+    return FloorPlanOpeningDefinitions.doorAppearance(...args);
   },
 
   transomForDoor(plan, door) {
@@ -3537,18 +3592,8 @@ const FloorPlanOpenings = {
     return window;
   },
 
-  doorComponents(door) {
-    const frame = 0.04;
-    const along = door.horizontal ? "x" : "y";
-    const part = (kind, offset, w, z0, h) => ({
-      ...door.element, kind, [along]: door[along] + offset, w, z0, h, z1: z0 + h,
-    });
-    return [
-      part("frame", -frame, frame, door.z0, door.h + frame),
-      part("frame", door.w, frame, door.z0, door.h + frame),
-      part("frame", 0, door.w, door.z1, frame),
-      part("leaf", 0, door.w, door.z0, door.h),
-    ];
+  doorComponents(...args) {
+    return FloorPlanOpeningDefinitions.doorComponents(...args);
   },
 
   doorHandle(door) {
@@ -3670,26 +3715,8 @@ const FloorPlanOpenings = {
       (!type || entry.type === type) && (!floor || entry.floorId === floor.id));
   },
 
-  verticalDefaults(plan) {
-    const defaults = {
-      door: { w: 0.8, z0: 0, h: 2.1 },
-      opening: { w: 1.0, z0: 0, h: 2.1 },
-      window: { w: 0.9, z0: 0.9, h: 1.5 },
-      ...(plan.catalog.openings || {}),
-    };
-    for (const type of Object.keys(defaults)) {
-      const config = plan.currentConfig?.config ?? {};
-      const key = { door: "doors", window: "windows", opening: "openings" }[type];
-      const windowModel = type === "window" && config.windows?.model
-        ? window.FloorPlanWindowLibrary?.[config.windows.model] ?? {}
-        : {};
-      const configured = { ...windowModel, ...(config.openings?.[type] ?? {}), ...(config[key] ?? {}) };
-      defaults[type] = { ...defaults[type] };
-      for (const key of ["w", "h", "z0"]) {
-        if (configured[key] !== undefined) defaults[type][key] = configured[key];
-      }
-    }
-    return defaults;
+  verticalDefaults(...args) {
+    return FloorPlanOpeningDefinitions.verticalDefaults(...args);
   },
 
   roomOpenings(plan, floorConfig) {
@@ -4208,7 +4235,7 @@ const FloorPlanCoordinates = {
     if (houseWalls) delete result.config.room_wall_sides;
     if (result.viewport?.origin) result.viewport.origin[0] = this.arithmetic("-", this.negative(result.viewport.origin[0]), result.viewport.size[0]);
     const widthOf = (entry) => entry.size?.[0] ?? entry.w ?? catalog?.items?.[entry.type]?.size?.[0];
-    const openingDefaults = window.FloorPlanOpenings.verticalDefaults({ catalog: catalog ?? {}, currentConfig: result });
+    const openingDefaults = window.FloorPlanOpeningDefinitions.verticalDefaults({ catalog: catalog ?? {}, currentConfig: result });
     const opening = (entry, owner, category) => {
       const match = typeof entry.from === "string" && entry.from.match(/^(.*\.)(left|right|top|bottom)$/);
       const wall = match?.[2] ?? entry.from;
@@ -15502,7 +15529,7 @@ const FloorPlanBayWindow = {
   },
 
   windowVertical(plan, geometry, opening) {
-    const defaults = FloorPlanOpenings.windowDefaults(plan, opening);
+    const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const z0 = opening.dz !== undefined ? geometry.z0 + plan.resolve(opening.dz)
       : opening.z0 !== undefined ? plan.resolve(opening.z0) : geometry.z0 + plan.resolve(defaults.z0 ?? 0.9);
     const h = plan.resolve(opening.h ?? defaults.h ?? 1.2);
@@ -15520,7 +15547,7 @@ const FloorPlanBayWindow = {
     const floor = plan.roomFloorConfigs.get(roomId);
     const height = geometry.h > 0 ? geometry.h : Number(floor.ceiling_height ?? floor.wall_max_height);
     const back = face.side === "back";
-    const defaults = FloorPlanOpenings.windowDefaults(plan, opening);
+    const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const margin = back ? 0 : Math.min(0.12, face.length / 5);
     const w = back ? face.length : plan.resolve(opening.w ?? face.length - 2 * margin);
     const position = back ? 0 : plan.resolve(opening.dx ?? (face.length - w) / 2);
@@ -15538,7 +15565,7 @@ const FloorPlanBayWindow = {
     const wall = face.diagonal ? face.side : face.horizontal
       ? (Math.abs(y - geometry.y) < 1e-8 ? "top" : "bottom")
       : (Math.abs(x - geometry.x) < 1e-8 ? "left" : "right");
-    const feature = { ...opening, ...(back ? {} : FloorPlanOpenings.windowAppearance(defaults)),
+    const feature = { ...opening, ...(back ? {} : FloorPlanOpeningDefinitions.windowAppearance(defaults)),
       roomId, from: `${roomId}.${face.side}`, to: "exterior", type: back ? "opening" : "window",
       wall, wallId: `${roomId}-${face.side}`, wallLength: face.length, position,
       x, y, w, z0, z1: z0 + h, h, horizontal: face.horizontal,

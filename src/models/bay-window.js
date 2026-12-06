@@ -168,7 +168,7 @@ const FloorPlanBayWindow = {
   },
 
   windowVertical(plan, geometry, opening) {
-    const defaults = FloorPlanOpenings.windowDefaults(plan, opening);
+    const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const z0 = opening.dz !== undefined ? geometry.z0 + plan.resolve(opening.dz)
       : opening.z0 !== undefined ? plan.resolve(opening.z0) : geometry.z0 + plan.resolve(defaults.z0 ?? 0.9);
     const h = plan.resolve(opening.h ?? defaults.h ?? 1.2);
@@ -186,7 +186,7 @@ const FloorPlanBayWindow = {
     const floor = plan.roomFloorConfigs.get(roomId);
     const height = geometry.h > 0 ? geometry.h : Number(floor.ceiling_height ?? floor.wall_max_height);
     const back = face.side === "back";
-    const defaults = FloorPlanOpenings.windowDefaults(plan, opening);
+    const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const margin = back ? 0 : Math.min(0.12, face.length / 5);
     const w = back ? face.length : plan.resolve(opening.w ?? face.length - 2 * margin);
     const position = back ? 0 : plan.resolve(opening.dx ?? (face.length - w) / 2);
@@ -204,7 +204,7 @@ const FloorPlanBayWindow = {
     const wall = face.diagonal ? face.side : face.horizontal
       ? (Math.abs(y - geometry.y) < 1e-8 ? "top" : "bottom")
       : (Math.abs(x - geometry.x) < 1e-8 ? "left" : "right");
-    const feature = { ...opening, ...(back ? {} : FloorPlanOpenings.windowAppearance(defaults)),
+    const feature = { ...opening, ...(back ? {} : FloorPlanOpeningDefinitions.windowAppearance(defaults)),
       roomId, from: `${roomId}.${face.side}`, to: "exterior", type: back ? "opening" : "window",
       wall, wallId: `${roomId}-${face.side}`, wallLength: face.length, position,
       x, y, w, z0, z1: z0 + h, h, horizontal: face.horizontal,

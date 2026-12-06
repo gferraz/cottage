@@ -165,7 +165,7 @@ const FloorPlanCoordinates = {
     if (houseWalls) delete result.config.room_wall_sides;
     if (result.viewport?.origin) result.viewport.origin[0] = this.arithmetic("-", this.negative(result.viewport.origin[0]), result.viewport.size[0]);
     const widthOf = (entry) => entry.size?.[0] ?? entry.w ?? catalog?.items?.[entry.type]?.size?.[0];
-    const openingDefaults = window.FloorPlanOpenings.verticalDefaults({ catalog: catalog ?? {}, currentConfig: result });
+    const openingDefaults = window.FloorPlanOpeningDefinitions.verticalDefaults({ catalog: catalog ?? {}, currentConfig: result });
     const opening = (entry, owner, category) => {
       const match = typeof entry.from === "string" && entry.from.match(/^(.*\.)(left|right|top|bottom)$/);
       const wall = match?.[2] ?? entry.from;
