@@ -33,6 +33,24 @@ test("project preparation resolves model data and analyses without constructing 
   assert.deepEqual(config, original);
 });
 
+test("injected Cartesian input reaches room and opening geometry without X reflection", () => {
+  const plan = newPlan();
+  const config = { floors: [{ id: "ground", z0: -1, ceiling_height: 3, rooms: [
+    { id: "room", rectangle: [-7, -3, 2, 4], walls: ["front", "rear", "left", "right"], doors: [
+      { id: "front", wall: "front", dx: 1, w: 0.8 },
+      { id: "left", wall: "left", dy: 2, w: 0.9 },
+    ] },
+  ] }] };
+  const adapter = { normalize: input => FloorPlanParser.cloneWithMetadata(input) };
+  const prepared = plan.prepareProject(config, { coordinateAdapter: adapter });
+  assert.deepEqual(prepared.errors, []);
+  assert.deepEqual([...prepared.floorErrors.values()].flat(), []);
+  const room = plan.getRoomGeometry("room");
+  assert.deepEqual([room.x0(), room.x1(), room.y0(), room.y1(), room.z0()], [-7, 2, -3, 4, -1]);
+  const openings = plan.allOpenings.map(({ id, wall, x, y }) => [id, wall, x, y]);
+  assert.deepEqual(openings, [["front", "top", -6, -3], ["left", "left", -7, -1]]);
+});
+
 test("project preparation expands furniture without the view module", (t) => {
   const view = globalThis.FloorPlanElements;
   t.after(() => { globalThis.FloorPlanElements = view; });

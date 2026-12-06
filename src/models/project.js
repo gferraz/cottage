@@ -1,7 +1,7 @@
 // Prepare one project revision independently of any rendered view.
 const FloorPlanProject = {
-  prepare(plan, source) {
-    const model = FloorPlanModel.fromConfig(source);
+  prepare(plan, source, { coordinateAdapter } = {}) {
+    const model = FloorPlanModel.fromConfig(source, coordinateAdapter);
     const config = model.config;
     plan.preparedProject = null;
     plan.model = model;

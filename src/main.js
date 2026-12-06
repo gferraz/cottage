@@ -864,8 +864,8 @@ class FloorPlan {
     this.preparedProject = null;
   }
 
-  prepareProject(config) {
-    return FloorPlanProject.prepare(this, config);
+  prepareProject(config, options) {
+    return FloorPlanProject.prepare(this, config, options);
   }
 
   visibleFloors(config = this.currentConfig) {
