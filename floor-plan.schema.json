@@ -10,6 +10,10 @@
     ]
   },
   "properties": {
+    "site_coordinate_system": {
+      "const": "cartesian",
+      "description": "Implantação e relevo no referencial cartesiano, com origem no primeiro vértice frontal."
+    },
     "coordinate_system": {
       "enum": [
         "cartesian",

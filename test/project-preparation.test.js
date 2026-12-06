@@ -474,3 +474,63 @@ test("Cartesian terrain grid references use the building minimum X edge", () => 
   const reloaded = FloorPlanModel.fromConfig(direct.model.config);
   assert.equal(reloaded.coordinateFrame, 'cartesian');
 });
+
+test("migrated site plans preserve the physical position of each building reference", () => {
+  require('../src/models/metrics');
+  for (const file of ["cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
+    "cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "kitnets-balneario-camboriu.json5"]) {
+    const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
+    const original = read(file), converted = read(`migration/cartesian/${file}`);
+    const a = newPlan(), b = newPlan();
+    a.prepareProject(original);
+    b.prepareProject(converted, { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
+    const before = a.buildingReferenceBounds(), after = b.buildingReferenceBounds();
+    const oldPosition = original.building.position, newPosition = converted.building.position;
+    const close = (left, right) => assert.ok(Math.abs(left - right) < 1e-7, `${file}: ${left} != ${right}`);
+    close(newPosition.x, -oldPosition.x - before.width);
+    close(newPosition.x + after.width, -oldPosition.x);
+    close(after.width, before.width);
+    close(newPosition.y, oldPosition.y);
+    close(after.height, before.height);
+    assert.deepEqual(converted.terrain.corners, original.terrain.corners);
+  }
+});
+
+test("migrated terrain grid preserves elevations at the same physical points", () => {
+  require('../src/models/metrics');
+  const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
+  const source = read("cottage-left-living.json5"), migrated = read("migration/cartesian/cottage-left-living.json5");
+  const a = newPlan(), b = newPlan();
+  a.prepareProject(source);
+  b.prepareProject(migrated, { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
+  const corners = source.terrain.boundary_order.map(id => source.terrain.corners[id]);
+  const frontLength = FloorPlanTerrainGeometry.cadastralFrame(corners).length;
+  const old = { frontStart: { x: 0, y: 0 }, grading: FloorPlanTerrainGeometry.orientGrid(
+    FloorPlanTerrainGeometry.profile(a.currentConfig.terrain.grading), frontLength, true) };
+  const current = { frontStart: { x: 0, y: 0 }, grading: FloorPlanTerrainGeometry.profile(b.currentConfig.terrain.grading) };
+  for (const x of [-18, -12, -4, 0]) for (const y of [0, 6, 10, 23.8, 44]) {
+    const first = FloorPlanTerrainGeometry.elevationAt(old, -x, y);
+    const second = FloorPlanTerrainGeometry.elevationAt(current, x, y);
+    assert.ok(Math.abs(first - second) < 1e-7, `${x}, ${y}: ${first} != ${second}`);
+  }
+});
+
+
+test("migrated site plans also load in the current renderer without changing their placement or terrain", () => {
+  require('../src/models/metrics');
+  for (const file of ["cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
+    "cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "kitnets-balneario-camboriu.json5"]) {
+    const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
+    const original = read(file), migrated = read(`migration/cartesian/${file}`);
+    const a = newPlan(), b = newPlan();
+    a.prepareProject(original);
+    b.prepareProject(migrated);
+    assert.ok(Math.abs(a.currentConfig.building.position.x - b.currentConfig.building.position.x) < 1e-7, file);
+    assert.equal(migrated.site_coordinate_system, "cartesian");
+    if (original.terrain.grading?.grid) {
+      const old = a.currentConfig.terrain.grading.grid, current = b.currentConfig.terrain.grading.grid;
+      old.x.forEach((x, i) => assert.ok(Math.abs(x - current.x[i]) < 1e-7, file));
+      assert.deepEqual(current.rows, old.rows);
+    }
+  }
+});
