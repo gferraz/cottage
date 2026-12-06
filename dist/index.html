@@ -10285,6 +10285,7 @@ window.FloorPlanHeadroomAnalysis = FloorPlanHeadroomAnalysis;
 
 // Render precomputed regions; visibility affects presentation only.
 const FloorPlanHeadroomView = {
+  colors: ["rgba(240, 140, 35, 0.14)", "rgba(185, 195, 75, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.28)"],
   rangeLabel(range) {
     if (!range) return null;
     const format = value => (Math.round(value * 100) / 100).toLocaleString("pt-BR");
@@ -10303,7 +10304,7 @@ const FloorPlanHeadroomView = {
       for (const svg of room.querySelectorAll?.(":scope > .headroom-zone") ?? []) {
         svg.replaceChildren();
         this.appendBands(plan, svg, this.presentationResult(plan, result), {
-          colors: FloorPlanHeadroom.colors, label: room.dataset.label,
+          colors: this.colors, label: room.dataset.label,
         });
       }
     }
@@ -10341,7 +10342,7 @@ const FloorPlanHeadroomView = {
     });
   },
 
-  render(plan, { results, enabled, colors }) {
+  render(plan, { results = plan.headroomResults, enabled = id => FloorPlanHeadroom.enabled(plan, id), colors = this.colors } = {}) {
     const legend = document.querySelector("#comfort-legend");
     if (legend) legend.hidden = !plan.roomElements.some((room) => enabled(room.dataset.id))
       && !plan.root.querySelector(".stair-headroom-zone:not(.layer-hidden)");
@@ -10374,7 +10375,6 @@ const FloorPlanHeadroom = {
       ?? plan.roomFloorConfigs.get(roomId)?.comfort_zones
       ?? plan.currentConfig?.comfort_zones ?? true;
   },
-  colors: ["rgba(240, 140, 35, 0.14)", "rgba(185, 195, 75, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.28)"],
 
   area(polygon) {
     return FloorPlanGeometryOperations.area(polygon);
@@ -10431,13 +10431,6 @@ const FloorPlanHeadroom = {
     return plan.headroomResults;
   },
 
-  render(plan) {
-    return FloorPlanHeadroomView.render(plan, {
-      results: plan.headroomResults,
-      enabled: (id) => this.enabled(plan, id),
-      colors: this.colors,
-    });
-  },
 };
 window.FloorPlanHeadroom = FloorPlanHeadroom;
 
@@ -17054,7 +17047,7 @@ const FloorPlanStairHeadroomView = {
       svg.setAttribute("viewBox", `${x} ${y} ${w} ${l}`);
       svg.setAttribute("preserveAspectRatio", "none");
       FloorPlanHeadroomView.appendBands(plan, svg, result, {
-        colors: FloorPlanHeadroom.colors, label: "Sob a escada", allLabels: true,
+        colors: FloorPlanHeadroomView.colors, label: "Sob a escada", allLabels: true,
       });
       element.append(svg);
     }
@@ -18308,7 +18301,7 @@ class FloorPlan {
     }
     const visibleRoofs = this.allRoofs;
     this.renderRoofs(visibleRoofs);
-    FloorPlanHeadroom.render(this);
+    FloorPlanHeadroomView.render(this);
     if (this.roofSwitch) {
       const hasRoofs = this.allRoofs.length > 0;
       this.roofSwitch.hidden = !hasRoofs;

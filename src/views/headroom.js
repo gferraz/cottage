@@ -1,5 +1,6 @@
 // Render precomputed regions; visibility affects presentation only.
 const FloorPlanHeadroomView = {
+  colors: ["rgba(240, 140, 35, 0.14)", "rgba(185, 195, 75, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.28)"],
   rangeLabel(range) {
     if (!range) return null;
     const format = value => (Math.round(value * 100) / 100).toLocaleString("pt-BR");
@@ -18,7 +19,7 @@ const FloorPlanHeadroomView = {
       for (const svg of room.querySelectorAll?.(":scope > .headroom-zone") ?? []) {
         svg.replaceChildren();
         this.appendBands(plan, svg, this.presentationResult(plan, result), {
-          colors: FloorPlanHeadroom.colors, label: room.dataset.label,
+          colors: this.colors, label: room.dataset.label,
         });
       }
     }
@@ -56,7 +57,7 @@ const FloorPlanHeadroomView = {
     });
   },
 
-  render(plan, { results, enabled, colors }) {
+  render(plan, { results = plan.headroomResults, enabled = id => FloorPlanHeadroom.enabled(plan, id), colors = this.colors } = {}) {
     const legend = document.querySelector("#comfort-legend");
     if (legend) legend.hidden = !plan.roomElements.some((room) => enabled(room.dataset.id))
       && !plan.root.querySelector(".stair-headroom-zone:not(.layer-hidden)");

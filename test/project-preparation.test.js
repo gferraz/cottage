@@ -65,6 +65,16 @@ test("project preparation resolves openings without the opening view module", (t
   assert.ok(plan.allWindows.some(window => window.parentDoorId === "entry"));
 });
 
+test("headroom preparation does not depend on its view module", (t) => {
+  const view = globalThis.FloorPlanHeadroomView;
+  t.after(() => { globalThis.FloorPlanHeadroomView = view; });
+  globalThis.FloorPlanHeadroomView = undefined;
+  const plan = newPlan();
+  const prepared = plan.prepareProject(source());
+  assert.ok(prepared.analyses.headroom.has("room"));
+  assert.ok(prepared.analyses.headroom.has("upstairs"));
+});
+
 test("switching floor requests only a view and preserves prepared data and analysis identity", () => {
   const plan = newPlan();
   const prepared = plan.prepareProject(source());

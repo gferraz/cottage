@@ -30,7 +30,7 @@ const FloorPlanStairHeadroomView = {
       svg.setAttribute("viewBox", `${x} ${y} ${w} ${l}`);
       svg.setAttribute("preserveAspectRatio", "none");
       FloorPlanHeadroomView.appendBands(plan, svg, result, {
-        colors: FloorPlanHeadroom.colors, label: "Sob a escada", allLabels: true,
+        colors: FloorPlanHeadroomView.colors, label: "Sob a escada", allLabels: true,
       });
       element.append(svg);
     }
