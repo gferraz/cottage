@@ -139,6 +139,29 @@ test("direct Cartesian model places doors on all four physical sides", () => {
   ]);
 });
 
+test("direct Cartesian item and asymmetric roof match physical geometry of historical model", () => {
+  const source = { floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
+    { id: "room", rectangle: [-7, -3, 2, 4], walls: [] },
+  ], items: [{ id: "table", type: "table", pos: [-5, -1], size: [2.7, 1.1, 0.75], rotation: 37 }] }],
+    roofs: [{ id: "roof", type: "gable", orientation: "longitudinal", base: "room", pitch: 30,
+      eaves: { left: 0.3, right: 0.8 }, rake: [0.2, 0.4], z0: 3 }] };
+  const historical = prepare(source);
+  const direct = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+  const prepared = direct.prepareProject(source, { coordinateAdapter: {
+    coordinateFrame: "cartesian", normalize: config => FloorPlanParser.cloneWithMetadata(config),
+  } });
+  assert.deepEqual(prepared.errors, []);
+  assert.deepEqual([...prepared.floorErrors.values()].flat(), []);
+  const item = plan => plan.normalizeGeometry(plan.resolveItemType(plan.allItems.find(entry => entry.id === "table")));
+  const a = item(historical), b = item(direct);
+  assert.deepEqual([round(-a.x - a.w), round(a.y), round(a.w), round(a.l)],
+    [round(b.x), round(b.y), round(b.w), round(b.l)]);
+  const roof = plan => FloorPlanExport.roofMetrics(plan, plan.currentConfig.roofs[0]);
+  const oldRoof = roof(historical), newRoof = roof(direct);
+  assert.deepEqual([round(-oldRoof.x1), round(-oldRoof.x0), round(oldRoof.y0), round(oldRoof.y1), round(oldRoof.rise)],
+    [round(newRoof.x0), round(newRoof.x1), round(newRoof.y0), round(newRoof.y1), round(newRoof.rise)]);
+});
+
 test("equivalent legacy and Cartesian definitions retain the same room and opening geometry", () => {
   const source = { coordinate_system: "cartesian", floors: [{ id: "ground", z0: -1, ceiling_height: 3,
     rooms: [{ id: "room", rectangle: [-7, -3, 2, 4], walls: ["front", "rear", "left", "right"],
