@@ -1,0 +1,15 @@
+{
+  coordinate_system: "cartesian",
+  title: "Itens por cômodo",
+  viewport: { origin: [-12, 0], size: [12, 10] },
+  floors: [{
+    id: "terreo", label: "Térreo", z0: 0, ceiling_height: 3,
+    rooms: [{
+      id: "quarto", label: "Quarto", pos: [-5, 1], size: [4, 6, 3],
+      items: [{ id: "cama-quarto", type: "queen-bed", pos: [1.4, 0.5], nightstand: { side: "both" } }],
+    }, {
+      id: "sala", label: "Sala de jantar", pos: [-11, 1], size: [6, 6, 3],
+      items: [{ id: "mesa-sala", type: "table", pos: [2.2, 2] }],
+    }],
+  }],
+}

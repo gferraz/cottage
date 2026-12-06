@@ -77,7 +77,7 @@ Use `"params.nome"` como valor, ou em expressões geométricas como `"office.x0 
 
 O [JSON Schema](floor-plan.schema.json) fornece sugestões e validação estrutural em editores com suporte a JSON5 e JSON Schema. O arquivo ativo mantém chaves sem aspas, comentários e vírgulas finais. `.vscode/settings.json` registra o schema local, sem forçar o modo JSONC; o VS Code precisa de suporte a JSON5 com integração ao schema para oferecer validação e autocompletar nesse formato.
 
-Veja um [exemplo curto e carregável](examples/legacy/parametros-e-aberturas.json5). O schema detecta erros de formato, propriedades e tipos; referências geométricas, conexões e colisões são verificadas pela aplicação.
+Veja um [exemplo curto e carregável](examples/parametros-e-aberturas.json5). O schema detecta erros de formato, propriedades e tipos; referências geométricas, conexões e colisões são verificadas pela aplicação.
 
 Ao carregar um arquivo, os erros indicam nome, linha, coluna e caminho, por exemplo `casa.json5:42:7 · floors[0].rooms[3].openings[0]`. A linha aponta para o início do objeto que originou o erro; erros sintáticos apontam para a posição do problema. Arquivos carregados sem nome, como pelo link de compartilhamento, aparecem como `JSON5`.
 
@@ -132,7 +132,7 @@ Expressões numéricas e parâmetros, como `"params.recuo + 0.2"`, também são 
 
 Dentro de `rooms[].items`, os atalhos `x0`, `x1`, `xc`, `y0`, `y1`, `yc`, `z0`, `z1` e `zc` em coordenadas referem-se ao próprio cômodo. Por exemplo, `pos: ["xc - 0.8", "y0 + 0.1"]` centraliza uma cama de 1,60 m na largura do cômodo. Em `rectangle` e `from/to`, os aliases `x0/y0/z0` do segundo ponto continuam indicando o primeiro ponto, como nas demais geometrias.
 
-Veja um [exemplo carregável com itens por cômodo](examples/legacy/itens-por-comodo.json5).
+Veja um [exemplo carregável com itens por cômodo](examples/itens-por-comodo.json5).
 
 Tipos reutilizáveis de itens ficam em [`lib/items.json`](lib/items.json); padrões de portas/janelas e tokens de cor ficam em [`src/config/catalog.js`](src/config/catalog.js). O build incorpora a biblioteca de itens em `dist/index.html`, sem requisição externa. Uma planta pode sobrescrever tipos em `item-types`, valores de abertura no próprio objeto e cores em `theme.colors`. A prioridade é: definição explícita da planta, catálogo compartilhado e padrão interno.
 
@@ -240,7 +240,7 @@ Quando nenhuma pisada ou patamar tem menos de 2,70 m livres (inclusive sem cober
 
 ### Escadas por percurso
 
-Também é possível definir uma escada por uma sequência de direções e cotas, sem calcular as coordenadas de cada parte. Veja o projeto completo em [`escadas-percurso.json5`](examples/legacy/escadas-percurso.json5), que reúne três lances e uma semi-pirâmide.
+Também é possível definir uma escada por uma sequência de direções e cotas, sem calcular as coordenadas de cada parte. Veja o projeto completo em [`escadas-percurso.json5`](examples/escadas-percurso.json5), que reúne três lances e uma semi-pirâmide.
 
 ```json5
 {
@@ -391,7 +391,7 @@ Para direcionar uma porta ou vão a uma parte específica de um cômodo composto
 
 Por compatibilidade, `openings` com `type: "door"`, `"window"` ou `"opening"` continua interpretado pela categoria antiga e gera aviso de depreciação. Mova a entrada para a coleção correspondente e remova `type`. Em `doors` e `windows`, a coleção sempre tem prioridade sobre `type`; o schema exige que um `type` redundante corresponda à coleção. Os padrões antigos `config.openings.door/window/opening` também continuam aceitos com aviso. A prioridade é por propriedade: padrões novos → padrões antigos → catálogo.
 
-Veja o [exemplo carregável com dois pavimentos](examples/legacy/portas-janelas-vaos.json5). Os exemplos que usam o referencial anterior estão em `examples/legacy/`; estudos históricos em `archive/` preservam suas definições originais. Carregar um arquivo não altera sua fonte automaticamente.
+Veja o [exemplo carregável com dois pavimentos](examples/portas-janelas-vaos.json5). Os exemplos que usam o referencial anterior estão em `examples/legacy/`; estudos históricos em `archive/` preservam suas definições originais. Carregar um arquivo não altera sua fonte automaticamente.
 
 Itens são objetos concretos, aparecem em lista própria e podem usar `overlaps`. Use `title` para o texto exibido ao passar o mouse e `label` para a legenda. Tipos reutilizáveis podem ser declarados em `item-types`. Portas, janelas e vãos aparecem em listas e tabelas separadas. Zonas virtuais (`zones`) servem para referências e marcações, sem entrar em áreas ou conflitos.
 

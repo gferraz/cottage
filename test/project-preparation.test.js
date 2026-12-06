@@ -91,6 +91,66 @@ test("converted geometry-copy example matches its legacy source in the Cartesian
   for (const id of ["office", "office-footprint"]) assert.deepEqual(box(newPlanInstance, id), box(oldPlan, id));
 });
 
+test("converted parameter example preserves room and opening geometry", () => {
+  const read = file => FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, "..", file), "utf8"));
+  for (const width of [4, 6]) {
+    const legacy = read("examples/legacy/parametros-e-aberturas.json5");
+    const cartesian = read("examples/parametros-e-aberturas.json5");
+    legacy.parameters.room_width = cartesian.parameters.room_width = width;
+    const a = newPlan(), b = newPlan();
+    const first = a.prepareProject(legacy, { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
+    const second = b.prepareProject(cartesian, { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
+    assert.deepEqual(first.errors, []);
+    assert.deepEqual(second.errors, []);
+    assert.deepEqual([...first.floorErrors.values()].flat(), []);
+    assert.deepEqual([...second.floorErrors.values()].flat(), []);
+    const geometry = plan => { const room = plan.getRoomGeometry("office");
+      return [room.x0(), room.x1(), room.y0(), room.y1()]; };
+    const openings = plan => plan.allOpenings.map(({ type, wall, x, y, w, h, hinge }) =>
+      [type, wall, x, y, w, h, hinge]);
+    assert.deepEqual(geometry(a), geometry(b));
+    assert.deepEqual(openings(a), openings(b));
+  }
+});
+
+for (const [name, ids] of [["itens-por-comodo", ["quarto", "sala"]], ["portas-janelas-vaos", ["sala", "quarto"]]]) {
+  test(`converted ${name} example preserves rooms, items and openings`, () => {
+    const read = file => FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, "..", file), "utf8"));
+    const a = newPlan(), b = newPlan();
+    const first = a.prepareProject(read(`examples/legacy/${name}.json5`), { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
+    const second = b.prepareProject(read(`examples/${name}.json5`), { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
+    assert.deepEqual(first.errors, []);
+    assert.deepEqual(second.errors, []);
+    const bounds = plan => ids.map(id => { const room = plan.getRoomGeometry(id);
+      return [id, room.x0(), room.x1(), room.y0(), room.y1()]; });
+    assert.deepEqual(bounds(a), bounds(b));
+    const rounded = value => Math.round(value * 1e8) / 1e8 || 0;
+    const items = plan => plan.allItems.filter(item => ["cama-quarto", "mesa-sala"].includes(item.id)).map(item => {
+      const g = plan.normalizeGeometry(plan.resolveItemType(item));
+      return [item.id, ...[g.x, g.y, g.w, g.l].map(rounded)];
+    });
+    assert.deepEqual(items(a), items(b));
+    const openings = plan => plan.allOpenings.map(o => [o.id, o.wall, ...[o.x, o.y, o.w].map(rounded), o.hinge]);
+    assert.deepEqual(openings(a), openings(b));
+    const areas = plan => plan.allSlabs.map(slab => [slab.floorId,
+      rounded(slab.parts.reduce((sum, part) => sum + part.w * part.l, 0))]);
+    assert.deepEqual(areas(a), areas(b));
+  });
+}
+
+test("converted staircase example preserves all flight and landing geometry", () => {
+  const read = file => FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, "..", file), "utf8"));
+  const a = newPlan(), b = newPlan();
+  const first = a.prepareProject(read("examples/legacy/escadas-percurso.json5"), { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
+  const second = b.prepareProject(read("examples/escadas-percurso.json5"), { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
+  assert.deepEqual(first.errors, []);
+  assert.deepEqual(second.errors, []);
+  const parts = plan => ["stairs", "entry-stairs"].flatMap(id => plan.getRoomGeometry(id).normalizedParts.map(part => [
+    part.id, ...[part.x, part.y, part.w, part.l, part.z0, part.z1].map(value => Math.round(value * 1e8) / 1e8 || 0),
+  ]));
+  assert.deepEqual(parts(a), parts(b));
+});
+
 test("project preparation expands furniture without the view module", (t) => {
   const view = globalThis.FloorPlanElements;
   t.after(() => { globalThis.FloorPlanElements = view; });

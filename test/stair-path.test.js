@@ -137,13 +137,13 @@ test('directly connected flights must share the full interface width', () => {
 
 test('sample project prepares both types without errors or mutating the input', () => {
   const fs = require('node:fs');
-  const input = FloorPlanParser.parse(fs.readFileSync('test/fixtures/legacy/escadas-percurso.json5', 'utf8'));
+  const input = FloorPlanParser.parse(fs.readFileSync('examples/escadas-percurso.json5', 'utf8'));
   const before = JSON.stringify(input);
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject(input);
   assert.deepEqual(plan.errors, []);
   assert.deepEqual(plan.warnings.map(warning => [warning.code, warning.path]),
-    [['legacy-coordinate-system', '$.coordinate_system'], ['floor-stairs', '$.floors[0].stairs']]);
+    [['floor-stairs', '$.floors[0].stairs']]);
   assert.equal(JSON.stringify(input), before);
   assert.equal(plan.getRoomGeometry('stairs').normalizedParts.length, 5);
 });

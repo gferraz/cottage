@@ -1,0 +1,35 @@
+{
+  coordinate_system: "cartesian",
+  title: "Escadas por percurso — três lances e semi-pirâmide",
+  viewport: { size: [12, 7], origin: [-13.5, 2.5] },
+  config: { stairs: { width: 1.2, riser: 0.17, tread: 0.28 } },
+  floors: [
+    {
+      id: "ground", label: "Térreo", z0: 0, ceiling_height: 3.06,
+      rooms: [{ id: "stair-yard", label: "Pátio das escadas", classes: "outdoor", pos: [-14, 0], size: [14, 14], walls: [] }],
+      stairs: [
+        {
+          id: "stairs", label: "Escada — três lances",
+          // Canto máximo em X do primeiro lance; a subida segue para y decrescente.
+          anchor: { x1: -4, y0: 7.2, z0: 0 },
+          parts: [
+            { id: "first-flight", direction: "-y", to: 1.02 },
+            { id: "first-landing" },
+            { id: "second-flight", direction: "-x", to: 2.04 },
+            // O comprimento total do patamar afasta os lances paralelos.
+            { id: "extended-landing", direction: "+y", run: 2.4 },
+            { id: "third-flight", direction: "+x", to: "upper.z0" },
+          ],
+        },
+        {
+          id: "entry-stairs", label: "Escada — semi-pirâmide",
+          anchor: { x1: -10, y0: 6, z0: 0 },
+          type: "solid-flared",
+          parts: [{ id: "entry-flight", direction: "-y", to: 0.6, tread: 0.34,
+            steps: { widths: [3, 2.6, 2.2, 1.8] } }],
+        },
+      ],
+    },
+    { id: "upper", label: "Superior", z0: 3.06, ceiling_height: 2.7 },
+  ],
+}
