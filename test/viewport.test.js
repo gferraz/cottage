@@ -50,3 +50,16 @@ test('responsive scale changes redraw existing elevations once at the new scale'
   FloorPlanViewport.resize(plan);
   assert.equal(calls[1][1], 30);
 });
+
+
+test("migrated sites align the legacy viewport with terrain padding", () => {
+  const styles = new Map();
+  const plan = { model: { coordinateFrame: "legacy", cartesianSite: true },
+    viewport: { origin: [-1, -1], size: [14, 26] }, viewportScale: 10,
+    viewportSummary: {}, formatMeters: String, root: { style: { setProperty: (key, value) => styles.set(key, value) } } };
+  FloorPlanViewport.setTerrainOffset(plan, 2, 2);
+  assert.deepEqual(plan.viewport.origin, [1, 1]);
+  assert.match(plan.viewportSummary.textContent, /origem \(-1, -1\)/);
+  FloorPlanViewport.setTerrainOffset(plan, 2, 2);
+  assert.deepEqual(plan.viewport.origin, [1, 1]);
+});

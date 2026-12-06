@@ -31,7 +31,7 @@ const FloorPlanViewport = {
   },
 
   setTerrainOffset(plan, x = 0, y = 0) {
-    if (!plan.viewport || plan.model?.coordinateFrame !== "cartesian") return;
+    if (!plan.viewport || (plan.model?.coordinateFrame !== "cartesian" && !plan.model?.cartesianSite)) return;
     const previous = plan.viewportTerrainOffset ?? [0, 0];
     plan.viewport.origin[0] += x - previous[0];
     plan.viewport.origin[1] += y - previous[1];

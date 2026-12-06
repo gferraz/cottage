@@ -3,6 +3,7 @@ const FloorPlanProject = {
   prepare(plan, source, { coordinateAdapter } = {}) {
     const model = FloorPlanModel.fromConfig(source, coordinateAdapter);
     const config = model.config;
+    model.cartesianSite = config.site_coordinate_system === "cartesian";
     plan.preparedProject = null;
     plan.model = model;
     plan.currentConfig = config;
