@@ -191,6 +191,125 @@ const FloorPlanWallGeometry = {
   boxFaces(x0, y0, z0, x1, y1, z1) {
     return FloorPlanGeometryOperations.boxFaces(x0, y0, z0, x1, y1, z1);
   },
+
+  segmentKey(start, end, epsilon) {
+    return [start, end].map((point) => point.map((value) => Math.round(value / epsilon)).join(",")).sort().join(":");
+  },
+
+  outlineSegments(solids) {
+    const epsilon = 1e-7;
+    const offset = 1e-5;
+    const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
+    const subtract = (a, b) => a.map((value, i) => value - b[i]);
+    const add = (a, b, factor) => a.map((value, i) => value + b[i] * factor);
+    const normalize = (vector) => {
+      const length = Math.hypot(...vector);
+      return length > epsilon ? vector.map((value) => value / length) : null;
+    };
+    const parts = solids.map((faces) => faces.flatMap((face) => {
+      const a = subtract(face[1], face[0]);
+      let normal;
+      for (let i = 2; i < face.length && !normal; i += 1) {
+        const b = subtract(face[i], face[0]);
+        normal = normalize([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]);
+      }
+      if (!normal) return [];
+      const center = face[0].map((_, axis) => face.reduce((sum, point) => sum + point[axis], 0) / face.length);
+      return [{ face, normal, center, distance: -dot(normal, face[0]) }];
+    }));
+    const faces = parts.flat();
+    const contains = (part, point) => part.every(({ normal, distance }) => dot(normal, point) + distance <= epsilon);
+    const inUnion = (point) => parts.some((part) => contains(part, point));
+    const result = [];
+    const seen = new Set();
+    faces.forEach(({ face }) => face.forEach((from, index) => {
+      const to = face[(index + 1) % face.length];
+      const delta = subtract(to, from);
+      const direction = normalize(delta);
+      if (!direction) return;
+      const cuts = [0, 1];
+      faces.forEach(({ normal, distance }) => {
+        const denominator = dot(normal, delta);
+        if (Math.abs(denominator) <= epsilon) return;
+        const t = -(dot(normal, from) + distance) / denominator;
+        if (t > epsilon && t < 1 - epsilon) cuts.push(t);
+      });
+      cuts.sort((a, b) => a - b);
+      for (let i = 0; i < cuts.length - 1; i += 1) {
+        if (cuts[i + 1] - cuts[i] <= epsilon) continue;
+        const start = add(from, delta, cuts[i]);
+        const end = add(from, delta, cuts[i + 1]);
+        const key = this.segmentKey(start, end, epsilon);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const midpoint = add(from, delta, (cuts[i] + cuts[i + 1]) / 2);
+        const normals = [];
+        parts.forEach((part) => part.forEach(({ normal, distance, center }) => {
+          if (Math.abs(dot(normal, midpoint) + distance) > epsilon) return;
+          const towardCenter = subtract(center, midpoint);
+          const tangent = normalize(add(towardCenter, direction, -dot(towardCenter, direction)));
+          const sample = tangent ? add(midpoint, tangent, offset) : midpoint;
+          // Probe just inside the face, so concave corners remain visible too.
+          if (!contains(part, add(sample, normal, -offset)) || inUnion(add(sample, normal, offset))) return;
+          if (!normals.some((other) => dot(other, normal) > 0.999)) normals.push(normal);
+        }));
+        if (normals.some((normal, j) => normals.slice(j + 1).some((other) => Math.abs(dot(normal, other)) < 0.999))) {
+          result.push(start, end);
+        }
+      }
+    }));
+    return result;
+  },
+
+  elevationOutline(polygons) {
+    const epsilon = 1e-7;
+    const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+    const subtract = (a, b) => a.map((value, i) => value - b[i]);
+    const at = (a, delta, t) => a.map((value, i) => value + delta[i] * t);
+    const edges = polygons.flatMap((polygon) => polygon.map((a, i) => [a, polygon[(i + 1) % polygon.length]]));
+    const contains = ([x, y]) => polygons.some((polygon) => {
+      let inside = false;
+      polygon.forEach(([ax, ay], i) => {
+        const [bx, by] = polygon[(i + 1) % polygon.length];
+        if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+      });
+      return inside;
+    });
+    const seen = new Set();
+    const result = [];
+    edges.forEach(([a, b]) => {
+      const delta = subtract(b, a);
+      const length = Math.hypot(...delta);
+      if (length < epsilon) return;
+      const cuts = [0, 1];
+      edges.forEach(([c, d]) => {
+        const other = subtract(d, c);
+        const denominator = cross(delta, other);
+        const offset = subtract(c, a);
+        if (Math.abs(denominator) > epsilon) {
+          const t = cross(offset, other) / denominator;
+          const u = cross(offset, delta) / denominator;
+          if (t > epsilon && t < 1 - epsilon && u >= -epsilon && u <= 1 + epsilon) cuts.push(t);
+        } else if (Math.abs(cross(offset, delta)) < epsilon) {
+          [c, d].forEach((point) => {
+            const t = subtract(point, a).reduce((sum, value, i) => sum + value * delta[i], 0) / (length * length);
+            if (t > epsilon && t < 1 - epsilon) cuts.push(t);
+          });
+        }
+      });
+      cuts.sort((x, y) => x - y);
+      for (let i = 0; i < cuts.length - 1; i += 1) {
+        if ((cuts[i + 1] - cuts[i]) * length < epsilon) continue;
+        const midpoint = at(a, delta, (cuts[i] + cuts[i + 1]) / 2);
+        const normal = [-delta[1] / length * 1e-6, delta[0] / length * 1e-6];
+        if (contains(at(midpoint, normal, 1)) === contains(at(midpoint, normal, -1))) continue;
+        const start = at(a, delta, cuts[i]), end = at(a, delta, cuts[i + 1]);
+        const key = this.segmentKey(start, end, epsilon);
+        if (!seen.has(key)) { seen.add(key); result.push(start, end); }
+      }
+    });
+    return result;
+  },
 };
 
 window.FloorPlanWallGeometry = FloorPlanWallGeometry;
