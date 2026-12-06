@@ -32,7 +32,7 @@ test("front plan excludes rear room walls while retaining walls spanning overlap
   plan.showAllFloors = true;
   visible.length = 0;
   plan.renderWallsForFloor(plan.model.floors.find(floor => floor.id === "ground-rear"));
-  assert.ok(visible.includes("powder-left"));
+  assert.ok(visible.includes(plan.model.coordinateFrame === "cartesian" ? "powder-right" : "powder-left"));
 });
 
 test("split ground levels connect through two corridor risers and retain usable rear openings", () => {

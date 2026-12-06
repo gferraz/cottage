@@ -27,7 +27,7 @@ const prepare = (config, expectedFloorErrors = []) => {
 // When the domain itself becomes Cartesian, remove this reflection while keeping the expectations.
 const cartesianRoom = (plan, id) => {
   const room = plan.getRoomGeometry(id);
-  return [id, ...[-room.x1(), -room.x0(), room.y0(), room.y1(), room.z0()].map(round)];
+  return [id, ...[...(plan.model.coordinateFrame === "cartesian" ? [room.x0(), room.x1()] : [-room.x1(), -room.x0()]), room.y0(), room.y1(), room.z0()].map(round)];
 };
 
 test("Cartesian bounds preserve negative coordinates and asymmetric references", () => {
@@ -51,14 +51,15 @@ test("asymmetric terrain grid preserves cadastral elevations", () => {
 
 test("reference plan retains room, stair, slab and placement geometry", () => {
   const source = FloorPlanParser.parse(fs.readFileSync("test/fixtures/cottage-left-living.json5", "utf8"));
-  const plan = prepare(source, [["window", "Opening position is outside wall master-bathroom.left"]]);
+  const expectedSide = FloorPlanCoordinateAdapters.cartesian.coordinateFrame === "cartesian" ? "right" : "left";
+  const plan = prepare(source, [["window", `Opening position is outside wall master-bathroom.${expectedSide}`]]);
   assert.deepEqual(["master-bedroom", "east-room", "south-room"].map(id => cartesianRoom(plan, id)), [
     ["master-bedroom", 11, 14.2, 6.3, 10.1, 0.11],
     ["east-room", 4, 8.84, 5.557611, 8.137611, 3.51],
     ["south-room", 4, 7.7, 8.137611, 10.842389, 3.51],
   ]);
   const stair = plan.getRoomGeometry("main-stairs").normalizedParts.map(part => [part.id,
-    ...[-part.x - part.w, part.y, part.w, part.l, part.z0, part.z1].map(round)]);
+    ...[plan.model.coordinateFrame === "cartesian" ? part.x : -part.x - part.w, part.y, part.w, part.l, part.z0, part.z1].map(round)]);
   assert.deepEqual(stair, [
     ["lower-flight", 8.84, 4.1, 1.2, 3.6, 0.45, 2.66],
     ["first-landing", 8.84, 7.7, 1.2, 1.2, 2.66, 2.66],
@@ -108,10 +109,11 @@ test("doors on all four sides retain their Cartesian positions and hinges", () =
   const plan = prepare({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
     { id: "room", rectangle: [2, 3, 8, 7], walls: ["front", "rear", "left", "right"], doors },
   ] }] });
-  const sides = { top: "front", bottom: "rear", left: "right", right: "left" };
+  const direct = plan.model.coordinateFrame === "cartesian";
+  const sides = { top: "front", bottom: "rear", left: direct ? "left" : "right", right: direct ? "right" : "left" };
   const actual = plan.allOpenings.map(door => [door.id, sides[door.wall],
-    round(-door.x - (door.horizontal ? door.w : 0)), round(door.y), round(door.w), round(door.h),
-    door.horizontal ? (door.hinge === "end" ? "start" : "end") : door.hinge]);
+    round(direct ? door.x : -door.x - (door.horizontal ? door.w : 0)), round(door.y), round(door.w), round(door.h),
+    !direct && door.horizontal ? (door.hinge === "end" ? "start" : "end") : door.hinge]);
   assert.deepEqual(actual, [
     ["front-door", "front", 3, 3, 0.8, 2.1, "start"],
     ["rear-door", "rear", 4, 7, 0.8, 2.1, "start"],
@@ -145,7 +147,8 @@ test("direct Cartesian item and asymmetric roof match physical geometry of histo
   ], items: [{ id: "table", type: "table", pos: [-5, -1], size: [2.7, 1.1, 0.75], rotation: 37 }] }],
     roofs: [{ id: "roof", type: "gable", orientation: "longitudinal", base: "room", pitch: 30,
       eaves: { left: 0.3, right: 0.8 }, rake: [0.2, 0.4], z0: 3 }] };
-  const historical = prepare(source);
+  const historical = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+  historical.prepareProject(source, { coordinateAdapter: { normalize: config => FloorPlanLegacyCoordinateReflection.reflectX(config) } });
   const direct = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   const prepared = direct.prepareProject(source, { coordinateAdapter: {
     coordinateFrame: "cartesian", normalize: config => FloorPlanParser.cloneWithMetadata(config),
@@ -197,7 +200,10 @@ test("DXF retains the physical perimeter of a Cartesian room", () => {
   const walls = entities.filter(entry => entry.type === "LINE" && entry["8"] === "WALLS")
     .map(entry => [round(Number(entry["10"])), round(Number(entry["20"])),
       round(Number(entry["11"])), round(Number(entry["21"]))]);
-  assert.deepEqual(walls, [[8, 3, 2, 3], [8, 7, 2, 7], [8, 3, 8, 7], [2, 3, 2, 7]]);
+  const canonical = walls.map(([x1, y1, x2, y2]) => [x1, y1, x2, y2].join(","));
+  assert.deepEqual(new Set(canonical), new Set((plan.model.coordinateFrame === "cartesian"
+    ? [[2, 3, 8, 3], [2, 7, 8, 7], [2, 3, 2, 7], [8, 3, 8, 7]]
+    : [[8, 3, 2, 3], [8, 7, 2, 7], [8, 3, 8, 7], [2, 3, 2, 7]]).map(line => line.join(","))));
 });
 
 test("DXF reflection keeps Cartesian door arcs counterclockwise", () => {

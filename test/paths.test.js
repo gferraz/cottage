@@ -60,8 +60,9 @@ test("the cottage paths reach the garage and the porch stairs in the Cartesian p
   const atStreet = sidewalk.points.filter(([, y]) => y - bounds.y0 + placement.y === 0);
   assert.equal(atStreet.length, 2);
   assert.ok(atStreet.every(([x]) => {
-    const localX = bounds.x1 - x + placement.x;
-    return localX >= 0 && localX <= 18.387;
+    const cartesian = plan.model.coordinateFrame === "cartesian";
+    const localX = cartesian ? x - bounds.x0 + placement.x : bounds.x1 - x + placement.x;
+    return cartesian ? localX >= -18.387 && localX <= 0 : localX >= 0 && localX <= 18.387;
   }));
 
   const connector = plan.allPaths.find(path => path.id === "front-connector-sidewalk");

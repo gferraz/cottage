@@ -366,13 +366,14 @@ const FloorPlanModel = {
 
   fromConfig(config, coordinateAdapter) {
     const coordinateState = FloorPlanCoordinates.readState(config);
+    const selectedAdapter = coordinateAdapter ?? FloorPlanCoordinates.adapterFor(coordinateState);
     const coordinateFrame = coordinateState.normalized
       ? config[FloorPlanCoordinates.frameKey] ?? "legacy"
-      : coordinateAdapter?.coordinateFrame ?? "legacy";
+      : selectedAdapter.coordinateFrame ?? "legacy";
     const warnings = config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
     config = this.normalizeRoomItems(config);
-    config = FloorPlanCoordinates.normalize(config, coordinateState, coordinateAdapter);
+    config = FloorPlanCoordinates.normalize(config, coordinateState, selectedAdapter);
     config = this.resolveFloorLevels(this.applyDefaults(config));
     if (window.FloorPlanBayWindow) config = FloorPlanBayWindow.expandRoofs(config);
     FloorPlanCoordinates.markNormalized(config, coordinateState, coordinateFrame);

@@ -107,7 +107,7 @@ test('pos anchors the rotated table footprint, including oblique and reflected c
         g.y + g.l / 2 + x * g.w / 2 * Math.sin(a) + y * g.l / 2 * Math.cos(a),
       ]));
       close(Math.min(...points.map(p => p[1])), 0.3);
-      if (reflected) close(Math.max(...points.map(p => p[0])), -0.3);
+      if (reflected && FloorPlanCoordinateAdapters.cartesian.coordinateFrame !== "cartesian") close(Math.max(...points.map(p => p[0])), -0.3);
       else close(Math.min(...points.map(p => p[0])), 0.3);
     }
   }

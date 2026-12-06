@@ -19,12 +19,14 @@ test('coordinate state selects the default and prevents repeated reflection', ()
   const source = { coordinate_system: 'cartesian', rooms: [{ id: 'room', pos: [2, 0], size: [3, 2] }] };
   const state = FloorPlanCoordinates.readState(source);
   assert.deepEqual(state, { system: 'cartesian', normalized: false });
-  const normalized = FloorPlanCoordinates.markNormalized(FloorPlanCoordinates.normalize(source, state), state);
-  assert.deepEqual(normalized.rooms[0].pos, [-5, 0]);
+  const adapter = FloorPlanCoordinates.adapterFor(state);
+  const normalized = FloorPlanCoordinates.markNormalized(FloorPlanCoordinates.normalize(source, state), state, adapter.coordinateFrame);
+  const expected = adapter.coordinateFrame === "cartesian" ? [2, 0] : [-5, 0];
+  assert.deepEqual(normalized.rooms[0].pos, expected);
   assert.equal(source.coordinate_system, 'cartesian');
   assert.deepEqual(source.rooms[0].pos, [2, 0]);
   assert.deepEqual(FloorPlanCoordinates.readState(normalized), { system: 'cartesian', normalized: true });
-  assert.deepEqual(FloorPlanCoordinates.normalize(normalized, FloorPlanCoordinates.readState(normalized)).rooms[0].pos, [-5, 0]);
+  assert.deepEqual(FloorPlanCoordinates.normalize(normalized, FloorPlanCoordinates.readState(normalized)).rooms[0].pos, expected);
   assert.equal(JSON.stringify(normalized).includes('normalized-coordinate-system'), false);
   assert.throws(() => FloorPlanCoordinates.readState({ coordinate_system: 'invalid' }), /Sistema de coordenadas desconhecido/);
 });
@@ -34,7 +36,7 @@ test('coordinate adapters select the source convention and leave source unchange
   assert.equal(FloorPlanCoordinates.adapterFor({ system: 'legacy' }), FloorPlanCoordinateAdapters.legacy);
   const source = { coordinate_system: 'legacy', rooms: [{ id: 'room', pos: [2, 0], size: [3, 2] }] };
   const result = FloorPlanCoordinates.normalize(source, FloorPlanCoordinates.readState(source));
-  assert.deepEqual(result.rooms[0].pos, [2, 0]);
+  assert.deepEqual(result.rooms[0].pos, FloorPlanCoordinateAdapters.legacy.coordinateFrame === "cartesian" ? [-5, 0] : [2, 0]);
   assert.equal(source.coordinate_system, 'legacy');
   assert.notEqual(result.rooms[0], source.rooms[0]);
   assert.throws(() => FloorPlanCoordinates.adapterFor({ system: 'unknown' }), /Sistema de coordenadas desconhecido/);

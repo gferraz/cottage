@@ -407,7 +407,8 @@ test('cartesian slab openings follow their referenced rooms through axis reflect
   assert.deepEqual(plan.errors, []);
   const slab = plan.allSlabs.find(slab => slab.floorId === 'upper');
   assert.equal(slab.parts.reduce((sum, part) => sum + part.w * part.l, 0), 11);
-  assert.ok(slab.parts.every(part => part.x >= -4 && part.x + part.w <= 0));
+  assert.ok(slab.parts.every(part => plan.model.coordinateFrame === "cartesian"
+    ? part.x >= 0 && part.x + part.w <= 4 : part.x >= -4 && part.x + part.w <= 0));
   // The same reflection must apply to a single rectangle without parts.
   config.floors[1].slabs[0].openings[0] = { rectangle: ['upstairs.x0', 'upstairs.y0', 'upstairs.x0 + 1', 'upstairs.y0 + 3'] };
   plan.prepareProject(config);
@@ -523,8 +524,9 @@ test("migrated site plans also load in the current renderer without changing the
     const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
     const original = read(`migration/legacy-site/${file}`), migrated = read(file);
     const a = newPlan(), b = newPlan();
-    a.prepareProject(original);
-    b.prepareProject(migrated);
+    const historical = { normalize: config => FloorPlanLegacyCoordinateReflection.reflectX(config) };
+    a.prepareProject(original, { coordinateAdapter: historical });
+    b.prepareProject(migrated, { coordinateAdapter: historical });
     assert.ok(Math.abs(a.currentConfig.building.position.x - b.currentConfig.building.position.x) < 1e-7, file);
     assert.equal(migrated.site_coordinate_system, "cartesian");
     if (original.terrain.grading?.grid) {
@@ -532,5 +534,22 @@ test("migrated site plans also load in the current renderer without changing the
       old.x.forEach((x, i) => assert.ok(Math.abs(x - current.x[i]) < 1e-7, file));
       assert.deepEqual(current.rows, old.rows);
     }
+  }
+});
+
+
+test("the model records the coordinate frame of the selected default adapter", () => {
+  const previous = FloorPlanCoordinateAdapters.cartesian;
+  try {
+    FloorPlanCoordinateAdapters.cartesian = FloorPlanCoordinateAdapters.cartesianDirect;
+    const plan = newPlan();
+    const prepared = plan.prepareProject({ floors: [{ id: 'ground', z0: 0, ceiling_height: 3,
+      rooms: [{ id: 'room', rectangle: [-7, -3, 2, 4], walls: [] }] }] });
+    assert.equal(prepared.model.coordinateFrame, 'cartesian');
+    const room = plan.getRoomGeometry('room');
+    assert.deepEqual([room.x0(), room.x1(), room.y0(), room.y1()], [-7, 2, -3, 4]);
+    assert.equal(FloorPlanModel.fromConfig(prepared.model.config).coordinateFrame, 'cartesian');
+  } finally {
+    FloorPlanCoordinateAdapters.cartesian = previous;
   }
 });

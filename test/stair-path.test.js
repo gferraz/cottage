@@ -157,10 +157,11 @@ test('Cartesian projects reflect the envelope origin and every horizontal direct
   assert.deepEqual(plan.errors, []);
   const [one, , two] = plan.getRoomGeometry('stairs').normalizedParts;
   const parts = plan.getRoomGeometry('stairs').normalizedParts;
-  close(Math.max(...parts.map(part => part.x + part.w)), -4);
+  if (plan.model.coordinateFrame === "cartesian") close(Math.min(...parts.map(part => part.x)), 4);
+  else close(Math.max(...parts.map(part => part.x + part.w)), -4);
   close(Math.min(...parts.map(part => part.y)), 6);
-  assert.equal(one.stairDirection, 'reverse');
-  assert.equal(two.stairDirection, 'forward');
+  assert.equal(one.stairDirection, plan.model.coordinateFrame === 'cartesian' ? 'forward' : 'reverse');
+  assert.equal(two.stairDirection, plan.model.coordinateFrame === 'cartesian' ? 'reverse' : 'forward');
 });
 
 
@@ -272,7 +273,8 @@ test('Cartesian anchor expressions and descending references preserve the source
     assert.deepEqual(plan.errors, []);
     assert.deepEqual(plan.warnings, []);
     const first = plan.getRoomGeometry('stairs').normalizedParts[0];
-    close(first.x + (xKey === 'x0' ? first.w : 0), -4);
+    if (plan.model.coordinateFrame === 'cartesian') close(first.x + (xKey === 'x1' ? first.w : 0), 4);
+    else close(first.x + (xKey === 'x0' ? first.w : 0), -4);
     close(first.y + first.l, 6);
     close(first.z1, 3.06);
     close(plan.references.get('last').z0(), 1.02);

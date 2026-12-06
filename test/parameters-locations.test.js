@@ -33,11 +33,12 @@ test('parameters resolve arithmetic and dependent values before defaults and kee
     floors: [{ id: 'upper', z0: 'params.double', rooms: [{ id: 'office', from: [0, 0], to: ['x0 + params.height', 4] }] }],
   };
   const original = structuredClone(config);
-  const normalized = model.fromConfig(config).config;
+  const prepared = model.fromConfig(config);
+  const normalized = prepared.config;
   assert.equal(normalized.config.walls.thickness, 0.12);
   assert.equal(normalized.floors[0].z0, 6);
   assert.equal(normalized.floors[0].ceiling_height, 3);
-  assert.equal(normalized.floors[0].rooms[0].to[0], 'x0 - (3)');
+  assert.equal(normalized.floors[0].rooms[0].to[0], prepared.coordinateFrame === 'cartesian' ? 'x0 + (3)' : 'x0 - (3)');
   assert.deepEqual(config, original);
 });
 
@@ -51,9 +52,10 @@ test('parameter cycles, missing parameters and nonnumeric values fail without ev
 test('domain errors retain file, line and path after defaults and local opening expansion', () => {
   const text = '{\n  parameters: { height: 3 },\n  config: { floors: { ceiling_height: "params.height" } },\n  floors: [{ id: "ground", z0: 0, rooms: [{\n    id: "office",\n    doors: [\n      { from: "left" }\n    ]\n  }] }]\n}';
   const parsed = parser.parse(text, { filename: 'house.json5' });
-  const expanded = model.fromConfig(parsed).config;
+  const prepared = model.fromConfig(parsed);
+  const expanded = prepared.config;
   const [opening] = globalThis.FloorPlanOpenings.roomOpenings({}, expanded.floors[0]);
-  assert.equal(opening.from, 'office.right');
+  assert.equal(opening.from, prepared.coordinateFrame === 'cartesian' ? 'office.left' : 'office.right');
   const location = parser.errorLocation({ opening }, expanded);
   assert.deepEqual(location, { file: 'house.json5', line: 7, column: 7, path: 'floors[0].rooms[0].doors[0]' });
   assert.equal(parser.errorLocation({ id: 'office' }, expanded).path, 'floors[0].rooms[0]');

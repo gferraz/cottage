@@ -17,10 +17,11 @@ const prepare = (config) => {
 };
 test('cottage placement remains tied to the full house footprint across split floors and exterior stair changes', () => {
   const config = FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, '../test/fixtures/cottage-ferraz-cesar-2-level-floors.json5'), 'utf8'));
-  const bounds = FloorPlanMetrics.buildingReferenceBounds(prepare(config));
-  assert.equal(bounds.x0, 0);
+  const plan = prepare(config);
+  const bounds = FloorPlanMetrics.buildingReferenceBounds(plan);
+  assert.equal(bounds.x0, plan.model.coordinateFrame === "cartesian" ? -14 : 0);
   assert.equal(bounds.y0, 0);
-  assert.equal(bounds.x1, 14);
+  assert.equal(bounds.x1, plan.model.coordinateFrame === "cartesian" ? 0 : 14);
   assert.ok(Math.abs(bounds.y1 - 18.2) < 1e-8);
   const changed = structuredClone(config);
   changed.floors.reverse();

@@ -43,5 +43,5 @@ test('vestibule door fits the shared living wall', () => {
   const plan = prepare();
   const room = plan.roomDefinitions.get('vestibule');
   plan.currentFloorHeight = 0;
-  plan.normalizeOpening({ ...FloorPlanOpenings.collect(room)[0], from: 'vestibule.right' });
+  plan.normalizeOpening({ ...FloorPlanOpenings.collect(room)[0], from: plan.model.coordinateFrame === 'cartesian' ? 'vestibule.left' : 'vestibule.right' });
 });

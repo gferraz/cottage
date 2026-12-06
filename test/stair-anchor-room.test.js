@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('./helpers/load-modules');
-for (const name of ['models/terrain', 'config/catalog', 'config/coordinates', 'models/geometry',
+for (const name of ['models/terrain', 'models/metrics', 'config/catalog', 'config/coordinates', 'models/geometry',
   'models/geometry-domain', 'models/walls', 'config/parser', 'models/model', 'models/validation',
   'models/openings', 'models/references', 'views/elements', 'models/headroom', 'views/3d/slabs', 'main']) require(`../src/${name}.js`);
 // Bay roof heights now depend on the installed window models.
@@ -9,9 +9,9 @@ window.FloorPlanWindowLibrary = FloorPlanParser.parse(require('node:fs').readFil
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
 const room = (id, x = 0, walls = []) => ({ id, pos: [x, 0], size: [4, 4], walls });
 const stair = anchor => ({ id: 'stairs', anchor, parts: [{ direction: '+y', to: 'z0 + 1.02' }] });
-const prepare = source => {
+const prepare = (source, coordinateAdapter) => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
-  plan.prepareProject({ z0: 0, ceiling_height: 3, ...source });
+  plan.prepareProject({ z0: 0, ceiling_height: 3, ...source }, { coordinateAdapter });
   return plan;
 };
 
@@ -20,7 +20,7 @@ test('unique anchor room supplies inside wall faces without reducing flight dime
     stairs: [stair({ x0: 0, y0: 0, z0: 0 })] });
   assert.deepEqual(plan.errors, []);
   const part = plan.getRoomGeometry('stairs').normalizedParts[0];
-  close(part.x, -1.26); close(part.y, 0.06); close(part.w, 1.2); close(part.l, 1.4);
+  close(part.x, plan.model.coordinateFrame === 'cartesian' ? 0.06 : -1.26); close(part.y, 0.06); close(part.w, 1.2); close(part.l, 1.4);
 });
 
 test('shared boundaries require room and use the selected side even for a neighbour-owned wall', () => {
@@ -31,7 +31,8 @@ test('shared boundaries require room and use the selected side even for a neighb
     const plan = prepare({ rooms, stairs: [stair({ room: id, [key]: 4, y0: 1 })] });
     assert.deepEqual(plan.errors, []);
     const part = plan.getRoomGeometry('stairs').normalizedParts[0];
-    close(part.x + (key === 'x0' ? part.w : 0), -face);
+    if (plan.model.coordinateFrame === 'cartesian') close(part.x + (key === 'x1' ? part.w : 0), face);
+    else close(part.x + (key === 'x0' ? part.w : 0), -face);
   }
 });
 
@@ -60,7 +61,8 @@ test('outdoor rooms and interior absolute coordinates keep anchors unchanged', (
   const plan = prepare({ rooms: [{ ...room('yard'), classes: 'outdoor' }], stairs: [stair({ x1: 2, y1: 2 })] });
   assert.deepEqual(plan.errors, []);
   const first = plan.getRoomGeometry('stairs').normalizedParts[0];
-  close(first.x, -2); close(first.y + first.l, 2);
+  close(plan.model.coordinateFrame === 'cartesian' ? first.x + first.w : first.x,
+    plan.model.coordinateFrame === 'cartesian' ? 2 : -2); close(first.y + first.l, 2);
 });
 
 test('only the anchor belongs to its room; later parts can cross into another room', () => {
@@ -68,7 +70,7 @@ test('only the anchor belongs to its room; later parts can cross into another ro
     anchor: { x0: 1, y0: 1 }, parts: [{ direction: '+x', to: 1.02, run: 5 }] }] });
   assert.deepEqual(plan.errors, []);
   const first = plan.getRoomGeometry('stairs').normalizedParts[0];
-  close(first.x, -6);
+  close(first.x, plan.model.coordinateFrame === 'cartesian' ? 1 : -6);
 });
 
 test('the cottage stair clears the office wall and does not cap a lateral wall', () => {
@@ -77,8 +79,9 @@ test('the cottage stair clears the office wall and does not cap a lateral wall',
   const plan = prepare(source);
   assert.ok(!plan.errors.some(e => e.category === 'stair' || e.category === 'wall'));
   const first = plan.getRoomGeometry('main-stairs').normalizedParts[0];
-  const office = plan.walls.get('office-right');
-  close(first.x, office.x + office.w);
+  const cartesian = plan.model.coordinateFrame === 'cartesian';
+  const office = plan.walls.get(cartesian ? 'office-left' : 'office-right');
+  close(cartesian ? first.x + first.w : first.x, cartesian ? office.x : office.x + office.w);
   close(first.w, 1.2);
   assert.equal(office.undersideLimits.filter(limit => limit.stairWallContact).length, 0);
   assert.equal(JSON.stringify(source), before);
@@ -104,10 +107,48 @@ test('explicit anchor room does not evaluate rooms derived from this stair or it
     const plan = prepare(source);
     assert.deepEqual(plan.errors, []);
     close(plan.getRoomGeometry('vestibule').y0(), plan.getRoomGeometry('stairs').y1());
-    close(plan.getRoomGeometry('stairs').x0(), -1.2);
+    close(plan.getRoomGeometry('stairs').x0(), plan.model.coordinateFrame === 'cartesian' ? 0 : -1.2);
     assert.equal(JSON.stringify(source), before);
     delete source.stairs[0].anchor.room;
     const unresolved = prepare(source);
     assert.ok(unresolved.errors.some(e => e.id === 'stairs' && /Informe anchor.room/.test(e.message)));
   }
+});
+
+
+const historicalAdapter = { normalize: config => FloorPlanLegacyCoordinateReflection.reflectX(config) };
+
+test('Cartesian stairs preserve physical wall clearances and direction across the model switch', () => {
+  const cases = [
+    { rooms: [room('hall', 0, ['left', 'right', 'top', 'bottom'])],
+      stairs: [stair({ x0: 0, y0: 0, z0: 0 })] },
+    { rooms: [room('a', 0, ['right']), room('b', 4)],
+      stairs: [stair({ room: 'b', x0: 4, y0: 1 })] },
+    { rooms: [room('a'), room('b', 4)], stairs: [{ id: 'stairs',
+      anchor: { x0: 1, y0: 1 }, parts: [{ direction: '+x', to: 1.02, run: 5 }] }] },
+  ];
+  for (const config of cases) {
+    const old = prepare(config, historicalAdapter), direct = prepare(config, FloorPlanCoordinateAdapters.cartesianDirect);
+    assert.deepEqual(old.errors, []);
+    assert.deepEqual(direct.errors, []);
+    const first = old.getRoomGeometry('stairs').normalizedParts[0];
+    const second = direct.getRoomGeometry('stairs').normalizedParts[0];
+    close(-first.x - first.w, second.x);
+    for (const key of ['y', 'w', 'l', 'z0', 'z1']) close(first[key], second[key]);
+  }
+});
+
+test('Cartesian cottage stairs preserve their separation from the office wall', () => {
+  const source = FloorPlanParser.parse(require('node:fs').readFileSync('cottage-left-living.json5', 'utf8'));
+  const old = prepare(source, historicalAdapter), direct = prepare(source, FloorPlanCoordinateAdapters.cartesianDirect);
+  assert.ok(!direct.errors.some(e => e.category === 'stair' || e.category === 'wall'));
+  const first = old.getRoomGeometry('main-stairs').normalizedParts[0];
+  const second = direct.getRoomGeometry('main-stairs').normalizedParts[0];
+  close(-first.x - first.w, second.x);
+  for (const key of ['y', 'w', 'l', 'z0', 'z1']) close(first[key], second[key]);
+  // Historical X reflection reverses the internal side name for the same wall.
+  const oldWall = old.walls.get('office-right'), newWall = direct.walls.get('office-left');
+  close(-oldWall.x - oldWall.w, newWall.x);
+  assert.equal(oldWall.undersideLimits.filter(limit => limit.stairWallContact).length,
+    newWall.undersideLimits.filter(limit => limit.stairWallContact).length);
 });

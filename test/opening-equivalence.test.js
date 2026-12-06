@@ -108,7 +108,7 @@ test('qualified compound targets use the selected part and keep the owning room 
   const door = plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.part-1', type: 'door' });
   assert.equal(door.to, 'hall');
   assert.equal(door.targetPart, 'hall.part-1');
-  assert.ok(Math.abs(door.x + 2.9) < 1e-9);
+  assert.ok(Math.abs(door.x - (plan.model.coordinateFrame === 'cartesian' ? 2.1 : -2.9)) < 1e-9);
   assert.throws(() => plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.missing', type: 'door' }), /Unknown opening target part/);
   assert.throws(() => plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.part-1', type: 'door', dx: 0 }), /not connected/);
   assert.throws(() => plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.wing', type: 'door' }), /not connected/);
@@ -128,9 +128,9 @@ test('independent windows preserve identity and geometry when moved out of rooms
   independent.plan.currentFloorHeight = 3;
   const relative = independent.plan.normalizeOpening({ ...window, type: 'window',
     dx: 'sala.w / 2 - 1', dz: '0.5 + 0.4', z0: 9 });
-  assert.deepEqual([relative.x, relative.y, relative.z0, relative.position], [-4, 0, 3.9, 2]);
+  assert.deepEqual([relative.x, relative.y, relative.z0, relative.position], [independent.plan.model.coordinateFrame === 'cartesian' ? 2 : -4, 0, 3.9, 2]);
   const vertical = independent.plan.normalizeOpening({ ...window, from: 'sala.left', type: 'window', dx: 1, dy: 0, dz: 0 });
-  assert.deepEqual([vertical.x, vertical.y, vertical.z0], [-6, 1, 3]);
+  assert.deepEqual([vertical.x, vertical.y, vertical.z0], [independent.plan.model.coordinateFrame === 'cartesian' ? 0 : -6, 1, 3]);
   assert.throws(() => independent.plan.normalizeOpening({ ...window, type: 'window', dx: 6 }), /outside wall/);
   assert.throws(() => independent.plan.normalizeOpening({ ...window, type: 'window', dz: NaN }), /z0 must be finite/);
 

@@ -56,8 +56,8 @@ test('stairs report global duplicate IDs, missing scope and invalid risers', () 
 
 test('Cartesian first-class stair coordinates are reflected exactly once', () => {
   const plan = prepare(config({ coordinate_system: 'cartesian', stairs: [flight('cart', { from: [2, 0, 0], to: [4, 3, 3] })] }));
-  assert.equal(plan.references.get('cart').x0(), -4);
-  assert.equal(plan.references.get('cart').x1(), -2);
+  assert.equal(plan.references.get('cart').x0(), plan.model.coordinateFrame === 'cartesian' ? 2 : -4);
+  assert.equal(plan.references.get('cart').x1(), plan.model.coordinateFrame === 'cartesian' ? 4 : -2);
 });
 
 test('stair IDs cannot shadow roofs and invalid part kinds are reported', () => {

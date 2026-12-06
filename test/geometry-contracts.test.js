@@ -14,8 +14,8 @@ for (const name of ["models/terrain", "config/catalog", "config/coordinates",
 require("../src/models/overlap-analysis.js");
 
 // Use the real domain facade without constructing the browser interface.
-function prepare(config) {
-  const model = FloorPlanModel.fromConfig(config);
+function prepare(config, adapter) {
+  const model = FloorPlanModel.fromConfig(config, adapter);
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     model, currentConfig: model.config, errors: [], invalidRoomIds: new Set(),
     partReferenceStack: [], currentFloorHeight: 0, catalog: FloorPlanCatalog,
@@ -44,9 +44,9 @@ test("slab opening references expose the envelope and detect cycles and duplicat
   ] }, rooms: [{ id: "circulation", from: ["well.x0 - 1", "well.y0"], to: ["well.x1 + 1", "well.y1"] }] }] };
   const plan = prepare(config);
   assert.deepEqual(plan.errors, []);
-  assert.deepEqual(["x0", "x1", "y0", "y1", "w", "l", "z0"].map(key => plan.resolve(`well.${key}`)), [-4, -1, 2, 5, 3, 3, 3]);
-  assert.equal(plan.resolve("single.x1"), -6);
-  assert.equal(plan.resolve("circulation.x1"), 0);
+  assert.deepEqual(["x0", "x1", "y0", "y1", "w", "l", "z0"].map(key => plan.resolve(`well.${key}`)), plan.model.coordinateFrame === "cartesian" ? [1, 4, 2, 5, 3, 3, 3] : [-4, -1, 2, 5, 3, 3, 3]);
+  assert.equal(plan.resolve("single.x1"), plan.model.coordinateFrame === "cartesian" ? 8 : -6);
+  assert.equal(plan.resolve("circulation.x1"), plan.model.coordinateFrame === "cartesian" ? 5 : 0);
   config.floors[0].slab.openings.push({ id: "well", rectangle: [0, 0, 1, 1] });
   assert.ok(prepare(config).errors.some(error => /ID global duplicado: well/.test(error.message)));
   config.floors[0].slab.openings[0].parts[0].rectangle[0] = "well.x0";
@@ -67,7 +67,7 @@ test("zone reference keeps its existing dimensions and elevation center", () => 
   const plan = prepare({ floors: [{ id: "ground", z0: 2, ceiling_height: 3,
     zones: [{ id: "zone", pos: [1, 2, 2], size: [3, 4, 2] }], rooms: [] }] });
   assert.deepEqual(["x0", "x1", "y0", "y1", "w", "l", "zc", "area"].map(key => plan.resolve(`zone.${key}`)),
-    [-4, -1, 2, 6, 3, 4, 3, 12]);
+    plan.model.coordinateFrame === "cartesian" ? [1, 4, 2, 6, 3, 4, 3, 12] : [-4, -1, 2, 6, 3, 4, 3, 12]);
 });
 
 test("compound references preserve each part elevation and distinguish envelope from occupied area", () => {
@@ -98,8 +98,10 @@ test("canonical room parts retain ownership, elevation and orientation without c
   const room = plan.getRoomGeometry("compound");
   const low = room.normalizedParts[0];
   assert.deepEqual([low.id, low.ownerId, low.floorId, low.z0, low.z1, low.rotation,
-    low.classes, low.risers], ["low", "compound", "ground", 2, 3, 270, "stair-flight", 7]);
-  assert.deepEqual(room.geometryParts, [
+    low.classes, low.risers], ["low", "compound", "ground", 2, 3, plan.model.coordinateFrame === "cartesian" ? 90 : 270, "stair-flight", 7]);
+  assert.deepEqual(room.geometryParts, plan.model.coordinateFrame === "cartesian" ? [
+    { x: -0.5, y: 5.5, w: 2, l: 1 }, { x: 2, y: 5, w: 1, l: 2 },
+  ] : [
     { x: -1.5, y: 5.5, w: 2, l: 1 }, { x: -3, y: 5, w: 1, l: 2 },
   ]);
   const lazy = plan.roomReferences.get("compound");
@@ -166,7 +168,7 @@ test("resolution contexts nest without writing the caller's legacy policy fields
   plan.roomGeometryCache.clear();
   close(plan.getRoomGeometry("compound").z1(), 5);
   const item = plan.resolveItemType({ pos: ["room.x0", 0], size: [1, 1] });
-  close(plan.normalizeGeometryAtFloor(item, { z0: 6 }).x, -4);
+  close(plan.normalizeGeometryAtFloor(item, { z0: 6 }).x, plan.model.coordinateFrame === "cartesian" ? 0.06 : -4);
   close(plan.normalizeGeometryAtFloor(item, { z0: 6 }).z0, 6);
   assert.throws(() => plan.normalizeGeometryAtFloor({ pos: ["missing.x0", 0], size: [1, 1] },
     { z0: 8 }), /Unknown room reference/);
@@ -257,12 +259,12 @@ test("failed item resolution restores reference policy and cache before subseque
   assert.throws(() => plan.normalizeGeometry(definition), /Unknown room reference/);
   assert.equal(plan.itemReferenceContext, undefined);
   assert.equal(plan.itemRoomBoundsCache, cache);
-  close(plan.resolve("room.x0"), -4);
+  close(plan.resolve("room.x0"), plan.model.coordinateFrame === "cartesian" ? 0 : -4);
   const item = plan.normalizeGeometry(plan.resolveItemType({
     pos: ["room.x0", 0], size: [1, 1],
   }));
-  close(item.x, -4);
-  close(plan.resolve("room.x0"), -4);
+  close(item.x, plan.model.coordinateFrame === "cartesian" ? 0.06 : -4);
+  close(plan.resolve("room.x0"), plan.model.coordinateFrame === "cartesian" ? 0 : -4);
 });
 
 test("compound resolution failure cleans recursion state and permits a corrected retry", () => {
@@ -322,8 +324,13 @@ test("current cottage stair keeps its intermediate elevation, tread counts and l
     close(landing.z0, intermediate);
     close(landing.h, 0);
   }
-  close(lower.x + lower.w, lowerLanding.x);
-  close(upper.x + upper.w, upperLanding.x);
+  if (plan.model.coordinateFrame === "cartesian") {
+    close(lower.x, lowerLanding.x + lowerLanding.w);
+    close(upper.x, upperLanding.x + upperLanding.w);
+  } else {
+    close(lower.x + lower.w, lowerLanding.x);
+    close(upper.x + upper.w, upperLanding.x);
+  }
   close(upperLanding.y + upperLanding.l, lowerLanding.y);
   for (const [flight, treads] of [[lower, 10], [upper, 6]]) {
     const steps = FloorPlanGeometry.stairSteps(flight);
@@ -399,4 +406,22 @@ test("global communications are prepared without drawing and remain independent 
     plan.currentFloorId = "upper";
     assert.deepEqual(FloorPlanCommunications.prepare(plan), first);
   }
+});
+
+
+test("direct Cartesian zone and slab opening references preserve minimum and maximum coordinates", () => {
+  const config = { floors: [{ id: "upper", z0: 3, ceiling_height: 3,
+    zones: [{ id: "zone", pos: [-6, 2, 3], size: [3, 4, 2] }],
+    slab: { openings: [{ id: "well", parts: [
+      { rectangle: [-4, 2, -3, 5] }, { rectangle: [-3, 4, -1, 5] },
+    ] }] }, rooms: [{ id: "circulation", from: ["well.x0 - 1", "well.y0"],
+      to: ["well.x1 + 1", "well.y1"] }] }] };
+  const plan = prepare(config, FloorPlanCoordinateAdapters.cartesianDirect);
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual(["x0", "x1", "y0", "y1", "w", "l", "zc"].map(key => plan.resolve(`zone.${key}`)),
+    [-6, -3, 2, 6, 3, 4, 4]);
+  assert.deepEqual(["x0", "x1", "y0", "y1", "w", "l", "z0"].map(key => plan.resolve(`well.${key}`)),
+    [-4, -1, 2, 5, 3, 3, 3]);
+  assert.equal(plan.resolve("circulation.x0"), -5);
+  assert.equal(plan.resolve("circulation.x1"), 0);
 });

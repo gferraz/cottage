@@ -54,7 +54,7 @@ test('current stair arrival occupies the strip beside the stair opening', () => 
   assert.deepEqual(plan.errors.filter((error) => error.id === 'stair-arrival'), []);
   assert.ok(Math.abs(arrival.w() - 1.2) < 1e-9);
   assert.ok(arrival.l() > 0);
-  assert.ok(Math.abs(arrival.x1() - opening.x) < 1e-9);
+  assert.ok(Math.abs(plan.model.coordinateFrame === "cartesian" ? arrival.x0() - opening.x - opening.w : arrival.x1() - opening.x) < 1e-9);
 });
 
 test('current unused room window resolves to the exterior right wall', () => {

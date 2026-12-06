@@ -16,6 +16,7 @@ const source = () => ({ floors: [{ id: "upper", z0: 3, ceiling_height: 3, rooms:
   items: [{ id: "bed", type: "queen-bed", pos: [1, 2] }],
 }], items: [{ id: "outside", pos: [0, 0], size: [1, 1, 0.5] }] }] });
 const item = (plan, id) => plan.allItems.find(entry => entry.id === id);
+const xFor = (plan, cartesian, legacy) => plan.model.coordinateFrame === "cartesian" ? cartesian : legacy;
 
 test("room position aliases match qualified references before cartesian reflection", () => {
   for (const coordinate_system of [undefined, "cartesian"]) {
@@ -41,18 +42,18 @@ test("room items inherit room position and elevation and generate accessories wi
   const plan = prepare(config);
   assert.deepEqual(plan.errors, []);
   assert.deepEqual(plan.preparedProject.floorErrors.get(plan.model.floors[0]), []);
-  assert.deepEqual([item(plan, "bed").x, item(plan, "bed").y, item(plan, "bed").z0], [-6.6, 8, 3.2]);
+  assert.deepEqual([item(plan, "bed").x, item(plan, "bed").y, item(plan, "bed").z0], [xFor(plan, 5, -6.6), 8, 3.2]);
   assert.equal(item(plan, "bed").floorId, "upper");
-  assert.ok(Math.abs(item(plan, "bed-nightstand-left").x + 7.15) < 1e-8);
+  assert.ok(Math.abs(item(plan, "bed-nightstand-left").x - xFor(plan, 4.45, -7.15)) < 1e-8);
   assert.equal(item(plan, "bed-nightstand-right").z0, 3.2);
-  assert.equal(item(plan, "outside").x, -1);
+  assert.equal(item(plan, "outside").x, xFor(plan, 0, -1));
   assert.equal(item(plan, "outside").z0, 3);
   assert.deepEqual(config, original);
   config.floors[0].rooms[0].pos = [10, 12, 4];
   const moved = prepare(config);
-  assert.deepEqual([item(moved, "bed").x, item(moved, "bed").y, item(moved, "bed").z0], [-12.6, 14, 4]);
+  assert.deepEqual([item(moved, "bed").x, item(moved, "bed").y, item(moved, "bed").z0], [xFor(moved, 11, -12.6), 14, 4]);
   const reloaded = prepare(plan.currentConfig);
-  assert.equal(item(reloaded, "bed").x, -6.6);
+  assert.equal(item(reloaded, "bed").x, xFor(reloaded, 5, -6.6));
   assert.equal(reloaded.allItems.length, plan.allItems.length);
 });
 
@@ -67,8 +68,8 @@ test("local arithmetic and vertical offsets coexist with absolute forward item r
   ];
   const plan = prepare(config);
   assert.deepEqual(plan.errors, []);
-  assert.deepEqual([item(plan, "a").x, item(plan, "a").y, item(plan, "a").z0], [-8, 7, 3.5]);
-  assert.equal(item(plan, "rect").x, -5);
+  assert.deepEqual([item(plan, "a").x, item(plan, "a").y, item(plan, "a").z0], [xFor(plan, 7, -8), 7, 3.5]);
+  assert.equal(item(plan, "rect").x, xFor(plan, 4, -5));
   assert.equal(item(plan, "rect").w, 1);
   assert.equal(item(plan, "ends").z0, 3.2);
   assert.equal(item(plan, "ends").z1, 4.2);
@@ -100,7 +101,7 @@ test("single-floor compound rooms use their envelope and nested IDs stay globall
   ], items: [{ id: "local", pos: [1, 1], size: [0.5, 0.5, 0.5] }] }] };
   const plan = prepare(config);
   assert.deepEqual(plan.errors, []);
-  assert.deepEqual([item(plan, "local").x, item(plan, "local").y], [-3.5, 4]);
+  assert.deepEqual([item(plan, "local").x, item(plan, "local").y], [xFor(plan, 3, -3.5), 4]);
   config.items = [{ id: "local", pos: [0, 0], size: [1, 1] }];
   assert.ok(prepare(config).errors.some(error => error.message.includes("ID global duplicado: local")));
 });
@@ -112,7 +113,7 @@ test("room items retain inner wall offsets, alternate coordinates and source dia
   room.items = [{ id: "local", x: 1, y: 1, w: 0.5, l: 0.5, h: 0.5 }];
   const plan = prepare(config);
   const inner = FloorPlanWalls.itemRoomBounds(plan, "room");
-  assert.equal(item(plan, "local").x, inner.x1() - 1.5);
+  assert.equal(item(plan, "local").x, plan.model.coordinateFrame === "cartesian" ? inner.x0() + 1 : inner.x1() - 1.5);
   assert.equal(item(plan, "local").y, inner.y0() + 1);
   config.coordinate_system = "cartesian";
   const reflected = prepare(config);

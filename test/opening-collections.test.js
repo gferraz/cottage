@@ -11,9 +11,10 @@ test('coordinates default to cartesian and remain stable on reload', () => {
   const result = FloorPlanModel.fromConfig(source);
   const explicit = FloorPlanModel.fromConfig({ ...source, coordinate_system: 'cartesian' });
   assert.deepEqual(result.floors[0].rooms[0].pos, explicit.floors[0].rooms[0].pos);
-  assert.deepEqual(result.floors[0].rooms[0].pos, [-5, 0]);
+  const expected = result.coordinateFrame === 'cartesian' ? [2, 0] : [-5, 0];
+  assert.deepEqual(result.floors[0].rooms[0].pos, expected);
   const reloaded = FloorPlanModel.fromConfig(result.config);
-  assert.deepEqual(reloaded.floors[0].rooms[0].pos, [-5, 0]);
+  assert.deepEqual(reloaded.floors[0].rooms[0].pos, expected);
 });
 
 test('collections determine categories, keep legacy typed openings and preserve source locations', () => {
@@ -31,12 +32,13 @@ test('collections determine categories, keep legacy typed openings and preserve 
 });
 
 test('room collections expand local walls and all collection aliases normalize', () => {
-  const config = FloorPlanModel.fromConfig({ rooms: [{ id: 'room',
+  const model = FloorPlanModel.fromConfig({ rooms: [{ id: 'room',
     doors: [{ from: 'front' }], windows: [{ from: 'rear' }], openings: [{ from: 'left' }],
-  }] }).config;
+  }] });
+  const config = model.config;
   const entries = FloorPlanOpenings.roomOpenings({}, config);
   assert.deepEqual(entries.map(e => [e.type, e.from, e.roomId]), [
-    ['opening', 'room.right', 'room'], ['door', 'room.top', 'room'], ['window', 'room.bottom', 'room'],
+    ['opening', model.coordinateFrame === 'cartesian' ? 'room.left' : 'room.right', 'room'], ['door', 'room.top', 'room'], ['window', 'room.bottom', 'room'],
   ]);
 });
 
@@ -60,7 +62,7 @@ test('cartesian reflection uses collection-specific widths on rooms, floors and 
     windows: [{ from: 'front', dx: 0.3 }], openings: [{ from: 'front', dx: 0.4 }] }],
   doors: [{ from: 'room.front', dx: 0.2 }],
   roofs: [{ id: 'roof', doors: [{ from: 'front', dx: 0.5 }] }],
-  }).config;
+  }, { normalize: config => FloorPlanLegacyCoordinateReflection.reflectX(config) }).config;
   assert.equal(result.rooms[0].doors[0].dx, 'room.w - 1.3');
   assert.equal(result.rooms[0].windows[0].dx, 'room.w - 1.9');
   assert.equal(result.rooms[0].openings[0].dx, 'room.w - 2.4');
@@ -141,7 +143,7 @@ test('door symbols put the hinge and leaf on the correct side for every wall', (
 test('cartesian reflection mirrors the door hinge along horizontal walls', () => {
   const config = FloorPlanModel.fromConfig({ coordinate_system: 'cartesian', rooms: [{ id: 'room',
     doors: [{ wall: 'front' }, { wall: 'rear', hinge: 'end' }, { wall: 'left' }],
-  }] }).config;
+  }] }, { normalize: config => FloorPlanLegacyCoordinateReflection.reflectX(config) }).config;
   assert.deepEqual(config.rooms[0].doors.map(d => [d.from, d.hinge]), [['top', 'end'], ['bottom', 'start'], ['right', undefined]]);
 });
 

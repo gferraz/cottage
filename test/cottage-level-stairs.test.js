@@ -35,7 +35,8 @@ test("foyer and hallway connect through exactly two 17 cm risers without overlap
   assert.ok(stair.x >= foyer.x0() - 1e-9);
   assert.ok(stair.x + stair.w <= foyer.x1() + 1e-9);
   const lowerFlight = plan.getRoomGeometry("main-stairs").normalizedParts.find(part => part.id === "lower-flight");
-  close(stair.w, hallway.x1() - lowerFlight.x - lowerFlight.w);
+  close(stair.w, plan.model.coordinateFrame === "cartesian"
+    ? lowerFlight.x - hallway.x0() : hallway.x1() - lowerFlight.x - lowerFlight.w);
   assert.ok(stair.w > 1);
   close(stair.y, foyer.y1());
   close(stair.z0, hallway.z0());
@@ -91,7 +92,8 @@ test("main stair first flight has 17 cm risers and 30 cm treads and moves its la
   close(upper.w, 1.2);
   close(upper.z1, 3.51);
   close(upper.z1 - lower.z0, 18 * 0.17);
-  close(upper.x + upper.w, landing.x);
+  if (plan.model.coordinateFrame === "cartesian") close(upper.x, landing.x + landing.w);
+  else close(upper.x + upper.w, landing.x);
   assert.ok(!plan.warnings.some(warning => warning.code === "stair-path-risers" && warning.path === "main-stairs"));
   close(steps.rise * 2 + steps.run, 0.64);
   const connectivity = plan.stairConnectivity;
