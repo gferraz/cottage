@@ -130,7 +130,9 @@ const FloorPlanGeometryDomain = {
       data = {
         ...itemType,
         ...data,
-        size: data.size ?? (data.copy === undefined ? itemType.size : undefined),
+        size: data.size ?? (data.copy === undefined && itemType.size
+          ? [data.w ?? itemType.size[0], data.l ?? itemType.size[1], data.h ?? itemType.size[2]]
+          : undefined),
         classes: data.classes ?? itemType.classes,
         label: data.label ?? itemType.label,
         title: data.title ?? itemType.title ?? itemType.label,

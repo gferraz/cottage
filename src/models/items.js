@@ -197,6 +197,9 @@ const FloorPlanItems = {
       result.size = item.size ?? (burners === 6 ? [0.681, 0.778, 0.976] : definition.size);
       result.classes = `${result.classes || ""} kitchen-range-${burners}`.trim();
     }
+    if (item.size === undefined && result.size && item.copy === undefined) {
+      result.size = [item.w ?? result.size[0], item.l ?? result.size[1], item.h ?? result.size[2]];
+    }
     if (result.chairs !== undefined && result.chairs !== 0 &&
         !(result.type === "table" && Array.isArray(result.chairs) &&
           result.chairs.every(side => ["front", "rear", "left", "right"].includes(side)) &&

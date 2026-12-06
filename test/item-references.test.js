@@ -20,6 +20,13 @@ function prepare() {
   return plan;
 }
 
+test('catalog item dimensions survive item resolution and geometry normalization', () => {
+  const plan = prepare();
+  const item = plan.resolveItemType({ type: 'shower', pos: [0, 0], l: 1.2 });
+  const geometry = plan.normalizeGeometry(item);
+  assert.deepEqual([geometry.w, geometry.l, geometry.h], [0.9, 1.2, 2.1]);
+});
+
 
 test('item references resolve before rendering either floor', () => {
   const plan = prepare();

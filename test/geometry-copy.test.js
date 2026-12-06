@@ -57,3 +57,16 @@ test('catalog size defaults do not conflict with an explicit copy', () => {
   assert.equal(result.h, 1);
   assert.equal(result.classes, 'table');
 });
+
+test('individual dimensions override catalog defaults', () => {
+  const plan = planFor({});
+  plan.itemTypes = { shower: { size: [0.9, 0.9, 2.1] } };
+  for (const [dimension, value, expected] of [
+    ['w', 1.1, [1.1, 0.9, 2.1]],
+    ['l', 1.2, [0.9, 1.2, 2.1]],
+    ['h', 2.4, [0.9, 0.9, 2.4]],
+  ]) {
+    const result = domain.normalizeGeometry(plan, { type: 'shower', pos: [0, 0], [dimension]: value });
+    assert.deepEqual([result.w, result.l, result.h], expected);
+  }
+});
