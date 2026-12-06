@@ -8,7 +8,7 @@ function prepare(table, z0 = 0) {
     itemTypes: FloorPlanCatalog.items, currentFloorHeight: 0, references: new Map(), partReferenceStack: [],
   });
   const floor = { z0, items: [table] };
-  const items = FloorPlanElements.items(plan, floor);
+  const items = FloorPlanItems.items(plan, floor);
   const chairs = items.slice(1).map(item => plan.resolveItemType(item));
   return { plan, floor, items, chairs };
 }

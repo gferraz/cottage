@@ -9,7 +9,7 @@ function setup(item, z0 = 0) {
     itemTypes: FloorPlanCatalog.items, currentFloorHeight: 0,
   });
   const floor = { z0, items: [item] };
-  return { plan, items: FloorPlanElements.items(plan, floor) };
+  return { plan, items: FloorPlanItems.items(plan, floor) };
 }
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
@@ -56,7 +56,7 @@ test('catalog defaults work for twin beds and local widths override them', () =>
   for (const width of [undefined, 0.6]) {
     const bed = { type: 'twin-bed', pos: [0, 0],
       ...(width ? { nightstand: { w: width } } : {}) };
-    const items = FloorPlanElements.items(plan, { items: [bed] });
+    const items = FloorPlanItems.items(plan, { items: [bed] });
     assert.deepEqual(plan.resolveItemType(items[1]).size, [width ?? 0.4, width ?? 0.4, 0.55]);
   }
 });
@@ -142,7 +142,7 @@ test('nightstand side defaults can be set in the catalog and overridden locally'
   for (const side of [undefined, 'both']) {
     const bed = { id: 'twin', type: 'twin-bed', pos: [0, 0],
       ...(side ? { nightstand: { w: 0.5, side } } : {}) };
-    const items = FloorPlanElements.items(plan, { items: [bed] });
+    const items = FloorPlanItems.items(plan, { items: [bed] });
     assert.equal(items.length, side === 'both' ? 3 : 2);
     assert.equal(items[1].id, 'twin-nightstand-left');
     plan.resolveItemType(items[1]);
@@ -181,7 +181,7 @@ test('none disables default nightstands for either bed without requiring a width
       assert.deepEqual(plan.resolveItemType(bed).nightstand, nightstand);
       plan.itemTypes = { ...plan.itemTypes, [type]: { ...plan.itemTypes[type], nightstand } };
       const plain = { id: 'plain', type, pos: [2, 3] };
-      assert.deepEqual(FloorPlanElements.items(plan, { items: [plain] }), [plain]);
+      assert.deepEqual(FloorPlanItems.items(plan, { items: [plain] }), [plain]);
       assert.deepEqual(plan.resolveItemType(plain).nightstand, nightstand);
     }
   }
@@ -214,7 +214,7 @@ test('side-only settings inherit custom catalog widths', () => {
     ...plan.itemTypes['queen-bed'], nightstand: { w: 0.65, side: 'both' },
   } };
   const bed = { type: 'queen-bed', pos: [0, 0], nightstand: { side: 'left' } };
-  const items = FloorPlanElements.items(plan, { items: [bed] });
+  const items = FloorPlanItems.items(plan, { items: [bed] });
   assert.equal(items.length, 2);
   assert.deepEqual(plan.resolveItemType(items[1]).size, [0.65, 0.65, 0.55]);
 });
@@ -239,10 +239,10 @@ test('queen recamier follows the bed through rotation and elevation independentl
 test('recamier is opt-in, supports catalog defaults, and rejects invalid configurations', () => {
   const { plan } = setup({});
   const bed = { type: 'queen-bed', pos: [0, 0] };
-  assert.equal(FloorPlanElements.items(plan, { items: [bed] }).length, 3);
+  assert.equal(FloorPlanItems.items(plan, { items: [bed] }).length, 3);
   plan.itemTypes = { ...plan.itemTypes, 'queen-bed': { ...plan.itemTypes['queen-bed'], recamier: true } };
-  assert.equal(FloorPlanElements.items(plan, { items: [bed] }).length, 4);
-  assert.equal(FloorPlanElements.items(plan, { items: [{ ...bed, recamier: false }] }).length, 3);
+  assert.equal(FloorPlanItems.items(plan, { items: [bed] }).length, 4);
+  assert.equal(FloorPlanItems.items(plan, { items: [{ ...bed, recamier: false }] }).length, 3);
   assert.throws(() => plan.resolveItemType({ ...bed, recamier: {} }), /Recamier/);
   assert.throws(() => plan.resolveItemType({ type: 'twin-bed', recamier: true }), /queen/);
 });

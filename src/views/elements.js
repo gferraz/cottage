@@ -1,24 +1,5 @@
 const FloorPlanElements = {
 
-  items(...args) {
-    return FloorPlanItems.items(...args);
-  },
-
-  chairItems(...args) {
-    return FloorPlanItems.chairItems(...args);
-  },
-
-  resolveChair(...args) {
-    return FloorPlanItems.resolveChair(...args);
-  },
-
-  resolveNightstand(...args) {
-    return FloorPlanItems.resolveNightstand(...args);
-  },
-  resolveRecamier(...args) {
-    return FloorPlanItems.resolveRecamier(...args);
-  },
-
   addItem(plan, item) {
     const resolvedItem = plan.resolveItemType(item);
     const element = plan.add({ ...resolvedItem, showLabel: true });
@@ -34,14 +15,6 @@ const FloorPlanElements = {
       plan.references.set(resolvedItem.id, element);
     }
     return element;
-  },
-
-  resolveItemType(...args) {
-    return FloorPlanItems.resolveItemType(...args);
-  },
-
-  resolveItemDefinition(...args) {
-    return FloorPlanItems.resolveItemDefinition(...args);
   },
 
   addZone(plan, zone) {

@@ -137,7 +137,7 @@ test('combined upper sectors draw a vertical opening once on its source floor', 
     addVerticalOpening: (value, floor) => rendered.push([value, floor.id]),
   };
   for (const floor of config.floors)
-    FloorPlanOpenings.addVisibleVerticalOpenings(plan, config, floor);
+    FloorPlanOpeningView.addVisibleVerticalOpenings(plan, config, floor);
   assert.deepEqual(rendered, [[{ ...opening, type: 'opening' }, 'upper-rear']]);
 });
 
@@ -150,10 +150,10 @@ test('combined floors clip projected stairs to the opening without adding lower-
     normalizeGeometryAtFloor: () => ({ x: 0, y: 0, w: 3, l: 2.4 }),
     add: () => ({ dataset: {} }),
     root: { querySelectorAll: () => [stair] },
-    clipProjection: (...args) => FloorPlanOpenings.clipProjection(plan, ...args),
+    clipProjection: (...args) => FloorPlanOpeningView.clipProjection(plan, ...args),
     renderLowerFloorProjection: () => { projections++; },
   };
-  FloorPlanOpenings.addVerticalOpening(plan,
+  FloorPlanOpeningView.addVerticalOpening(plan,
     { from: 'upper', to: 'ground' }, { id: 'upper' });
   assert.equal(stair.style.clipPath, "inset(calc(0 * var(--m)) calc(2 * var(--m)) calc(0 * var(--m)) calc(0 * var(--m)))");
   assert.equal(projections, 0);

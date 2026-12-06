@@ -217,10 +217,6 @@ const FloorPlanOpenings = {
       ? FloorPlanBayWindow.openings(plan, room) : this.collect(room, { roomId: room.id }));
   },
 
-  addOpening(...args) {
-    return FloorPlanOpeningView.addOpening(...args);
-  },
-
   isVerticalOpening(plan, opening) {
     if (opening?.slabOpening) return true;
     if (opening?.type && opening.type !== "opening") return false;
@@ -235,30 +231,6 @@ const FloorPlanOpenings = {
       floors.some((floor) => floor.id === from) &&
       floors.some((floor) => floor.id === to)
     );
-  },
-
-  addVerticalOpening(...args) {
-    return FloorPlanOpeningView.addVerticalOpening(...args);
-  },
-
-  clipProjection(...args) {
-    return FloorPlanOpeningView.clipProjection(...args);
-  },
-
-  renderLowerFloorProjection(...args) {
-    return FloorPlanOpeningView.renderLowerFloorProjection(...args);
-  },
-
-  addVisibleVerticalOpenings(...args) {
-    return FloorPlanOpeningView.addVisibleVerticalOpenings(...args);
-  },
-
-  addWindow(...args) {
-    return FloorPlanOpeningView.addWindow(...args);
-  },
-
-  renderWallFeature(...args) {
-    return FloorPlanOpeningView.renderWallFeature(...args);
   },
 
   normalizeOpening(plan, opening) {

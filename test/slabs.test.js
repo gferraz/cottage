@@ -70,7 +70,7 @@ test('implicit slabs use the floor label and unlabeled slab keys stay distinct',
 test('stair projection accumulates slab opening parts instead of keeping only the last rectangle', () => {
   const element = { style: {} };
   const geometry = { x: 0, y: 0, w: 4, l: 4 };
-  const clip = values => FloorPlanOpenings.clipProjection({}, element, geometry, { slabOpening: true, ...values });
+  const clip = values => FloorPlanOpeningView.clipProjection({}, element, geometry, { slabOpening: true, ...values });
   clip({ x: 0, y: 0, w: 1, l: 3 });
   clip({ x: 0, y: 2, w: 3, l: 1 });
   assert.match(element.style.clipPath, /^polygon\(evenodd,/);
