@@ -120,6 +120,25 @@ test("doors on all four sides retain their Cartesian positions and hinges", () =
   ]);
 });
 
+test("direct Cartesian model places doors on all four physical sides", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+  const prepared = plan.prepareProject({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
+    { id: "room", rectangle: [2, 3, 8, 7], walls: ["front", "rear", "left", "right"], doors: [
+      { id: "front-door", wall: "front", dx: 1, w: 0.8 },
+      { id: "rear-door", wall: "rear", dx: 2, w: 0.8 },
+      { id: "left-door", wall: "left", dy: 1, w: 0.8 },
+      { id: "right-door", wall: "right", dy: 1, w: 0.8 },
+    ] },
+  ] }] }, { coordinateAdapter: { coordinateFrame: "cartesian", normalize: config => FloorPlanParser.cloneWithMetadata(config) } });
+  assert.deepEqual(prepared.errors, []);
+  assert.deepEqual([...prepared.floorErrors.values()].flat(), []);
+  assert.deepEqual(plan.allOpenings.map(({ id, wall, x, y, w, hinge }) =>
+    [id, wall, round(x), round(y), round(w), hinge]), [
+    ["front-door", "top", 3, 3, 0.8, "start"], ["rear-door", "bottom", 4, 7, 0.8, "start"],
+    ["left-door", "left", 2, 4, 0.8, "start"], ["right-door", "right", 8, 4, 0.8, "start"],
+  ]);
+});
+
 test("equivalent legacy and Cartesian definitions retain the same room and opening geometry", () => {
   const source = { coordinate_system: "cartesian", floors: [{ id: "ground", z0: -1, ceiling_height: 3,
     rooms: [{ id: "room", rectangle: [-7, -3, 2, 4], walls: ["front", "rear", "left", "right"],
@@ -178,4 +197,21 @@ test("DXF sends lines, labels and door arcs through its output frame", () => {
   } finally {
     FloorPlanExport.dxfFrame = frame;
   }
+});
+
+test("DXF writes direct Cartesian wall coordinates without reflection", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+  plan.prepareProject({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
+    { id: "room", rectangle: [-7, -3, 2, 4], walls: ["front", "rear", "left", "right"] },
+  ] }] }, { coordinateAdapter: { coordinateFrame: "cartesian", normalize: config => FloorPlanParser.cloneWithMetadata(config) } });
+  const tokens = FloorPlanExport.toDxf(plan).trim().split("\n"), entities = [];
+  let entity;
+  for (let i = 0; i < tokens.length; i += 2) {
+    const [code, value] = tokens.slice(i, i + 2);
+    if (code === "0") { entity = { type: value }; entities.push(entity); }
+    else if (entity) entity[code] = value;
+  }
+  const walls = entities.filter(entry => entry.type === "LINE" && entry["8"] === "WALLS")
+    .map(entry => ["10", "20", "11", "21"].map(key => round(Number(entry[key]))));
+  assert.deepEqual(walls, [[-7, -3, 2, -3], [-7, 4, 2, 4], [-7, -3, -7, 4], [2, -3, 2, 4]]);
 });
