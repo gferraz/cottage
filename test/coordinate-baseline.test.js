@@ -207,6 +207,26 @@ test("DXF reflection keeps Cartesian door arcs counterclockwise", () => {
   assert.deepEqual(FloorPlanExport.dxfFrame.arc(0, 90, false), [0, 90]);
 });
 
+test("DXF door geometry respects end hinge, outside swing and a 45-degree angle", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+  plan.prepareProject({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
+    { id: "room", rectangle: [0, 0, 6, 4], walls: ["front"], doors: [
+      { id: "door", wall: "front", dx: 1, w: 1, hinge: "end", opens: "outside", angle: 45 },
+    ] },
+  ] }] }, { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
+  const tokens = FloorPlanExport.toDxf(plan).trim().split("\n"), entities = [];
+  let entity;
+  for (let i = 0; i < tokens.length; i += 2) {
+    const [code, value] = tokens.slice(i, i + 2);
+    if (code === "0") { entity = { type: value }; entities.push(entity); }
+    else if (entity) entity[code] = value;
+  }
+  const arc = entities.find(entry => entry.type === "ARC" && entry["8"] === "DOORS");
+  const leaf = entities.find(entry => entry.type === "LINE" && entry["8"] === "DOORS");
+  assert.deepEqual(["10", "20", "40", "50", "51"].map(key => round(Number(arc[key]))), [2, 0, 1, 180, 225]);
+  assert.deepEqual(["10", "20", "11", "21"].map(key => round(Number(leaf[key]))), [2, 0, 1.292893, -0.707107]);
+});
+
 test("DXF sends lines, labels and door arcs through its output frame", () => {
   const plan = prepare({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
     { id: "room", label: "Sala", rectangle: [2, 3, 8, 7], walls: ["front", "rear", "left", "right"],

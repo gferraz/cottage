@@ -5638,16 +5638,12 @@ const FloorPlanExport = {
         return;
       }
       if (type === "opening") return;
-      const inward = {
-        top: [0, 1],
-        right: [-1, 0],
-        bottom: [0, -1],
-        left: [1, 0],
-      }[wall];
-      line(layer, x, y, x + inward[0] * w, y + inward[1] * w);
-      const startAngle = { top: 0, right: 90, bottom: 270, left: 0 }[wall];
-      const endAngle = { top: 90, right: 180, bottom: 360, left: 90 }[wall];
-      arc(layer, x, y, w, startAngle, endAngle);
+      const { origin, start, finish, sweep } = FloorPlanOpenings.doorSymbol(feature);
+      const cx = x + origin[0], cy = y + origin[1];
+      line(layer, cx, cy, x + finish[0], y + finish[1]);
+      const degrees = point => ((Math.atan2(point[1] - origin[1], point[0] - origin[0]) * 180 / Math.PI) + 360) % 360;
+      const a = degrees(start), b = degrees(finish);
+      arc(layer, cx, cy, w, sweep ? a : b, sweep ? b : a);
     });
 
     add(0, "ENDSEC", 0, "EOF");
