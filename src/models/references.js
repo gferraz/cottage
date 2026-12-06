@@ -301,7 +301,7 @@ const FloorPlanReferences = {
   registerStaticItemReferences(plan, config) {
     for (const expanded of [false, true]) {
       (config.floors ?? [config]).forEach((floor) => {
-        (expanded ? (window.FloorPlanElements?.items(plan, floor) ?? floor.items ?? []) : (floor.items ?? [])).forEach((item) => {
+        (expanded ? FloorPlanItems.items(plan, floor) : (floor.items ?? [])).forEach((item) => {
           if (!item.id || plan.references.has(item.id)) return;
           const geometry = this.guardedGeometry(item.id, "item", () => FloorPlanGeometryBox.fromValues(
             plan.normalizeGeometryAtFloor(plan.resolveItemType(item), floor),
@@ -484,7 +484,7 @@ const FloorPlanReferences = {
     });
     floorConfigs.forEach((floorConfig) => {
       [
-        ...(window.FloorPlanElements?.items(plan, floorConfig) ?? floorConfig.items ?? []),
+        ...FloorPlanItems.items(plan, floorConfig),
         ...FloorPlanOpenings.forFloor(plan, floorConfig),
       ].forEach((object) => {
         if (!object.id) return;
@@ -543,7 +543,7 @@ const FloorPlanReferences = {
         });
       }
     });
-    (window.FloorPlanElements?.items(scoped, floorConfig) ?? floorConfig.items ?? []).forEach((item, index) => {
+    FloorPlanItems.items(scoped, floorConfig).forEach((item, index) => {
       try {
         const resolvedItem = scoped.resolveItemType(item);
         const geometry = scoped.normalizeGeometry(resolvedItem);

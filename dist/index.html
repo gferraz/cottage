@@ -3901,7 +3901,7 @@ const FloorPlanOpenings = {
         plan.currentFloorHeight = previousHeight;
       }
     });
-    (window.FloorPlanElements?.items(plan, lowerFloor) ?? lowerFloor.items ?? []).forEach((item) => {
+    FloorPlanItems.items(plan, lowerFloor).forEach((item) => {
       try {
         const definition = plan.resolveItemType(item);
         addProjection(definition, plan.normalizeGeometryAtFloor(definition, lowerFloor));
@@ -5574,7 +5574,7 @@ const FloorPlanExport = {
           );
         }
       };
-      (window.FloorPlanElements?.items(plan, floor) ?? floor.items ?? []).forEach((item) => {
+      FloorPlanItems.items(plan, floor).forEach((item) => {
         try {
           const definition = plan.resolveItemType(item);
           const geometry = plan.normalizeGeometryAtFloor(definition, floor);
@@ -12110,7 +12110,7 @@ const FloorPlanWalls = {
 window.FloorPlanWalls = FloorPlanWalls;
 
 
-const FloorPlanElements = {
+const FloorPlanItems = {
   bedAccessoryGap: 0.05,
   chairSource: Symbol("chair-source"),
   nightstandSource: Symbol("nightstand-source"),
@@ -12244,6 +12244,7 @@ const FloorPlanElements = {
       overlays: definition.overlays,
     };
   },
+
   resolveRecamier(plan, { bed, floor }, id) {
     const definition = this.resolveItemType(plan, bed);
     const geometry = plan.normalizeGeometryAtFloor(definition, floor);
@@ -12267,23 +12268,6 @@ const FloorPlanElements = {
       overlaps: definition.overlaps,
       overlays: definition.overlays,
     };
-  },
-
-  addItem(plan, item) {
-    const resolvedItem = plan.resolveItemType(item);
-    const element = plan.add({ ...resolvedItem, showLabel: true });
-    element.allowedOverlaps = plan.normalizeOverlapTargets(
-      resolvedItem.overlaps,
-    );
-    element.allowedOverlays = plan.normalizeOverlapTargets(
-      resolvedItem.overlays,
-    );
-    plan.itemElements.push(element);
-    if (resolvedItem.id && !FloorPlanValidation.isReservedId(resolvedItem.id)) {
-      element.dataset.id = resolvedItem.id;
-      plan.references.set(resolvedItem.id, element);
-    }
-    return element;
   },
 
   resolveItemType(plan, item) {
@@ -12360,6 +12344,56 @@ const FloorPlanElements = {
       result.nightstand = { ...settings, w: width };
     }
     return result;
+  },
+};
+
+window.FloorPlanItems = FloorPlanItems;
+
+
+const FloorPlanElements = {
+
+  items(...args) {
+    return FloorPlanItems.items(...args);
+  },
+
+  chairItems(...args) {
+    return FloorPlanItems.chairItems(...args);
+  },
+
+  resolveChair(...args) {
+    return FloorPlanItems.resolveChair(...args);
+  },
+
+  resolveNightstand(...args) {
+    return FloorPlanItems.resolveNightstand(...args);
+  },
+  resolveRecamier(...args) {
+    return FloorPlanItems.resolveRecamier(...args);
+  },
+
+  addItem(plan, item) {
+    const resolvedItem = plan.resolveItemType(item);
+    const element = plan.add({ ...resolvedItem, showLabel: true });
+    element.allowedOverlaps = plan.normalizeOverlapTargets(
+      resolvedItem.overlaps,
+    );
+    element.allowedOverlays = plan.normalizeOverlapTargets(
+      resolvedItem.overlays,
+    );
+    plan.itemElements.push(element);
+    if (resolvedItem.id && !FloorPlanValidation.isReservedId(resolvedItem.id)) {
+      element.dataset.id = resolvedItem.id;
+      plan.references.set(resolvedItem.id, element);
+    }
+    return element;
+  },
+
+  resolveItemType(...args) {
+    return FloorPlanItems.resolveItemType(...args);
+  },
+
+  resolveItemDefinition(...args) {
+    return FloorPlanItems.resolveItemDefinition(...args);
   },
 
   addZone(plan, zone) {
@@ -12726,7 +12760,7 @@ const FloorPlanReferences = {
   registerStaticItemReferences(plan, config) {
     for (const expanded of [false, true]) {
       (config.floors ?? [config]).forEach((floor) => {
-        (expanded ? (window.FloorPlanElements?.items(plan, floor) ?? floor.items ?? []) : (floor.items ?? [])).forEach((item) => {
+        (expanded ? FloorPlanItems.items(plan, floor) : (floor.items ?? [])).forEach((item) => {
           if (!item.id || plan.references.has(item.id)) return;
           const geometry = this.guardedGeometry(item.id, "item", () => FloorPlanGeometryBox.fromValues(
             plan.normalizeGeometryAtFloor(plan.resolveItemType(item), floor),
@@ -12909,7 +12943,7 @@ const FloorPlanReferences = {
     });
     floorConfigs.forEach((floorConfig) => {
       [
-        ...(window.FloorPlanElements?.items(plan, floorConfig) ?? floorConfig.items ?? []),
+        ...FloorPlanItems.items(plan, floorConfig),
         ...FloorPlanOpenings.forFloor(plan, floorConfig),
       ].forEach((object) => {
         if (!object.id) return;
@@ -12968,7 +13002,7 @@ const FloorPlanReferences = {
         });
       }
     });
-    (window.FloorPlanElements?.items(scoped, floorConfig) ?? floorConfig.items ?? []).forEach((item, index) => {
+    FloorPlanItems.items(scoped, floorConfig).forEach((item, index) => {
       try {
         const resolvedItem = scoped.resolveItemType(item);
         const geometry = scoped.normalizeGeometry(resolvedItem);
@@ -13717,7 +13751,7 @@ const FloorPlanLayers = {
             });
           });
 
-          (window.FloorPlanElements?.items(plan, floor) ?? floor.items ?? []).forEach((item) => {
+          FloorPlanItems.items(plan, floor).forEach((item) => {
             const definition = plan.resolveItemType(item);
             const geometry = plan.normalizeGeometry(definition);
             const {
@@ -17542,7 +17576,7 @@ class FloorPlan {
         this.addVisibleVerticalOpenings(config, floorConfig);
         const validZoneIds = this.validZoneIds ?? new Set();
         this.addZones(this.visibleZones(this.showAllFloors ? { ...config, zones: [] } : config, floorConfig).filter((zone) => validZoneIds.has(zone.id)));
-        (window.FloorPlanElements?.items(this, floorConfig) ?? floorConfig.items ?? []).forEach((item, index) => {
+        FloorPlanItems.items(this, floorConfig).forEach((item, index) => {
           try {
             this.addItem(item);
           } catch (error) {
@@ -17856,7 +17890,7 @@ class FloorPlan {
   }
 
   resolveItemType(item) {
-    return FloorPlanElements.resolveItemType(this, item);
+    return FloorPlanItems.resolveItemType(this, item);
   }
 
   /**

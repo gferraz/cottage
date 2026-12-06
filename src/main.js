@@ -351,7 +351,7 @@ class FloorPlan {
         this.addVisibleVerticalOpenings(config, floorConfig);
         const validZoneIds = this.validZoneIds ?? new Set();
         this.addZones(this.visibleZones(this.showAllFloors ? { ...config, zones: [] } : config, floorConfig).filter((zone) => validZoneIds.has(zone.id)));
-        (window.FloorPlanElements?.items(this, floorConfig) ?? floorConfig.items ?? []).forEach((item, index) => {
+        FloorPlanItems.items(this, floorConfig).forEach((item, index) => {
           try {
             this.addItem(item);
           } catch (error) {
@@ -665,7 +665,7 @@ class FloorPlan {
   }
 
   resolveItemType(item) {
-    return FloorPlanElements.resolveItemType(this, item);
+    return FloorPlanItems.resolveItemType(this, item);
   }
 
   /**

@@ -276,7 +276,7 @@ const FloorPlanLayers = {
             });
           });
 
-          (window.FloorPlanElements?.items(plan, floor) ?? floor.items ?? []).forEach((item) => {
+          FloorPlanItems.items(plan, floor).forEach((item) => {
             const definition = plan.resolveItemType(item);
             const geometry = plan.normalizeGeometry(definition);
             const {

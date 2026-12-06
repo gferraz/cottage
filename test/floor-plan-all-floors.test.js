@@ -6,7 +6,8 @@ globalThis.window = globalThis;
 require('../src/config/coordinates.js');
 require('../src/models/openings.js');
 const FloorPlan = vm.runInNewContext(fs.readFileSync('src/main.js', 'utf8') + '\nFloorPlan;', {
-  window: {}, FloorPlanOpenings: globalThis.FloorPlanOpenings, FloorPlanWalls: { renderIndependentWalls(plan) { plan.independentRendered = true; } },
+  window: {}, FloorPlanOpenings: globalThis.FloorPlanOpenings, FloorPlanItems: { items: (_plan, floor) => floor.items ?? [] },
+  FloorPlanWalls: { renderIndependentWalls(plan) { plan.independentRendered = true; } },
 });
 function fixture(showAllFloors) {
   const config = { floors: [

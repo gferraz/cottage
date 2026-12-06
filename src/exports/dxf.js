@@ -260,7 +260,7 @@ const FloorPlanExport = {
           );
         }
       };
-      (window.FloorPlanElements?.items(plan, floor) ?? floor.items ?? []).forEach((item) => {
+      FloorPlanItems.items(plan, floor).forEach((item) => {
         try {
           const definition = plan.resolveItemType(item);
           const geometry = plan.normalizeGeometryAtFloor(definition, floor);

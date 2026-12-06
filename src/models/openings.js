@@ -480,7 +480,7 @@ const FloorPlanOpenings = {
         plan.currentFloorHeight = previousHeight;
       }
     });
-    (window.FloorPlanElements?.items(plan, lowerFloor) ?? lowerFloor.items ?? []).forEach((item) => {
+    FloorPlanItems.items(plan, lowerFloor).forEach((item) => {
       try {
         const definition = plan.resolveItemType(item);
         addProjection(definition, plan.normalizeGeometryAtFloor(definition, lowerFloor));

@@ -33,6 +33,24 @@ test("project preparation resolves model data and analyses without constructing 
   assert.deepEqual(config, original);
 });
 
+test("project preparation expands furniture without the view module", (t) => {
+  const view = globalThis.FloorPlanElements;
+  t.after(() => { globalThis.FloorPlanElements = view; });
+  globalThis.FloorPlanElements = undefined;
+  const config = source();
+  config.floors[0].rooms[0].items = [
+    { id: "bed", type: "queen-bed", pos: [0, 0], nightstand: { side: "both" } },
+    { id: "table", type: "table", pos: [2, 2], chairs: ["front"] },
+  ];
+  const plan = newPlan();
+  plan.prepareProject(config);
+  const ids = plan.allItems.map(item => item.id);
+  assert.ok(ids.includes("bed-nightstand-left"));
+  assert.ok(ids.includes("bed-nightstand-right"));
+  assert.ok(ids.some(id => id?.startsWith("table-chair-")));
+  assert.deepEqual([...plan.preparedProject.floorErrors.values()].flat(), []);
+});
+
 test("switching floor requests only a view and preserves prepared data and analysis identity", () => {
   const plan = newPlan();
   const prepared = plan.prepareProject(source());

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
 for (const name of ['config/catalog', 'models/geometry-box', 'models/geometry',
-  'models/geometry-domain', 'views/elements', 'main']) require(`../src/${name}.js`);
+  'models/geometry-domain', 'models/items', 'views/elements', 'main']) require(`../src/${name}.js`);
 
 function setup(item, z0 = 0) {
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
