@@ -258,6 +258,17 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   bottom: calc(50% + 14px);
 }
 
+/* In Cartesian geometry only the screen's downward Y axis needs reversal. */
+.site[data-coordinate-frame="cartesian"] { rotate: none; scale: 1 -1; }
+.site[data-coordinate-frame="cartesian"] .room-label,
+.site[data-coordinate-frame="cartesian"] .room > small,
+.site[data-coordinate-frame="cartesian"] .part-dimensions,
+.site[data-coordinate-frame="cartesian"] .direction,
+.site[data-coordinate-frame="cartesian"] svg text:not(.guide-label) {
+  rotate: none;
+  scale: 1 -1;
+}
+
 .site.is-panning { cursor: grabbing; }
 
 .floor-export-stack {

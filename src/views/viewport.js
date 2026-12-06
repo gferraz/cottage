@@ -1,8 +1,8 @@
 const FloorPlanViewport = {
   // The site is currently rotated 180 degrees in CSS, so a screen drag has
   // the same sign as the corresponding change of the viewport origin.
-  originAfterDrag(origin, dx, dy, scale) {
-    return [origin[0] + dx / scale, origin[1] + dy / scale];
+  originAfterDrag(origin, dx, dy, scale, frame = "legacy") {
+    return [origin[0] + (frame === "cartesian" ? -dx : dx) / scale, origin[1] + dy / scale];
   },
 
   configure(plan, viewport) {
@@ -22,6 +22,7 @@ const FloorPlanViewport = {
       throw new Error("Viewport origin must contain two numeric metre values");
     }
     plan.viewport = { size, origin };
+    if (plan.root.dataset) plan.root.dataset.coordinateFrame = plan.model?.coordinateFrame ?? "legacy";
     plan.root.style.setProperty("--viewport-width", size[0]);
     plan.root.style.setProperty("--viewport-height", size[1]);
     plan.root.style.setProperty("--viewport-origin-x", origin[0]);
@@ -68,7 +69,7 @@ const FloorPlanViewport = {
     if (!plan.pointerPan || event.pointerId !== plan.pointerPan.id) return;
     const dx = event.clientX - plan.pointerPan.x;
     const dy = event.clientY - plan.pointerPan.y;
-    const origin = this.originAfterDrag(plan.pointerPan.origin, dx, dy, plan.viewportScale);
+    const origin = this.originAfterDrag(plan.pointerPan.origin, dx, dy, plan.viewportScale, plan.model?.coordinateFrame);
     plan.viewport.origin[0] = origin[0];
     plan.viewport.origin[1] = origin[1];
     plan.root.style.setProperty("--viewport-origin-x", plan.viewport.origin[0]);

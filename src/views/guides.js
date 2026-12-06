@@ -112,7 +112,9 @@ const FloorPlanGuides = {
         if (reverseLabel) angle += 180;
         label.setAttribute("dy", -labelGap);
         label.setAttribute("text-anchor", reverseLabel ? "start" : "end");
-        label.setAttribute("transform", `rotate(${angle + 180} ${x} ${y})`);
+        label.setAttribute("transform", plan.model?.coordinateFrame === "cartesian"
+          ? `translate(${x} ${y}) rotate(${angle}) scale(1 -1) translate(${-x} ${-y})`
+          : `rotate(${angle + 180} ${x} ${y})`);
         label.textContent = guide.label;
         plan.guidesLayer.append(label);
       }

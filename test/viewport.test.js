@@ -8,6 +8,8 @@ test('drag translates the rotated viewport in metres without mutating its starti
   assert.deepEqual(FloorPlanViewport.originAfterDrag(origin, 80, -40, 20), [-3, 1]);
   assert.deepEqual(origin, [-7, 3]);
   assert.deepEqual(FloorPlanViewport.originAfterDrag(origin, -20, 60, 20), [-8, 6]);
+  assert.deepEqual(FloorPlanViewport.originAfterDrag(origin, 80, -40, 20, 'cartesian'), [-11, 1]);
+  assert.deepEqual(FloorPlanViewport.originAfterDrag(origin, -20, 60, 20, 'cartesian'), [-6, 6]);
 });
 
 test('responsive scale changes redraw existing elevations once at the new scale', () => {
