@@ -169,6 +169,22 @@ test("grid expands trailing elevations and triangulates each cell consistently",
   ]) assert.throws(() => terrain.profile({ grid }), /terrain.grading.grid/);
 });
 
+test("cadastral projection uses the front and points into an asymmetric lot", () => {
+  const corners = [
+    { easting: 100, northing: 200, z: 1 }, { easting: 106, northing: 208, z: 2 },
+    { easting: 98, northing: 214, z: 3 }, { easting: 90, northing: 207.5, z: 4 },
+  ];
+  const original = structuredClone(corners);
+  const frame = terrain.cadastralFrame(corners);
+  const points = corners.map(point => terrain.cadastralPoint(frame, point));
+  assert.equal(frame.length, 10);
+  assert.deepEqual([points[0].x, points[0].y], [0, 0]);
+  assert.ok(Math.abs(points[1].x - 10) < 1e-9 && Math.abs(points[1].y) < 1e-9);
+  assert.ok(points[2].y > 0 && points[3].y > 0);
+  assert.deepEqual(points.map(point => point.z), [1, 2, 3, 4]);
+  assert.deepEqual(corners, original);
+});
+
 test("Cartesian grid displays its smallest X on the public left", () => {
   const grading = terrain.profile({ grid: { x: [0, 4, 10], rows: [
     { y: 0, z: [1, 2, 4] }, { y: 10, z: [1, 2, 4] }

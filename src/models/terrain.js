@@ -1,4 +1,29 @@
 const FloorPlanTerrainGeometry = {
+  // Cadastral coordinates enter through this frame before layout padding.
+  cadastralFrame(corners) {
+    const first = corners[0], second = corners[1];
+    const dx = second.easting - first.easting, dy = second.northing - first.northing;
+    const length = Math.hypot(dx, dy);
+    const ux = dx / length, uy = dy / length;
+    let vx = -uy, vy = ux;
+    const centroid = corners.reduce((sum, point) => ({
+      easting: sum.easting + point.easting,
+      northing: sum.northing + point.northing,
+    }), { easting: 0, northing: 0 });
+    centroid.easting /= corners.length;
+    centroid.northing /= corners.length;
+    if ((centroid.easting - first.easting) * vx + (centroid.northing - first.northing) * vy < 0) {
+      vx *= -1;
+      vy *= -1;
+    }
+    return { origin: first, length, ux, uy, vx, vy };
+  },
+
+  cadastralPoint(frame, point) {
+    const dx = point.easting - frame.origin.easting, dy = point.northing - frame.origin.northing;
+    return { ...point, x: dx * frame.ux + dy * frame.uy, y: dx * frame.vx + dy * frame.vy };
+  },
+
   orientGrid(grading, frontLength, reflected) {
     if (!grading?.grid || !reflected) return grading;
     const { grid } = grading;

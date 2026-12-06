@@ -6416,6 +6416,31 @@ const FloorPlanPathView = {
 
 
 const FloorPlanTerrainGeometry = {
+  // Cadastral coordinates enter through this frame before layout padding.
+  cadastralFrame(corners) {
+    const first = corners[0], second = corners[1];
+    const dx = second.easting - first.easting, dy = second.northing - first.northing;
+    const length = Math.hypot(dx, dy);
+    const ux = dx / length, uy = dy / length;
+    let vx = -uy, vy = ux;
+    const centroid = corners.reduce((sum, point) => ({
+      easting: sum.easting + point.easting,
+      northing: sum.northing + point.northing,
+    }), { easting: 0, northing: 0 });
+    centroid.easting /= corners.length;
+    centroid.northing /= corners.length;
+    if ((centroid.easting - first.easting) * vx + (centroid.northing - first.northing) * vy < 0) {
+      vx *= -1;
+      vy *= -1;
+    }
+    return { origin: first, length, ux, uy, vx, vy };
+  },
+
+  cadastralPoint(frame, point) {
+    const dx = point.easting - frame.origin.easting, dy = point.northing - frame.origin.northing;
+    return { ...point, x: dx * frame.ux + dy * frame.uy, y: dx * frame.vx + dy * frame.vy };
+  },
+
   orientGrid(grading, frontLength, reflected) {
     if (!grading?.grid || !reflected) return grading;
     const { grid } = grading;
@@ -6802,26 +6827,8 @@ const FloorPlanTerrain = {
     const second = corners[1];
     const frontEasting = second.easting - first.easting;
     const frontNorthing = second.northing - first.northing;
-    const frontLength = Math.hypot(frontEasting, frontNorthing);
-    const ux = frontEasting / frontLength;
-    const uy = frontNorthing / frontLength;
-    let vx = -uy;
-    let vy = ux;
-    const centroid = corners.reduce(
-      (sum, point) => ({
-        easting: sum.easting + point.easting,
-        northing: sum.northing + point.northing,
-      }),
-      { easting: 0, northing: 0 },
-    );
-    centroid.easting /= corners.length;
-    centroid.northing /= corners.length;
-    const toCentroidEasting = centroid.easting - first.easting;
-    const toCentroidNorthing = centroid.northing - first.northing;
-    if (toCentroidEasting * vx + toCentroidNorthing * vy < 0) {
-      vx *= -1;
-      vy *= -1;
-    }
+    const frame = FloorPlanTerrainGeometry.cadastralFrame(corners);
+    const { length: frontLength, ux, uy, vx, vy } = frame;
     const normalizeAzimuth = (degrees) => (degrees + 360) % 360;
     const gridBearing = (easting, northing) =>
       normalizeAzimuth((Math.atan2(easting, northing) * 180) / Math.PI);
@@ -6839,15 +6846,7 @@ const FloorPlanTerrain = {
       : frontGridAzimuth;
     const convergence = frontTrueAzimuth - frontGridAzimuth;
 
-    const localCorners = corners.map((point) => {
-      const easting = point.easting - first.easting;
-      const northing = point.northing - first.northing;
-      return {
-        ...point,
-        x: easting * ux + northing * uy,
-        y: easting * vx + northing * vy,
-      };
-    });
+    const localCorners = corners.map(point => FloorPlanTerrainGeometry.cadastralPoint(frame, point));
     const minX = Math.min(...localCorners.map((point) => point.x));
     const minY = Math.min(...localCorners.map((point) => point.y));
     const maxX = Math.max(...localCorners.map((point) => point.x));
