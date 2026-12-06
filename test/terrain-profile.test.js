@@ -265,6 +265,19 @@ test("terrain rendering projects the cadastral front into the selected model fra
   assert.equal(labels[0].attrs.x, 11.82);
   assert.equal(labels[1].attrs["text-anchor"], undefined);
   assert.equal(labels[1].attrs.x, 2.18);
+  const compass = cartesian.terrainLayer.children.find(element => element.attrs.class === "terrain-compass-rose");
+  assert.equal(compass.attrs.width, 2);
+  const historicalCompass = historical.terrainLayer.children.find(element => element.attrs.class === "terrain-compass-rose");
+  assert.equal(historicalCompass.attrs.width, 2);
+});
+
+test("compass selects a visible location outside the building envelope when space permits", () => {
+  const site = { x0: 0, y0: 0, x1: 20, y1: 30 };
+  const viewport = { origin: [2, 2], size: [16, 20] };
+  const building = { x0: 5, x1: 15, y0: 4, y1: 15 };
+  const point = FloorPlanTerrain.compassPosition(site, viewport, building);
+  assert.ok(point.x >= 3.6 && point.x <= 16.4 && point.y >= 3.6 && point.y <= 20.4);
+  assert.ok(point.x < building.x0 || point.x > building.x1 || point.y < building.y0 || point.y > building.y1);
 });
 
 test("Cartesian grid displays its smallest X on the public left", () => {
