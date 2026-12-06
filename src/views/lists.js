@@ -203,7 +203,10 @@ const FloorPlanLists = {
       ? `${plan.formatMeters(envelope.width)} × ${plan.formatMeters(envelope.length)} × ${plan.formatMeters(envelope.height)} m`
       : "—";
 
-    const categoryLabels = {
+    const typeLabels = {
+      bedroom: "Dormitório",
+      bathroom: "Banheiro",
+      "bay-window": "Bay window",
       social: "Social",
       intimate: "Íntimo",
       service: "Serviço",
@@ -212,39 +215,26 @@ const FloorPlanLists = {
       work: "Trabalho",
       other: "Outros",
     };
-    const categoryForRoom = (room) => {
-      const explicit = String(room.category ?? room.type ?? "").toLowerCase();
-      if (categoryLabels[explicit]) return explicit;
-      const tokens = new Set(String(room.classes ?? "").toLowerCase().split(/\s+/));
-      const id = String(room.id ?? "").toLowerCase();
-      if (tokens.has("outdoor") || tokens.has("porch") || tokens.has("terrace")) return "outdoor";
-      if (tokens.has("circulation") || /^(hall|corridor|stairs|stair)/.test(id)) return "circulation";
-      if (tokens.has("office") || id === "office") return "work";
-      if (["living", "dining", "kitchen", "playroom"].some((token) => tokens.has(token)) || /^(living|dining|kitchen|playroom)/.test(id)) return "social";
-      if (["master", "bedroom", "closet"].some((token) => tokens.has(token)) || /^(master|bedroom|closet|prayer-room|vestibule)/.test(id)) return "intimate";
-      if (tokens.has("service") || /^(garage|laundry|pantry|mudroom)/.test(id)) return "service";
-      if (tokens.has("wet") || /^(powder|bathroom)/.test(id)) return "service";
-      return "other";
-    };
+    const typeLabel = (type) => typeLabels[type] ?? (type || "Sem tipo");
     const counts = new Map();
     floors.forEach((floor) => {
       (floor.rooms ?? []).forEach((room) => {
-        if (!room.id || plan.roomDefinitions.get(room.id) !== room) return;
+        if (!room.id || room.unused === true || room.type === "bay-window" || plan.roomDefinitions.get(room.id) !== room) return;
         if (String(room.classes ?? "").split(/\s+/).includes("stair-flight")) return;
-        const category = categoryForRoom(room);
-        counts.set(category, (counts.get(category) ?? 0) + 1);
+        const type = String(room.type ?? "").trim().toLowerCase();
+        counts.set(type, (counts.get(type) ?? 0) + 1);
       });
     });
     const roomTypes = document.querySelector("#project-room-types");
     roomTypes?.replaceChildren();
     [...counts.entries()]
       .sort((first, second) =>
-        categoryLabels[first[0]].localeCompare(categoryLabels[second[0]], "pt-BR"),
+        typeLabel(first[0]).localeCompare(typeLabel(second[0]), "pt-BR"),
       )
-      .forEach(([category, count]) => {
+      .forEach(([type, count]) => {
         const item = document.createElement("li");
         const label = document.createElement("span");
-        label.textContent = categoryLabels[category];
+        label.textContent = typeLabel(type);
         const value = document.createElement("strong");
         value.textContent = String(count).padStart(2, "0");
         item.append(label, value);

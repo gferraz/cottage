@@ -100,6 +100,7 @@
         {
           id: "closet",
           label: "Closet",
+          type: "storage",
           top: "main-stairs",
           from: ["foyer.xc", "office.y1"],
           to: ["foyer.x1 + 0.9", "y0 + 2.8"],
@@ -112,6 +113,7 @@
         },
         {
           id: "dining",
+          type: "social",
           label: "Jantar",
           from: ["main.x0", "living.y1"],
           to: ["living.x1", "y0 + 4.8"],
@@ -120,12 +122,14 @@
         },
         {
           id: "hallway",
+          type: "circulation",
           from: ["foyer.x0", "foyer.y1"],
           to: ["foyer.xc", "master-bathroom.y1"],
           items: [{ label: "Buffet", pos: ["x1 - 0.5", "vestibule.y0 - 2.8"], size: [2.8, 0.5, 0.85], rotation: 90 }]
         },
         {
           id: "master-bathroom",
+          type: "bathroom",
           label: "Banheiro",
           from: ["master-bedroom.x0", "master-bedroom.y1"],
           to: ["main.x1", "main.y1"],
@@ -158,6 +162,7 @@
         },
         {
           id: "master-bedroom",
+          type: "bedroom",
           label: "Suíte",
           from: ["closet.x1", "office.y1"],
           to: ["main.x1", "y0 + 3.8"],
@@ -179,6 +184,7 @@
         },
         {
           id: "vestibule",
+          type: "circulation",
           label: "Vest.",
           from: ["closet.x0", "closet.y1"],
           to: ["master-bedroom.x0", "y0 + 2"],
@@ -202,6 +208,7 @@
       rooms: [
         {
           id: "foyer",
+          type: "circulation",
           label: "foyer",
           walls: ["front"],
           from: ["living.x1", "main.y0"],
@@ -210,6 +217,7 @@
         },
         {
           id: "living",
+          type: "social",
           label: "Estar",
           pos: ["front-wing.x0", "front-wing.y0"],
           size: [3.7, 5.1],
@@ -235,6 +243,7 @@
         },
         {
           id: "office",
+          type: "work",
           label: "Escritório",
           from: ["foyer.x1", "main.y0"],
           to: ["main.x1", "y0 + 3.8"],
@@ -251,6 +260,7 @@
         },
         {
           id: "porch",
+          type: "outdoor",
           label: "Varanda",
           classes: "outdoor porch",
           from: ["living.x1", "front-wing.y0"],
@@ -270,14 +280,17 @@
       rooms: [
         {
           id: "garage",
+          type: "service",
           label: "Garagem",
           top: "rear-transverse-roof",
           pos: ["main.x0 - 4", "main.y1"],
           size: [4, 6.5],
           walls: ["front", "right", "rear", "left"],
           doors: [
-            { from: "front", to: "exterior", w: 3.2 },
-            { from: "rear", to: "exterior", w: 3.2 }
+            { from: "front", to: "exterior", dx: 0.4, w: 1.6, hinge: "start", opens: "outside" },
+            { from: "front", to: "exterior", dx: 2, w: 1.6, hinge: "end", opens: "outside" },
+            { from: "rear", to: "exterior", dx: 0.4, w: 1.6, hinge: "start", opens: "outside" },
+            { from: "rear", to: "exterior", dx: 2, w: 1.6, hinge: "end", opens: "outside" }
           ],
           items: [
             { title: "Carro", pos: ["garage.x1 - 2.8", "garage.y0 + 1"], size: [1.8, 4], type: "car", classes: "car" }
@@ -286,6 +299,7 @@
         },
         {
           id: "breakfast-nook",
+          type: "social",
           label: "Copa",
           from: ["vestibule.x0", "vestibule.y1"],
           to: ["vestibule.x1", "master-bathroom.y1"],
@@ -293,6 +307,7 @@
         },
         {
           id: "kitchen",
+          type: "social",
           label: "Cozinha",
           from: ["foyer.xc", "master-bathroom.y1"],
           to: ["main.x1", "y0 + 3"],
@@ -328,13 +343,22 @@
         },
         {
           id: "laundry",
+          type: "service",
           label: "Lavanderia",
           from: ["main.x0", "powder.y1"],
           to: ["dining.x1", "y0 + 1.8"],
-          walls: ["rear", "left", "right"]
+          walls: ["left", "right"],
+          items: [
+            // Equipamentos na parede dos fundos, preservando a circulação pela frente.
+            { type: "washing-machine", label: "Máquina de lavar", pos: ["x0 + 0.1", "y0"], size: [0.6, 0.65, 0.85] },
+            { type: "washing-machine", label: "Secadora", pos: ["x0 + 0.75", "y0"], size: [0.6, 0.65, 0.85] },
+            { type: "sink", label: "Tanque", pos: ["x0 + 1.45", "y0"], size: [0.65, 0.6, 0.85], color: "sanitary" },
+            { label: "Armário", pos: ["x0 + 2.2", "y0"], size: [1.2, 0.6, 2.1], color: "furniture" }
+          ]
         },
         {
           id: "powder",
+          type: "bathroom",
           label: "Lavabo",
           from: ["main.x0", "dining.y1"],
           to: ["dining.x1", "y0 + 1.2"],
@@ -364,6 +388,7 @@
       rooms: [
         {
           id: "great-bedroom",
+          type: "bedroom",
           label: "Quarto grande",
           from: ["knee-front-left.x1", "main.y0"],
           to:   ["knee-front-right.x0", "circulation.y0"],
@@ -375,6 +400,7 @@
         },
         {
           id: "circulation",
+          type: "circulation",
           parts: [
             { rectangle: ["stair-well.x1", "stair-well.y0", "stair-well.x1 + 1.1", "transversal-roof.yc"] },
             { rectangle: ["stair-well.x0 - 1.1", "transversal-roof.yc", "stair-well.x1 + 1.1", "stair-well.y1 + 0.6"] }
@@ -382,6 +408,7 @@
         },
         {
           id: "playroom",
+          type: "social",
           label: "Estar",
           from: ["circulation.x0", "circulation.y1"],
           to: ["main.x1 - 1.1", "main.y1"],
@@ -389,6 +416,7 @@
         },
         {
           id: "west-bathroom",
+          type: "bathroom",
           label: "Banheiro W",
           from: ["circulation.x1", "transversal-roof.yc"],
           to:   ["knee-front-right.x1", "circulation.y1"],
@@ -404,6 +432,7 @@
           ]
         }, {
           id: "north-bathroom",
+          type: "bathroom",
           label: "Banheiro N",
           from: ["circulation.x1", "knee-front-right.y1"],
           to:   ["knee-front-right.x1", "transversal-roof.yc"],
@@ -420,6 +449,7 @@
         },
         {
           id: "east-room",
+          type: "bedroom",
           label: "Quarto E",
           from: ["main.x0", "knee-front-left.y1"],
           to:   ["stair-well.x0", "transversal-roof.yc"],
@@ -436,6 +466,7 @@
         },
         {
           id: "south-room",
+          type: "bedroom",
           label: "Quarto S",
           from: ["main.x0", "east-room.y1"],
           to:   ["circulation.x0", "knee-rear-left.y0"],
