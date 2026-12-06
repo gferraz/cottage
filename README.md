@@ -522,6 +522,25 @@ grading: {
 
 A superfície é contínua entre os perfis, composta de triângulos planos. Além das posições X indicadas, permanece o perfil mais próximo. Os pontos de cada perfil seguem as mesmas regras de ordem e IDs do perfil único. Não são aceitos degraus verticais nem expressões nas cotas.
 
+Para controlar mais faixas, `grading.grid` define uma malha em coordenadas numéricas locais do terreno:
+
+```json5
+grading: {
+  grid: {
+    x: [0, 8, 18.2, 22.6],
+    rows: [
+      { y: 0, z: [0] },
+      { y: 15, z: [-0.57, -0.57, -1.11] },
+      { y: 44.32, z: [-6] }
+    ]
+  }
+}
+```
+
+Cada linha tem uma cota para cada coluna X; quando há menos cotas, a última é repetida até o fim. Cada linha deve conter pelo menos uma cota. Os eixos X e Y devem ter pelo menos dois valores em ordem crescente. Cada célula é dividida automaticamente em dois triângulos pela diagonal com menor diferença de cota entre seus extremos; em caso de empate, usa-se a diagonal do canto inicial ao oposto. A cota permanece constante além das extremidades da malha. `grid` não pode ser combinado com `profile`, `profiles` ou `flatAreas`; os formatos anteriores continuam disponíveis separadamente.
+
+Os valores de X, Y e Z também aceitam expressões aritméticas, parâmetros e referências, por exemplo `"main.x0"`, `"front-wing.t0 + 0.2"` e `"ground-garage.z0"`. Posições da casa são convertidas para o referencial do terreno considerando a implantação; `t0`, `t1` e `tc` são aliases de `y0`, `y1` e `yc`. Valores numéricos sem referência permanecem no referencial local do terreno. Após resolver as expressões, X e Y precisam continuar em ordem crescente.
+
 Cada ponto aceita um `id` opcional, não vazio e único dentro do perfil, por exemplo `{ id: "tp-02-entrada", y: 3, z: -0.45 }`. O ID identifica o ponto para edição; ainda não funciona como referência em expressões geométricas. O arquivo `cottage-ferraz-cesar.json5` contém seis pontos longitudinais provisórios (`tp-01-rua` a `tp-06-fundos-terreno`), com patamar em −0,45 m e início da descida em Y = 12 m. A cota de estudo nos fundos do envelope térreo é −0,90 m em Y = 23,8 m. O perfil alcança −6 m em Y = 44,32 m e mantém essa cota até o restante da divisa oblíqua. As cotas intermediárias são hipóteses editáveis, não um projeto de terraplenagem.
 
 A mureta periférica do estudo é a parede independente `perimeter-plinth`, com `scope: "ground"`, `base: "terrain"` e `top: "ground.z0"`. Seu caminho fechado acompanha o contorno do térreo, incluindo varanda, terraço e garagem, sem incluir a escada frontal. A espessura usa `params.wall_thickness`. A base é recortada pelo perfil do terreno nas fachadas e no 3D, inclusive nas mudanças de inclinação; a mureta permanece visível na seleção do térreo. Trata-se do fechamento geométrico entre terreno e piso, sem dimensionamento estrutural de fundação ou contenção.

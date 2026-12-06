@@ -71,10 +71,21 @@ const FloorPlanHeadroomAnalysis = {
     // Use the same intersected underside polygons as the 3D roof. Thickness
     // grows above this reference surface, as in solidSurface(). Retained lower
     // roofs (clip_intersections: false / rake extensions) also limit clearance.
-    const overhead = surfaces.flatMap(entry => entry.polygons)
+    const footprintPolygons = parts.map(part => part.polygon ?? this.rectangle(part));
+    const bounds = polygon => polygon.reduce((box, point) => ({
+      x0: Math.min(box.x0, point[0]), x1: Math.max(box.x1, point[0]),
+      y0: Math.min(box.y0, point[1]), y1: Math.max(box.y1, point[1]),
+    }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
+    const roomBounds = bounds(footprintPolygons.flat());
+    const overlapsRoom = polygon => {
+      const box = bounds(polygon);
+      return box.x1 >= roomBounds.x0 - 1e-8 && box.x0 <= roomBounds.x1 + 1e-8 &&
+        box.y1 >= roomBounds.y0 - 1e-8 && box.y0 <= roomBounds.y1 + 1e-8;
+    };
+    const overhead = surfaces.flatMap(entry => entry.polygons).filter(overlapsRoom)
       .map(polygon => FloorPlanGeometryOperations.clipPolygon(polygon, [0, 0, -1, floorZ + 1e-8]))
       .filter(polygon => this.area(polygon) > 1e-10);
-    const footprints = this.union(parts.map(part => part.polygon ?? this.rectangle(part)));
+    const footprints = this.union(footprintPolygons);
     return thresholds.map(height => {
       const high = overhead.map(polygon => FloorPlanGeometryOperations.clipPolygon(polygon, [0, 0, -1, floorZ + height]));
       const low = overhead.map(polygon => FloorPlanGeometryOperations.clipPolygon(polygon, [0, 0, 1, -floorZ - height]))

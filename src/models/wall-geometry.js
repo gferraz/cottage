@@ -119,7 +119,7 @@ const FloorPlanWallGeometry = {
 
   terrainSolids(faces, reference, offset = { x: 0, y: 0 }) {
     if (!reference) return [faces];
-    if (reference.grading?.profiles) {
+    if (reference.grading?.profiles || reference.grading?.grid) {
       const points = faces.flat();
       const bounds = { x0: Math.min(...points.map(p => p[0])), x1: Math.max(...points.map(p => p[0])),
         y0: Math.min(...points.map(p => p[1])), y1: Math.max(...points.map(p => p[1])) };

@@ -320,3 +320,24 @@ test("prepared project exposes domain analyses for consumers independently of th
   assert.equal(prepared.analyses.communications, plan.communicationResults);
   assert.equal(prepared.analyses.stairConnectivity, plan.stairConnectivity);
 });
+
+test("terrain grid formulas resolve building references in terrain coordinates", () => {
+  require('../src/models/metrics');
+  const config = source();
+  config.parameters = { rise: 0.25 };
+  config.building = { reference: 'room', position: { x: 4, y: 3 } };
+  config.terrain = { grading: { grid: {
+    x: [0, 'room.x0', 'room.x1', 'room.x1 + 2'],
+    rows: [{ y: 0, z: [0] }, { y: 'ground.t0 + 0.2', z: ['ground.z0 - params.rise'] },
+      { y: 'room.y1', z: ['upper.z0 - 4', '-2 * 2'] }]
+  } } };
+  const original = structuredClone(config);
+  const plan = newPlan();
+  plan.prepareProject(config);
+  const grid = plan.currentConfig.terrain.grading.grid;
+  assert.deepEqual(grid.x, [0, 4, 8, 10]);
+  assert.deepEqual(grid.rows.map(row => row.y), [0, 3.2, 7]);
+  assert.deepEqual(grid.rows.map(row => row.z), [[0], [-0.25], [-1, -4]]);
+  assert.deepEqual(config, original);
+  assert.equal(FloorPlanTerrainGeometry.profile(plan.currentConfig.terrain.grading).grid.rows[1].z[3], -0.25);
+});

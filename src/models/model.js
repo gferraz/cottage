@@ -374,7 +374,7 @@ const FloorPlanModel = {
     if (window.FloorPlanBayWindow) config = FloorPlanBayWindow.expandRoofs(config);
     FloorPlanCoordinates.markNormalized(config, coordinateState);
     if (warnings.length) config[this.deprecationWarningsKey] = warnings;
-    if (config.terrain?.grading !== undefined) FloorPlanTerrainGeometry.profile(config.terrain.grading);
+    if (config.terrain?.grading !== undefined && !config.terrain.grading.grid) FloorPlanTerrainGeometry.profile(config.terrain.grading);
     const floors = config.floors ?? [config];
     const viewport = config.viewport ?? {
       size: [20, 20],

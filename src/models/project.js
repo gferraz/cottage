@@ -16,6 +16,7 @@ const FloorPlanProject = {
     plan.warnings = model.warnings;
     plan.itemTypes = { ...(plan.catalog.items ?? {}), ...(config["item-types"] ?? {}) };
     plan.prepareRoomReferences(config);
+    if (config.terrain?.grading?.grid) config.terrain.grading = FloorPlanTerrainGeometry.resolveGrid(plan, config.terrain.grading);
     for (const { stair } of model.stairs) {
       if (!FloorPlanStairPath.isPath(stair) || plan.invalidRoomIds.has(stair.id)) continue;
       const flights = plan.getRoomGeometry(stair.id).normalizedParts.filter(part => part.kind === 'flight');

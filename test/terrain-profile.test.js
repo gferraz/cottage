@@ -142,3 +142,29 @@ test("two lateral profiles interpolate continuously and preserve mesh vertices",
   }
   assert.throws(() => terrain.profile({ profiles, profile: profiles[0].profile }));
 });
+
+test("grid expands trailing elevations and triangulates each cell consistently", () => {
+  const input = { grid: { x: [0, 4, 10], rows: [
+    { y: 0, z: [0] }, { y: 10, z: [0, 4, 2] }, { y: 20, z: [-1, -2] }
+  ] } };
+  const original = structuredClone(input);
+  const grading = terrain.profile(input);
+  assert.deepEqual(grading.grid.rows.map(row => row.z), [[0, 0, 0], [0, 4, 2], [-1, -2, -2]]);
+  assert.deepEqual(input, original);
+  const site = { frontStart: { x: 10, y: 20 }, grading };
+  assert.equal(terrain.elevationAt(site, 12, 25), 0);
+  assert.equal(terrain.elevationAt(site, 16, 30), 10 / 3);
+  assert.deepEqual(terrain.sectionBreaks(site, 'x', 25), [10, 12, 14, 17, 20]);
+  const mesh = terrain.surface(site, { x0: 11, x1: 13, y0: 22, y1: 28 });
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const vertices = mesh.indices.slice(i, i + 3).map(index => mesh.vertices.slice(index * 3, index * 3 + 3));
+    const center = vertices.reduce((sum, vertex) => sum.map((value, k) => value + vertex[k] / 3), [0, 0, 0]);
+    assert.ok(Math.abs(center[2] - terrain.elevationAt(site, center[0], center[1])) < 1e-9);
+  }
+  for (const grid of [
+    { x: [0, 0], rows: input.grid.rows }, { x: [0, 1], rows: [{ y: 0, z: [] }, { y: 1, z: [0] }] },
+    { x: [0, 1], rows: [{ y: 0, z: [0, null] }, { y: 1, z: [0] }] },
+    { x: [0, 1], rows: [{ y: 0, z: [0, 1, 2] }, { y: 1, z: [0] }] },
+    { x: [0, 1], rows: [{ y: 0, z: [0] }, { y: 0, z: [1] }] }
+  ]) assert.throws(() => terrain.profile({ grid }), /terrain.grading.grid/);
+});

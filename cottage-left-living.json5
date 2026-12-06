@@ -22,26 +22,19 @@
     front: { edge: ["P001", "P002"], position: "top", label: "RUA/FRENTE" },
     rear: { edge: ["P013", "P014"], position: "bottom", label: "JARDIM" },
     grading: {
-      // X no referencial do terreno: a garagem vai de 4 a 8 m.
-      // Os dois perfis preservam as cotas originais do terreno.
-      profiles: [
-        { x: 7.6, profile: [
-          { id: "tp-01-rua", y: 0, z: 0 },
-          { id: "tp-02-entrada", y: 3.2, z: 0.15 },
-          { id: "tp-03-inicio-descida", y: 12, z: -0.8 },
-          { id: "tp-04-fundos-casa", y: 23.8, z: -2 },
-          { id: "tp-05-jardim", y: 29, z: -3 },
-          { id: "tp-06-fundos-terreno", y: 44.32, z: -6 }
-        ] },
-        { x: 8, profile: [
-          { id: "tp-01-rua", y: 0, z: 0 },
-          { id: "tp-02-entrada", y: 3.2, z: 0.15 },
-          { id: "tp-03-inicio-descida", y: 12, z: -0.8 },
-          { id: "tp-04-fundos-casa", y: 23.8, z: -2 },
-          { id: "tp-05-jardim", y: 29, z: -3 },
-          { id: "tp-06-fundos-terreno", y: 44.32, z: -6 }
-        ] }
-      ]
+      // Coordenadas X locais do terreno: frente, limites da casa e fim da frente.
+      grid: {
+        x: [0, 8, 18.2, 18.387],
+        rows: [
+          { y: 0,    z: [0] },
+          { y: "ground-front.y0 + 0.2", z: [0.15] },
+          { y: "ground-center.y0", z: [-0.45] },
+          { y: 12,   z: [-0.8, -0.8, -0.8, -0.8] },
+          { y: 23.8, z: [-2, -2, -2, -2] },
+          { y: 29,   z: [-3, -3, -3, -3] },
+          { y: 44.3, z: [-6, -6, -6, -6] }
+        ]
+      }
     },
     north: { label: "N" },
     unit: "m",

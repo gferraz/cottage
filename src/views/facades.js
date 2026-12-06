@@ -444,7 +444,7 @@ const FloorPlanFacades = {
       const terrainAxis = side ? "y" : "x";
       const terrainOffset = side ? buildingOffsetY : buildingOffsetX;
       const terrainCoordinates = [terrainStart,
-        ...FloorPlanTerrainGeometry.breaks(plan.terrainReference, terrainAxis).map((value) => value - terrainOffset)
+        ...FloorPlanTerrainGeometry.sectionBreaks(plan.terrainReference, terrainAxis, edge + (side ? buildingOffsetX : buildingOffsetY)).map((value) => value - terrainOffset)
           .filter((value) => value > terrainStart && value < terrainEnd), terrainEnd];
       const terrainPoints = terrainCoordinates.map((coordinate) => [coordinate,
         side ? terrainElevationAt(edge, coordinate) : terrainElevationAt(coordinate, edge)]);

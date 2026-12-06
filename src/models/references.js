@@ -354,7 +354,8 @@ const FloorPlanReferences = {
       const base = () => guarded("z0", () => {
         const value = definition.base ?? "terrain";
         return value === "terrain" ? Math.min(ground, ...[...Object.values(config.terrain?.corners ?? {}), ...(config.terrain?.grading?.profile ?? []),
-          ...(config.terrain?.grading?.profiles ?? []).flatMap(profile => profile.profile ?? [])]
+          ...(config.terrain?.grading?.profiles ?? []).flatMap(profile => profile.profile ?? []),
+          ...(config.terrain?.grading?.grid?.rows ?? []).flatMap(row => row.z.map(z => ({ z })))]
           .map((corner) => Number(corner.z)).filter(Number.isFinite)) : plan.resolve(value.level);
       });
       const top = () => guarded("z1", () => {

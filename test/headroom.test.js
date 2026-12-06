@@ -82,6 +82,17 @@ test('missing roofs and roofs entirely below the floor yield zero area', () => {
   comfort.calculate([room], surfaces([roof('below')]), 5).forEach(entry => close(entry.area, 0));
 });
 
+test('remote and edge-touching surfaces do not change headroom in a room', () => {
+  const local = [{ polygons: [[[0, 0, 3], [4, 0, 3], [4, 4, 3], [0, 4, 3]]] }];
+  const unrelated = [{ polygons: [
+    [[100, 100, 1], [104, 100, 1], [104, 104, 1], [100, 104, 1]],
+    [[4, 0, 1], [6, 0, 1], [6, 4, 1], [4, 4, 1]]
+  ] }];
+  const expected = comfort.calculate([room], local, 0);
+  const actual = comfort.calculate([room], [...local, ...unrelated], 0);
+  actual.forEach((entry, i) => close(entry.area, expected[i].area));
+});
+
 test('shed, flat threshold equality and partially uncovered rooms are handled', () => {
   const result = comfort.calculate([room], surfaces([roof('shed', 'transverse', { type: 'shed' })]), 0);
   close(result[1].area, 11.6);
