@@ -119,6 +119,29 @@ const FloorPlanWallGeometry = {
 
   terrainSolids(faces, reference, offset = { x: 0, y: 0 }) {
     if (!reference) return [faces];
+    if (reference.grading?.profiles) {
+      const points = faces.flat();
+      const bounds = { x0: Math.min(...points.map(p => p[0])), x1: Math.max(...points.map(p => p[0])),
+        y0: Math.min(...points.map(p => p[1])), y1: Math.max(...points.map(p => p[1])) };
+      const mesh = FloorPlanTerrainGeometry.surface(reference, bounds, offset);
+      const vertex = index => mesh.vertices.slice(index * 3, index * 3 + 3);
+      const solids = [];
+      for (let i = 0; i < mesh.indices.length; i += 3) {
+        const [a, b, c] = mesh.indices.slice(i, i + 3).map(vertex);
+        const determinant = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        if (Math.abs(determinant) < 1e-12) continue;
+        const gx = ((b[2] - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (b[1] - a[1])) / determinant;
+        const gy = ((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / determinant;
+        const planes = [[gx, gy, -1, a[2] - gx * a[0] - gy * a[1]]];
+        for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+          const dx = q[0] - p[0], dy = q[1] - p[1];
+          planes.push([dy, -dx, 0, dx * p[1] - dy * p[0]]);
+        }
+        const part = planes.reduce((solid, plane) => solid.length ? this.clipSolid(solid, plane) : [], faces);
+        if (part.length) solids.push(part);
+      }
+      return solids;
+    }
     const axis = reference.grading?.axis ?? "y";
     const index = axis === "x" ? 0 : 1;
     const coordinates = faces.flat().map((point) => point[index]);

@@ -507,7 +507,20 @@ grading: {
 
 Use todos os pontos com `y` para um perfil longitudinal, ou todos com `x` para um perfil transversal. São metros no referencial local do terreno: origem no primeiro vértice de `boundary_order`, X ao longo da frente em direção ao segundo vértice e Y perpendicular à frente, positivo para dentro do lote. Esse referencial não muda com `coordinate_system` da casa, com `building.position` ou com o deslocamento visual da planta. Z usa a mesma referência vertical dos pisos e vértices cadastrais.
 
-São necessários pelo menos dois pontos numéricos, com coordenadas estritamente crescentes. A interpolação é linear, cotas iguais formam patamares e a cota permanece constante antes/depois das extremidades. A superfície é constante no eixo perpendicular ao perfil. Não há suporte nesta versão a degraus verticais, expressões/referências ou perfis combinados em X e Y. Sem `grading`, permanece a interpolação anterior entre as cotas médias da frente e dos fundos. A perspectiva continua exibindo apenas o trecho de terreno ao redor da casa; a planta cadastral não é alterada pelo perfil.
+São necessários pelo menos dois pontos numéricos, com coordenadas estritamente crescentes. A interpolação é linear, cotas iguais formam patamares e a cota permanece constante antes/depois das extremidades. Com um único perfil, a superfície é constante no eixo perpendicular. Sem `grading`, permanece a interpolação anterior entre as cotas médias da frente e dos fundos. A perspectiva continua exibindo apenas o trecho de terreno ao redor da casa; a planta cadastral não é alterada pelo perfil.
+
+Para variar o terreno lateralmente, substitua `profile` por `profiles` com exatamente dois perfis longitudinais, cada um em uma posição X local crescente:
+
+```json5
+grading: {
+  profiles: [
+    { x: 0, profile: [{ y: 0, z: 0 }, { y: 20, z: -1 }] },
+    { x: 10, profile: [{ y: 0, z: 0 }, { y: 20, z: -2 }] }
+  ]
+}
+```
+
+A superfície é contínua entre os perfis, composta de triângulos planos. Além das posições X indicadas, permanece o perfil mais próximo. Os pontos de cada perfil seguem as mesmas regras de ordem e IDs do perfil único. Não são aceitos degraus verticais nem expressões nas cotas.
 
 Cada ponto aceita um `id` opcional, não vazio e único dentro do perfil, por exemplo `{ id: "tp-02-entrada", y: 3, z: -0.45 }`. O ID identifica o ponto para edição; ainda não funciona como referência em expressões geométricas. O arquivo `cottage-ferraz-cesar.json5` contém seis pontos longitudinais provisórios (`tp-01-rua` a `tp-06-fundos-terreno`), com patamar em −0,45 m e início da descida em Y = 12 m. A cota de estudo nos fundos do envelope térreo é −0,90 m em Y = 23,8 m. O perfil alcança −6 m em Y = 44,32 m e mantém essa cota até o restante da divisa oblíqua. As cotas intermediárias são hipóteses editáveis, não um projeto de terraplenagem.
 

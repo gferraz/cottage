@@ -874,11 +874,27 @@
       "properties": {
         "grading": {
           "type": "object",
-          "required": [
-            "profile"
+          "oneOf": [
+            { "required": ["profile"] },
+            { "required": ["profiles"] }
           ],
           "additionalProperties": false,
           "properties": {
+            "profiles": {
+              "description": "Dois perfis longitudinais em posições x locais crescentes; a superfície interpola entre eles e mantém o perfil mais próximo nas extremidades.",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["x", "profile"],
+                "additionalProperties": false,
+                "properties": {
+                  "x": { "type": "number" },
+                  "profile": { "type": "array", "minItems": 2, "items": { "$ref": "#/definitions/terrain-profile-y" } }
+                }
+              }
+            },
             "profile": {
               "description": "Perfil no referencial local do terreno. Todos os pontos usam x ou todos y, estritamente crescentes. Interpolação linear; cotas constantes além das extremidades.",
               "type": "array",

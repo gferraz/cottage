@@ -861,7 +861,8 @@ const FloorPlanWalls = {
     });
 
     const groundLevel = Number(floors[0]?.z0 ?? 0);
-    const terrainElevations = [...Object.values(config.terrain?.corners ?? {}), ...(config.terrain?.grading?.profile ?? [])]
+    const terrainElevations = [...Object.values(config.terrain?.corners ?? {}), ...(config.terrain?.grading?.profile ?? []),
+      ...(config.terrain?.grading?.profiles ?? []).flatMap(profile => profile.profile ?? [])]
       .map((corner) => Number(corner.z))
       .filter(Number.isFinite);
     const terrainMinimumZ = Math.min(groundLevel, ...terrainElevations);

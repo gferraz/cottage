@@ -119,3 +119,26 @@ test('local flat areas expose the entire stair base and preserve the surrounding
   }
   assert.deepEqual(terrain.breaks(site, 'x'), [13.5,14,17,17.5]);
 });
+
+test("two lateral profiles interpolate continuously and preserve mesh vertices", () => {
+  const profiles = [
+    { x: 0, profile: [{ y: 0, z: 0 }, { y: 10, z: -1 }] },
+    { x: 10, profile: [{ y: 0, z: 0 }, { y: 5, z: -2 }, { y: 10, z: -4 }] }
+  ];
+  const site = { frontStart: { x: 10, y: 20 }, grading: terrain.profile({ profiles }) };
+  assert.equal(terrain.elevationAt(site, 5, 30), -1);
+  assert.equal(terrain.elevationAt(site, 25, 30), -4);
+  assert.equal(terrain.elevationAt(site, 15, 30), -2.5);
+  assert.deepEqual(terrain.breaks(site, "x"), [10, 20]);
+  assert.deepEqual(terrain.breaks(site, "y"), [20, 25, 30]);
+  const mesh = terrain.surface(site, { x0: 10, x1: 20, y0: 20, y1: 30 });
+  for (let i = 0; i < mesh.vertices.length; i += 3) {
+    const [x, y, z] = mesh.vertices.slice(i, i + 3);
+    assert.equal(z, terrain.elevationAt(site, x, y));
+  }
+  for (const invalid of [[], [profiles[0]], [profiles[1], profiles[0]], [profiles[0], profiles[0]],
+    [profiles[0], { x: 1, profile: [{ x: 0, z: 0 }, { x: 1, z: 1 }] }]]) {
+    assert.throws(() => terrain.profile({ profiles: invalid }));
+  }
+  assert.throws(() => terrain.profile({ profiles, profile: profiles[0].profile }));
+});

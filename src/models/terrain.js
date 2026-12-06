@@ -2,6 +2,22 @@ const FloorPlanTerrainGeometry = {
   // Coordinates are local to the cadastral front-start, before display padding.
   profile(grading) {
     if (grading === undefined) return null;
+    if (grading?.profiles !== undefined) {
+      if (grading.profile !== undefined || Object.keys(grading).some(key => !["profiles", "flatAreas"].includes(key)) ||
+          !Array.isArray(grading.profiles) || grading.profiles.length !== 2) {
+        throw new Error("terrain.grading.profiles precisa de exatamente dois perfis, sem profile");
+      }
+      const profiles = grading.profiles.map(entry => {
+        if (!entry || Object.keys(entry).some(key => !["x", "profile"].includes(key)) || !Number.isFinite(entry.x)) {
+          throw new Error("Cada perfil de terrain.grading.profiles precisa de x numérico e profile");
+        }
+        const result = this.profile({ profile: entry.profile });
+        if (result.axis !== "y") throw new Error("Os perfis de terrain.grading.profiles precisam usar y");
+        return { x: entry.x, points: result.points };
+      });
+      if (profiles[0].x >= profiles[1].x) throw new Error("Os valores x de terrain.grading.profiles precisam estar em ordem crescente");
+      return { axis: "y", profiles };
+    }
     const points = grading?.profile;
     const fail = () => { throw new Error("terrain.grading.profile precisa de ao menos dois pontos numéricos, todos com x ou todos com y, em ordem estritamente crescente, e z"); };
     if (!grading || Object.keys(grading).some((key) => !["profile", "flatAreas"].includes(key)) ||
@@ -50,6 +66,21 @@ const FloorPlanTerrainGeometry = {
   profileElevationAt(reference, x, y) {
     if (!reference) return null;
     if (reference.grading) {
+      if (reference.grading.profiles) {
+        const [left, right] = reference.grading.profiles;
+        const localX = x - reference.frontStart.x;
+        const localY = y - reference.frontStart.y;
+        const weight = Math.max(0, Math.min(1, (localX - left.x) / (right.x - left.x)));
+        const breaks = [...new Set([...left.points, ...right.points].map(point => point.y))].sort((a, b) => a - b);
+        const clampedY = Math.max(breaks[0], Math.min(breaks.at(-1), localY));
+        const index = Math.min(breaks.length - 2, Math.max(0, breaks.findIndex(value => value >= clampedY) - 1));
+        const y0 = breaks[index], y1 = breaks[index + 1];
+        const t = (clampedY - y0) / (y1 - y0);
+        const a = this.interpolate(left.points, "y", y0), b = this.interpolate(right.points, "y", y0);
+        const c = this.interpolate(left.points, "y", y1), d = this.interpolate(right.points, "y", y1);
+        return t <= weight ? a + weight * (b - a) + t * (d - b)
+          : a + t * (c - a) + weight * (d - c);
+      }
       const { axis, points } = reference.grading;
       const coordinate = axis === "x" ? x - reference.frontStart.x : y - reference.frontStart.y;
       return this.interpolate(points, axis, coordinate);
@@ -73,6 +104,12 @@ const FloorPlanTerrainGeometry = {
   profileBreaks(reference, axis) {
     if (!reference) return [];
     if (reference.grading) {
+      if (reference.grading.profiles) {
+        const profiles = reference.grading.profiles;
+        const values = axis === "x" ? profiles.map(profile => profile.x)
+          : profiles.flatMap(profile => profile.points.map(point => point.y));
+        return [...new Set(values.map(value => value + reference.frontStart[axis]))].sort((a, b) => a - b);
+      }
       if (reference.grading.axis !== axis) return [];
       return reference.grading.points.map((point) => point[axis] + reference.frontStart[axis]);
     }

@@ -85,3 +85,13 @@ test("project plinth closes the ground outline at floor level and follows the cu
   const rearElevation = -0.45 + (rearY - 12) / (23.8 - 12) * (-0.9 + 0.45);
   assert.ok(Math.abs(FloorPlanTerrainGeometry.elevationAt(site, offset.x, rearY) - rearElevation) < 1e-8);
 });
+
+test("terrain walls follow both lateral profiles", () => {
+  const site = { frontStart: { x: 0, y: 0 }, grading: FloorPlanTerrainGeometry.profile({ profiles: [
+    { x: 0, profile: [{ y: 0, z: -1 }, { y: 4, z: -1 }] },
+    { x: 4, profile: [{ y: 0, z: -3 }, { y: 4, z: -3 }] }
+  ] }) };
+  const solids = walls.terrainSolids(walls.boxFaces(0, 0, -5, 4, 0.1, 0), site);
+  assert.ok(Math.abs(volume(solids) - 0.8) < 1e-8);
+  for (const [x, y, z] of solids.flat(2)) assert.ok(z >= FloorPlanTerrainGeometry.elevationAt(site, x, y) - 1e-8);
+});
