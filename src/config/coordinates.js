@@ -7,6 +7,15 @@ const FloorPlanCoordinateAdapters = {
   legacy: {
     normalize(config) { return FloorPlanParser.cloneWithMetadata(config); },
   },
+  // Opt-in adapters for testing the target domain before switching defaults.
+  cartesianDirect: {
+    coordinateFrame: "cartesian",
+    normalize(config) { return FloorPlanParser.cloneWithMetadata(config); },
+  },
+  legacyToCartesian: {
+    coordinateFrame: "cartesian",
+    normalize(config) { return FloorPlanLegacyCoordinateReflection.reflectX(config); },
+  },
 };
 
 const FloorPlanCoordinates = {

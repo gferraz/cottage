@@ -41,7 +41,7 @@ test("injected Cartesian input reaches room and opening geometry without X refle
       { id: "left", wall: "left", dy: 2, w: 0.9 },
     ] },
   ] }] };
-  const adapter = { coordinateFrame: "cartesian", normalize: input => FloorPlanParser.cloneWithMetadata(input) };
+  const adapter = FloorPlanCoordinateAdapters.cartesianDirect;
   const prepared = plan.prepareProject(config, { coordinateAdapter: adapter });
   assert.deepEqual(prepared.errors, []);
   assert.deepEqual([...prepared.floorErrors.values()].flat(), []);
@@ -49,6 +49,30 @@ test("injected Cartesian input reaches room and opening geometry without X refle
   assert.deepEqual([room.x0(), room.x1(), room.y0(), room.y1(), room.z0()], [-7, 2, -3, 4, -1]);
   const openings = plan.allOpenings.map(({ id, wall, x, y }) => [id, wall, x, y]);
   assert.deepEqual(openings, [["front", "top", -6, -3], ["left", "left", -7, -1]]);
+});
+
+test("legacy input converts once to the same Cartesian room and openings", () => {
+  const room = doors => ({ id: "room", walls: ["front", "rear", "left", "right"], doors });
+  const legacy = { coordinate_system: "legacy", floors: [{ id: "ground", z0: 0, ceiling_height: 3,
+    rooms: [{ ...room([{ id: "door", wall: "front", dx: 1, w: 1 },
+      { id: "side", wall: "left", dy: 1, w: 0.8 }]), rectangle: [2, 3, 8, 7] }] }] };
+  const cartesian = { coordinate_system: "cartesian", floors: [{ id: "ground", z0: 0, ceiling_height: 3,
+    rooms: [{ ...room([{ id: "door", wall: "front", dx: 4, w: 1, hinge: "end" },
+      { id: "side", wall: "right", dy: 1, w: 0.8 }]), rectangle: [-8, 3, -2, 7] }] }] };
+  const a = newPlan(), b = newPlan();
+  a.prepareProject(legacy, { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
+  b.prepareProject(cartesian, { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
+  const geometry = plan => {
+    const box = plan.getRoomGeometry("room");
+    return [box.x0(), box.x1(), box.y0(), box.y1(), box.z0()];
+  };
+  const openings = plan => plan.allOpenings.map(({ id, wall, x, y, w, hinge }) => [id, wall, x, y, w, hinge]);
+  assert.deepEqual(geometry(a), geometry(b));
+  assert.deepEqual(openings(a), openings(b));
+  const reloaded = FloorPlanModel.fromConfig(a.currentConfig, FloorPlanCoordinateAdapters.legacyToCartesian);
+  assert.equal(reloaded.coordinateFrame, "cartesian");
+  assert.deepEqual(reloaded.floors[0].rooms[0].rectangle, a.currentConfig.floors[0].rooms[0].rectangle);
+  assert.deepEqual(legacy.floors[0].rooms[0].rectangle, [2, 3, 8, 7]);
 });
 
 test("project preparation expands furniture without the view module", (t) => {
