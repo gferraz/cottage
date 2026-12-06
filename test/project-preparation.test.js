@@ -41,7 +41,7 @@ test("injected Cartesian input reaches room and opening geometry without X refle
       { id: "left", wall: "left", dy: 2, w: 0.9 },
     ] },
   ] }] };
-  const adapter = { normalize: input => FloorPlanParser.cloneWithMetadata(input) };
+  const adapter = { coordinateFrame: "cartesian", normalize: input => FloorPlanParser.cloneWithMetadata(input) };
   const prepared = plan.prepareProject(config, { coordinateAdapter: adapter });
   assert.deepEqual(prepared.errors, []);
   assert.deepEqual([...prepared.floorErrors.values()].flat(), []);
@@ -358,4 +358,21 @@ test("terrain grid formulas resolve building references in terrain coordinates",
   assert.deepEqual(grid.rows.map(row => row.z), [[0], [-0.25], [-1, -4]]);
   assert.deepEqual(config, original);
   assert.equal(FloorPlanTerrainGeometry.profile(plan.currentConfig.terrain.grading).grid.rows[1].z[3], -0.25);
+});
+
+test("terrain grid references resolve identically with a direct Cartesian model", () => {
+  require('../src/models/metrics');
+  const config = source();
+  config.building = { reference: 'room', position: { x: 4, y: 3 } };
+  config.terrain = { grading: { grid: { x: [0, 'room.x0', 'room.x1', 'room.x1 + 2'],
+    rows: [{ y: 0, z: [0] }, { y: 'room.y1', z: [-1, -4] }] } } };
+  const direct = newPlan(), historical = newPlan();
+  const adapter = { coordinateFrame: 'cartesian', normalize: input => FloorPlanParser.cloneWithMetadata(input) };
+  direct.prepareProject(config, { coordinateAdapter: adapter });
+  historical.prepareProject(config);
+  assert.deepEqual(direct.currentConfig.terrain.grading.grid, historical.currentConfig.terrain.grading.grid);
+  assert.deepEqual(direct.currentConfig.terrain.grading.grid.x, [0, 4, 8, 10]);
+  assert.equal(direct.getRoomGeometry('room').x0(), 0);
+  const reloaded = FloorPlanModel.fromConfig(direct.model.config);
+  assert.equal(reloaded.coordinateFrame, 'cartesian');
 });

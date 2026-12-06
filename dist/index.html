@@ -4110,6 +4110,7 @@ const FloorPlanCoordinateAdapters = {
 
 const FloorPlanCoordinates = {
   normalizedKey: Symbol("normalized-coordinate-system"),
+  frameKey: Symbol("normalized-coordinate-frame"),
   positionAnchorX: Symbol("position-anchor-x"),
 
   internalWall(value) {
@@ -4159,8 +4160,9 @@ const FloorPlanCoordinates = {
     return result;
   },
 
-  markNormalized(config, state) {
+  markNormalized(config, state, frame = "legacy") {
     Object.defineProperty(config, this.normalizedKey, { value: state.system, configurable: true });
+    Object.defineProperty(config, this.frameKey, { value: frame, configurable: true });
     return config;
   },
   reflectX(config, catalog) {
@@ -4861,13 +4863,16 @@ const FloorPlanModel = {
 
   fromConfig(config, coordinateAdapter) {
     const coordinateState = FloorPlanCoordinates.readState(config);
+    const coordinateFrame = coordinateState.normalized
+      ? config[FloorPlanCoordinates.frameKey] ?? "legacy"
+      : coordinateAdapter?.coordinateFrame ?? "legacy";
     const warnings = config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
     config = this.normalizeRoomItems(config);
     config = FloorPlanCoordinates.normalize(config, coordinateState, coordinateAdapter);
     config = this.resolveFloorLevels(this.applyDefaults(config));
     if (window.FloorPlanBayWindow) config = FloorPlanBayWindow.expandRoofs(config);
-    FloorPlanCoordinates.markNormalized(config, coordinateState);
+    FloorPlanCoordinates.markNormalized(config, coordinateState, coordinateFrame);
     if (warnings.length) config[this.deprecationWarningsKey] = warnings;
     if (config.terrain?.grading !== undefined && !config.terrain.grading.grid) FloorPlanTerrainGeometry.profile(config.terrain.grading);
     const floors = config.floors ?? [config];
@@ -4878,6 +4883,9 @@ const FloorPlanModel = {
     return {
       config,
       coordinateSystem: coordinateState.system,
+      // Normalization currently targets the historical frame by default.
+      // An injected adapter can prepare an independent Cartesian model.
+      coordinateFrame,
       warnings,
       floors,
       viewport,
@@ -6493,7 +6501,9 @@ const FloorPlanTerrainGeometry = {
     const grid = grading.grid;
     const placement = plan.model.config.building;
     let bounds;
-    const system = FloorPlanCoordinates.readState(plan.model.config).system;
+    const sourceSystem = FloorPlanCoordinates.readState(plan.model.config).system;
+    const frame = plan.model.coordinateFrame ?? "legacy";
+    const system = sourceSystem === frame ? "legacy" : "cartesian";
     const position = placement?.position ?? { x: 0, y: 0 };
     const resolve = (value, axis) => {
       if (typeof value === "number") return value;

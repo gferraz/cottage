@@ -11,6 +11,7 @@ const FloorPlanCoordinateAdapters = {
 
 const FloorPlanCoordinates = {
   normalizedKey: Symbol("normalized-coordinate-system"),
+  frameKey: Symbol("normalized-coordinate-frame"),
   positionAnchorX: Symbol("position-anchor-x"),
 
   internalWall(value) {
@@ -60,8 +61,9 @@ const FloorPlanCoordinates = {
     return result;
   },
 
-  markNormalized(config, state) {
+  markNormalized(config, state, frame = "legacy") {
     Object.defineProperty(config, this.normalizedKey, { value: state.system, configurable: true });
+    Object.defineProperty(config, this.frameKey, { value: frame, configurable: true });
     return config;
   },
   reflectX(config, catalog) {

@@ -54,7 +54,9 @@ const FloorPlanTerrainGeometry = {
     const grid = grading.grid;
     const placement = plan.model.config.building;
     let bounds;
-    const system = FloorPlanCoordinates.readState(plan.model.config).system;
+    const sourceSystem = FloorPlanCoordinates.readState(plan.model.config).system;
+    const frame = plan.model.coordinateFrame ?? "legacy";
+    const system = sourceSystem === frame ? "legacy" : "cartesian";
     const position = placement?.position ?? { x: 0, y: 0 };
     const resolve = (value, axis) => {
       if (typeof value === "number") return value;

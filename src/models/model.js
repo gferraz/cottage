@@ -366,13 +366,16 @@ const FloorPlanModel = {
 
   fromConfig(config, coordinateAdapter) {
     const coordinateState = FloorPlanCoordinates.readState(config);
+    const coordinateFrame = coordinateState.normalized
+      ? config[FloorPlanCoordinates.frameKey] ?? "legacy"
+      : coordinateAdapter?.coordinateFrame ?? "legacy";
     const warnings = config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
     config = this.normalizeRoomItems(config);
     config = FloorPlanCoordinates.normalize(config, coordinateState, coordinateAdapter);
     config = this.resolveFloorLevels(this.applyDefaults(config));
     if (window.FloorPlanBayWindow) config = FloorPlanBayWindow.expandRoofs(config);
-    FloorPlanCoordinates.markNormalized(config, coordinateState);
+    FloorPlanCoordinates.markNormalized(config, coordinateState, coordinateFrame);
     if (warnings.length) config[this.deprecationWarningsKey] = warnings;
     if (config.terrain?.grading !== undefined && !config.terrain.grading.grid) FloorPlanTerrainGeometry.profile(config.terrain.grading);
     const floors = config.floors ?? [config];
@@ -383,6 +386,9 @@ const FloorPlanModel = {
     return {
       config,
       coordinateSystem: coordinateState.system,
+      // Normalization currently targets the historical frame by default.
+      // An injected adapter can prepare an independent Cartesian model.
+      coordinateFrame,
       warnings,
       floors,
       viewport,
