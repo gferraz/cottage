@@ -8,6 +8,14 @@ for (const name of ["models/terrain", "config/catalog", "models/geometry", "mode
 window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync("test/fixtures/lib/windows.json5", "utf8"));
 
 const round = value => Math.round(value * 1e6) / 1e6 || 0;
+const slabArea = slab => round(slab.parts.reduce((sum, part) => {
+  if (!part.polygon) return sum + part.w * part.l;
+  const area = part.polygon.reduce((total, point, index) => {
+    const next = part.polygon[(index + 1) % part.polygon.length];
+    return total + point[0] * next[1] - next[0] * point[1];
+  }, 0);
+  return sum + Math.abs(area) / 2;
+}, 0));
 const prepare = (config, expectedFloorErrors = []) => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   const prepared = plan.prepareProject(config);
@@ -56,11 +64,38 @@ test("reference plan retains room, stair, slab and placement geometry", () => {
     ["first-landing", 8.84, 7.7, 1.2, 1.2, 2.66, 2.66],
     ["upper-flight", 10.04, 7.7, 1.2, 1.2, 2.66, 3.51],
   ]);
-  assert.deepEqual(plan.allSlabs.map(slab => [slab.floorId,
-    round(slab.parts.reduce((sum, part) => sum + part.w * part.l, 0))]), [
-    ["ground-center", 59.09], ["ground-front", 56.22], ["ground-rear", 18], ["upper", 69.56847],
+  assert.deepEqual(plan.allSlabs.map(slab => [slab.floorId, slabArea(slab)]), [
+    ["ground-center", 58.04], ["ground-front", 56.22], ["ground-rear", 18], ["upper", 69.56847],
   ]);
   assert.deepEqual(source.building, { anchor: "terrain.front-start", position: { x: 4, y: 3 }, reference: "envelope" });
+});
+
+test("reference plan resolves rooms and stairs directly in Cartesian coordinates", () => {
+  const source = FloorPlanParser.parse(fs.readFileSync("test/fixtures/cottage-left-living.json5", "utf8"));
+  const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+  const prepared = plan.prepareProject(source, { coordinateAdapter: {
+    coordinateFrame: "cartesian", normalize: config => FloorPlanParser.cloneWithMetadata(config),
+  } });
+  assert.deepEqual(prepared.errors, []);
+  const bounds = id => {
+    const room = plan.getRoomGeometry(id);
+    return [id, ...[room.x0(), room.x1(), room.y0(), room.y1(), room.z0()].map(round)];
+  };
+  assert.deepEqual(["master-bedroom", "east-room", "south-room"].map(bounds), [
+    ["master-bedroom", 11, 14.2, 6.3, 10.1, 0.11],
+    ["east-room", 4, 8.84, 5.557611, 8.137611, 3.51],
+    ["south-room", 4, 7.7, 8.137611, 10.842389, 3.51],
+  ]);
+  const stair = plan.getRoomGeometry("main-stairs").normalizedParts.map(part => [part.id,
+    ...[part.x, part.y, part.w, part.l, part.z0, part.z1].map(round)]);
+  assert.deepEqual(stair, [
+    ["lower-flight", 8.84, 4.1, 1.2, 3.6, 0.45, 2.66],
+    ["first-landing", 8.84, 7.7, 1.2, 1.2, 2.66, 2.66],
+    ["upper-flight", 10.04, 7.7, 1.2, 1.2, 2.66, 3.51],
+  ]);
+  assert.deepEqual(plan.allSlabs.map(slab => [slab.floorId, slabArea(slab)]), [
+    ["ground-center", 58.04], ["ground-front", 56.22], ["ground-rear", 18], ["upper", 69.56847],
+  ]);
 });
 
 test("doors on all four sides retain their Cartesian positions and hinges", () => {
