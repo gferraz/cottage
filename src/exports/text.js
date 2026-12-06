@@ -570,10 +570,10 @@ const FloorPlanTextExport = {
     });
 
     if (plan.warnings?.length) {
-      lines.push("", plan.warnings.some(warning => warning.code === "stair-path-risers") ? "## Avisos" : "## Avisos de depreciação", "");
+      lines.push("", `## ${FloorPlanDiagnostics.warningsTitle(plan.warnings)}`, "");
       plan.warnings.forEach((warning) => {
-        const source = warning.location ? FloorPlanParser.formatLocation(warning.location) : warning.path;
-        lines.push(`- ${plan.markdownText(warning.message)}${source ? ` (${plan.markdownText(source)})` : ""}`);
+        const { message, source } = FloorPlanDiagnostics.presentWarning(warning);
+        lines.push(`- ${plan.markdownText(message)}${source ? ` (${plan.markdownText(source)})` : ""}`);
       });
     }
 

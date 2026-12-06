@@ -4013,6 +4013,17 @@ const FloorPlanDiagnostics = {
     zone: "Zona", object: "Objeto", guide: "Guia", floor: "Piso", wall: "Parede",
   },
 
+  warningsTitle(warnings) {
+    return warnings.some(warning => warning.code === "stair-path-risers") ? "Avisos" : "Avisos de depreciação";
+  },
+
+  presentWarning(warning) {
+    return {
+      message: warning.message,
+      source: warning.location ? FloorPlanParser.formatLocation(warning.location) : warning.path,
+    };
+  },
+
   present(error, config) {
     const displayed = FloorPlanOpenings.errorForDisplay(error);
     const category = displayed.category ?? "opening";
@@ -13849,17 +13860,17 @@ const FloorPlanLists = {
       const section = document.createElement("section");
       section.className = "technical-global-errors technical-global-warnings";
       const heading = document.createElement("h3");
-      heading.textContent = plan.warnings.some(warning => warning.code === "stair-path-risers") ? "Avisos" : "Avisos de depreciação";
+      heading.textContent = FloorPlanDiagnostics.warningsTitle(plan.warnings);
       section.append(heading);
       plan.warnings.forEach((warning) => {
+        const presented = FloorPlanDiagnostics.presentWarning(warning);
         const item = document.createElement("div");
         item.className = "deprecation-list-item";
         const message = document.createElement("p");
-        message.textContent = warning.message;
+        message.textContent = presented.message;
         const source = document.createElement("div");
         source.className = "error-source-location";
-        source.textContent = warning.location
-          ? FloorPlanParser.formatLocation(warning.location) : warning.path;
+        source.textContent = presented.source;
         item.append(message, source);
         section.append(item);
       });
@@ -14999,10 +15010,10 @@ const FloorPlanTextExport = {
     });
 
     if (plan.warnings?.length) {
-      lines.push("", plan.warnings.some(warning => warning.code === "stair-path-risers") ? "## Avisos" : "## Avisos de depreciação", "");
+      lines.push("", `## ${FloorPlanDiagnostics.warningsTitle(plan.warnings)}`, "");
       plan.warnings.forEach((warning) => {
-        const source = warning.location ? FloorPlanParser.formatLocation(warning.location) : warning.path;
-        lines.push(`- ${plan.markdownText(warning.message)}${source ? ` (${plan.markdownText(source)})` : ""}`);
+        const { message, source } = FloorPlanDiagnostics.presentWarning(warning);
+        lines.push(`- ${plan.markdownText(message)}${source ? ` (${plan.markdownText(source)})` : ""}`);
       });
     }
 

@@ -5,6 +5,17 @@ const FloorPlanDiagnostics = {
     zone: "Zona", object: "Objeto", guide: "Guia", floor: "Piso", wall: "Parede",
   },
 
+  warningsTitle(warnings) {
+    return warnings.some(warning => warning.code === "stair-path-risers") ? "Avisos" : "Avisos de depreciação";
+  },
+
+  presentWarning(warning) {
+    return {
+      message: warning.message,
+      source: warning.location ? FloorPlanParser.formatLocation(warning.location) : warning.path,
+    };
+  },
+
   present(error, config) {
     const displayed = FloorPlanOpenings.errorForDisplay(error);
     const category = displayed.category ?? "opening";

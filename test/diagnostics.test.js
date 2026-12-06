@@ -8,6 +8,16 @@ require("../src/models/metrics.js");
 require("../src/views/lists.js");
 require("../src/exports/text.js");
 
+test("warning presentation handles deprecations, other warnings and source fallback", () => {
+  const deprecation = { code: "legacy-coordinate-system", message: "Use cartesian", path: "coordinate_system" };
+  const stairs = { code: "stair-path-risers", message: "Ajuste a escada", path: "stairs",
+    location: { file: "casa.json5", line: 4, column: 5, path: "stairs[0]" } };
+  assert.equal(FloorPlanDiagnostics.warningsTitle([deprecation]), "Avisos de depreciação");
+  assert.equal(FloorPlanDiagnostics.warningsTitle([deprecation, stairs]), "Avisos");
+  assert.deepEqual(FloorPlanDiagnostics.presentWarning(deprecation), { message: "Use cartesian", source: "coordinate_system" });
+  assert.deepEqual(FloorPlanDiagnostics.presentWarning(stairs), { message: "Ajuste a escada", source: "casa.json5:4:5 · stairs[0]" });
+});
+
 test("error list and both Markdown exports retain the original source location", (t) => {
   const config = FloorPlanParser.parse('{\n rooms: [{ id: "r", windows: [{ from: "front" }] }]\n}', { filename: "casa.json5" });
   const original = config.rooms[0].windows[0];

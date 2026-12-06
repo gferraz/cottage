@@ -310,6 +310,68 @@ const FloorPlanWallGeometry = {
     });
     return result;
   },
+
+  wallElevation({ from, to, thickness, baseStart, baseEnd, top, roofOnly, undersideLimits, basePlane, terrainReference, terrainOffset, sourceRoomIds }, roofs, side) {
+    const dx = to[0] - from[0], dy = to[1] - from[1];
+    const length = Math.hypot(dx, dy);
+    if (length <= 1e-9) return [];
+    const ux = dx / length, uy = dy / length;
+    const faces = this.boxFaces(0, -thickness / 2, baseStart, length, thickness / 2, top)
+      .map((face) => face.map(([x, y, z]) => [
+        from[0] + ux * x - uy * y,
+        from[1] + uy * x + ux * y,
+        z === baseStart && x === length ? baseEnd : z,
+      ]));
+    const solids = this.wallSolids(faces, this.roofLimitsForWall(roofs, { sourceRoomIds }), roofOnly, undersideLimits, thickness, basePlane);
+    const visibleSolids = terrainReference ? solids.flatMap((solid) =>
+      this.terrainSolids(solid, terrainReference, terrainOffset)) : solids;
+    return visibleSolids.flatMap((solid) => {
+      // A clipped piece is convex, so its orthographic silhouette is the hull
+      // of its projected vertices, including both faces across the thickness.
+      const points = solid.flat().map(([x, y, z]) => [side ? y : x, z]
+        .map((value) => Math.round(value * 1e8) / 1e8))
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+        .filter((point, i, all) => !i || point.some((value, axis) => Math.abs(value - all[i - 1][axis]) > 1e-9));
+      const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      const half = (vertices) => {
+        const hull = [];
+        vertices.forEach((point) => {
+          while (hull.length > 1 && cross(hull[hull.length - 2], hull[hull.length - 1], point) <= 1e-9) hull.pop();
+          hull.push(point);
+        });
+        return hull.slice(0, -1);
+      };
+      const hull = [...half(points), ...half([...points].reverse())];
+      return hull.length >= 3 ? [hull] : [];
+    });
+  },
+
+  roofSection(polygon, from, to, roofs, roofOnly = false) {
+    const clip = (points, plane) => {
+      const distance = ([t, z]) => plane[0] * (from[0] + (to[0] - from[0]) * t) +
+        plane[1] * (from[1] + (to[1] - from[1]) * t) + plane[2] * z + plane[3];
+      if (!points.length) return [];
+      const distances = points.map(distance);
+      if (distances.every((value) => value <= 1e-9)) return points;
+      if (distances.every((value) => value >= -1e-9)) return [];
+      const result = [];
+      points.forEach((point, i) => {
+        const next = points[(i + 1) % points.length];
+        const a = distances[i], b = distances[(i + 1) % points.length];
+        if (a <= 1e-9) result.push(point);
+        if ((a < -1e-9 && b > 1e-9) || (a > 1e-9 && b < -1e-9)) {
+          result.push(point.map((value, axis) => value + (next[axis] - value) * a / (a - b)));
+        }
+      });
+      return result.length >= 3 ? result : [];
+    };
+    return this.roofParts(polygon, roofs, clip, roofOnly);
+  },
+
+  roofLimitsForWall(roofs, wall) {
+    // An attached bay roof caps its own walls, not the taller house facade.
+    return roofs.filter(roof => !roof.bayRoomId || wall.sourceRoomIds?.includes(roof.bayRoomId));
+  },
 };
 
 window.FloorPlanWallGeometry = FloorPlanWallGeometry;

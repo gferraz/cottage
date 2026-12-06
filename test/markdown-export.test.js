@@ -43,6 +43,7 @@ test("Markdown includes current project and headroom data in presentation floor 
     assert.match(output, /Altura mín\. → máx\. \(m\)/);
     assert.match(output, /\| 12 \| 10 \| 1.5 → 3 \| 8 \|/);
     assert.match(output, /Avisos de depreciação/);
+    assert.match(output, /Campo antigo \(rooms\[0\]\)/);
     assert.ok(output.indexOf("## 05.1 — Térreo") < output.indexOf("## 05.3 — Superior"));
     assert.deepEqual(asciiFilters, [["ground", "rear"], ["upper"]]);
     assert.deepEqual(loads, []);
