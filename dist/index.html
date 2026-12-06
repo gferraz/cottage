@@ -6826,7 +6826,7 @@ const FloorPlanGuides = {
 window.FloorPlanGuides = FloorPlanGuides;
 
 
-const FloorPlanFacades = {
+const FloorPlanFacadeGeometry = {
   depthOrderedFaces(faces, facadeEdge) {
     const direction = facadeEdge === "min" ? 1 : -1;
     // Stable ties preserve the order: surface, outline, then openings.
@@ -6883,6 +6883,35 @@ const FloorPlanFacades = {
     return opening.diagonal ? side
       ? opening.x + opening.ux * opening.w / 2 : opening.y + opening.uy * opening.w / 2
       : side ? opening.x : opening.y;
+  },
+};
+
+window.FloorPlanFacadeGeometry = FloorPlanFacadeGeometry;
+
+
+const FloorPlanFacades = {
+  depthOrderedFaces(...args) {
+    return FloorPlanFacadeGeometry.depthOrderedFaces(...args);
+  },
+
+  occludingFaces(...args) {
+    return FloorPlanFacadeGeometry.occludingFaces(...args);
+  },
+
+  roofWithinDepth(...args) {
+    return FloorPlanFacadeGeometry.roofWithinDepth(...args);
+  },
+
+  includesWall(...args) {
+    return FloorPlanFacadeGeometry.includesWall(...args);
+  },
+
+  slabProjection(...args) {
+    return FloorPlanFacadeGeometry.slabProjection(...args);
+  },
+
+  openingDepth(...args) {
+    return FloorPlanFacadeGeometry.openingDepth(...args);
   },
 
   updateRoofVisibility(plan) {

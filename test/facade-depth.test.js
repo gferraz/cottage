@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
+require('../src/views/facade-geometry.js');
 require('../src/views/facades.js');
 require('../src/models/walls.js');
 

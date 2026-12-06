@@ -19,6 +19,7 @@ src("config/coordinates");
 src("models/expressions");
 src("models/geometry-operations");
 src("models/wall-geometry");
+src("views/facade-geometry");
 src("models/room-area");
 src("models/geometry-box");
 src("models/bay-window");
