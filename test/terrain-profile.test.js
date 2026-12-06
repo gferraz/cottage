@@ -212,6 +212,19 @@ test("Cartesian cadastral frame keeps X right and Y into the lot for either boun
   }
 });
 
+test("current site plans start at the Cartesian front-right cadastral corner", () => {
+  const fs = require("node:fs");
+  for (const file of ["cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
+    "cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "kitnets-balneario-camboriu.json5"]) {
+    const source = FloorPlanParser.parse(fs.readFileSync(file, "utf8"));
+    const corners = source.terrain.boundary_order.map(id => source.terrain.corners[id]);
+    const frame = terrain.cadastralFrame(corners, { cartesian: true });
+    const frontEnd = terrain.cadastralPoint(frame, corners[1]);
+    assert.ok(frontEnd.x < 0, `${file}: o segundo vértice deve ficar à esquerda da origem`);
+    assert.ok(Math.abs(frontEnd.y) < 1e-7, `${file}: os dois primeiros vértices devem formar a frente`);
+  }
+});
+
 test("Cartesian grid displays its smallest X on the public left", () => {
   const grading = terrain.profile({ grid: { x: [0, 4, 10], rows: [
     { y: 0, z: [1, 2, 4] }, { y: 10, z: [1, 2, 4] }
