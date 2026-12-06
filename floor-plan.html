@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Planta térrea — separada por módulos</title>
     <link rel="stylesheet" href="src/config/theme.css?v=roof-color-20261119" />
-  <link rel="stylesheet" href="src/floor-plan.css?v=fridge-doors-20261203" />
+  <link rel="stylesheet" href="src/floor-plan.css?v=fixed-navigation-20261205" />
 <link rel="stylesheet" href="src/fonts.css?v=architects-daughter-dimensions-roofs-20261119" />
   </head>
   <body class="page-empty">
@@ -964,6 +964,13 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
       <button id="download-markdown" type="button">↓ Markdown</button>
       <button id="download-dxf" type="button">↓ DXF</button>
     </div>
+    <nav class="project-navigation" aria-label="Seções do projeto">
+      <span>Explorar projeto</span>
+      <a class="navigation-perspective" href="#facade-3d-section">Perspectiva</a>
+      <a href="#floor-plan-title">Planta baixa</a>
+      <a class="navigation-elevations" href="#secondary-facade-section">Elevações</a>
+      <a href="#technical-section-title">Quadro técnico</a>
+    </nav>
     <div class="plan-controls">
       <fieldset class="floor-selector" id="floor-selector" hidden>
         <legend>Visibilidade:</legend>
@@ -1056,7 +1063,7 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
     </section>
 
     <div class="plan-details">
-      <h2 class="technical-section-title">Quadro técnico</h2>
+      <h2 class="technical-section-title" id="technical-section-title">Quadro técnico</h2>
       <div class="technical-floor-sections" id="technical-floor-sections"></div>
     </div>
     </main>
