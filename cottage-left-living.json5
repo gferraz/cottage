@@ -182,7 +182,6 @@
           label: "Vest.",
           from: ["closet.x0", "closet.y1"],
           to: ["master-bedroom.x0", "y0 + 2"],
-          unused: true,
           doors: [
             { from: "left", dy: 1 },
             { from: "right", to: "master-bathroom", opens: "outside" },
@@ -266,6 +265,7 @@
       storey: "ground",
       label: "1. Fundos",
       z0: "ground-center.z0",
+      z1: "upper.z0",
       slab: { visible: true },
       rooms: [
         {
@@ -386,7 +386,6 @@
           label: "Quarto E",
           from: ["main.x0", "knee-front-left.y1"],
           to:   ["stair-well.x0", "transversal-roof.yc"],
-          unused: true,
           walls: ["rear", "left", "right"],
           doors: [{ wall: "rear", to: "circulation", dx: "east-room.w - 0.95" }],
           windows: [
@@ -403,7 +402,6 @@
           label: "Quarto S",
           from: ["main.x0", "east-room.y1"],
           to:   ["circulation.x0", "knee-rear-left.y0"],
-          unused: true,
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: 0.1 }],
           windows: [

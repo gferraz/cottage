@@ -1594,21 +1594,19 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     margin: 0 0 30px;
   }
 
-  .plan-workspace > .project-actions {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .project-navigation .project-actions {
     display: flex;
     flex-flow: row nowrap;
-    gap: 8px;
-    overflow-x: auto;
-    width: 100%;
-    margin: 0 0 24px;
+    flex: 0 0 auto;
+    gap: 6px;
+    margin-left: auto;
   }
 
-  #plan-workspace > .project-actions > button {
+  #plan-workspace .project-navigation .project-actions > button {
     flex: 0 0 auto;
     width: auto;
     margin: 0;
+    padding: 5px 8px;
     white-space: nowrap;
   }
 
@@ -1628,7 +1626,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     gap: 8px 22px;
     overflow-x: auto;
     margin: 0;
-    padding: 14px clamp(20px, 4vw, 64px);
+    padding: 7px clamp(20px, 4vw, 64px);
     border-top: 1px solid #ded9cf;
     border-bottom: 1px solid #ded9cf;
     background: #f8f6f1;
@@ -1661,7 +1659,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     position: sticky;
     top: 76px;
     grid-column: 1;
-    grid-row: 3 / span 4;
+    grid-row: 2 / span 4;
     align-self: start;
     width: 140px;
     margin: 0;
@@ -1680,7 +1678,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   body.page-has-plan { padding: 76px 14px 32px; }
   .plan-workspace { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
   .plan-workspace > .project-overview { grid-column: 1; grid-row: auto; margin-bottom: 18px; }
-  .plan-workspace > .project-actions { grid-column: 1; grid-row: auto; margin-bottom: 16px; }
   .plan-workspace > .project-navigation { grid-column: 1; grid-row: auto; gap: 10px 16px; margin: 0; padding-right: 14px; padding-left: 14px; }
   .plan-workspace > .plan-controls {
     position: static;

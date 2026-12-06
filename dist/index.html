@@ -1656,21 +1656,19 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     margin: 0 0 30px;
   }
 
-  .plan-workspace > .project-actions {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .project-navigation .project-actions {
     display: flex;
     flex-flow: row nowrap;
-    gap: 8px;
-    overflow-x: auto;
-    width: 100%;
-    margin: 0 0 24px;
+    flex: 0 0 auto;
+    gap: 6px;
+    margin-left: auto;
   }
 
-  #plan-workspace > .project-actions > button {
+  #plan-workspace .project-navigation .project-actions > button {
     flex: 0 0 auto;
     width: auto;
     margin: 0;
+    padding: 5px 8px;
     white-space: nowrap;
   }
 
@@ -1690,7 +1688,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     gap: 8px 22px;
     overflow-x: auto;
     margin: 0;
-    padding: 14px clamp(20px, 4vw, 64px);
+    padding: 7px clamp(20px, 4vw, 64px);
     border-top: 1px solid #ded9cf;
     border-bottom: 1px solid #ded9cf;
     background: #f8f6f1;
@@ -1723,7 +1721,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     position: sticky;
     top: 76px;
     grid-column: 1;
-    grid-row: 3 / span 4;
+    grid-row: 2 / span 4;
     align-self: start;
     width: 140px;
     margin: 0;
@@ -1742,7 +1740,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   body.page-has-plan { padding: 76px 14px 32px; }
   .plan-workspace { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
   .plan-workspace > .project-overview { grid-column: 1; grid-row: auto; margin-bottom: 18px; }
-  .plan-workspace > .project-actions { grid-column: 1; grid-row: auto; margin-bottom: 16px; }
   .plan-workspace > .project-navigation { grid-column: 1; grid-row: auto; gap: 10px 16px; margin: 0; padding-right: 14px; padding-left: 14px; }
   .plan-workspace > .plan-controls {
     position: static;
@@ -2900,9 +2897,8 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
           <dd id="project-used-area">—</dd>
         </div>
         <div class="project-fact project-fact-floors">
-          <dt>Pavimentos</dt>
-          <dd id="project-floor-count">—</dd>
-          <small id="project-floor-labels"></small>
+          <dt>Envelope</dt>
+          <dd id="project-envelope">—</dd>
         </div>
         <div class="project-fact" id="project-terrain-fact" hidden>
           <dt>Área do terreno</dt>
@@ -2919,19 +2915,19 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
         <ul id="project-room-types"></ul>
       </section>
     </header>
-    <div class="project-actions" role="group" aria-label="Arquivos da planta">
-      <button id="load-json" type="button" title="Carregar planta (⌘/ / Ctrl+/)" aria-keyshortcuts="Meta+/ Control+/" onclick="document.querySelector('#json-file').click()">↑ Planta (⌘/ / Ctrl+/)</button>
-      <button id="load-example" type="button" data-load-example>Carregar exemplo</button>
-      <button id="download-html" type="button">↓ HTML</button>
-      <button id="download-markdown" type="button">↓ Markdown</button>
-      <button id="download-dxf" type="button">↓ DXF</button>
-    </div>
     <nav class="project-navigation" aria-label="Seções do projeto">
       <span>Explorar projeto</span>
       <a href="#floor-plan-title">Planta baixa</a>
       <a class="navigation-elevations" href="#secondary-facade-section">Elevações</a>
       <a class="navigation-perspective" href="#facade-3d-section">Perspectiva</a>
       <a href="#technical-section-title">Quadro técnico</a>
+      <div class="project-actions" role="group" aria-label="Arquivos da planta">
+        <button id="load-json" type="button" title="Carregar planta (⌘/ / Ctrl+/)" aria-keyshortcuts="Meta+/ Control+/" onclick="document.querySelector('#json-file').click()">↑ Planta (⌘/ / Ctrl+/)</button>
+        <button id="load-example" type="button" data-load-example>Carregar exemplo</button>
+        <button id="download-html" type="button">↓ HTML</button>
+        <button id="download-markdown" type="button">↓ Markdown</button>
+        <button id="download-dxf" type="button">↓ DXF</button>
+      </div>
     </nav>
     <div class="plan-controls">
       <fieldset class="floor-selector" id="floor-selector" hidden>
@@ -5863,6 +5859,54 @@ window.FloorPlanGeometryBox = FloorPlanGeometryBox;
 
 
 const FloorPlanMetrics = {
+  buildingEnvelope(plan) {
+    const bounds = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity };
+    const add = (x0, y0, z0, x1, y1, z1) => {
+      if (![x0, y0, z0, x1, y1, z1].every(Number.isFinite)) return;
+      bounds.x0 = Math.min(bounds.x0, x0); bounds.x1 = Math.max(bounds.x1, x1);
+      bounds.y0 = Math.min(bounds.y0, y0); bounds.y1 = Math.max(bounds.y1, y1);
+      bounds.z0 = Math.min(bounds.z0, z0); bounds.z1 = Math.max(bounds.z1, z1);
+    };
+    const floors = plan.model?.floors ?? plan.currentConfig?.floors ?? [plan.currentConfig ?? {}];
+    for (const entry of [...(plan.allRooms ?? []), ...(plan.allStairs ?? [])]) {
+      const geometry = plan.getRoomGeometry(entry.id);
+      const floor = floors.find((item) => item.id === entry.floorId) ?? entry.floor ?? {};
+      for (const part of geometry?.normalizedParts ?? []) {
+        const z0 = Number(part.z0 ?? floor.z0 ?? 0);
+        const ceiling = Number(floor.ceiling_height ?? floor.wall_max_height ?? 0);
+        const partTop = Number(part.z1 ?? z0);
+        const z1 = partTop > z0 ? partTop : z0 + (plan.stairDefinitions?.has(entry.id) ? 0 : ceiling);
+        add(part.x, part.y, z0, part.x + part.w, part.y + part.l, z1);
+      }
+    }
+    for (const slab of plan.allSlabs ?? []) {
+      for (const part of slab.parts ?? []) {
+        const z1 = Number(slab.z0 ?? 0);
+        add(part.x, part.y, z1 - Number(slab.thickness ?? 0), part.x + part.w, part.y + part.l, z1);
+      }
+    }
+    for (const wall of plan.independentWalls?.values() ?? []) {
+      add(wall.x0(), wall.y0(), Number(wall.z0), wall.x1(), wall.y1(), Number(wall.topZ));
+    }
+    for (const roof of plan.allRoofs ?? []) {
+      try {
+        if (roof.type === "bay-hip") {
+          for (const surface of FloorPlanRoofGeometry.intersectingSurfaces(plan, [roof])) {
+            for (const point of surface.polygons.flat()) add(point[0], point[1], point[2], point[0], point[1], point[2]);
+          }
+        } else {
+          const geometry = roof.type === "shed" ? FloorPlanRoofs.shedGeometry(plan, roof)
+            : roof.type === "gable" ? FloorPlanRoofGeometry.gableGeometry(plan, roof) : null;
+          if (geometry) add(geometry.x0, geometry.y0, geometry.minZ, geometry.x1, geometry.y1, geometry.peakZ);
+        }
+      } catch { /* Invalid geometry is reported by the project's validation. */ }
+    }
+    if (!Number.isFinite(bounds.x0)) return null;
+    const floorElevations = floors.map((floor) => Number(floor.z0 ?? 0)).filter(Number.isFinite);
+    if (floorElevations.length) bounds.z0 = Math.min(...floorElevations);
+    return { ...bounds, width: bounds.x1 - bounds.x0, length: bounds.y1 - bounds.y0, height: bounds.z1 - bounds.z0 };
+  },
+
   netRoomArea(plan, id, reference) {
     return plan.netRoomAreas?.get(id) ?? reference.netArea
       ?? (reference.unused === true ? 0 : reference.area());
@@ -13797,12 +13841,10 @@ const FloorPlanLists = {
       total + FloorPlanMetrics.netRoomArea(plan, entry.id, entry.reference ?? entry), 0);
     document.querySelector("#project-used-area").textContent =
       `${plan.formatMeters(usedArea)} m²`;
-    document.querySelector("#project-floor-count").textContent =
-      String(new Set(floors.map((floor) => floor.storey || floor)).size);
-    document.querySelector("#project-floor-labels").textContent = floors
-      .map((floor) => floor.label || floor.id)
-      .filter(Boolean)
-      .join(" · ");
+    const envelope = FloorPlanMetrics.buildingEnvelope(plan);
+    document.querySelector("#project-envelope").textContent = envelope
+      ? `${plan.formatMeters(envelope.width)} × ${plan.formatMeters(envelope.length)} × ${plan.formatMeters(envelope.height)} m`
+      : "—";
 
     const categoryLabels = {
       social: "Social",

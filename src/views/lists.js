@@ -198,12 +198,10 @@ const FloorPlanLists = {
       total + FloorPlanMetrics.netRoomArea(plan, entry.id, entry.reference ?? entry), 0);
     document.querySelector("#project-used-area").textContent =
       `${plan.formatMeters(usedArea)} m²`;
-    document.querySelector("#project-floor-count").textContent =
-      String(new Set(floors.map((floor) => floor.storey || floor)).size);
-    document.querySelector("#project-floor-labels").textContent = floors
-      .map((floor) => floor.label || floor.id)
-      .filter(Boolean)
-      .join(" · ");
+    const envelope = FloorPlanMetrics.buildingEnvelope(plan);
+    document.querySelector("#project-envelope").textContent = envelope
+      ? `${plan.formatMeters(envelope.width)} × ${plan.formatMeters(envelope.length)} × ${plan.formatMeters(envelope.height)} m`
+      : "—";
 
     const categoryLabels = {
       social: "Social",
