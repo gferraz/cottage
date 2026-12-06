@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const root = require('node:path').resolve(__dirname, '..');
 globalThis.window=globalThis;
-for(const file of ['config/parser','config/catalog','config/coordinates'])require(`${root}/src/${file}.js`);
+for(const file of ['config/parser','config/catalog','models/opening-definitions','models/openings','legacy/coordinate-reflection','config/coordinates'])require(`${root}/src/${file}.js`);
 const source=FloorPlanParser.parse(fs.readFileSync(`${root}/cottage-ferraz-cesar.json5`,'utf8'));
 const converted=FloorPlanCoordinates.reflectX(source);
 converted.coordinate_system='cartesian';

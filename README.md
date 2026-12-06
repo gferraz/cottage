@@ -33,6 +33,8 @@ A versão separada `cottage-ferraz-cesar-cartesiana.json` usa `coordinate_system
 
 O sistema cartesiano é o padrão quando `coordinate_system` é omitido. Plantas que usam o referencial anterior devem declará-lo explicitamente com `coordinate_system: "legacy"`; essa opção está depreciada e gera um aviso de migração.
 
+Durante a transição do referencial interno, a reflexão entre os dois sistemas está isolada em `src/legacy/coordinate-reflection.js`. Ela ainda é usada pelo carregamento cartesiano atual; mover a conversão para a entrada legada será uma etapa posterior. Os testes em `test/coordinate-baseline.test.js` registram posições físicas de referência para essa migração.
+
 A versão `cottage-ferraz-cesar-cartesiana-parametrica.json5` usa os mesmos eixos cartesianos e preserva `parameters` e as fórmulas entre objetos. É a alternativa para continuar editando o projeto com X crescente da esquerda para a direita. A conversão ajusta limites X, posições pela largura, aberturas, rotações e lados dos beirais, sem alterar Y, Z ou a implantação. Os padrões de beirais são escritos em cada telhado para respeitar sua orientação. A adaptação para o desenho acontece simbolicamente antes da resolução dos parâmetros. O original não é substituído.
 
 Para regenerar essa cópia a partir do original (sobrescrevendo somente a versão paramétrica cartesiana):

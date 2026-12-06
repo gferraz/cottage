@@ -1,0 +1,85 @@
+require("./helpers/load-modules");
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+for (const name of ["models/terrain", "config/catalog", "models/geometry", "models/geometry-domain",
+  "models/walls", "models/model", "models/validation", "models/references", "views/elements",
+  "views/3d/slabs", "models/headroom", "exports/dxf", "main"]) require(`../src/${name}.js`);
+window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync("test/fixtures/lib/windows.json5", "utf8"));
+
+const round = value => Math.round(value * 1e6) / 1e6 || 0;
+const prepare = (config, expectedFloorErrors = []) => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+  const prepared = plan.prepareProject(config);
+  assert.deepEqual(prepared.errors, []);
+  assert.deepEqual([...prepared.floorErrors.values()].flat().map(error => [error.category, error.message]), expectedFloorErrors);
+  return plan;
+};
+// Transitional adapter: express the current internal X axis in physical Cartesian coordinates.
+// When the domain itself becomes Cartesian, remove this reflection while keeping the expectations.
+const cartesianRoom = (plan, id) => {
+  const room = plan.getRoomGeometry(id);
+  return [id, ...[-room.x1(), -room.x0(), room.y0(), room.y1(), room.z0()].map(round)];
+};
+
+test("reference plan retains room, stair, slab and placement geometry", () => {
+  const source = FloorPlanParser.parse(fs.readFileSync("test/fixtures/cottage-left-living.json5", "utf8"));
+  const plan = prepare(source, [["window", "Opening position is outside wall master-bathroom.left"]]);
+  assert.deepEqual(["master-bedroom", "east-room", "south-room"].map(id => cartesianRoom(plan, id)), [
+    ["master-bedroom", 11, 14.2, 6.3, 10.1, 0.11],
+    ["east-room", 4, 8.84, 5.557611, 8.137611, 3.51],
+    ["south-room", 4, 7.7, 8.137611, 10.842389, 3.51],
+  ]);
+  const stair = plan.getRoomGeometry("main-stairs").normalizedParts.map(part => [part.id,
+    ...[-part.x - part.w, part.y, part.w, part.l, part.z0, part.z1].map(round)]);
+  assert.deepEqual(stair, [
+    ["lower-flight", 8.84, 4.1, 1.2, 3.6, 0.45, 2.66],
+    ["first-landing", 8.84, 7.7, 1.2, 1.2, 2.66, 2.66],
+    ["upper-flight", 10.04, 7.7, 1.2, 1.2, 2.66, 3.51],
+  ]);
+  assert.deepEqual(plan.allSlabs.map(slab => [slab.floorId,
+    round(slab.parts.reduce((sum, part) => sum + part.w * part.l, 0))]), [
+    ["ground-center", 59.09], ["ground-front", 56.22], ["ground-rear", 18], ["upper", 69.56847],
+  ]);
+  assert.deepEqual(source.building, { anchor: "terrain.front-start", position: { x: 4, y: 3 }, reference: "envelope" });
+});
+
+test("doors on all four sides retain their Cartesian positions and hinges", () => {
+  const doors = [
+    { id: "front-door", wall: "front", dx: 1, w: 0.8 },
+    { id: "rear-door", wall: "rear", dx: 2, w: 0.8 },
+    { id: "left-door", wall: "left", dy: 1, w: 0.8 },
+    { id: "right-door", wall: "right", dy: 1, w: 0.8 },
+  ];
+  const plan = prepare({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
+    { id: "room", rectangle: [2, 3, 8, 7], walls: ["front", "rear", "left", "right"], doors },
+  ] }] });
+  const sides = { top: "front", bottom: "rear", left: "right", right: "left" };
+  const actual = plan.allOpenings.map(door => [door.id, sides[door.wall],
+    round(-door.x - (door.horizontal ? door.w : 0)), round(door.y), round(door.w), round(door.h),
+    door.horizontal ? (door.hinge === "end" ? "start" : "end") : door.hinge]);
+  assert.deepEqual(actual, [
+    ["front-door", "front", 3, 3, 0.8, 2.1, "start"],
+    ["rear-door", "rear", 4, 7, 0.8, 2.1, "start"],
+    ["left-door", "left", 2, 4, 0.8, 2.1, "start"],
+    ["right-door", "right", 8, 4, 0.8, 2.1, "start"],
+  ]);
+});
+
+test("DXF retains the physical perimeter of a Cartesian room", () => {
+  const plan = prepare({ floors: [{ id: "ground", z0: 0, ceiling_height: 3, rooms: [
+    { id: "room", rectangle: [2, 3, 8, 7], walls: ["front", "rear", "left", "right"] },
+  ] }] });
+  const tokens = FloorPlanExport.toDxf(plan).trim().split("\n");
+  const entities = [];
+  let entity;
+  for (let index = 0; index < tokens.length; index += 2) {
+    const [code, value] = tokens.slice(index, index + 2);
+    if (code === "0") { entity = { type: value }; entities.push(entity); }
+    else if (entity) entity[code] = value;
+  }
+  const walls = entities.filter(entry => entry.type === "LINE" && entry["8"] === "WALLS")
+    .map(entry => [round(-Number(entry["10"])), round(Number(entry["20"])),
+      round(-Number(entry["11"])), round(Number(entry["21"]))]);
+  assert.deepEqual(walls, [[8, 3, 2, 3], [8, 7, 2, 7], [8, 3, 8, 7], [2, 3, 2, 7]]);
+});

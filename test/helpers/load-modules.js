@@ -19,6 +19,7 @@ src("models/floor-features");
 src("models/openings");
 src("views/openings");
 src("models/diagnostics");
+src("legacy/coordinate-reflection");
 src("config/coordinates");
 src("models/expressions");
 src("models/geometry-operations");
