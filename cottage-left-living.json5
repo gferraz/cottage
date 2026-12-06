@@ -53,6 +53,18 @@
     ]
   },
   building: { anchor: "terrain.front-start", position: { x: 4, y: 3 }, reference: "envelope" },
+  paths: [
+    {
+      id: "garage-driveway",
+      label: "Acesso à garagem",
+      type: "driveway",
+      thickness: 0.12,
+      edges: {
+        a: [["garage.x0 + 0.4", -3], ["garage.x0 + 0.4", "garage.y0"]],
+        b: [["garage.x1 - 0.6", -3], ["garage.x1 - 0.6", 6], ["garage.x1 - 0.4", "garage.y0"]]
+      }
+    }
+  ],
   zones: [
     { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
     { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red" },

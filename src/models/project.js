@@ -31,6 +31,7 @@ const FloorPlanProject = {
     const floorErrors = new Map([...floorFeatures].map(([floor, features]) => [floor, features.errors]));
     FloorPlanFloorFeatures.prepareGlobalLists(plan, config, floorFeatures);
     FloorPlanRoomArea.prepareNetAreas(plan);
+    plan.allPaths = config.paths === undefined ? [] : FloorPlanPaths.prepare(plan, config.paths);
     plan.allSlabs = FloorPlanSlabs.collect(plan);
     FloorPlanHeadroom.prepare(plan);
     FloorPlanCommunications.prepare(plan);

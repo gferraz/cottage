@@ -1,0 +1,51 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+require("./helpers/load-modules");
+
+const edges = { a: [[0, 0], [10, 0]], b: [[0, 3], [5, 4], [10, 3]] };
+function prepare(definition) {
+  const plan = { errors: [], resolve: value => value === "ground.z0" ? 0.15 : Number(value) };
+  const [path] = FloorPlanPaths.prepare(plan, [{ id: "access", edges, ...definition }]);
+  return { path, errors: plan.errors };
+}
+
+test("unequal edges give a continuous flat surface and thickness below z0", () => {
+  const { path, errors } = prepare({ z0: "ground.z0", thickness: 0.08 });
+  assert.deepEqual(errors, []);
+  assert.equal(path.triangles.reduce((area, triangle) => area + FloorPlanGeometryOperations.area(triangle), 0), 35);
+  const solid = FloorPlanPaths.solid(path, path.triangles);
+  assert.equal(solid.length, 2 * path.triangles.length + 5);
+  assert.ok(Math.abs(Math.min(...solid.flat().map(p => p[2])) - 0.07) < 1e-8);
+});
+
+test("rejects a crossed contour and ambiguous elevations", () => {
+  assert.match(prepare({ edges: { ...edges, b: [...edges.b].reverse() } }).errors[0].message, /cruzadas/);
+  assert.match(prepare({ z0: 0, edges: { ...edges, a: [[0, 0, 0], [10, 0, 1]] } }).errors[0].message, /use z0/);
+});
+
+test("terrain triangles retain a ridge crossing the middle of the path", () => {
+  const { path } = prepare({});
+  const faces = FloorPlanPaths.terrainFaces(path, {
+    vertices: [0, 0, 0, 5, 0, 1, 10, 0, 0, 0, 5, 0, 5, 5, 1, 10, 5, 0],
+    indices: [0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4],
+  });
+  assert.ok(Math.abs(faces.reduce((area, face) => area + FloorPlanGeometryOperations.area(face), 0) - 35) < 1e-8);
+  assert.ok(faces.flat().every(([x, , z]) => Math.abs(z - (1 - Math.abs(x - 5) / 5)) < 1e-8));
+});
+
+test("the cottage driveway resolves in the Cartesian project against the garage", () => {
+  const fs = require("node:fs");
+  for (const name of ["models/terrain", "models/metrics", "config/catalog", "models/geometry",
+    "models/geometry-domain", "models/walls", "models/model", "models/validation",
+    "models/references", "views/elements", "views/3d/slabs", "models/headroom",
+    "views/roofs", "main"]) require(`../src/${name}.js`);
+  window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync("lib/windows.json5", "utf8"));
+  const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+  plan.prepareProject(FloorPlanParser.parse(fs.readFileSync("cottage-left-living.json5", "utf8")));
+  assert.equal(plan.allPaths.length, 1, JSON.stringify(plan.errors));
+  const [driveway] = plan.allPaths;
+  const garage = plan.getRoomGeometry("garage");
+  const arrival = driveway.points.filter(p => p[1] === garage.y0());
+  assert.equal(arrival.length, 2);
+  assert.ok(arrival.every(([x]) => x > garage.x0() && x < garage.x1()));
+});

@@ -979,6 +979,10 @@
     "item-types": {
       "type": "object"
     },
+    "paths": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/path" }
+    },
     "zones": {
       "type": "array",
       "items": {
@@ -1143,6 +1147,87 @@
   },
   "additionalProperties": false,
   "definitions": {
+    "pathPoint": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "string"
+        ]
+      },
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "path": {
+      "type": "object",
+      "required": [
+        "id",
+        "edges"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "driveway",
+            "sidewalk"
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "z0": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "thickness": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "edges": {
+          "type": "object",
+          "required": [
+            "a",
+            "b"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/definitions/pathPoint"
+              }
+            },
+            "b": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/definitions/pathPoint"
+              }
+            }
+          }
+        }
+      }
+    },
     "terrain-profile-x": {
       "type": "object",
       "required": [

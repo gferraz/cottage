@@ -1104,6 +1104,7 @@ class FloorPlan {
     } catch (error) {
       this.errors.push({ category: "presentation", message: error.message });
     }
+    FloorPlanPathView.render(this);
     const visibleRoofs = this.allRoofs;
     this.renderRoofs(visibleRoofs);
     FloorPlanHeadroomView.render(this);

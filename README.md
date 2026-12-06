@@ -489,6 +489,37 @@ O controle **Camadas → Acima da camada 0** oculta a camada base da planta baix
 
 Na **Camada 0**, as faixas de altura livre sob escadas são recortadas pelos cômodos e usam a cota real de cada trecho de piso. Níveis vazios não geram zonas. Se pisos selecionados ou escadas se sobrepõem em planta, a apresentação prioriza o piso mais alto e desenha cada região uma única vez, usando a menor altura livre das superfícies acima. Nessas regiões, a coloração do cômodo cede lugar à da análise sob a escada; os cálculos e totais originais são preservados. Faixas estreitas mantêm a cor e a descrição no SVG, sem imprimir legendas sobrepostas.
 
+### Caminhos externos
+
+Declare `paths` na raiz da planta para desenhar acessos e calçadas na planta e
+na perspectiva 3D. Cada borda tem pelo menos dois pontos, em metros nas
+coordenadas da planta, e pode ter uma quantidade diferente de pontos. Liste as
+duas no mesmo sentido. O contorno liga o início de uma borda ao início da outra
+e fecha do mesmo modo na chegada. Contornos cruzados ou sem área são inválidos.
+
+```json5
+paths: [{
+  id: "front-sidewalk",
+  label: "Calçada",
+  type: "sidewalk",
+  z0: "ground-front.z0",
+  thickness: 0.08,
+  edges: {
+    a: [[0, 0], [10, 0]],
+    b: [[0, 1.5], [5, 2], [10, 1.5]]
+  }
+}]
+```
+
+Use `z0` para manter toda a face superior na mesma cota. Para uma rampa, omita
+`z0` e use `[x, y, z]` em todos os pontos: a superfície é plana dentro de
+cada triângulo do contorno. Sem cotas, o caminho acompanha a malha do terreno
+(ou a cota zero em plantas sem terreno). Coordenadas, cota e espessura aceitam
+expressões. A espessura é vertical e cresce para baixo; o padrão é zero.
+`type` escolhe a cor padrão (`driveway` ou `sidewalk`), que pode ser
+sobrescrita por `color`. Use `visible: false` para ocultar o caminho.
+Cotas próprias não modificam o relevo ao redor.
+
 ### Perfil de cotas do terreno
 
 `terrain.grading.profile` substitui a rampa padrão entre frente e fundos nas fachadas e na superfície 3D. Os dados cadastrais em `corners` permanecem preservados. Exemplo ilustrativo em JSON5:

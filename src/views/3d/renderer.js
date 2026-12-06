@@ -203,6 +203,19 @@ const FloorPlanFacades3D = {
       y0: () => part.y, y1: () => part.y + part.l,
       z0: () => part.z0, z1: () => part.z1,
     }))];
+    for (const path of plan.allPaths ?? []) {
+      if (path.visible === false) continue;
+      const zs = path.points.map(([x, y, z]) => path.followsTerrain
+        ? FloorPlanTerrainGeometry.elevationAt(terrainProfile, x + buildingOffsetX, y + buildingOffsetY) ?? 0 : z);
+      boundsSources.push({
+        x0: () => Math.min(...path.points.map(p => p[0])),
+        x1: () => Math.max(...path.points.map(p => p[0])),
+        y0: () => Math.min(...path.points.map(p => p[1])),
+        y1: () => Math.max(...path.points.map(p => p[1])),
+        z0: () => Math.min(...zs) - path.thickness,
+        z1: () => Math.max(...zs),
+      });
+    }
     if (!boundsSources.length && plan.showRoofs) {
       for (const { polygons } of FloorPlanRoofGeometry.intersectingSurfaces(plan)) {
         const points = polygons.flat();
@@ -465,7 +478,12 @@ const FloorPlanFacades3D = {
       finite,
       reportInvalid,
     };
-    if (plan.selectedFloorIds?.size !== 0) FloorPlan3DSite.render(context);
+    const hasPaths = plan.allPaths?.some(path => path.visible !== false);
+    const showTerrain = plan.selectedFloorIds?.size !== 0;
+    if (showTerrain || hasPaths) {
+      const surface = FloorPlan3DSite.render(context, showTerrain);
+      if (hasPaths) FloorPlanPathView.render3D(plan, context, surface);
+    }
     FloorPlanSlabs.render(context);
     FloorPlan3DWalls.render(context);
     FloorPlan3DElements.render(context);

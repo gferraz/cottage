@@ -226,6 +226,14 @@ const FloorPlanLegacyCoordinateReflection = {
       entry.slab?.openings?.forEach(geometry);
       window.FloorPlanOpenings.visit(entry, (item, type) => opening(item, undefined, type));
     };
+    for (const path of Array.isArray(result.paths) ? result.paths : []) {
+      for (const key of ["a", "b"]) {
+        const edge = path?.edges?.[key];
+        if (Array.isArray(edge)) path.edges[key] = edge.map(p =>
+          Array.isArray(p) && [2, 3].includes(p.length) &&
+          ["number", "string"].includes(typeof p[0]) ? point(p) : p);
+      }
+    }
     floor(result);
     result.floors?.forEach(floor);
     for (const key of ["eaves", "eave", "rake", "slope"]) delete roofDefaults[key];
