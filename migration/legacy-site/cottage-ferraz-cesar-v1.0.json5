@@ -9,7 +9,6 @@
 {
   $schema: "../../floor-plan.schema.json",
   coordinate_system: "cartesian",
-  site_coordinate_system: "cartesian",
   title: "Cottage Ferraz-César",
   summary: "Residência de dois pavimentos em terreno cadastrado com diferença de cota de 6 m entre frente e fundos.",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
@@ -70,7 +69,7 @@
     ]
   },
   // Implantação no terreno
-  building: { anchor: "terrain.front-start", position: { x: -18, y: 3 }, reference: "building-placement" },
+  building: { anchor: "terrain.front-start", position: { x: 4, y: 3 }, reference: "building-placement" },
   // Zonas de referência
   zones: [
     // Implantação estável do corpo térreo; escadas externas não deslocam a casa.

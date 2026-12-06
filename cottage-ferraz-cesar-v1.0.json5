@@ -4,11 +4,12 @@
 // walls e openings: left = x0; right = x1. front = frente; rear = fundos.
 // Beirais longitudinais: left/right = x0/x1; transversais: frente/fundos.
 // from/to preservam o sentido dos lances de escada; não precisam estar em ordem crescente.
-// Terreno cadastral e building permanecem no referencial de implantação.
+// Terreno e implantação usam X cartesiano com origem no primeiro vértice frontal.
 
 {
   $schema: "./floor-plan.schema.json",
   coordinate_system: "cartesian",
+  site_coordinate_system: "cartesian",
   title: "Cottage Ferraz-César",
   summary: "Residência de dois pavimentos em terreno cadastrado com diferença de cota de 6 m entre frente e fundos.",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
@@ -69,7 +70,7 @@
     ]
   },
   // Implantação no terreno
-  building: { anchor: "terrain.front-start", position: { x: 4, y: 3 }, reference: "building-placement" },
+  building: { anchor: "terrain.front-start", position: { x: -18, y: 3 }, reference: "building-placement" },
   // Zonas de referência
   zones: [
     // Implantação estável do corpo térreo; escadas externas não deslocam a casa.

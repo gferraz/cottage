@@ -480,7 +480,7 @@ test("migrated site plans preserve the physical position of each building refere
   for (const file of ["cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
     "cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "kitnets-balneario-camboriu.json5"]) {
     const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
-    const original = read(file), converted = read(`migration/cartesian/${file}`);
+    const original = read(`migration/legacy-site/${file}`), converted = read(file);
     const a = newPlan(), b = newPlan();
     a.prepareProject(original);
     b.prepareProject(converted, { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
@@ -499,7 +499,7 @@ test("migrated site plans preserve the physical position of each building refere
 test("migrated terrain grid preserves elevations at the same physical points", () => {
   require('../src/models/metrics');
   const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
-  const source = read("cottage-left-living.json5"), migrated = read("migration/cartesian/cottage-left-living.json5");
+  const source = read("migration/legacy-site/cottage-left-living.json5"), migrated = read("cottage-left-living.json5");
   const a = newPlan(), b = newPlan();
   a.prepareProject(source);
   b.prepareProject(migrated, { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
@@ -521,7 +521,7 @@ test("migrated site plans also load in the current renderer without changing the
   for (const file of ["cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
     "cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "kitnets-balneario-camboriu.json5"]) {
     const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
-    const original = read(file), migrated = read(`migration/cartesian/${file}`);
+    const original = read(`migration/legacy-site/${file}`), migrated = read(file);
     const a = newPlan(), b = newPlan();
     a.prepareProject(original);
     b.prepareProject(migrated);

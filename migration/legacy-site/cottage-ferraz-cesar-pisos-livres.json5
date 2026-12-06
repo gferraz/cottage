@@ -3,7 +3,6 @@
 {
   $schema: "../../floor-plan.schema.json",
   coordinate_system: "cartesian",
-  site_coordinate_system: "cartesian",
   title: "Cottage Ferraz-César — pisos livres",
   summary: "Estudo baseado em cottage-ferraz-cesar-2-level-floors.json5: terreno, mureta perimetral e lajes preservados; apenas varanda, escritório e foyer mantidos. Áreas de piso livre representam os contornos das lajes, sem divisórias.",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
@@ -43,7 +42,7 @@
       {from: "P014", to: "P001", distance: 47.462, azimuth_deg: 18.601256, azimuth_dms: "18° 36' 05\""}
     ]
   },
-  building: {anchor: "terrain.front-start", position: {x: -18, y: 3}, reference: "building-placement"},
+  building: {anchor: "terrain.front-start", position: {x: 4, y: 3}, reference: "building-placement"},
   zones: [
     { id: "building-placement", rectangle: [0, 0, 14, 18.2], visible: false},
     { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red"},

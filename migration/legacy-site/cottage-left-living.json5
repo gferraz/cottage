@@ -3,7 +3,6 @@
 {
   $schema: "../../floor-plan.schema.json",
   coordinate_system: "cartesian",
-  site_coordinate_system: "cartesian",
   title: "Cottage Ferraz-César — estar à esquerda",
   summary: "Estar e escritório intercambiados. Estar longitudinal, girado 90°, com 3,70 m de largura alinhada ao jantar e mobiliário redistribuído.",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
@@ -25,7 +24,7 @@
     grading: {
       // Coordenadas X locais do terreno: frente, limites da casa e fim da frente.
       grid: {
-        x: [-18.3872934659, -10.3872934659, -0.187293465937, -0.000293465937098],
+        x: [0, 8, 18.2, 18.387],
         rows: [
           { y: 0,    z: [0] },
           { y: "ground-front.y0 + 0.2", z: [0.15] },
@@ -53,7 +52,7 @@
       { from: "P014", to: "P001", distance: 47.462, azimuth_deg: 18.601256, azimuth_dms: "18° 36' 05\"" }
     ]
   },
-  building: { anchor: "terrain.front-start", position: { x: -18.2, y: 3 }, reference: "envelope" },
+  building: { anchor: "terrain.front-start", position: { x: 4, y: 3 }, reference: "envelope" },
   paths: [
     {
       id: "garage-driveway",
