@@ -17,6 +17,7 @@ src("models/opening-geometry");
 src("models/items");
 src("models/floor-features");
 src("models/openings");
+src("views/openings");
 src("models/diagnostics");
 src("config/coordinates");
 src("models/expressions");

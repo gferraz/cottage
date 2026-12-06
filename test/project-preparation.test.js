@@ -51,6 +51,20 @@ test("project preparation expands furniture without the view module", (t) => {
   assert.deepEqual([...plan.preparedProject.floorErrors.values()].flat(), []);
 });
 
+test("project preparation resolves openings without the opening view module", (t) => {
+  const view = globalThis.FloorPlanOpeningView;
+  t.after(() => { globalThis.FloorPlanOpeningView = view; });
+  globalThis.FloorPlanOpeningView = undefined;
+  const config = source();
+  config.floors[0].rooms[0].walls = ["front"];
+  config.floors[0].rooms[0].doors = [{ id: "entry", wall: "front", transom: true }];
+  const plan = newPlan();
+  const prepared = plan.prepareProject(config);
+  assert.deepEqual([...prepared.floorErrors.values()].flat(), []);
+  assert.ok(plan.allOpenings.some(opening => opening.id === "entry"));
+  assert.ok(plan.allWindows.some(window => window.parentDoorId === "entry"));
+});
+
 test("switching floor requests only a view and preserves prepared data and analysis identity", () => {
   const plan = newPlan();
   const prepared = plan.prepareProject(source());

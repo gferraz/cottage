@@ -687,7 +687,7 @@ class FloorPlan {
    * @returns {Object|null} Elemento visual da passagem.
    */
   addOpening(opening) {
-    return FloorPlanOpenings.addOpening(this, opening);
+    return FloorPlanOpeningView.addOpening(this, opening);
   }
 
   roomOpenings(floorConfig) {
@@ -699,19 +699,19 @@ class FloorPlan {
   }
 
   addVerticalOpening(opening, floorConfig = null) {
-    return FloorPlanOpenings.addVerticalOpening(this, opening, floorConfig);
+    return FloorPlanOpeningView.addVerticalOpening(this, opening, floorConfig);
   }
 
   clipProjection(element, geometry, opening) {
-    return FloorPlanOpenings.clipProjection(this, element, geometry, opening);
+    return FloorPlanOpeningView.clipProjection(this, element, geometry, opening);
   }
 
   renderLowerFloorProjection(floors, fromFloor, fromHeight, opening) {
-    return FloorPlanOpenings.renderLowerFloorProjection(this, floors, fromFloor, fromHeight, opening);
+    return FloorPlanOpeningView.renderLowerFloorProjection(this, floors, fromFloor, fromHeight, opening);
   }
 
   addVisibleVerticalOpenings(config, floorConfig) {
-    return FloorPlanOpenings.addVisibleVerticalOpenings(this, config, floorConfig);
+    return FloorPlanOpeningView.addVisibleVerticalOpenings(this, config, floorConfig);
   }
 
   /**
@@ -720,11 +720,11 @@ class FloorPlan {
    * @returns {Object|null} Elemento visual da janela.
    */
   addWindow(window) {
-    return FloorPlanOpenings.addWindow(this, window);
+    return FloorPlanOpeningView.addWindow(this, window);
   }
 
   renderWallFeature(feature, baseClass) {
-    return FloorPlanOpenings.renderWallFeature(this, feature, baseClass);
+    return FloorPlanOpeningView.renderWallFeature(this, feature, baseClass);
   }
 
   normalizeOpening(opening) {
