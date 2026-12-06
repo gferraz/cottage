@@ -3,6 +3,13 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../src/views/viewport.js');
 
+test('drag translates the rotated viewport in metres without mutating its starting origin', () => {
+  const origin = [-7, 3];
+  assert.deepEqual(FloorPlanViewport.originAfterDrag(origin, 80, -40, 20), [-3, 1]);
+  assert.deepEqual(origin, [-7, 3]);
+  assert.deepEqual(FloorPlanViewport.originAfterDrag(origin, -20, 60, 20), [-8, 6]);
+});
+
 test('responsive scale changes redraw existing elevations once at the new scale', () => {
   const styles = new Map();
   const definitions = [{ direction: 'front' }];
