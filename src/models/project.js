@@ -25,9 +25,10 @@ const FloorPlanProject = {
         message: `Escada ${stair.id}: os lances têm alturas de espelho diferentes (${flights.map((part, i) => `${part.id}: ${(rises[i] * 100).toFixed(2)} cm`).join('; ')}). Ajuste as cotas ou risers para uniformizar.`,
       });
     }
-    const floorErrors = new Map(model.floors.map((floor) =>
-      [floor, FloorPlanReferences.collectFloorFeatureErrors(plan, floor)]));
-    plan.prepareGlobalLists(config);
+    const floorFeatures = new Map(model.floors.map((floor) =>
+      [floor, FloorPlanReferences.prepareFloorFeatures(plan, floor)]));
+    const floorErrors = new Map([...floorFeatures].map(([floor, features]) => [floor, features.errors]));
+    plan.prepareGlobalLists(config, floorFeatures);
     FloorPlanRoomArea.prepareNetAreas(plan);
     plan.allSlabs = FloorPlanSlabs.collect(plan);
     FloorPlanHeadroom.prepare(plan);

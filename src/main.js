@@ -483,8 +483,8 @@ class FloorPlan {
     return FloorPlanReferences.validateInactiveFloorFeatures(this, config, activeFloorIndex);
   }
 
-  prepareGlobalLists(config) {
-    return FloorPlanReferences.prepareGlobalLists(this, config);
+  prepareGlobalLists(config, floorFeatures) {
+    return FloorPlanReferences.prepareGlobalLists(this, config, floorFeatures);
   }
 
   createRoomReference(id) {

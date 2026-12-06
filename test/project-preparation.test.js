@@ -87,6 +87,29 @@ test("cached floor diagnostics are reused without duplicating active-render erro
   assert.equal(FloorPlanProject.viewErrors(prepared, ground, false).length, 1);
 });
 
+test("floor features are prepared once and shared by diagnostics and global lists", (t) => {
+  const config = source();
+  config.floors[0].items = [
+    { id: "valid", pos: [1, 1], size: [1, 1, 1] },
+    { id: "invalid", pos: ["missing.x0", 0], size: [1, 1, 1] },
+  ];
+  config.floors[0].rooms[0].walls = ["front"];
+  config.floors[0].rooms[0].doors = [{ id: "entry", wall: "front", transom: true }];
+  const original = FloorPlanReferences.prepareFloorFeatures;
+  const calls = [];
+  t.mock.method(FloorPlanReferences, "prepareFloorFeatures", function(plan, floor) {
+    calls.push(floor.id);
+    return original.call(this, plan, floor);
+  });
+  const plan = newPlan();
+  const prepared = plan.prepareProject(config);
+  assert.deepEqual(calls, ["ground", "upper"]);
+  assert.deepEqual(plan.allItems.map(item => item.id), ["valid"]);
+  assert.equal(prepared.floorErrors.get(plan.model.floors[0]).filter(error => error.category === "item").length, 1);
+  assert.ok(plan.allOpenings.some(opening => opening.id === "entry"));
+  assert.ok(plan.allWindows.some(window => window.parentDoorId === "entry"));
+});
+
 test("a new project revision invalidates prepared geometry and analyses explicitly", () => {
   const plan = newPlan();
   const first = plan.prepareProject(source());

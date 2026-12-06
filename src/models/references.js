@@ -524,8 +524,10 @@ const FloorPlanReferences = {
     return [...globalGuides, ...(floorConfig.guides ?? [])];
   },
 
-  collectFloorFeatureErrors(plan, floorConfig) {
+  prepareFloorFeatures(plan, floorConfig) {
     const errors = [];
+    const items = [];
+    const openings = [];
     const scoped = FloorPlanGeometry.inContext(plan, {
       floorZ: Number(floorConfig.z0 ?? 0), floorId: floorConfig.id ?? null,
     });
@@ -543,7 +545,9 @@ const FloorPlanReferences = {
     });
     (window.FloorPlanElements?.items(scoped, floorConfig) ?? floorConfig.items ?? []).forEach((item, index) => {
       try {
-        scoped.normalizeGeometry(scoped.resolveItemType(item));
+        const resolvedItem = scoped.resolveItemType(item);
+        const geometry = scoped.normalizeGeometry(resolvedItem);
+        items.push({ ...resolvedItem, ...geometry });
       } catch (error) {
         errors.push({
           index,
@@ -558,7 +562,7 @@ const FloorPlanReferences = {
     ].forEach((opening, index) => {
       if (scoped.isVerticalOpening(opening)) return;
       try {
-        scoped.normalizeOpening(opening);
+        openings.push(scoped.normalizeOpening(opening));
       } catch (error) {
         errors.push({
           index,
@@ -568,7 +572,11 @@ const FloorPlanReferences = {
         });
       }
     });
-    return errors;
+    return { errors, items, openings };
+  },
+
+  collectFloorFeatureErrors(plan, floorConfig) {
+    return this.prepareFloorFeatures(plan, floorConfig).errors;
   },
 
   validateInactiveFloorFeatures(plan, config, activeFloorIndex) {
@@ -577,7 +585,7 @@ const FloorPlanReferences = {
     });
   },
 
-  prepareGlobalLists(plan, config) {
+  prepareGlobalLists(plan, config, floorFeatures = null) {
     const floors = config.floors ?? [{ id: null, label: null, ...config }];
     plan.allStairs = (plan.model?.stairs ?? []).filter(({ stair }) => plan.stairDefinitions?.get(stair.id) === stair)
       .map(({ stair, floor, floorId, floorLabel }) => ({
@@ -622,31 +630,15 @@ const FloorPlanReferences = {
           floorLabel: floorConfig.label,
         });
       });
-      (window.FloorPlanElements?.items(scoped, floorConfig) ?? floorConfig.items ?? []).forEach((item) => {
+      const features = floorFeatures?.get(floorConfig) ?? (config.floors ? undefined : floorFeatures?.get(config))
+        ?? this.prepareFloorFeatures(plan, floorConfig);
+      features.items.forEach(item => plan.allItems.push({
+        ...item, floorId: floorConfig.id, floorLabel: floorConfig.label,
+      }));
+      features.openings.forEach((feature) => {
+        const target = feature.type === "window" ? plan.allWindows : plan.allOpenings;
+        target.push({ ...feature, floorId: floorConfig.id, floorLabel: floorConfig.label });
         try {
-          const resolvedItem = scoped.resolveItemType(item);
-          const geometry = scoped.normalizeGeometry(resolvedItem);
-          plan.allItems.push({
-            ...resolvedItem,
-            ...geometry,
-            floorId: floorConfig.id,
-            floorLabel: floorConfig.label,
-          });
-        } catch {
-          // The active-floor render path records the detailed error.
-        }
-      });
-      FloorPlanOpenings.forFloor(scoped, floorConfig).forEach((opening) => {
-        if (scoped.isVerticalOpening(opening)) return;
-        try {
-          const feature = scoped.normalizeOpening(opening);
-          const target =
-            feature.type === "window" ? plan.allWindows : plan.allOpenings;
-          target.push({
-            ...feature,
-            floorId: floorConfig.id,
-            floorLabel: floorConfig.label,
-          });
           const transom = FloorPlanOpenings.transomForDoor(scoped, feature);
           if (transom) plan.allWindows.push({
             ...transom,
