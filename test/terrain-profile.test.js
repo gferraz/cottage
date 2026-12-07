@@ -224,8 +224,8 @@ test("Cartesian cadastral frame keeps X right and Y into the lot for either boun
 
 test("current site plans start at the Cartesian front-right cadastral corner", () => {
   const fs = require("node:fs");
-  for (const file of ["cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
-    "cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "kitnets-balneario-camboriu.json5"]) {
+  for (const file of ["archive/cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
+    "archive/cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "archive/kitnets-balneario-camboriu.json5"]) {
     const source = FloorPlanParser.parse(fs.readFileSync(file, "utf8"));
     const corners = source.terrain.boundary_order.map(id => source.terrain.corners[id]);
     const frame = terrain.cadastralFrame(corners, { cartesian: true });

@@ -478,10 +478,17 @@ test("Cartesian terrain grid references use the building minimum X edge", () => 
 
 test("migrated site plans preserve the physical position of each building reference", () => {
   require('../src/models/metrics');
-  for (const file of ["cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
-    "cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "kitnets-balneario-camboriu.json5"]) {
-    const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
-    const original = read(`migration/legacy-site/${file}`), converted = read(file);
+  const plans = [
+    "cottage-ferraz-cesar-2-level-floors.json5",
+    "cottage-ferraz-cesar-v1.0.json5",
+    "cottage-ferraz-cesar-pisos-livres.json5",
+    "cottage-left-living.json5",
+    "kitnets-balneario-camboriu.json5",
+  ];
+  const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
+  for (const file of plans) {
+    const convertedPath = fs.existsSync(file) ? file : `archive/${file}`;
+    const original = read(`migration/legacy-site/${file}`), converted = read(convertedPath);
     const a = newPlan(), b = newPlan();
     a.prepareProject(original);
     b.prepareProject(converted, { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
@@ -519,8 +526,8 @@ test("migrated terrain grid preserves elevations at the same physical points", (
 
 test("active site plans prepare in Cartesian coordinates without changing their placement", () => {
   require('../src/models/metrics');
-  for (const file of ["cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
-    "cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "kitnets-balneario-camboriu.json5"]) {
+  for (const file of ["archive/cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
+    "archive/cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "archive/kitnets-balneario-camboriu.json5"]) {
     const source = FloorPlanParser.parse(fs.readFileSync(file, "utf8"));
     const expected = structuredClone(source.building.position);
     const plan = newPlan();

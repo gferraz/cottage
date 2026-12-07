@@ -30,8 +30,8 @@ const normalize = dxf => {
   }).sort();
 };
 test('active plans retain Cartesian DXF entities and opening IDs after reload', () => {
-  for (const file of ['cottage-ferraz-cesar-2-level-floors.json5', 'cottage-ferraz-cesar-v1.0.json5',
-    'cottage-ferraz-cesar-pisos-livres.json5', 'cottage-left-living.json5', 'kitnets-balneario-camboriu.json5']) {
+  for (const file of ['archive/cottage-ferraz-cesar-2-level-floors.json5', 'cottage-ferraz-cesar-v1.0.json5',
+    'archive/cottage-ferraz-cesar-pisos-livres.json5', 'cottage-left-living.json5', 'archive/kitnets-balneario-camboriu.json5']) {
     const source = FloorPlanParser.parse(fs.readFileSync(file, 'utf8'));
     const make = input => {
       const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });

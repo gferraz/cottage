@@ -42,5 +42,6 @@ src("views/stair-headroom");
 src("models/stair-access");
 src("views/stair-access");
 src("models/paths");
+src("models/metrics");
 
 src("models/project");
