@@ -224,7 +224,7 @@ const FloorPlanFacades3D = {
         y0: () => Math.min(...path.points.map(p => p[1])),
         y1: () => Math.max(...path.points.map(p => p[1])),
         z0: () => Math.min(...zs) - path.thickness,
-        z1: () => Math.max(...zs),
+        z1: () => Math.max(...zs) + path.height,
       });
     }
     if (!boundsSources.length && plan.showRoofs) {

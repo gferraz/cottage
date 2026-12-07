@@ -1161,8 +1161,11 @@
     "path": {
       "type": "object",
       "required": [
-        "id",
-        "edges"
+        "id"
+      ],
+      "oneOf": [
+        { "required": ["edges"] },
+        { "required": ["edge"], "properties": { "type": { "const": "fence" } } }
       ],
       "additionalProperties": false,
       "properties": {
@@ -1176,7 +1179,8 @@
         "type": {
           "enum": [
             "driveway",
-            "sidewalk"
+            "sidewalk",
+            "fence"
           ]
         },
         "color": {
@@ -1201,6 +1205,20 @@
               "type": "string"
             }
           ]
+        },
+        "height": {
+          "anyOf": [
+            { "type": "number", "minimum": 0 },
+            { "type": "string" }
+          ],
+          "description": "Altura acima da superfície do terreno, usada por cercas."
+        },
+        "edge": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/definitions/pathPoint" },
+          "description": "Eixo central de uma cerca; thickness define sua largura."
         },
         "edges": {
           "type": "object",

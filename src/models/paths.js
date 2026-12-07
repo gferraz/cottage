@@ -63,7 +63,29 @@ const FloorPlanPaths = {
           throw new Error("informe um ID único para o caminho");
         }
         ids.add(path.id);
-        const { a, b } = path.edges ?? {};
+        let { a, b } = path.edges ?? {};
+        if (path.edge !== undefined) {
+          if (path.type !== "fence" || !Array.isArray(path.edge) || path.edge.length !== 2 ||
+              !path.edge.every(point => Array.isArray(point) && [2, 3].includes(point.length))) {
+            throw new Error("edge precisa conter dois pontos e só pode ser usado por cercas");
+          }
+          const center = path.edge.map(point => point.map(value => {
+            if (typeof value !== "number" && typeof value !== "string") throw new Error("medida inválida");
+            const resolved = plan.resolve(value);
+            if (!Number.isFinite(resolved)) throw new Error("medida inválida");
+            return resolved;
+          }));
+          const dx = center[1][0] - center[0][0], dy = center[1][1] - center[0][1];
+          const length = Math.hypot(dx, dy);
+          if (length <= this.epsilon) throw new Error("edge precisa ter comprimento maior que zero");
+          const halfWidth = Number(plan.resolve(path.thickness ?? 0)) / 2;
+          if (!Number.isFinite(halfWidth) || halfWidth <= 0) throw new Error("cercas precisam de thickness maior que zero");
+          const nx = -dy / length * halfWidth, ny = dx / length * halfWidth;
+          a = [[center[0][0] + nx, center[0][1] + ny, ...center[0].slice(2)],
+            [center[1][0] + nx, center[1][1] + ny, ...center[1].slice(2)]];
+          b = [[center[0][0] - nx, center[0][1] - ny, ...center[0].slice(2)],
+            [center[1][0] - nx, center[1][1] - ny, ...center[1].slice(2)]];
+        }
         if (![a, b].every(edge => Array.isArray(edge) && edge.length >= 2)) {
           throw new Error("edges.a e edges.b precisam de pelo menos dois pontos cada");
         }
@@ -84,10 +106,11 @@ const FloorPlanPaths = {
         const followsTerrain = !hasZ && path.z0 === undefined;
         const z0 = path.z0 === undefined ? 0 : resolve(path.z0);
         const thickness = resolve(path.thickness ?? 0);
-        if (thickness < 0) throw new Error("thickness deve ser maior ou igual a zero");
+        const height = resolve(path.height ?? 0);
+        if (thickness < 0 || height < 0) throw new Error("thickness e height devem ser maiores ou iguais a zero");
         const points = input.map(p => [resolve(p[0]), resolve(p[1]), hasZ ? resolve(p[2]) : z0]);
         const triangles = this.triangulate(points);
-        return [{ ...path, points, triangles, thickness, followsTerrain }];
+        return [{ ...path, points, triangles, thickness, height, followsTerrain }];
       } catch (error) {
         plan.errors.push({ category: "presentation", message: `Caminho ${path?.id ?? index + 1}: ${error.message}` });
         return [];
@@ -116,17 +139,24 @@ const FloorPlanPaths = {
   },
 
   solid(path, faces) {
-    if (!path.thickness) return faces;
+    if (!path.thickness && !path.height) return faces;
     const boundary = path.points.map((a, i) => [a, path.points[(i + 1) % path.points.length]]);
     return faces.flatMap(face => {
       const below = face.map(([x, y, z]) => [x, y, z - path.thickness]);
+      const above = path.height ? face.map(([x, y, z]) => [x, y, z + path.height]) : face;
       const sides = face.flatMap((a, i) => {
         const j = (i + 1) % face.length;
         const b = face[j];
-        return boundary.some(([c, d]) => this.onSegment(c, d, a) && this.onSegment(c, d, b))
-          ? [[b, a, below[i], below[j]]] : [];
+        if (!boundary.some(([c, d]) => this.onSegment(c, d, a) && this.onSegment(c, d, b))) return [];
+        const walls = [];
+        if (path.thickness) walls.push([b, a, below[i], below[j]]);
+        if (path.height) walls.push([a, b, above[j], above[i]]);
+        return walls;
       });
-      return [face, [...below].reverse(), ...sides];
+      return [...(path.height ? [face, above] : [face]), ...(path.thickness ? [[...below].reverse()] : []),
+        ...(path.height && path.thickness
+          ? face.map((point, i) => [below[i], below[(i + 1) % face.length], above[(i + 1) % face.length], above[i]])
+          : []), ...sides];
     });
   },
 };

@@ -1,4 +1,34 @@
 const FloorPlanReferences = {
+  registerTerrainCornerReferences(plan, config) {
+    const terrain = config.terrain;
+    if (!terrain?.corners || !terrain.boundary_order?.length) return;
+    const corners = terrain.boundary_order.map(id => ({ id, ...terrain.corners[id] }));
+    if (corners.some(point => !Number.isFinite(Number(point.easting)) || !Number.isFinite(Number(point.northing)))) return;
+    const frame = FloorPlanTerrainGeometry.cadastralFrame(corners, {
+      cartesian: plan.model?.coordinateFrame === "cartesian",
+    });
+    const local = corners.map(point => FloorPlanTerrainGeometry.cadastralPoint(frame, point));
+    const minX = Math.min(...local.map(point => point.x));
+    const minY = Math.min(...local.map(point => point.y));
+    const offsetX = -minX + 2;
+    const offsetY = -minY + 2;
+    const bounds = plan.buildingReferenceBounds();
+    const position = config.building?.position ?? { x: 0, y: 0 };
+    const placementX = offsetX + Number(position.x ?? 0) - bounds.x0;
+    const placementY = offsetY + Number(position.y ?? 0) - bounds.y0;
+    for (const point of local) {
+      if (plan.references.has(point.id)) continue;
+      const x = point.x + offsetX - placementX;
+      const y = point.y + offsetY - placementY;
+      plan.references.set(point.id, Object.fromEntries([
+        ["x", x], ["x0", x], ["x1", x], ["xc", x],
+        ["y", y], ["y0", y], ["y1", y], ["yc", y],
+        ["z0", Number(point.z ?? 0)], ["z1", Number(point.z ?? 0)], ["zc", Number(point.z ?? 0)],
+        ["w", 0], ["l", 0], ["h", 0], ["area", 0],
+      ].map(([name, value]) => [name, () => value])));
+    }
+  },
+
   prepareRoomReferences(plan, config) {
     // These collections are part of the plan state even before the first
     // configuration is prepared. Keep the preparation safe for a fresh plan

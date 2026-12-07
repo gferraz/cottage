@@ -16,6 +16,7 @@ const FloorPlanProject = {
     plan.warnings = model.warnings;
     plan.itemTypes = { ...(plan.catalog.items ?? {}), ...(config["item-types"] ?? {}) };
     plan.prepareRoomReferences(config);
+    FloorPlanReferences.registerTerrainCornerReferences(plan, config);
     if (model.coordinateSystem === "legacy" && model.coordinateFrame === "cartesian" &&
         !FloorPlanCoordinates.readState(source).normalized) {
       FloorPlanLegacyCoordinateReflection.prepareSitePlacement(plan, config);
