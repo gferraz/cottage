@@ -6218,6 +6218,14 @@ const FloorPlanViewport = {
     this.updateSummary(plan);
   },
 
+  centerOnX(plan, coordinate) {
+    if (!plan.viewport || !Number.isFinite(coordinate)) return;
+    plan.viewport.origin[0] = coordinate - plan.viewport.size[0] / 2;
+    plan.root.style.setProperty("--viewport-origin-x", plan.viewport.origin[0]);
+    this.updateTerrain(plan);
+    this.updateSummary(plan);
+  },
+
   resize(plan) {
     const previousScale = plan.viewportScale;
     const [width] = plan.viewport.size;
@@ -6955,6 +6963,7 @@ const FloorPlanTerrain = {
       !terrain?.corners ||
       !terrain.boundary_order?.length
     ) {
+      plan.centerTerrainFrontOnNextRender = false;
       window.FloorPlanViewport?.setTerrainOffset?.(plan);
       return;
     }
@@ -7025,6 +7034,14 @@ const FloorPlanTerrain = {
     };
     const frontEdge = terrain.front?.edge ?? order.slice(0, 2);
     const rearEdge = terrain.rear?.edge ?? order.slice(-2);
+    if (plan.centerTerrainFrontOnNextRender) {
+      const frontPoints = frontEdge.map(id => localCorners.find(point => point.id === id)).filter(Boolean);
+      if (frontPoints.length) {
+        const midpoint = frontPoints.reduce((sum, point) => sum + point.x, 0) / frontPoints.length;
+        window.FloorPlanViewport?.centerOnX?.(plan, midpoint);
+      }
+      plan.centerTerrainFrontOnNextRender = false;
+    }
     plan.terrainReference = {
       frontStart: { x: offsetX, y: offsetY },
       bounds: { x0: minX + offsetX, x1: maxX + offsetX,
@@ -7794,16 +7811,17 @@ const FloorPlanFacades = {
       const configuredWidth = Number(plan.viewport?.size?.[0] ?? width + padding * 2);
       const viewportWidth = FloorPlanFacadeGeometry.viewportWidth(direction, configuredWidth, width, padding);
       const frontAligned = direction === "front";
+      const terrainFrontAligned = frontAligned || direction === "rear";
       const viewportOriginX = Number(plan.viewport?.origin?.[0] ?? 0);
       const buildingOffsetX =
         Number.parseFloat(
           getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
         ) || 0;
-      const horizontalOrigin = frontAligned
+      const horizontalOrigin = terrainFrontAligned
         ? viewportOriginX - buildingOffsetX
         : rawMin - (viewportWidth - width) / 2;
       // Keep the existing local-coordinate expressions while changing only
-      // their origin for the front elevation. The padding is already added
+      // their origin for the front and rear elevations. The padding is already added
       // by those expressions, so do not include it in the origin twice.
       const min = horizontalOrigin + padding;
       const roofTop = facadeRoofs.reduce((highest, roof) => {
@@ -19112,6 +19130,7 @@ class FloorPlan {
     this.prepareProject(config);
     if (!preservePresentation) this.resetVisibility();
     this.configureViewport(this.model.viewport);
+    this.centerTerrainFrontOnNextRender = !preservePresentation;
     const result = this.renderView({ preservePresentation });
     const sourceElement = document.querySelector("#project-source");
     if (sourceElement) {

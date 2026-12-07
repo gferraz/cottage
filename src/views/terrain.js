@@ -82,6 +82,7 @@ const FloorPlanTerrain = {
       !terrain?.corners ||
       !terrain.boundary_order?.length
     ) {
+      plan.centerTerrainFrontOnNextRender = false;
       window.FloorPlanViewport?.setTerrainOffset?.(plan);
       return;
     }
@@ -152,6 +153,14 @@ const FloorPlanTerrain = {
     };
     const frontEdge = terrain.front?.edge ?? order.slice(0, 2);
     const rearEdge = terrain.rear?.edge ?? order.slice(-2);
+    if (plan.centerTerrainFrontOnNextRender) {
+      const frontPoints = frontEdge.map(id => localCorners.find(point => point.id === id)).filter(Boolean);
+      if (frontPoints.length) {
+        const midpoint = frontPoints.reduce((sum, point) => sum + point.x, 0) / frontPoints.length;
+        window.FloorPlanViewport?.centerOnX?.(plan, midpoint);
+      }
+      plan.centerTerrainFrontOnNextRender = false;
+    }
     plan.terrainReference = {
       frontStart: { x: offsetX, y: offsetY },
       bounds: { x0: minX + offsetX, x1: maxX + offsetX,

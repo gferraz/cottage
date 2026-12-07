@@ -1016,6 +1016,7 @@ class FloorPlan {
     this.prepareProject(config);
     if (!preservePresentation) this.resetVisibility();
     this.configureViewport(this.model.viewport);
+    this.centerTerrainFrontOnNextRender = !preservePresentation;
     const result = this.renderView({ preservePresentation });
     const sourceElement = document.querySelector("#project-source");
     if (sourceElement) {

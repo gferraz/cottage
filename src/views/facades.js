@@ -404,16 +404,17 @@ const FloorPlanFacades = {
       const configuredWidth = Number(plan.viewport?.size?.[0] ?? width + padding * 2);
       const viewportWidth = FloorPlanFacadeGeometry.viewportWidth(direction, configuredWidth, width, padding);
       const frontAligned = direction === "front";
+      const terrainFrontAligned = frontAligned || direction === "rear";
       const viewportOriginX = Number(plan.viewport?.origin?.[0] ?? 0);
       const buildingOffsetX =
         Number.parseFloat(
           getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
         ) || 0;
-      const horizontalOrigin = frontAligned
+      const horizontalOrigin = terrainFrontAligned
         ? viewportOriginX - buildingOffsetX
         : rawMin - (viewportWidth - width) / 2;
       // Keep the existing local-coordinate expressions while changing only
-      // their origin for the front elevation. The padding is already added
+      // their origin for the front and rear elevations. The padding is already added
       // by those expressions, so do not include it in the origin twice.
       const min = horizontalOrigin + padding;
       const roofTop = facadeRoofs.reduce((highest, roof) => {

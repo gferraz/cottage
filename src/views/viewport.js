@@ -42,6 +42,14 @@ const FloorPlanViewport = {
     this.updateSummary(plan);
   },
 
+  centerOnX(plan, coordinate) {
+    if (!plan.viewport || !Number.isFinite(coordinate)) return;
+    plan.viewport.origin[0] = coordinate - plan.viewport.size[0] / 2;
+    plan.root.style.setProperty("--viewport-origin-x", plan.viewport.origin[0]);
+    this.updateTerrain(plan);
+    this.updateSummary(plan);
+  },
+
   resize(plan) {
     const previousScale = plan.viewportScale;
     const [width] = plan.viewport.size;
