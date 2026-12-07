@@ -56,21 +56,19 @@
   paths: [
     {
       id: "left-lot-fence",
-      label: "Cerca lateral esquerda — 20 m",
       type: "fence",
       color: "#755d42",
       height: 1.1,
       thickness: 0.08,
-      edge: [["P001.x", "P001.y"], ["P001.x - 1.551908807", "P001.y + 17.93969857"]]
+      edge: [["P001.x", "P001.y"], ["P001.x - 1.55", "P001.y + 17.94"]]
     },
     {
       id: "right-lot-fence",
-      label: "Cerca lateral direita — 20 m",
       type: "fence",
       color: "#755d42",
       height: 1.1,
       thickness: 0.08,
-      edge: [["P002.x", "P002.y"], ["P002.x - 1.213255135", "P002.y + 17.96316638"]]
+      edge: [["P002.x", "P002.y"], ["P002.x - 1.21", "P002.y + 17.96"]]
     },
     {
       id: "garage-driveway",
