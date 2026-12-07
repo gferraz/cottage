@@ -18120,7 +18120,17 @@ class FloorPlan {
    * @param {Object|null} [options.catalog] Catálogo de tipos e cores reutilizáveis.
    * @param {number} [options.scale=56] Escala inicial em pixels por metro.
    */
-  constructor({ root, catalog = null, terrainLayer = null, guidesLayer = null, facadeLayer = null, secondaryFacadeLayer = null, facade3dLayer = null, facade3dCameraControls = null, solarSeasonSelect = null, solarTimeDisplay = null, solarTimePrevious = null, solarTimeNext = null, viewportSummary = null, titleElement = null, floorOptions = null, roomList = null, itemList = null, roofList = null, floorSummary = null, roomCountSummary = null, summary = null, usefulAreaSummary = null, boundsSummary = null, terrainSummary = null, openingList = null, windowList = null, naturalList = null, errorList = null, downloadButton = null, markdownButton = null, dxfButton = null, multiFloorSwitch = null, roofSwitch = null, headroomSwitch = null, itemsSwitch = null, visibilityHeading = null, jsonInput = null, layerOptions = null, scale = 56 }) {
+  constructor(options) {
+    this.initState(options);
+    this.initLayers();
+    this.bindViewport();
+    this.bindExports();
+    this.bindVisibilityControls();
+    this.bindSolarAndCameraControls();
+    this.bindFileInput();
+  }
+
+  initState({ root, catalog = null, terrainLayer = null, guidesLayer = null, facadeLayer = null, secondaryFacadeLayer = null, facade3dLayer = null, facade3dCameraControls = null, solarSeasonSelect = null, solarTimeDisplay = null, solarTimePrevious = null, solarTimeNext = null, viewportSummary = null, titleElement = null, floorOptions = null, roomList = null, itemList = null, roofList = null, floorSummary = null, roomCountSummary = null, summary = null, usefulAreaSummary = null, boundsSummary = null, terrainSummary = null, openingList = null, windowList = null, naturalList = null, errorList = null, downloadButton = null, markdownButton = null, dxfButton = null, multiFloorSwitch = null, roofSwitch = null, headroomSwitch = null, itemsSwitch = null, visibilityHeading = null, jsonInput = null, layerOptions = null, scale = 56 }) {
     this.root = root;
     this.catalog = catalog || window.FloorPlanCatalog || { colors: {}, items: {}, openings: {} };
     this.terrainLayer = terrainLayer;
@@ -18205,107 +18215,123 @@ class FloorPlan {
     this.viewportScale = scale;
     this.pointerPan = null;
     this.layerCutoff = null;
+  }
+
+  initLayers() {
     this.projectionLayer = document.createElement("div");
     this.projectionLayer.className = "floor-projection-layer";
-    root.prepend(this.projectionLayer);
+    this.root.prepend(this.projectionLayer);
     this.multiFloorLayer = document.createElement("div");
     this.multiFloorLayer.className = "multi-floor-layer";
-    root.prepend(this.multiFloorLayer);
+    this.root.prepend(this.multiFloorLayer);
     this.multiFloorMode = false;
     this.showRoofs = true;
 
-    root.style.setProperty("--m", `${scale}px`);
-    root.addEventListener("pointerdown", (event) => this.beginViewportPan(event));
-    root.addEventListener("pointermove", (event) => this.updateViewportPan(event));
-    root.addEventListener("pointerup", (event) => this.endViewportPan(event));
-    root.addEventListener("pointercancel", (event) => this.endViewportPan(event));
-    root.addEventListener("lostpointercapture", () => { this.pointerPan = null; });
+    this.root.style.setProperty("--m", `${this.viewportScale}px`);
+  }
+
+  bindViewport() {
+    this.root.addEventListener("pointerdown", (event) => this.beginViewportPan(event));
+    this.root.addEventListener("pointermove", (event) => this.updateViewportPan(event));
+    this.root.addEventListener("pointerup", (event) => this.endViewportPan(event));
+    this.root.addEventListener("pointercancel", (event) => this.endViewportPan(event));
+    this.root.addEventListener("lostpointercapture", () => { this.pointerPan = null; });
     FloorPlanDom.configureWallTooltip(this);
     if (typeof ResizeObserver !== "undefined") {
       this.viewportResizeObserver = new ResizeObserver(() => this.resizeViewport());
-      this.viewportResizeObserver.observe(root.parentElement || root);
+      this.viewportResizeObserver.observe(this.root.parentElement || this.root);
     } else if (typeof window !== "undefined") {
       window.addEventListener("resize", () => this.resizeViewport());
     }
-    const hideControl = (control, selector, { hideInput = false } = {}) => {
-      if (hideInput) control.hidden = true;
-      control.closest(selector)?.toggleAttribute("hidden", true);
-    };
+  }
 
-    if (downloadButton) downloadButton.addEventListener("click", () => this.downloadHtml());
-    if (markdownButton) markdownButton.addEventListener("click", () => this.downloadMarkdown());
-    if (dxfButton) dxfButton.addEventListener("click", () => FloorPlanExport.downloadDxf(this));
-    [downloadButton, markdownButton, dxfButton].forEach((button) => {
+  hideControl(control, selector, { hideInput = false } = {}) {
+    if (hideInput) control.hidden = true;
+    control.closest(selector)?.toggleAttribute("hidden", true);
+  }
+
+  bindExports() {
+    if (this.downloadButton) this.downloadButton.addEventListener("click", () => this.downloadHtml());
+    if (this.markdownButton) this.markdownButton.addEventListener("click", () => this.downloadMarkdown());
+    if (this.dxfButton) this.dxfButton.addEventListener("click", () => FloorPlanExport.downloadDxf(this));
+    [this.downloadButton, this.markdownButton, this.dxfButton].forEach((button) => {
       if (button) button.hidden = true;
     });
-    if (multiFloorSwitch) {
-      hideControl(multiFloorSwitch, ".visibility-switch", { hideInput: true });
-      multiFloorSwitch.checked = false;
-      multiFloorSwitch.addEventListener("change", () => {
-        this.multiFloorMode = multiFloorSwitch.checked;
+  }
+
+  bindVisibilityControls() {
+    if (this.multiFloorSwitch) {
+      this.hideControl(this.multiFloorSwitch, ".visibility-switch", { hideInput: true });
+      this.multiFloorSwitch.checked = false;
+      this.multiFloorSwitch.addEventListener("change", () => {
+        this.multiFloorMode = this.multiFloorSwitch.checked;
         this.renderMultiFloorUnderlay();
       });
     }
-    this.itemsSwitch = itemsSwitch;
-    this.showItems = itemsSwitch?.checked ?? true;
-    itemsSwitch?.addEventListener("change", () => {
-      this.showItems = itemsSwitch.checked;
+    this.showItems = this.itemsSwitch?.checked ?? true;
+    this.itemsSwitch?.addEventListener("change", () => {
+      this.showItems = this.itemsSwitch.checked;
       this.root.classList.toggle("hide-items", !this.showItems);
       if (!this.currentConfig) return;
       this.renderFacades(this.facadeDefinitions);
       this.renderFacade3D();
     });
-    this.headroomSwitch = headroomSwitch;
-    if (headroomSwitch) {
-      headroomSwitch.checked = true;
-      headroomSwitch.addEventListener("change", () => {
-        this.root.classList.toggle("hide-headroom", !headroomSwitch.checked);
+    if (this.headroomSwitch) {
+      this.headroomSwitch.checked = true;
+      this.headroomSwitch.addEventListener("change", () => {
+        this.root.classList.toggle("hide-headroom", !this.headroomSwitch.checked);
       });
     }
-    if (roofSwitch) {
-      hideControl(roofSwitch, ".visibility-switch", { hideInput: true });
-      roofSwitch.checked = false;
-      roofSwitch.addEventListener("change", () => {
-        this.showRoofs = roofSwitch.checked;
-        this.hiddenRoofs = new Set(roofSwitch.checked ? [] : (this.allRoofs ?? []).map(roof => roof.id));
+    if (this.roofSwitch) {
+      this.hideControl(this.roofSwitch, ".visibility-switch", { hideInput: true });
+      this.roofSwitch.checked = false;
+      this.roofSwitch.addEventListener("change", () => {
+        this.showRoofs = this.roofSwitch.checked;
+        this.hiddenRoofs = new Set(this.showRoofs ? [] : (this.allRoofs ?? []).map(roof => roof.id));
         this.renderView();
         this.updateRoofVisibility();
         if (this.currentConfig) this.renderFacade3D();
       });
     }
-    if (layerOptions) {
-      hideControl(layerOptions, ".layer-selector");
-      layerOptions.addEventListener("change", (event) => {
+    if (this.layerOptions) {
+      this.hideControl(this.layerOptions, ".layer-selector");
+      this.layerOptions.addEventListener("change", (event) => {
         this.layerCutoff = event.target.value === "all"
           ? null
           : event.target.value === "above-zero" ? "above-zero" : Number(event.target.value);
         this.updateLayerVisibility();
       });
     }
-    if (floorOptions) {
-      hideControl(floorOptions, ".floor-selector");
-      floorOptions.addEventListener("change", (event) => {
+    if (this.floorOptions) {
+      this.hideControl(this.floorOptions, ".floor-selector");
+      this.floorOptions.addEventListener("change", (event) => {
         const input = event.target;
         if (input.name === "floor-selection") this.toggleFloor(input.value, input.checked);
       });
     }
-    if (solarSeasonSelect) {
-      solarSeasonSelect.addEventListener("change", () => {
-        this.solarSeason = solarSeasonSelect.value;
+  }
+
+  bindSolarAndCameraControls() {
+    if (this.solarSeasonSelect) {
+      this.solarSeasonSelect.addEventListener("change", () => {
+        this.solarSeason = this.solarSeasonSelect.value;
         this.updateSolarTimeControls();
         if (this.currentConfig) this.renderFacade3D();
       });
     }
-    if (facade3dCameraControls) {
-      facade3dCameraControls.addEventListener("click", (event) => {
+    if (this.facade3dCameraControls) {
+      this.facade3dCameraControls.addEventListener("click", (event) => {
         const button = event.target.closest("button[data-camera-action]");
         if (button) this.adjustFacade3DCamera(button.dataset.cameraAction);
       });
     }
     this.solarTimePrevious?.addEventListener("click", () => this.adjustSolarTime(-1));
     this.solarTimeNext?.addEventListener("click", () => this.adjustSolarTime(1));
-    if (jsonInput) {
-      jsonInput.addEventListener("change", async (event) => {
+  }
+
+  bindFileInput() {
+    if (this.jsonInput) {
+      this.jsonInput.addEventListener("change", async (event) => {
         const [file] = event.target.files;
         if (!file) return;
 
