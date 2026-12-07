@@ -137,12 +137,7 @@ class FloorPlan {
   }
 
   bindExports() {
-    if (this.downloadButton) this.downloadButton.addEventListener("click", () => this.downloadHtml());
-    if (this.markdownButton) this.markdownButton.addEventListener("click", () => this.downloadMarkdown());
-    if (this.dxfButton) this.dxfButton.addEventListener("click", () => FloorPlanExport.downloadDxf(this));
-    [this.downloadButton, this.markdownButton, this.dxfButton].forEach((button) => {
-      if (button) button.hidden = true;
-    });
+    FloorPlanExportControls.bind(this);
   }
 
   bindVisibilityControls() {
@@ -1160,11 +1155,7 @@ class FloorPlan {
     this.observeFacade3D();
     this.updateSummary();
     this.updateErrorList();
-    [this.downloadButton, this.markdownButton, this.dxfButton].forEach(
-      (button) => {
-        if (button) button.hidden = false;
-      },
-    );
+    FloorPlanExportControls.setVisible(this, true);
     return this;
   }
 

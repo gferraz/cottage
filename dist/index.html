@@ -17499,6 +17499,24 @@ const FloorPlanHtmlExport = {
 window.FloorPlanHtmlExport = FloorPlanHtmlExport;
 
 
+const FloorPlanExportControls = {
+  bind(plan) {
+    if (plan.downloadButton) plan.downloadButton.addEventListener("click", () => plan.downloadHtml());
+    if (plan.markdownButton) plan.markdownButton.addEventListener("click", () => plan.downloadMarkdown());
+    if (plan.dxfButton) plan.dxfButton.addEventListener("click", () => FloorPlanExport.downloadDxf(plan));
+    this.setVisible(plan, false);
+  },
+
+  setVisible(plan, visible) {
+    [plan.downloadButton, plan.markdownButton, plan.dxfButton].forEach((button) => {
+      if (button) button.hidden = !visible;
+    });
+  },
+};
+
+window.FloorPlanExportControls = FloorPlanExportControls;
+
+
 // Nominal contacts are candidates for access, not proof of obstacle-free passage.
 const FloorPlanStairConnectivity = {
   analyze(parts, floors, epsilon = 1e-7) {
@@ -18251,12 +18269,7 @@ class FloorPlan {
   }
 
   bindExports() {
-    if (this.downloadButton) this.downloadButton.addEventListener("click", () => this.downloadHtml());
-    if (this.markdownButton) this.markdownButton.addEventListener("click", () => this.downloadMarkdown());
-    if (this.dxfButton) this.dxfButton.addEventListener("click", () => FloorPlanExport.downloadDxf(this));
-    [this.downloadButton, this.markdownButton, this.dxfButton].forEach((button) => {
-      if (button) button.hidden = true;
-    });
+    FloorPlanExportControls.bind(this);
   }
 
   bindVisibilityControls() {
@@ -19274,11 +19287,7 @@ class FloorPlan {
     this.observeFacade3D();
     this.updateSummary();
     this.updateErrorList();
-    [this.downloadButton, this.markdownButton, this.dxfButton].forEach(
-      (button) => {
-        if (button) button.hidden = false;
-      },
-    );
+    FloorPlanExportControls.setVisible(this, true);
     return this;
   }
 
