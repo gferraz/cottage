@@ -113,6 +113,11 @@ class FloorPlan {
     } else if (typeof window !== "undefined") {
       window.addEventListener("resize", () => this.resizeViewport());
     }
+    const hideControl = (control, selector, { hideInput = false } = {}) => {
+      if (hideInput) control.hidden = true;
+      control.closest(selector)?.toggleAttribute("hidden", true);
+    };
+
     if (downloadButton) downloadButton.addEventListener("click", () => this.downloadHtml());
     if (markdownButton) markdownButton.addEventListener("click", () => this.downloadMarkdown());
     if (dxfButton) dxfButton.addEventListener("click", () => FloorPlanExport.downloadDxf(this));
@@ -120,8 +125,7 @@ class FloorPlan {
       if (button) button.hidden = true;
     });
     if (multiFloorSwitch) {
-      multiFloorSwitch.hidden = true;
-      multiFloorSwitch.closest(".visibility-switch")?.toggleAttribute("hidden", true);
+      hideControl(multiFloorSwitch, ".visibility-switch", { hideInput: true });
       multiFloorSwitch.checked = false;
       multiFloorSwitch.addEventListener("change", () => {
         this.multiFloorMode = multiFloorSwitch.checked;
@@ -145,8 +149,7 @@ class FloorPlan {
       });
     }
     if (roofSwitch) {
-      roofSwitch.hidden = true;
-      roofSwitch.closest(".visibility-switch")?.toggleAttribute("hidden", true);
+      hideControl(roofSwitch, ".visibility-switch", { hideInput: true });
       roofSwitch.checked = false;
       roofSwitch.addEventListener("change", () => {
         this.showRoofs = roofSwitch.checked;
@@ -157,7 +160,7 @@ class FloorPlan {
       });
     }
     if (layerOptions) {
-      layerOptions.closest(".layer-selector")?.toggleAttribute("hidden", true);
+      hideControl(layerOptions, ".layer-selector");
       layerOptions.addEventListener("change", (event) => {
         this.layerCutoff = event.target.value === "all"
           ? null
@@ -166,7 +169,7 @@ class FloorPlan {
       });
     }
     if (floorOptions) {
-      floorOptions.closest(".floor-selector")?.toggleAttribute("hidden", true);
+      hideControl(floorOptions, ".floor-selector");
       floorOptions.addEventListener("change", (event) => {
         const input = event.target;
         if (input.name === "floor-selection") this.toggleFloor(input.value, input.checked);
