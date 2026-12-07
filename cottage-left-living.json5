@@ -88,7 +88,8 @@
   zones: [
     { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
     { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red" },
-    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 9.5], visible: false, color: "#fff2ad" }
+    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 9.5], visible: false, color: "#fff2ad" },
+    { id: "rear-wing", from: ["main.x0", "main.y1"], to: ["kitchen.x1", "kitchen.y1"], visible: true, color: "red" }
   ],
   stairs: [
     {
@@ -332,6 +333,12 @@
             { title: "Carro", pos: ["garage.x1 - 2.8", "garage.y0 + 1"], size: [1.8, 4], type: "car", classes: "car" }
           ],
           classes: "service garage"
+        },
+        {
+          id: "terrace",
+          label: "Terraço",
+          rectangle: ["garage.x1", "kitchen.y1", "kitchen.x1", "y0 + 3"],
+          unused: true
         }
       ]
     },
@@ -581,6 +588,19 @@
   ],
   roofs: [
     {
+      id: "porch-roof",
+      label: "Cobertura da varanda",
+      type: "shed",
+      clip_intersections: false,
+      base: "porch",
+      orientation: "transverse",
+      slope: "top",
+      z0: "ground-front.z0 + 2.7",
+      pitch: 20,
+      eaves: { left: 0.45, right: 0, pitch: 20 },
+      rake: [0.25, 0]
+    },
+    {
       id: "service-roof",
       label: "Uma água — Área de serviço",
       type: "shed",
@@ -693,31 +713,23 @@
         ["bay-suite.x1", "bay-suite.y0 + bay-suite.w"],
         ["bay-suite.x1", "bay-suite.y1 - bay-suite.w"],
         ["bay-suite.x0", "bay-suite.y1"],
-        ["kitchen.x1", "kitchen.y0"]
+        ["kitchen.x1", "kitchen.y1"],
+        ["main.x0", "kitchen.y1"],
       ] }
     },
     {
-      id: "perimeter-plinth-garage",
+      id: "perimeter-plinth-garage-terrace",
+      scope: "ground-garage",
       color: "mate-amargo",
       base: "terrain",
       top: "ground-garage.z0",
       path: { points: [
-        ["main.x0", "main.y1"],
         ["garage.x0", "garage.y0"],
         ["garage.x0", "garage.y1"],
-        ["garage.x1", "garage.y1"]
-      ] }
-    },
-    {
-      id: "perimeter-plinth-rear",
-      color: "mate-amargo",
-      base: "terrain",
-      top: "ground-rear.z0",
-      path: { points: [
         ["garage.x1", "garage.y1"],
-        ["garage.x1", "kitchen.y1"],
-        ["kitchen.x1", "kitchen.y1"],
-        ["kitchen.x1", "kitchen.y0"]
+        ["garage.x1", "terrace.y1"],
+        ["terrace.x1", "terrace.y1"],
+        ["terrace.x1", "terrace.y0"]
       ] }
     }
   ]

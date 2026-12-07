@@ -471,7 +471,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   display: flex;
   gap: 2px;
 }
-.facade-3d-canvas { display: block; width: 100%; height: 840px; }
+.facade-3d-canvas { display: block; width: 100%; height: 740px; }
 .facade-3d-export-image { object-fit: contain; }
 .facade-3d-error {
   margin: 0;
@@ -1282,7 +1282,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   .facade-3d-controls { justify-self: start; }
   .solar-controls { gap: 10px; }
   .facade-3d-section #facade-3d-list,
-  .facade-3d-canvas { min-height: 640px; height: 640px; }
+  .facade-3d-canvas { min-height: 540px; height: 540px; }
   .technical-floor-section,
   .technical-global-errors { padding: 13px; }
   .technical-category { padding: 10px; }
@@ -9674,7 +9674,9 @@ const FloorPlanFacades3D = {
     const clipWall = (wall) => {
       if (wall.scopeFloorId && wall.scopeFloorId !== floor.id) return [];
       if (!FloorPlanMetrics.wallOverlapsFloor(plan, wall, floor.id)) return [];
-      const bottom = wall.base === "terrain" && (index === 0 || wall.scopeFloorId === floor.id) ? Number(wall.z0) : Math.max(Number(wall.z0), z0);
+      const reachesTerrain = wall.base === "terrain" && (index === 0 || wall.scopeFloorId === floor.id
+        || (!wall.scopeFloorId && Number(wall.z1) > z0));
+      const bottom = reachesTerrain ? Number(wall.z0) : Math.max(Number(wall.z0), z0);
       const top = Math.min(Number(wall.z1), z1);
       if (top - bottom <= 1e-9) return [];
       return [{ ...wall, z0: bottom, z1: top, h: top - bottom,
@@ -9691,7 +9693,9 @@ const FloorPlanFacades3D = {
     view.wallRenderParts = (plan.wallRenderParts ?? []).flatMap(clipWall);
     view.independentWalls = new Map([...(plan.independentWalls ?? [])].flatMap(([id, wall]) => {
       if (wall.scopeFloorId && wall.scopeFloorId !== floor.id) return [];
-      const bottom = wall.base === "terrain" && (index === 0 || wall.scopeFloorId === floor.id) ? wall.z0 : Math.max(wall.z0, z0);
+      const reachesTerrain = wall.base === "terrain" && (index === 0 || wall.scopeFloorId === floor.id
+        || (!wall.scopeFloorId && Number(wall.topZ) > z0));
+      const bottom = reachesTerrain ? wall.z0 : Math.max(wall.z0, z0);
       const top = Math.min(wall.topZ, z1);
       return top - bottom > 1e-9 ? [[id, { ...wall, z0: bottom, topZ: top }]] : [];
     }));

@@ -19,6 +19,20 @@ test('3D scene mirror preserves the center and leaves the other axes unchanged',
   assert.deepEqual(scene.scale, { x: 1, y: 1, z: 1 });
   assert.deepEqual(scene.position, { x: 0, y: 0, z: 0 });
 });
+
+test('unscoped terrain plinth reaches the ground when viewed from a lower split floor', () => {
+  const source = plan();
+  source.currentConfig.floors = [{ id: 'middle', z0: -0.06 }, { id: 'garage', z0: -0.57 }, { id: 'upper', z0: 3 }];
+  source.currentFloorId = 'garage';
+  source.wallRenderParts = [{ id: 'kitchen-plinth', base: 'terrain', z0: -6, z1: -0.06,
+    from: [0, 0, -6], to: [0, 3, -6], pos: [0, 0, -6], size: [0.12, 3, 5.94] }];
+  source.independentWalls = new Map([['kitchen-plinth', { base: 'terrain', z0: -6, topZ: -0.06 }]]);
+  const view = renderer.floorView(source);
+  assert.equal(view.wallRenderParts[0].z0, -6);
+  assert.equal(view.independentWalls.get('kitchen-plinth').z0, -6);
+  source.currentFloorId = 'upper';
+  assert.equal(renderer.floorView(source).wallRenderParts.length, 0);
+});
 const plan = () => {
   const entries = [{ id: 'down', floorId: 'ground' }, { id: 'up', floorId: 'upper' }];
   return { currentFloorId: 'ground', currentConfig: { floors: [{ id: 'ground', z0: 0 }, { id: 'upper', z0: 3 }] },
