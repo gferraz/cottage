@@ -89,7 +89,7 @@
     { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
     { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red" },
     { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 9.5], visible: false, color: "#fff2ad" },
-    { id: "rear-wing", from: ["main.x0", "main.y1"], to: ["kitchen.x1", "kitchen.y1"], visible: true, color: "red" }
+    { id: "rear-wing", from: ["main.x0", "main.y1"], to: ["kitchen.x1", "kitchen.y1"], visible: false, color: "red" }
   ],
   stairs: [
     {
@@ -324,10 +324,11 @@
           size: [4, 6.5],
           walls: ["front", "right", "rear", "left"],
           doors: [
-            { from: "front", to: "exterior", dx: 0.4, w: 1.6, hinge: "start", opens: "outside" },
-            { from: "front", to: "exterior", dx: 2, w: 1.6, hinge: "end", opens: "outside" },
-            { from: "rear", to: "exterior", dx: 0.4, w: 1.6, hinge: "start", opens: "outside" },
-            { from: "rear", to: "exterior", dx: 2, w: 1.6, hinge: "end", opens: "outside" }
+            { from: "front", dx: 0.4, w: 1.6, hinge: "start", opens: "outside" },
+            { from: "front", dx: 2,   w: 1.6, hinge: "end",   opens: "outside" },
+            { from: "rear",  dx: 0.4, w: 1.6, hinge: "start", opens: "outside" },
+            { from: "rear",  dx: 2,   w: 1.6, hinge: "end",   opens: "outside" },
+            { from: "right", to: "terrace"}
           ],
           items: [
             { title: "Carro", pos: ["garage.x1 - 2.8", "garage.y0 + 1"], size: [1.8, 4], type: "car", classes: "car" }
@@ -337,14 +338,14 @@
         {
           id: "terrace",
           label: "Terraço",
-          rectangle: ["garage.x1", "kitchen.y1", "kitchen.x1", "y0 + 3"],
+          rectangle: ["garage.x1", "kitchen.y1", "kitchen.x1", "garage.y1"],
           unused: true
         }
       ]
     },
     {
       id: "ground-rear",
-      visible: false,
+      visible: true,
       storey: "ground",
       label: "1. Fundos",
       z0: "ground-center.z0",
@@ -367,7 +368,7 @@
           from: ["foyer.x0", "master-bathroom.y1"],
           to: ["main.x1", "y0 + 3"],
           walls: ["rear", "right"],
-          // Quatro folhas de correr entre duas folhas fixas, centralizadas na pia dupla.
+          doors: [{ wall: "rear", to: "terrace", dx: 0.2, w: 1 }],
           windows: [
             { model: "cottage-fixed", from: "rear", dx: 1.725, w: 0.45, dz: 1.05, h: 1.2, glazing: { columns: 2, rows: 4 } },
             { model: "cottage-sliding", from: "rear", dx: 2.175, w: 0.45, dz: 1.05, h: 1.2, direction: "left", glazing: { columns: 2, rows: 4 } },
@@ -384,16 +385,12 @@
           items: [
             // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
             { id: "kitchen-fridge", type: "fridge", label: "Geladeira", pos: ["x0 + 1.2", "y1 - 0.75"], rotation: 180, size: [0.95, 0.75, 1.8], color: "appliance" },
-            // Fogão na parede compartilhada com o banheiro, entre dois armários.
-            { id: "kitchen-range", type: "range", burners: 6, pos: ["master-bathroom.x0 + 1.8", "y0"], rotation: 180 },
-            // Balcões com 65 cm de profundidade; armários flanqueiam o fogão na frente.
-            // A extremidade esquerda dos fundos fica livre para o futuro acesso ao terraço.
-            { id: "kitchen-rear-counter", label: "Balcão dos fundos", pos: ["x0 + 1.2", "y1 - 0.65"], size: ["kitchen.w - 1.2", 0.65, 0.9], color: "furniture" },
-            { id: "kitchen-range-left-counter",  pos: ["master-bathroom.x0 + 1.5", "y0"], size: [1.2, 0.65, 0.9], color: "furniture" },
-            { id: "kitchen-range-right-counter", pos: ["master-bathroom.x0 + 3.5", "y0"], size: [0.6, 0.65, 0.9], color: "furniture" },
-            // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
             { id: "kitchen-sink-left", type: "sink", label: "Pia dupla — cuba esquerda", pos: ["x0 + 3.55", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] },
-            { id: "kitchen-sink-right", type: "sink", label: "Pia dupla — cuba direita", pos: ["x0 + 4.1", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] }
+            { id: "kitchen-sink-right", type: "sink", label: "Pia dupla — cuba direita", pos: ["x0 + 4.1", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] },
+            { id: "kitchen-range", type: "range", burners: 6, pos: ["x1 - 1", "y1 - 0.7"], rotation: 90 },
+            { id: "kitchen-rear-counter", label: "Balcão dos fundos", pos: ["x0 + 1.2", "y1 - 0.65"], size: ["kitchen.w - 1.2", 0.65, 0.9], color: "furniture" },
+            { id: "kitchen-range-right-counter", pos: ["kitchen.x1", "y0"], size: [0.6, 0.65, 0.9], color: "furniture" }
+            // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
           ]
         },
         {
@@ -437,7 +434,7 @@
     },
     {
       id: "upper",
-      visible: true,
+      visible: false,
       storey: "upper",
       label: "2º Piso",
       z0: "ground-front.z0 + params.floor_height",
@@ -598,7 +595,8 @@
       z0: "ground-front.z0 + 2.7",
       pitch: 20,
       eaves: { left: 0.45, right: 0, pitch: 20 },
-      rake: [0.25, 0]
+      rake: [0.25, 0],
+      visible: false
     },
     {
       id: "service-roof",
@@ -610,7 +608,8 @@
       z0: "upper.z0 - 0.6",
       pitch: 20,
       eaves: { left: 0, right: 0.5 },
-      rake: 0.5
+      rake: 0.5,
+      visible: false
     },
     {
       id: "garage-roof",
@@ -621,17 +620,18 @@
       z0: "upper.z0 - 1",
       pitch: 51,
       eaves: { left: 0.5, right: 0.5 },
-      rake: 0.5
+      rake: 0.5,
+      visible: false
     },
     {
       id: "main-roof",
-      visible: false,
       label: "Frontal principal",
       type: "gable",
       orientation: "longitudinal",
       rectangle: ["main.x0 + 2", "main.y0", "main.x1", "main.y1"],
       z0: "upper.z0",
-      pitch: 51
+      pitch: 51,
+      visible: false
     },
     {
       id: "transversal-roof",
@@ -643,7 +643,8 @@
       // 0,404892 m = 0,50 / tan(51°), aplicado a cada metade do vão.
       rectangle: ["dining.x0", "bay-suite.yc - main-roof.w / 2 + 0.4048920166", "master-bedroom.x1", "bay-suite.yc + main-roof.w / 2 - 0.4048920166"],
       z0: "upper.z0",
-      pitch: 51
+      pitch: 51,
+      visible: false
     },
     {
       id: "living-roof",
@@ -653,7 +654,8 @@
       rectangle: ["living.x0", "living.y0", "living.x1", "living.y1 + 1"],
       orientation: "longitudinal",
       z0: "upper.z0",
-      pitch: 51
+      pitch: 51,
+      visible: false
     }
   ],
   walls: [
