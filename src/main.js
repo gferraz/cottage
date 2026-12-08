@@ -132,64 +132,17 @@ class FloorPlan {
   }
 
   hideControl(control, selector, { hideInput = false } = {}) {
+    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.hideControl(control, selector, { hideInput });
     if (hideInput) control.hidden = true;
     control.closest(selector)?.toggleAttribute("hidden", true);
   }
 
   bindExports() {
-    FloorPlanExportControls.bind(this);
+    if (typeof FloorPlanExportControls !== "undefined") return FloorPlanExportControls.bind(this);
   }
 
   bindVisibilityControls() {
-    if (this.multiFloorSwitch) {
-      this.hideControl(this.multiFloorSwitch, ".visibility-switch", { hideInput: true });
-      this.multiFloorSwitch.checked = false;
-      this.multiFloorSwitch.addEventListener("change", () => {
-        this.multiFloorMode = this.multiFloorSwitch.checked;
-        this.renderMultiFloorUnderlay();
-      });
-    }
-    this.showItems = this.itemsSwitch?.checked ?? true;
-    this.itemsSwitch?.addEventListener("change", () => {
-      this.showItems = this.itemsSwitch.checked;
-      this.root.classList.toggle("hide-items", !this.showItems);
-      if (!this.currentConfig) return;
-      this.renderFacades(this.facadeDefinitions);
-      this.renderFacade3D();
-    });
-    if (this.headroomSwitch) {
-      this.headroomSwitch.checked = true;
-      this.headroomSwitch.addEventListener("change", () => {
-        this.root.classList.toggle("hide-headroom", !this.headroomSwitch.checked);
-      });
-    }
-    if (this.roofSwitch) {
-      this.hideControl(this.roofSwitch, ".visibility-switch", { hideInput: true });
-      this.roofSwitch.checked = false;
-      this.roofSwitch.addEventListener("change", () => {
-        this.showRoofs = this.roofSwitch.checked;
-        this.hiddenRoofs = new Set(this.showRoofs ? [] : (this.allRoofs ?? []).map(roof => roof.id));
-        this.renderView();
-        this.updateRoofVisibility();
-        if (this.currentConfig) this.renderFacade3D();
-      });
-    }
-    if (this.layerOptions) {
-      this.hideControl(this.layerOptions, ".layer-selector");
-      this.layerOptions.addEventListener("change", (event) => {
-        this.layerCutoff = event.target.value === "all"
-          ? null
-          : event.target.value === "above-zero" ? "above-zero" : Number(event.target.value);
-        this.updateLayerVisibility();
-      });
-    }
-    if (this.floorOptions) {
-      this.hideControl(this.floorOptions, ".floor-selector");
-      this.floorOptions.addEventListener("change", (event) => {
-        const input = event.target;
-        if (input.name === "floor-selection") this.toggleFloor(input.value, input.checked);
-      });
-    }
+    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.bind(this);
   }
 
   bindSolarAndCameraControls() {
@@ -688,34 +641,16 @@ class FloorPlan {
   }
 
   updateRoofVisibility() {
-    this.root.querySelectorAll(".roof-plan").forEach((roof) => {
+    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.updateRoofVisibility(this);
+    (this.allRoofs ?? []).forEach((roof) => {
       roof.classList.toggle("roof-hidden", !this.showRoofs || this.hiddenRoofs?.has(roof.dataset.id));
     });
-    FloorPlanFacades.updateRoofVisibility(this);
+    if (typeof FloorPlanFacades !== "undefined") FloorPlanFacades.updateRoofVisibility(this);
     this.updateVisibilityHeading();
-    const all = this.floorOptions?.closest(".floor-selector")?.querySelector("#floor-option-all");
-    if (all) {
-      const floors = this.currentConfig?.floors ?? [this.currentConfig];
-      const selected = this.selectedFloorIds?.size ?? 0;
-      const hasRoofs = (this.allRoofs?.length ?? 0) > 0;
-      const allRoofsVisible = (this.allRoofs ?? []).every(roof => !this.hiddenRoofs?.has(roof.id));
-      const stairs = this.allStairs ?? [];
-      const visibleStairs = stairs.filter(stair => !this.hiddenStairs?.has(stair.id)).length;
-      all.checked = selected === floors.length && (!hasRoofs || (this.showRoofs && allRoofsVisible))
-        && visibleStairs === stairs.length;
-      all.indeterminate = !all.checked && (selected > 0 || (hasRoofs && this.showRoofs) || visibleStairs > 0);
-    }
   }
 
   updateVisibilityHeading() {
-    this.headroomSwitch?.closest(".visibility-switch")?.toggleAttribute("hidden", !this.currentConfig);
-    this.itemsSwitch?.closest(".visibility-switch")?.toggleAttribute("hidden", !this.currentConfig);
-    const hasSwitch = Boolean(
-      (this.itemsSwitch && this.currentConfig) ||
-      (this.headroomSwitch && this.currentConfig) ||
-      (this.multiFloorSwitch && !this.multiFloorSwitch.hidden),
-    );
-    this.visibilityHeading?.toggleAttribute("hidden", !hasSwitch);
+    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.updateVisibilityHeading(this);
   }
   resolveExpression(expression, localOrigin = null) {
     return FloorPlanGeometry.resolveExpression.call(this, expression, localOrigin);
@@ -847,11 +782,11 @@ class FloorPlan {
   }
 
   updateLayerVisibility() {
-    return FloorPlanLayerView.updateLayerVisibility(this);
+    return FloorPlanVisibilityControls.updateLayerVisibility(this);
   }
 
   renderMultiFloorUnderlay(floorConfig = null) {
-    return FloorPlanLayerView.renderMultiFloorUnderlay(this, floorConfig);
+    return FloorPlanVisibilityControls.renderMultiFloorUnderlay(this, floorConfig);
   }
   clearView() {
     FloorPlanRenderer.clearGenerated(this.root);
@@ -893,6 +828,7 @@ class FloorPlan {
   }
 
   visibleFloors(config = this.currentConfig) {
+    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.visibleFloors(this, config);
     const floors = config?.floors ?? [config];
     return floors.filter(floor => this.selectedFloorIds
       ? this.selectedFloorIds.has(String(floor.id))
@@ -900,104 +836,24 @@ class FloorPlan {
   }
 
   visibleStairs() {
+    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.visibleStairs(this);
     return (this.allStairs ?? []).filter(entry => !this.hiddenStairs?.has(entry.id)
       && !this.invalidRoomIds?.has(entry.id));
   }
 
   toggleStairs(ids, checked) {
+    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.toggleStairs(this, ids, checked);
     this.hiddenStairs ??= new Set();
     ids.forEach(id => checked ? this.hiddenStairs.delete(id) : this.hiddenStairs.add(id));
     return this.renderView();
   }
 
   renderVisibilityOptions() {
-    if (!this.floorOptions) return;
-    const collapsed = new Set([...this.floorOptions.querySelectorAll("details")]
-      .filter(group => !group.open).map(group => group.dataset.group));
-    this.floorOptions.replaceChildren();
-    const floors = FloorPlanModel.presentationFloors(this);
-    const selected = this.selectedFloorIds ?? new Set();
-    const roofs = this.allRoofs ?? [];
-    const stairs = this.allStairs ?? [];
-    const option = (text, checked, change, partial = false) => {
-      const label = document.createElement("label");
-      label.className = "floor-option";
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.checked = checked;
-      input.indeterminate = partial;
-      input.addEventListener("change", event => {
-        event.stopPropagation();
-        change(input.checked);
-      });
-      const caption = document.createElement("span");
-      caption.textContent = text;
-      label.append(input, caption);
-      return label;
-    };
-    const group = (key, title, entries, isSelected, change, leaf) => {
-      const details = document.createElement("details");
-      details.className = "visibility-group";
-      details.dataset.group = key;
-      details.open = !collapsed.has(key);
-      const summary = document.createElement("summary");
-      const count = entries.filter(isSelected).length;
-      const label = option(title, count === entries.length, change, count > 0 && count < entries.length);
-      // The disclosure arrow expands the group; its checkbox only changes visibility.
-      label.addEventListener("click", event => event.stopPropagation());
-      summary.append(label);
-      details.append(summary);
-      const children = document.createElement("div");
-      children.className = "visibility-children";
-      entries.forEach(entry => children.append(leaf(entry)));
-      details.append(children);
-      this.floorOptions.append(details);
-    };
-    const visibleCount = floors.filter(floor => selected.has(String(floor.id))).length +
-      roofs.filter(roof => this.showRoofs && !this.hiddenRoofs?.has(roof.id)).length +
-      stairs.filter(stair => !this.hiddenStairs?.has(stair.id)).length;
-    const total = floors.length + roofs.length + stairs.length;
-    const all = option("Todos", total > 0 && visibleCount === total,
-      checked => this.toggleFloor("__all_floors__", checked), visibleCount > 0 && visibleCount < total);
-    all.querySelector("input").id = "floor-option-all";
-    this.floorOptions.append(all);
-    const storeys = new Map();
-    floors.forEach(floor => {
-      const key = floor.storey ? `storey:${floor.storey}` : `floor:${floor.id}`;
-      if (!storeys.has(key)) storeys.set(key, []);
-      storeys.get(key).push(floor);
-    });
-    storeys.forEach((entries, key) => {
-      const storey = entries[0].storey;
-      const title = ({ ground: "Térreo", upper: "Superior", basement: "Subsolo" })[storey] ||
-        storey || entries[0].label || entries[0].id || "Pavimento";
-      group(key, title, entries, floor => selected.has(String(floor.id)), checked => {
-        const next = new Set(selected);
-        entries.forEach(floor => checked ? next.add(String(floor.id)) : next.delete(String(floor.id)));
-        this.renderView({ selectedFloorIds: next,
-          activeFloor: Math.max(0, (this.currentConfig.floors ?? []).findIndex(floor => next.has(String(floor.id)))),
-          showAllFloors: next.size !== 1 });
-      }, floor => option(floor.label || floor.id || "Piso", selected.has(String(floor.id)),
-        checked => this.toggleFloor(floor.id, checked)));
-    });
-    if (stairs.length) group("stairs", "Escadas", stairs,
-      stair => !this.hiddenStairs?.has(stair.id), checked => this.toggleStairs(stairs.map(stair => stair.id), checked),
-      stair => option(stair.stair.label || stair.id || "Escada", !this.hiddenStairs?.has(stair.id),
-        checked => this.toggleStairs([stair.id], checked)));
-    const toggleRoofs = (entries, checked) => {
-      this.hiddenRoofs ??= new Set();
-      entries.forEach(roof => checked ? this.hiddenRoofs.delete(roof.id) : this.hiddenRoofs.add(roof.id));
-      this.showRoofs = roofs.some(roof => !this.hiddenRoofs.has(roof.id));
-      this.renderView();
-    };
-    if (roofs.length) group("roofs", "Telhados", roofs,
-      roof => this.showRoofs && !this.hiddenRoofs?.has(roof.id), checked => toggleRoofs(roofs, checked),
-      roof => option(roof.label || roof.id || "Telhado", this.showRoofs && !this.hiddenRoofs?.has(roof.id),
-        checked => toggleRoofs([roof], checked)));
-    this.floorOptions.closest(".floor-selector")?.toggleAttribute("hidden", total === 0);
+    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.renderVisibilityOptions(this);
   }
 
   toggleFloor(id, checked) {
+    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.toggleFloor(this, id, checked);
     const floors = this.currentConfig?.floors ?? [this.currentConfig];
     const selected = new Set(this.visibleFloors().map(floor => String(floor.id)));
     if (id === "__all_floors__") {
@@ -1051,6 +907,7 @@ class FloorPlan {
   }
 
   resetVisibility() {
+    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.resetVisibility(this);
     const floors = this.currentConfig.floors ?? [this.currentConfig];
     this.selectedFloorIds = new Set(floors.filter(floor => floor.visible !== false).map(floor => String(floor.id)));
     this.showAllFloors = this.selectedFloorIds.size !== 1;
