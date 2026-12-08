@@ -104,7 +104,7 @@
   zones: [
     { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
     { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red" },
-    { id: "main", pos: ["front-wing.x0", "front-wing.y1"], size: ["front-wing.w", 9.5], visible: false, color: "#fff2ad" },
+    { id: "main", from: ["front-wing.x0", "front-wing.y1"], to: ["front-wing.x1", "y0 + 9.5"], visible: false, color: "#fff2ad" },
     { id: "rear-wing", from: ["main.x0", "main.y1"], to: ["kitchen.x1", "kitchen.y1"], visible: false, color: "red" }
   ],
   stairs: [
@@ -380,7 +380,6 @@
           id: "kitchen",
           type: "social",
           label: "Cozinha",
-          top: "service-roof",
           from: ["foyer.x0", "master-bathroom.y1"],
           to: ["main.x1", "y0 + 3"],
           walls: ["rear", "right"],
@@ -413,7 +412,6 @@
           id: "laundry",
           type: "service",
           label: "Lavanderia",
-          top: "service-roof",
           from: ["main.x0", "powder.y1"],
           to: ["dining.x1", "y0 + 1.8"],
           walls: ["left", "right"],
@@ -427,7 +425,6 @@
         },
         {
           id: "mudroom",
-          top: "service-roof",
           rectangle: ["main.x0", "kitchen.y1 - 2", "foyer.x0", "kitchen.y1"],
           walls: ["rear", "right"]
         },
@@ -450,7 +447,7 @@
     },
     {
       id: "upper",
-      visible: false,
+      visible: true,
       storey: "upper",
       label: "2º Piso",
       z0: "ground-front.z0 + params.floor_height",
@@ -471,23 +468,30 @@
           doors: [{ wall: "rear", to: "circulation.part-1"}],
           windows: [
             { from: "front", model: "cottage-casement", w: 0.6, h: 1.5, dx: 2, dz: 0.8 }
+          ],
+          items: [
+            { type: "twin-bed", pos: ["x0", "y0 + 0.2"], rotation: 270, nightstand: { side: "left" } },
+
+            { type: "twin-bed", pos: ["x1 - 1.9", "y0 + 0.2"], rotation: 90},
+            { type: "twin-bed", pos: ["x1 - 1.9", "y0 + 1.7"], rotation: 90, nightstand: { side: "left" } },
           ]
         },
         {
           id: "circulation",
           type: "circulation",
           parts: [
-            { rectangle: ["stair-well.x1", "stair-well.y0", "stair-well.x1 + 1.1", "stair-well.y1 - 0.3"] },
-            { rectangle: ["stair-well.x0 - 1.1", "stair-well.y1 - 0.3", "stair-well.x1 + 1.1", "stair-well.y1 + 0.6"] }
+            { rectangle: ["stair-well.x0 - 1.1", "stair-well.y0", "stair-well.x1", "stair-well.y1"] },
+            { rectangle: ["stair-well.x0 - 1.1", "stair-well.y1", "stair-well.x1 + 1.1", "stair-well.y1 + 0.7"] },
+            { rectangle: ["stair-well.x1", "stair-well.y0 + 2.7", "stair-well.x1 + 1.1", "stair-well.y1"] }
           ]
         },
         {
           id: "lookout-nook",
           type: "circulation",
           label: "Mirante",
-          from: ["circulation.x0", "circulation.y1"],
+          from: ["circulation.x0", "north-bathroom.y1"],
           to: ["main.x1 - 1.1", "main.y1"],
-          walls: ["rear", "right"],
+          walls: ["rear", "left", "right"],
           windows: [
             // Janela de 1,80 m: folhas externas fixas e centrais de correr.
             { model: "cottage-fixed", from: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9", w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } },
@@ -496,31 +500,14 @@
             { model: "cottage-fixed", from: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9 + 1.35", w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } }
           ]
         },
-        // {
-        //   id: "west-bathroom",
-        //   type: "bathroom",
-        //   label: "Banheiro W",
-        //   from: ["circulation.x1", "transversal-roof.yc"],
-        //   to:   ["knee-front-right.x1", "circulation.y1"],
-        //   walls: ["front", "rear", "left", "right"],
-        //   doors: [{ wall: "left", dy: 0.8 }],
-        //   windows: [
-        //     { from: "right", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4, dz: 0.8 }
-        //   ],
-        //   items: [
-        //     { type: "shower", pos: ["x1 - 0.96", "y0 + 0.06"] },
-        //     { type: "toilet", pos: ["x0 + 1.15", "y0 + 0.06"] },
-        //     { type: "vanity", pos: ["x0 + 0.06", "y0 + 0.06"] }
-        //   ]
-        // },
         {
           id: "west-room",
           type: "bedroom",
           label: "Quarto W",
-          from: ["circulation.x1", "circulation.y0"],
+          from: ["stair-well.x1", "circulation.y0"],
           to:   ["main.x1", "transversal-roof.yc"],
           walls: ["front", "rear", "left", "right"],
-          doors: [{ wall: "left", to: "circulation"}],
+          doors: [{ wall: "rear", to: "circulation"}],
           windows: [
             { from: "right", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4,  dz: 0.8 }
           ],
@@ -533,8 +520,8 @@
           id: "north-bathroom",
           type: "bathroom",
           label: "Banheiro N",
-          from: ["circulation.x1", "transversal-roof.yc"],
-          to:   ["knee-front-right.x1", "lookout-nook.y0"],
+          from: ["stair-well.x1 + 1.1", "transversal-roof.yc"],
+          to:   ["knee-front-right.x1", "master-bathroom.y0"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left"}],
           windows: [
@@ -551,7 +538,7 @@
           type: "bedroom",
           label: "Quarto E",
           from: ["main.x0", "knee-front-left.y1"],
-          to:   ["stair-well.x0", "y0 + 3.5"],
+          to:   ["stair-well.x0 - 1.1", "y0 + 3.7"],
           walls: ["rear", "left", "right"],
           doors: [{ wall: "rear", to: "circulation", dx: "east-room.w - 0.95" }],
           windows: [
@@ -559,8 +546,7 @@
             { from: "left", model: "cottage-casement", w: 0.6, h: 1.5, dx: 1.5, dz: 0.8 }
           ],
           items: [
-            { type: "twin-bed", pos: ["x0 + 0.6", "y0"], nightstand: { side: "right" } },
-            { type: "twin-bed", pos: ["x0 + 2.1", "y0"], nightstand: { side: "right" } }
+            { type: "queen-bed", pos: ["x0 + 0.6", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 }, recamier: true }
           ]
         },
         {
@@ -569,8 +555,8 @@
           label: "Banheiro S",
           from: ["main.x0", "east-room.y1"],
           to:   ["circulation.x0", "knee-rear-left.y0"],
-          walls: ["front", "rear", "left", "right"],
-          doors: [{ wall: "right", to: "circulation" }],
+          walls: ["front", "left", "right"],
+          //doors: [{ wall: "right", to: "circulation", dy: 0.2 }],
           windows: [
             { from: "left", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.1, dz: 0.8 }
           ],
@@ -580,6 +566,10 @@
             { type: "vanity", pos: ["x0 + 2", "y1 - 0.5"], rotation: 180 }
           ]
         },
+        {
+          id: "laundry-chute",
+          rectangle: ["knee-rear-left.x1 - 0.7", "south-bathroom.y1", "knee-rear-left.x1", "main.y1"]
+        }
         // {
         //   id: "south-room",
         //   type: "bedroom",
@@ -657,7 +647,7 @@
       orientation: "transverse",
       // O vão mantém a cumeeira centrada na bay window e 0,50 m abaixo da frontal.
       // 0,404892 m = 0,50 / tan(51°), aplicado a cada metade do vão.
-      rectangle: ["dining.x0", "bay-suite.yc - main-roof.w / 2 + 0.4048920166", "master-bedroom.x1", "bay-suite.yc + main-roof.w / 2 - 0.4048920166"],
+      rectangle: ["dining.x0", "bay-suite.yc - main-roof.w / 2 + 0.405", "master-bedroom.x1", "bay-suite.yc + main-roof.w / 2 - 0.405"],
       z0: "upper.z0",
       pitch: 51,
       visible: false
@@ -697,13 +687,15 @@
         ["main.x1", "transversal-roof.y0 + params.knee_setback"]
       ] }
     },
+    // esta meia parede alcança 1,09 de altura apenas.
     {
       id: "knee-rear-left", scope: "upper", color: "blue",
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
+        ["main-roof.x0 + params.knee_setback + 0.7", "main.y1"],
         ["main-roof.x0 + params.knee_setback", "main.y1"],
-        ["main-roof.x0 + params.knee_setback", "transversal-roof.y1 - params.knee_setback"],
-        ["main.x0", "transversal-roof.y1 - params.knee_setback"]
+        ["main-roof.x0 + params.knee_setback", "transversal-roof.y1 - params.knee_setback + 0.2"],
+        ["main.x0", "transversal-roof.y1 - params.knee_setback + 0.2"]
       ] }
     },
     {

@@ -61,10 +61,6 @@
       0.55
     ],
     "classes": "furniture twin-bed",
-    "nightstand": {
-      "w": 0.4,
-      "side": "right"
-    },
     "color": "bed"
   },
   "three-seat-sofa": {
