@@ -7301,7 +7301,7 @@ const FloorPlanGuides = {
         const reverseLabel = angle > 90 || angle < -90;
         if (reverseLabel) angle += 180;
         label.setAttribute("dy", -labelGap);
-        label.setAttribute("text-anchor", reverseLabel ? "start" : "end");
+        label.setAttribute("text-anchor", reverseLabel ? "end" : "start");
         label.setAttribute("transform", plan.model?.coordinateFrame === "cartesian"
           ? `translate(${x} ${y}) rotate(${angle}) scale(1 -1) translate(${-x} ${-y})`
           : `rotate(${angle + 180} ${x} ${y})`);
@@ -18515,6 +18515,8 @@ class FloorPlan {
     this.dxfButton = dxfButton;
     this.multiFloorSwitch = multiFloorSwitch;
     this.roofSwitch = roofSwitch;
+    this.headroomSwitch = headroomSwitch;
+    this.itemsSwitch = itemsSwitch;
     this.visibilityHeading = visibilityHeading;
     this.jsonInput = jsonInput;
     this.layerOptions = layerOptions;

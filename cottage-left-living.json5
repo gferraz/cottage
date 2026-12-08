@@ -674,6 +674,9 @@
       visible: false
     }
   ],
+  guides: [
+    { id: "transverse-axis", label: "Eixo transversal", from: [-2, "transversal-roof.yc"], to: [16, "transversal-roof.yc"], color: "blue" }
+  ],
   walls: [
     // 1,30 / tan(51°): contorno das águas no nível de 1,30 m acima do piso.
     {

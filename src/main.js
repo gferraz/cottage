@@ -53,6 +53,8 @@ class FloorPlan {
     this.dxfButton = dxfButton;
     this.multiFloorSwitch = multiFloorSwitch;
     this.roofSwitch = roofSwitch;
+    this.headroomSwitch = headroomSwitch;
+    this.itemsSwitch = itemsSwitch;
     this.visibilityHeading = visibilityHeading;
     this.jsonInput = jsonInput;
     this.layerOptions = layerOptions;
