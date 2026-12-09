@@ -891,7 +891,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   z-index: 18;
   opacity: 1;
   border: 2px solid #777;
-  background: #f5f2e9 !important;
+  background: #fff !important;
 }
 .layer-hidden { display: none !important; }
 .plan-hidden { display: none !important; }
@@ -9601,8 +9601,8 @@ const FloorPlan3DElements = {
         const length = Number(item.l ?? item.length ?? item.w);
         if (!finite(x, y, width, length, height, z0) || width <= 0 || length <= 0 || height <= 0) return;
         const railingMaterial = wallLineMaterial.clone();
-        if (item.type === "stair-railing") {
-          railingMaterial.color.set(plan.themeFillColor(item.color ?? "#f5f2e9"));
+        {
+          railingMaterial.color.set(plan.themeFillColor(item.color ?? "#ffffff"));
           const fence = new THREE.Group();
           fence.position.set(x + width / 2, y + length / 2, z0);
           fence.rotation.z = (Number(item.rotation ?? 0) * Math.PI) / 180;
@@ -9629,13 +9629,6 @@ const FloorPlan3DElements = {
           scene.add(fence);
           return;
         }
-        const railing = new THREE.Mesh(new THREE.BoxGeometry(width, length, height), railingMaterial);
-        railing.castShadow = true;
-        railing.receiveShadow = true;
-        railing.position.set(x + width / 2, y + length / 2, z0 + height / 2);
-        railing.rotation.z = (Number(item.rotation ?? 0) * Math.PI) / 180;
-        railing.renderOrder = 5;
-        scene.add(railing);
       });
   },
 };
@@ -19777,7 +19770,7 @@ window.FloorPlan = FloorPlan;
 
 window.FloorPlanWindowLibrary = {"cottage-casement":{"w":0.9,"h":1.5,"z0":0.9,"type":"casement","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-fixed":{"w":0.9,"h":1.5,"z0":0.9,"type":"fixed","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-sliding":{"w":0.9,"h":1.5,"z0":0.9,"type":"sliding","direction":"right","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}}};
 
-window.FloorPlanCatalog = {"walls":{"thickness":0.12},"colors":{"casca-de-pinus":"#6e5241","jangada-de-bambu":"#ad9b8c","mate-amargo":"#606b4a","prosa-ao-entardecer":"#989192","tacho-de-cobre":"#b27147","leite-maltado":"#decabd","endro":"#7c9067","malva-exotica":"#afa7ac","sertao-nordestino":"#cd7d4c","desejo-ambar":"#f2cb96","abobrinha-italiana":"#9ea67d","aroma-de-uva":"#c5c0c9","furniture":"#765438","bed":"#78b8b2","appliance":"#c7d2dc","sanitary":"#d9e8ee","circulation":"#f5eede","terracotta":"#b15232","neutral":"#d8d8d8","item":"#b8b9b6"},"items":{"rug":{"label":"Tapete","size":[2,3,0.01],"classes":"furniture rug","color":"endro"},"table":{"label":"Mesa","size":[1.8,0.9,0.75],"classes":"furniture table","color":"furniture"},"round-table":{"label":"Mesa redonda","size":[1.2,1.2,0.75],"classes":"furniture table","color":"furniture"},"washing-machine":{"label":"Lavadora","size":[0.6,0.6,0.85],"classes":"appliance washing-machine","color":"appliance"},"queen-bed":{"label":"Cama Queen","size":[1.6,2,0.55],"classes":"furniture queen-bed","nightstand":{"w":0.5,"side":"both"},"color":"bed"},"twin-bed":{"label":"Cama Twin","size":[0.97,1.91,0.55],"classes":"furniture twin-bed","color":"bed"},"three-seat-sofa":{"label":"Sofá de 3 lugares","size":[2.3,0.9,0.85],"classes":"furniture three-seat-sofa","color":"furniture"},"armchair":{"label":"Poltrona","size":[0.8,0.85,0.85],"classes":"furniture armchair","color":"furniture"},"railing":{"label":"Cerca da varanda","size":[1,0.08,1.1],"classes":"architectural railing","color":"neutral"},"stair-railing":{"label":"Guarda-corpo da escada","size":[1,0.08,1.1],"classes":"architectural railing stair-railing","color":"#f5f2e9"},"closet-hangers":{"label":"Cabideiro","size":[1.2,0.6,1.8],"classes":"furniture closet-hangers","color":"#f5ead6"},"car":{"label":"Carro","size":[1.8,4,1.45],"classes":"car","color":"furniture"},"chair":{"label":"Cadeira","size":[0.45,0.45,0.85],"classes":"furniture chair","color":"furniture"},"fireplace":{"label":"Lareira","size":[0.5,1.4,1.8],"classes":"fireplace","color":"#555"},"toilet":{"label":"Vaso sanitário","size":[0.4,0.7,0.8],"classes":"bathroom-toilet","color":"sanitary"},"vanity":{"label":"Pia com armário","size":[0.8,0.5,0.85],"classes":"bathroom-vanity","color":"sanitary"},"shower":{"label":"Box para chuveiro","size":[0.9,0.9,2.1],"classes":"bathroom-shower","color":"sanitary"},"range":{"label":"Fogão de piso","size":[0.65,0.52,0.97],"burners":4,"classes":"appliance kitchen-range","color":"appliance"},"fridge":{"label":"Geladeira","size":[0.95,0.75,1.8],"color":"appliance"},"sink":{"label":"Cuba de pia","size":[0.5,0.49,0.02],"color":"sanitary"}},"openings":{"door":{"w":0.8,"z0":0,"h":2.1},"opening":{"w":1,"z0":0,"h":2.1},"window":{"w":0.9,"z0":0.9,"h":1.5}}};
+window.FloorPlanCatalog = {"walls":{"thickness":0.12},"colors":{"casca-de-pinus":"#6e5241","jangada-de-bambu":"#ad9b8c","mate-amargo":"#606b4a","prosa-ao-entardecer":"#989192","tacho-de-cobre":"#b27147","leite-maltado":"#decabd","endro":"#7c9067","malva-exotica":"#afa7ac","sertao-nordestino":"#cd7d4c","desejo-ambar":"#f2cb96","abobrinha-italiana":"#9ea67d","aroma-de-uva":"#c5c0c9","furniture":"#765438","bed":"#78b8b2","appliance":"#c7d2dc","sanitary":"#d9e8ee","circulation":"#f5eede","terracotta":"#b15232","neutral":"#d8d8d8","item":"#b8b9b6"},"items":{"rug":{"label":"Tapete","size":[2,3,0.01],"classes":"furniture rug","color":"endro"},"table":{"label":"Mesa","size":[1.8,0.9,0.75],"classes":"furniture table","color":"furniture"},"round-table":{"label":"Mesa redonda","size":[1.2,1.2,0.75],"classes":"furniture table","color":"furniture"},"washing-machine":{"label":"Lavadora","size":[0.6,0.6,0.85],"classes":"appliance washing-machine","color":"appliance"},"queen-bed":{"label":"Cama Queen","size":[1.6,2,0.55],"classes":"furniture queen-bed","nightstand":{"w":0.5,"side":"both"},"color":"bed"},"twin-bed":{"label":"Cama Twin","size":[0.97,1.91,0.55],"classes":"furniture twin-bed","color":"bed"},"three-seat-sofa":{"label":"Sofá de 3 lugares","size":[2.3,0.9,0.85],"classes":"furniture three-seat-sofa","color":"furniture"},"armchair":{"label":"Poltrona","size":[0.8,0.85,0.85],"classes":"furniture armchair","color":"furniture"},"railing":{"label":"Cerca da varanda","size":[1,0.08,1.1],"classes":"architectural railing","color":"#ffffff"},"stair-railing":{"label":"Guarda-corpo da escada","size":[1,0.08,1.1],"classes":"architectural railing stair-railing","color":"#f5f2e9"},"closet-hangers":{"label":"Cabideiro","size":[1.2,0.6,1.8],"classes":"furniture closet-hangers","color":"#f5ead6"},"car":{"label":"Carro","size":[1.8,4,1.45],"classes":"car","color":"furniture"},"chair":{"label":"Cadeira","size":[0.45,0.45,0.85],"classes":"furniture chair","color":"furniture"},"fireplace":{"label":"Lareira","size":[0.5,1.4,1.8],"classes":"fireplace","color":"#555"},"toilet":{"label":"Vaso sanitário","size":[0.4,0.7,0.8],"classes":"bathroom-toilet","color":"sanitary"},"vanity":{"label":"Pia com armário","size":[0.8,0.5,0.85],"classes":"bathroom-vanity","color":"sanitary"},"shower":{"label":"Box para chuveiro","size":[0.9,0.9,2.1],"classes":"bathroom-shower","color":"sanitary"},"range":{"label":"Fogão de piso","size":[0.65,0.52,0.97],"burners":4,"classes":"appliance kitchen-range","color":"appliance"},"fridge":{"label":"Geladeira","size":[0.95,0.75,1.8],"color":"appliance"},"sink":{"label":"Cuba de pia","size":[0.5,0.49,0.02],"color":"sanitary"}},"openings":{"door":{"w":0.8,"z0":0,"h":2.1},"opening":{"w":1,"z0":0,"h":2.1},"window":{"w":0.9,"z0":0.9,"h":1.5}}};
 
 const floor = new FloorPlan({
   root: document.querySelector("#floor-plan"),

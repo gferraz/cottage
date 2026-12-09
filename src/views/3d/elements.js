@@ -357,8 +357,8 @@ const FloorPlan3DElements = {
         const length = Number(item.l ?? item.length ?? item.w);
         if (!finite(x, y, width, length, height, z0) || width <= 0 || length <= 0 || height <= 0) return;
         const railingMaterial = wallLineMaterial.clone();
-        if (item.type === "stair-railing") {
-          railingMaterial.color.set(plan.themeFillColor(item.color ?? "#f5f2e9"));
+        {
+          railingMaterial.color.set(plan.themeFillColor(item.color ?? "#ffffff"));
           const fence = new THREE.Group();
           fence.position.set(x + width / 2, y + length / 2, z0);
           fence.rotation.z = (Number(item.rotation ?? 0) * Math.PI) / 180;
@@ -385,13 +385,6 @@ const FloorPlan3DElements = {
           scene.add(fence);
           return;
         }
-        const railing = new THREE.Mesh(new THREE.BoxGeometry(width, length, height), railingMaterial);
-        railing.castShadow = true;
-        railing.receiveShadow = true;
-        railing.position.set(x + width / 2, y + length / 2, z0 + height / 2);
-        railing.rotation.z = (Number(item.rotation ?? 0) * Math.PI) / 180;
-        railing.renderOrder = 5;
-        scene.add(railing);
       });
   },
 };
