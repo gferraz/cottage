@@ -47,31 +47,48 @@ const FloorPlanOpeningGeometry = {
     const horizontal = wall === "top" || wall === "bottom";
     const wallStart = horizontal ? room.x0() : room.y0();
     const wallLength = horizontal ? room.w() : room.l();
-    let sharedStart = null;
-    let sharedEnd = null;
+    let sharedIntervals = [];
     let targetRoom = null;
     const sourceWall = plan.wallSegment(room, wall);
+    const segment = (geometry, side) => {
+      const x0 = typeof geometry.x0 === "function" ? geometry.x0() : geometry.x0 ?? geometry.x;
+      const y0 = typeof geometry.y0 === "function" ? geometry.y0() : geometry.y0 ?? geometry.y;
+      const x1 = typeof geometry.x1 === "function" ? geometry.x1() : geometry.x1 ?? x0 + geometry.w;
+      const y1 = typeof geometry.y1 === "function" ? geometry.y1() : geometry.y1 ?? y0 + geometry.l;
+      const horizontalSide = side === "top" || side === "bottom";
+      return {
+        coordinate: horizontalSide ? (side === "top" ? y0 : y1) : (side === "left" ? x0 : x1),
+        start: horizontalSide ? x0 : y0,
+        end: horizontalSide ? x1 : y1,
+        x0, x1, y0, y1,
+      };
+    };
+    const oppositeWall = {
+      top: "bottom",
+      right: "left",
+      bottom: "top",
+      left: "right",
+    }[wall];
     if (target !== "exterior") {
       targetRoom = targetPart ?? plan.rooms.get(target);
-      const oppositeWall = {
-        top: "bottom",
-        right: "left",
-        bottom: "top",
-        left: "right",
-      }[wall];
-      const targetWall = plan.wallSegment(targetRoom, oppositeWall);
-      if (Math.abs(sourceWall.coordinate - targetWall.coordinate) < 1e-9) {
-        sharedStart = Math.max(sourceWall.start, targetWall.start);
-        sharedEnd = Math.min(sourceWall.end, targetWall.end);
-        if (sharedEnd <= sharedStart) {
-          sharedStart = null;
-          sharedEnd = null;
-        }
-      }
+      const targetParts = targetPart ? [targetPart] : targetRoom.normalizedParts ?? [targetRoom];
+      sharedIntervals = targetParts.flatMap((part) => {
+        const targetWall = segment(part, oppositeWall);
+        if (Math.abs(sourceWall.coordinate - targetWall.coordinate) >= 1e-9) return [];
+        const start = Math.max(sourceWall.start, targetWall.start);
+        const end = Math.min(sourceWall.end, targetWall.end);
+        return end > start ? [[start, end]] : [];
+      }).sort((a, b) => a[0] - b[0]).reduce((merged, [start, end]) => {
+        const previous = merged.at(-1);
+        if (previous && start <= previous[1] + 1e-9) previous[1] = Math.max(previous[1], end);
+        else merged.push([start, end]);
+        return merged;
+      }, []);
     }
 
-    const sharedLength =
-      sharedStart === null ? wallLength : sharedEnd - sharedStart;
+    const sharedLength = sharedIntervals.length
+      ? Math.max(...sharedIntervals.map(([start, end]) => end - start))
+      : wallLength;
     const width = Number(
       opening.w !== undefined || opening.length !== undefined
         ? plan.resolve(opening.w ?? opening.length)
@@ -92,9 +109,13 @@ const FloorPlanOpeningGeometry = {
     const hasPosition = relativePosition !== undefined;
     const position = hasPosition
       ? plan.resolve(relativePosition)
-      : sharedStart === null
-        ? (wallLength - width) / 2
-        : sharedStart - wallStart + (sharedLength - width) / 2;
+      : sharedIntervals.length
+        ? (() => {
+            const [start, end] = sharedIntervals.find(([a, b]) => b - a >= width - 1e-9)
+              ?? sharedIntervals[0];
+            return start - wallStart + (end - start - width) / 2;
+          })()
+        : (wallLength - width) / 2;
     if (!(position >= 0) || position + width > wallLength) {
       throw new Error(`Opening position is outside wall ${opening.from}`);
     }
@@ -102,21 +123,21 @@ const FloorPlanOpeningGeometry = {
     if (target !== "exterior") {
       const openingStart = wallStart + position;
       const openingEnd = openingStart + width;
-      if (sharedStart !== null) {
-        if (openingStart < sharedStart || openingEnd > sharedEnd) {
+      if (sharedIntervals.length) {
+        if (!sharedIntervals.some(([start, end]) => openingStart >= start - 1e-9 && openingEnd <= end + 1e-9)) {
           throw new Error(`Room ${target} is not connected to ${opening.from}`);
         }
       } else {
         const epsilon = 1e-9;
-        const targetContainsOpening = horizontal
-          ? sourceWall.coordinate >= targetRoom.y0() - epsilon &&
-            sourceWall.coordinate <= targetRoom.y1() + epsilon &&
-            openingStart >= targetRoom.x0() - epsilon &&
-            openingEnd <= targetRoom.x1() + epsilon
-          : sourceWall.coordinate >= targetRoom.x0() - epsilon &&
-            sourceWall.coordinate <= targetRoom.x1() + epsilon &&
-            openingStart >= targetRoom.y0() - epsilon &&
-            openingEnd <= targetRoom.y1() + epsilon;
+        const targetParts = targetPart ? [targetPart] : targetRoom.normalizedParts ?? [targetRoom];
+        const targetContainsOpening = targetParts.some((part) => {
+          const { x0, x1, y0, y1 } = segment(part, oppositeWall);
+          return horizontal
+            ? sourceWall.coordinate >= y0 - epsilon && sourceWall.coordinate <= y1 + epsilon &&
+              openingStart >= x0 - epsilon && openingEnd <= x1 + epsilon
+            : sourceWall.coordinate >= x0 - epsilon && sourceWall.coordinate <= x1 + epsilon &&
+              openingStart >= y0 - epsilon && openingEnd <= y1 + epsilon;
+        });
         if (!targetContainsOpening) {
           throw new Error(
             `Room ${target} is not connected to or containing the opening from ${opening.from}`,

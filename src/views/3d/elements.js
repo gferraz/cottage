@@ -24,7 +24,7 @@ const FloorPlan3DElements = {
 
   renderItems({ plan, THREE, scene, wallMaterial, finite, reportInvalid }) {
     (plan.allItems ?? []).forEach((item) => {
-      if (item.type === "railing") return;
+      if (["railing", "stair-railing"].includes(item.type)) return;
       const roundTable = item.type === "round-table";
       const kind = roundTable ? "table" : ["rug", "queen-bed", "twin-bed", "car", "table", "chair", "washing-machine", "three-seat-sofa", "armchair", "fireplace", "toilet", "vanity", "shower"]
         .find((name) => item.type === name);
@@ -298,7 +298,7 @@ const FloorPlan3DElements = {
     }
 
     (plan.allItems || [])
-      .filter((item) => item.type === "railing")
+      .filter((item) => ["railing", "stair-railing"].includes(item.type))
       .forEach((item) => {
         const x = Number(item.x);
         const y = Number(item.y);

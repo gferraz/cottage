@@ -329,7 +329,7 @@
       label: "1. Garagem",
       z0: "ground-rear.z0 - 3 * params.level_riser",
       z1: "upper.z0",
-      slab: { visible: true },
+      slab: { visible: false },
       rooms: [
         {
           id: "garage",
@@ -361,12 +361,12 @@
     },
     {
       id: "ground-rear",
-      visible: true,
+      visible: false,
       storey: "ground",
       label: "1. Fundos",
       z0: "ground-center.z0",
       z1: "upper.z0",
-      slab: { visible: true },
+      slab: { visible: false },
       rooms: [
         {
           id: "breakfast-nook",
@@ -480,9 +480,13 @@
           id: "circulation",
           type: "circulation",
           parts: [
-            { rectangle: ["stair-well.x0 - 1.1", "stair-well.y0", "stair-well.x1", "stair-well.y1"] },
+            { rectangle: ["stair-well.x0 - 1.1", "stair-well.y0", "stair-well.x0", "stair-well.y1"] },
             { rectangle: ["stair-well.x0 - 1.1", "stair-well.y1", "stair-well.x1 + 1.1", "stair-well.y1 + 0.7"] },
             { rectangle: ["stair-well.x1", "stair-well.y0 + 2.7", "stair-well.x1 + 1.1", "stair-well.y1"] }
+          ],
+          items: [
+            { type: "stair-railing", label: "Guarda-corpo lateral da escada", pos: ["stair-well.x0 - 0.08", "stair-well.y0"], size: [0.08, "stair-well.l", 1.1] },
+            { type: "stair-railing", label: "Guarda-corpo lateral da escada", pos: ["stair-well.x1", "stair-well.y0"], size: [0.08, "stair-well.l", 1.1] }
           ]
         },
         {
@@ -512,8 +516,7 @@
             { from: "right", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4,  dz: 0.8 }
           ],
           items: [
-            { type: "twin-bed", pos: ["x0 + 0.6", "y1 - 1.9"], rotation: 180, nightstand: { side: "left" } },
-            { type: "twin-bed", pos: ["x0 + 2.1", "y1 - 1.9"], rotation: 180, nightstand: { side: "left" } },
+            { type: "queen-bed", pos: ["x0 + 1.7", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 } }
           ]
         },
         {
@@ -540,13 +543,13 @@
           from: ["main.x0", "knee-front-left.y1"],
           to:   ["stair-well.x0 - 1.1", "y0 + 3.7"],
           walls: ["rear", "left", "right"],
-          doors: [{ wall: "rear", to: "circulation", dx: "east-room.w - 0.95" }],
+          doors: [{ wall: "right", to: "circulation", dy: "east-room.l - 0.95" }],
           windows: [
             // Janela vertical com peitoril a 0,90 m do piso.
             { from: "left", model: "cottage-casement", w: 0.6, h: 1.5, dx: 1.5, dz: 0.8 }
           ],
           items: [
-            { type: "queen-bed", pos: ["x0 + 0.6", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 }, recamier: true }
+            { type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 }, recamier: true }
           ]
         },
         {

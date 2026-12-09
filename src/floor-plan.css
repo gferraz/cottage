@@ -824,7 +824,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 @media print {
   .wall-tooltip { display: none; }
 }
-[data-item-type="railing"] {
+[data-item-type="railing"],
+[data-item-type="stair-railing"] {
   z-index: 18;
   opacity: 1;
   border: 2px solid #777;

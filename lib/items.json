@@ -93,6 +93,16 @@
     "classes": "architectural railing",
     "color": "neutral"
   },
+  "stair-railing": {
+    "label": "Guarda-corpo da escada",
+    "size": [
+      1,
+      0.08,
+      1.1
+    ],
+    "classes": "architectural railing stair-railing",
+    "color": "#f5f2e9"
+  },
   "closet-hangers": {
     "label": "Cabideiro",
     "size": [

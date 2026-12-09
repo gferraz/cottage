@@ -886,7 +886,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 @media print {
   .wall-tooltip { display: none; }
 }
-[data-item-type="railing"] {
+[data-item-type="railing"],
+[data-item-type="stair-railing"] {
   z-index: 18;
   opacity: 1;
   border: 2px solid #777;
@@ -3384,31 +3385,48 @@ const FloorPlanOpeningGeometry = {
     const horizontal = wall === "top" || wall === "bottom";
     const wallStart = horizontal ? room.x0() : room.y0();
     const wallLength = horizontal ? room.w() : room.l();
-    let sharedStart = null;
-    let sharedEnd = null;
+    let sharedIntervals = [];
     let targetRoom = null;
     const sourceWall = plan.wallSegment(room, wall);
+    const segment = (geometry, side) => {
+      const x0 = typeof geometry.x0 === "function" ? geometry.x0() : geometry.x0 ?? geometry.x;
+      const y0 = typeof geometry.y0 === "function" ? geometry.y0() : geometry.y0 ?? geometry.y;
+      const x1 = typeof geometry.x1 === "function" ? geometry.x1() : geometry.x1 ?? x0 + geometry.w;
+      const y1 = typeof geometry.y1 === "function" ? geometry.y1() : geometry.y1 ?? y0 + geometry.l;
+      const horizontalSide = side === "top" || side === "bottom";
+      return {
+        coordinate: horizontalSide ? (side === "top" ? y0 : y1) : (side === "left" ? x0 : x1),
+        start: horizontalSide ? x0 : y0,
+        end: horizontalSide ? x1 : y1,
+        x0, x1, y0, y1,
+      };
+    };
+    const oppositeWall = {
+      top: "bottom",
+      right: "left",
+      bottom: "top",
+      left: "right",
+    }[wall];
     if (target !== "exterior") {
       targetRoom = targetPart ?? plan.rooms.get(target);
-      const oppositeWall = {
-        top: "bottom",
-        right: "left",
-        bottom: "top",
-        left: "right",
-      }[wall];
-      const targetWall = plan.wallSegment(targetRoom, oppositeWall);
-      if (Math.abs(sourceWall.coordinate - targetWall.coordinate) < 1e-9) {
-        sharedStart = Math.max(sourceWall.start, targetWall.start);
-        sharedEnd = Math.min(sourceWall.end, targetWall.end);
-        if (sharedEnd <= sharedStart) {
-          sharedStart = null;
-          sharedEnd = null;
-        }
-      }
+      const targetParts = targetPart ? [targetPart] : targetRoom.normalizedParts ?? [targetRoom];
+      sharedIntervals = targetParts.flatMap((part) => {
+        const targetWall = segment(part, oppositeWall);
+        if (Math.abs(sourceWall.coordinate - targetWall.coordinate) >= 1e-9) return [];
+        const start = Math.max(sourceWall.start, targetWall.start);
+        const end = Math.min(sourceWall.end, targetWall.end);
+        return end > start ? [[start, end]] : [];
+      }).sort((a, b) => a[0] - b[0]).reduce((merged, [start, end]) => {
+        const previous = merged.at(-1);
+        if (previous && start <= previous[1] + 1e-9) previous[1] = Math.max(previous[1], end);
+        else merged.push([start, end]);
+        return merged;
+      }, []);
     }
 
-    const sharedLength =
-      sharedStart === null ? wallLength : sharedEnd - sharedStart;
+    const sharedLength = sharedIntervals.length
+      ? Math.max(...sharedIntervals.map(([start, end]) => end - start))
+      : wallLength;
     const width = Number(
       opening.w !== undefined || opening.length !== undefined
         ? plan.resolve(opening.w ?? opening.length)
@@ -3429,9 +3447,13 @@ const FloorPlanOpeningGeometry = {
     const hasPosition = relativePosition !== undefined;
     const position = hasPosition
       ? plan.resolve(relativePosition)
-      : sharedStart === null
-        ? (wallLength - width) / 2
-        : sharedStart - wallStart + (sharedLength - width) / 2;
+      : sharedIntervals.length
+        ? (() => {
+            const [start, end] = sharedIntervals.find(([a, b]) => b - a >= width - 1e-9)
+              ?? sharedIntervals[0];
+            return start - wallStart + (end - start - width) / 2;
+          })()
+        : (wallLength - width) / 2;
     if (!(position >= 0) || position + width > wallLength) {
       throw new Error(`Opening position is outside wall ${opening.from}`);
     }
@@ -3439,21 +3461,21 @@ const FloorPlanOpeningGeometry = {
     if (target !== "exterior") {
       const openingStart = wallStart + position;
       const openingEnd = openingStart + width;
-      if (sharedStart !== null) {
-        if (openingStart < sharedStart || openingEnd > sharedEnd) {
+      if (sharedIntervals.length) {
+        if (!sharedIntervals.some(([start, end]) => openingStart >= start - 1e-9 && openingEnd <= end + 1e-9)) {
           throw new Error(`Room ${target} is not connected to ${opening.from}`);
         }
       } else {
         const epsilon = 1e-9;
-        const targetContainsOpening = horizontal
-          ? sourceWall.coordinate >= targetRoom.y0() - epsilon &&
-            sourceWall.coordinate <= targetRoom.y1() + epsilon &&
-            openingStart >= targetRoom.x0() - epsilon &&
-            openingEnd <= targetRoom.x1() + epsilon
-          : sourceWall.coordinate >= targetRoom.x0() - epsilon &&
-            sourceWall.coordinate <= targetRoom.x1() + epsilon &&
-            openingStart >= targetRoom.y0() - epsilon &&
-            openingEnd <= targetRoom.y1() + epsilon;
+        const targetParts = targetPart ? [targetPart] : targetRoom.normalizedParts ?? [targetRoom];
+        const targetContainsOpening = targetParts.some((part) => {
+          const { x0, x1, y0, y1 } = segment(part, oppositeWall);
+          return horizontal
+            ? sourceWall.coordinate >= y0 - epsilon && sourceWall.coordinate <= y1 + epsilon &&
+              openingStart >= x0 - epsilon && openingEnd <= x1 + epsilon
+            : sourceWall.coordinate >= x0 - epsilon && sourceWall.coordinate <= x1 + epsilon &&
+              openingStart >= y0 - epsilon && openingEnd <= y1 + epsilon;
+        });
         if (!targetContainsOpening) {
           throw new Error(
             `Room ${target} is not connected to or containing the opening from ${opening.from}`,
@@ -9171,7 +9193,7 @@ const FloorPlan3DElements = {
 
   renderItems({ plan, THREE, scene, wallMaterial, finite, reportInvalid }) {
     (plan.allItems ?? []).forEach((item) => {
-      if (item.type === "railing") return;
+      if (["railing", "stair-railing"].includes(item.type)) return;
       const roundTable = item.type === "round-table";
       const kind = roundTable ? "table" : ["rug", "queen-bed", "twin-bed", "car", "table", "chair", "washing-machine", "three-seat-sofa", "armchair", "fireplace", "toilet", "vanity", "shower"]
         .find((name) => item.type === name);
@@ -9445,7 +9467,7 @@ const FloorPlan3DElements = {
     }
 
     (plan.allItems || [])
-      .filter((item) => item.type === "railing")
+      .filter((item) => ["railing", "stair-railing"].includes(item.type))
       .forEach((item) => {
         const x = Number(item.x);
         const y = Number(item.y);
@@ -19522,7 +19544,7 @@ window.FloorPlan = FloorPlan;
 
 window.FloorPlanWindowLibrary = {"cottage-casement":{"w":0.9,"h":1.5,"z0":0.9,"type":"casement","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-fixed":{"w":0.9,"h":1.5,"z0":0.9,"type":"fixed","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-sliding":{"w":0.9,"h":1.5,"z0":0.9,"type":"sliding","direction":"right","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}}};
 
-window.FloorPlanCatalog = {"walls":{"thickness":0.12},"colors":{"casca-de-pinus":"#6e5241","jangada-de-bambu":"#ad9b8c","mate-amargo":"#606b4a","prosa-ao-entardecer":"#989192","tacho-de-cobre":"#b27147","leite-maltado":"#decabd","endro":"#7c9067","malva-exotica":"#afa7ac","sertao-nordestino":"#cd7d4c","desejo-ambar":"#f2cb96","abobrinha-italiana":"#9ea67d","aroma-de-uva":"#c5c0c9","furniture":"#765438","bed":"#78b8b2","appliance":"#c7d2dc","sanitary":"#d9e8ee","circulation":"#f5eede","terracotta":"#b15232","neutral":"#d8d8d8","item":"#b8b9b6"},"items":{"rug":{"label":"Tapete","size":[2,3,0.01],"classes":"furniture rug","color":"endro"},"table":{"label":"Mesa","size":[1.8,0.9,0.75],"classes":"furniture table","color":"furniture"},"round-table":{"label":"Mesa redonda","size":[1.2,1.2,0.75],"classes":"furniture table","color":"furniture"},"washing-machine":{"label":"Lavadora","size":[0.6,0.6,0.85],"classes":"appliance washing-machine","color":"appliance"},"queen-bed":{"label":"Cama Queen","size":[1.6,2,0.55],"classes":"furniture queen-bed","nightstand":{"w":0.5,"side":"both"},"color":"bed"},"twin-bed":{"label":"Cama Twin","size":[0.97,1.91,0.55],"classes":"furniture twin-bed","color":"bed"},"three-seat-sofa":{"label":"Sofá de 3 lugares","size":[2.3,0.9,0.85],"classes":"furniture three-seat-sofa","color":"furniture"},"armchair":{"label":"Poltrona","size":[0.8,0.85,0.85],"classes":"furniture armchair","color":"furniture"},"railing":{"label":"Cerca da varanda","size":[1,0.08,1.1],"classes":"architectural railing","color":"neutral"},"closet-hangers":{"label":"Cabideiro","size":[1.2,0.6,1.8],"classes":"furniture closet-hangers","color":"#f5ead6"},"car":{"label":"Carro","size":[1.8,4,1.45],"classes":"car","color":"furniture"},"chair":{"label":"Cadeira","size":[0.45,0.45,0.85],"classes":"furniture chair","color":"furniture"},"fireplace":{"label":"Lareira","size":[0.5,1.4,1.8],"classes":"fireplace","color":"#555"},"toilet":{"label":"Vaso sanitário","size":[0.4,0.7,0.8],"classes":"bathroom-toilet","color":"sanitary"},"vanity":{"label":"Pia com armário","size":[0.8,0.5,0.85],"classes":"bathroom-vanity","color":"sanitary"},"shower":{"label":"Box para chuveiro","size":[0.9,0.9,2.1],"classes":"bathroom-shower","color":"sanitary"},"range":{"label":"Fogão de piso","size":[0.65,0.52,0.97],"burners":4,"classes":"appliance kitchen-range","color":"appliance"},"fridge":{"label":"Geladeira","size":[0.95,0.75,1.8],"color":"appliance"},"sink":{"label":"Cuba de pia","size":[0.5,0.49,0.02],"color":"sanitary"}},"openings":{"door":{"w":0.8,"z0":0,"h":2.1},"opening":{"w":1,"z0":0,"h":2.1},"window":{"w":0.9,"z0":0.9,"h":1.5}}};
+window.FloorPlanCatalog = {"walls":{"thickness":0.12},"colors":{"casca-de-pinus":"#6e5241","jangada-de-bambu":"#ad9b8c","mate-amargo":"#606b4a","prosa-ao-entardecer":"#989192","tacho-de-cobre":"#b27147","leite-maltado":"#decabd","endro":"#7c9067","malva-exotica":"#afa7ac","sertao-nordestino":"#cd7d4c","desejo-ambar":"#f2cb96","abobrinha-italiana":"#9ea67d","aroma-de-uva":"#c5c0c9","furniture":"#765438","bed":"#78b8b2","appliance":"#c7d2dc","sanitary":"#d9e8ee","circulation":"#f5eede","terracotta":"#b15232","neutral":"#d8d8d8","item":"#b8b9b6"},"items":{"rug":{"label":"Tapete","size":[2,3,0.01],"classes":"furniture rug","color":"endro"},"table":{"label":"Mesa","size":[1.8,0.9,0.75],"classes":"furniture table","color":"furniture"},"round-table":{"label":"Mesa redonda","size":[1.2,1.2,0.75],"classes":"furniture table","color":"furniture"},"washing-machine":{"label":"Lavadora","size":[0.6,0.6,0.85],"classes":"appliance washing-machine","color":"appliance"},"queen-bed":{"label":"Cama Queen","size":[1.6,2,0.55],"classes":"furniture queen-bed","nightstand":{"w":0.5,"side":"both"},"color":"bed"},"twin-bed":{"label":"Cama Twin","size":[0.97,1.91,0.55],"classes":"furniture twin-bed","color":"bed"},"three-seat-sofa":{"label":"Sofá de 3 lugares","size":[2.3,0.9,0.85],"classes":"furniture three-seat-sofa","color":"furniture"},"armchair":{"label":"Poltrona","size":[0.8,0.85,0.85],"classes":"furniture armchair","color":"furniture"},"railing":{"label":"Cerca da varanda","size":[1,0.08,1.1],"classes":"architectural railing","color":"neutral"},"stair-railing":{"label":"Guarda-corpo da escada","size":[1,0.08,1.1],"classes":"architectural railing stair-railing","color":"#f5f2e9"},"closet-hangers":{"label":"Cabideiro","size":[1.2,0.6,1.8],"classes":"furniture closet-hangers","color":"#f5ead6"},"car":{"label":"Carro","size":[1.8,4,1.45],"classes":"car","color":"furniture"},"chair":{"label":"Cadeira","size":[0.45,0.45,0.85],"classes":"furniture chair","color":"furniture"},"fireplace":{"label":"Lareira","size":[0.5,1.4,1.8],"classes":"fireplace","color":"#555"},"toilet":{"label":"Vaso sanitário","size":[0.4,0.7,0.8],"classes":"bathroom-toilet","color":"sanitary"},"vanity":{"label":"Pia com armário","size":[0.8,0.5,0.85],"classes":"bathroom-vanity","color":"sanitary"},"shower":{"label":"Box para chuveiro","size":[0.9,0.9,2.1],"classes":"bathroom-shower","color":"sanitary"},"range":{"label":"Fogão de piso","size":[0.65,0.52,0.97],"burners":4,"classes":"appliance kitchen-range","color":"appliance"},"fridge":{"label":"Geladeira","size":[0.95,0.75,1.8],"color":"appliance"},"sink":{"label":"Cuba de pia","size":[0.5,0.49,0.02],"color":"sanitary"}},"openings":{"door":{"w":0.8,"z0":0,"h":2.1},"opening":{"w":1,"z0":0,"h":2.1},"window":{"w":0.9,"z0":0.9,"h":1.5}}};
 
 const floor = new FloorPlan({
   root: document.querySelector("#floor-plan"),
