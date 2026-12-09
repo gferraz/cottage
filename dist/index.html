@@ -917,6 +917,20 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   border: none;
   background: transparent;
 }
+.plan-item.stair-step-outline-overlay {
+  z-index: 12;
+  opacity: 1;
+  border: 0;
+  background: transparent !important;
+  pointer-events: none;
+}
+.stair-step-outline-overlay > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
 .stair-headroom-zone > svg {
   width: 100%;
   height: 100%;
@@ -17483,15 +17497,7 @@ const FloorPlanDom = {
         const fill = color(geometry.z0 + geometry.h * (index + 1) / geometry.steps.widths.length);
         return `linear-gradient(${fill}, ${fill}) ${horizontal ? (increasing ? "right center" : "left center") : (increasing ? "center bottom" : "center top")} / ${horizontal ? `${depth}% ${size}%` : `${size}% ${depth}%`} no-repeat`;
       }).reverse();
-      const outlines = geometry.steps.widths.map((width, index) => {
-        const depth = 100 * (1 - index / geometry.steps.widths.length);
-        const size = 100 * width / cross;
-        const along = increasing ? 100 - depth : 0;
-        const across = (100 - size) / 2;
-        return `<rect x="${horizontal ? along : across}" y="${horizontal ? across : along}" width="${horizontal ? depth : size}" height="${horizontal ? size : depth}"/>`;
-      }).join("");
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><g fill="none" stroke="#28323c" stroke-opacity=".7" stroke-width="1" vector-effect="non-scaling-stroke">${outlines}</g></svg>`;
-      background = `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / 100% 100% no-repeat, ${layers.join(", ")}`;
+      background = layers.join(", ");
       element.dataset.stairType = "solid-flared";
       element.style.setProperty("clip-path", "none");
     }
@@ -18424,6 +18430,94 @@ const FloorPlanStairHeadroomView = {
         colors: FloorPlanHeadroomView.colors, label: "Sob a escada", allLabels: true,
       });
       element.append(svg);
+    }
+  },
+
+  renderOutlines(plan) {
+    const floors = window.FloorPlanStairProjectionView?.floors(plan) ?? [];
+    const stairParts = (plan.visibleStairs?.() ?? []).flatMap(entry =>
+      plan.getRoomGeometry(entry.id).normalizedParts);
+    let overlayIndex = 0;
+    for (const stairElement of plan.stairElements ?? []) {
+      if (stairElement.dataset.kind !== "stair" || stairElement.classList.contains("layer-hidden")
+        || stairElement.classList.contains("plan-hidden")) continue;
+      const parts = plan.getRoomGeometry(stairElement.dataset.id).normalizedParts;
+      for (const [partIndex, part] of parts.entries()) {
+        if (part.type !== "solid-flared" && !["left", "right", "both"].includes(part.handrails)) continue;
+        const visiblePolygons = FloorPlanStairProjection.visiblePolygons(part, floors, stairParts);
+        if (!visiblePolygons.length) continue;
+        const overlay = plan.add({ pos: [part.x, part.y, part.z0], size: [part.w, part.l, 0],
+          classes: "stair-step-outline-overlay", showLabel: false });
+        overlay.dataset.stairOutlineOwner = stairElement.dataset.id;
+        overlay.dataset.floorId = stairElement.dataset.floorId ?? "";
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", `${part.x} ${part.y} ${part.w} ${part.l}`);
+        svg.setAttribute("preserveAspectRatio", "none");
+        const defs = document.createElementNS(svg.namespaceURI, "defs");
+        const clip = document.createElementNS(svg.namespaceURI, "clipPath");
+        clip.id = `stair-overlay-clip-${overlayIndex++}-${partIndex}`;
+        clip.setAttribute("clipPathUnits", "objectBoundingBox");
+        const clipPath = document.createElementNS(svg.namespaceURI, "path");
+        clipPath.setAttribute("d", visiblePolygons.map(polygon => `M${polygon.map(([x, y]) =>
+          `${(x - part.x) / part.w},${(y - part.y) / part.l}`).join("L")}Z`).join(" "));
+        clip.append(clipPath);
+        defs.append(clip);
+        svg.append(defs);
+        const outlines = document.createElementNS(svg.namespaceURI, "g");
+        outlines.setAttribute("fill", "none");
+        outlines.setAttribute("clip-path", `url(#${clip.id})`);
+        if (part.type === "solid-flared") {
+          outlines.setAttribute("stroke", "#28323c");
+          outlines.setAttribute("stroke-opacity", ".42");
+          outlines.setAttribute("stroke-width", "0.018");
+          const horizontal = part.stairAxis === "horizontal";
+          const increasing = (part.stairDirection !== "reverse") === (part.stairRise !== "down");
+          const omittedEdge = horizontal ? (increasing ? 1 : 3) : (increasing ? 2 : 0);
+          for (const box of FloorPlanGeometry.stairBoxes(part).slice(1)) {
+            const corners = [[box.x, box.y], [box.x + box.w, box.y],
+              [box.x + box.w, box.y + box.l], [box.x, box.y + box.l]];
+            for (let edge = 0; edge < corners.length; edge += 1) {
+              if (edge === omittedEdge) continue;
+              const from = corners[edge], to = corners[(edge + 1) % corners.length];
+              const line = document.createElementNS(svg.namespaceURI, "path");
+              line.setAttribute("d", `M${from[0]},${from[1]}L${to[0]},${to[1]}`);
+              outlines.append(line);
+            }
+          }
+        }
+        if (["left", "right", "both"].includes(part.handrails)) {
+          const horizontal = part.stairAxis === "horizontal";
+          const run = horizontal ? part.w : part.l;
+          const cross = horizontal ? part.l : part.w;
+          const direction = (part.stairDirection !== "reverse") === (part.stairRise !== "down") ? 1 : -1;
+          const inset = Math.min(0.08, cross * 0.1);
+          const sides = horizontal ? [part.y + inset, part.y + part.l - inset]
+            : [part.x + inset, part.x + part.w - inset];
+          const leftIndex = horizontal ? (direction > 0 ? 1 : 0) : (direction > 0 ? 0 : 1);
+          const sideIndexes = part.handrails === "both" ? [0, 1]
+            : [part.handrails === "left" ? leftIndex : 1 - leftIndex];
+          const railColor = part.colors?.handrail ?? part.colors?.railing ?? "#f5f2e9";
+          for (const sideIndex of sideIndexes) {
+            const side = sides[sideIndex];
+            const from = horizontal
+              ? [part.x + (direction > 0 ? 0 : run), side]
+              : [side, part.y + (direction > 0 ? 0 : run)];
+            const to = horizontal
+              ? [part.x + (direction > 0 ? run : 0), side]
+              : [side, part.y + (direction > 0 ? run : 0)];
+            for (const [color, width] of [["#777", "0.07"], [railColor, "0.04"]]) {
+              const line = document.createElementNS(svg.namespaceURI, "path");
+              line.setAttribute("d", `M${from[0]},${from[1]}L${to[0]},${to[1]}`);
+              line.setAttribute("stroke", color);
+              line.setAttribute("stroke-width", width);
+              line.setAttribute("stroke-linecap", "round");
+              outlines.append(line);
+            }
+          }
+        }
+        svg.append(outlines);
+        overlay.append(svg);
+      }
     }
   },
 
@@ -19540,6 +19634,7 @@ class FloorPlan {
     const visibleRoofs = this.allRoofs;
     this.renderRoofs(visibleRoofs);
     FloorPlanHeadroomView.render(this);
+    FloorPlanStairHeadroomView.renderOutlines(this);
     if (this.roofSwitch) {
       const hasRoofs = this.allRoofs.length > 0;
       this.roofSwitch.hidden = !hasRoofs;

@@ -855,6 +855,20 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   border: none;
   background: transparent;
 }
+.plan-item.stair-step-outline-overlay {
+  z-index: 12;
+  opacity: 1;
+  border: 0;
+  background: transparent !important;
+  pointer-events: none;
+}
+.stair-step-outline-overlay > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
 .stair-headroom-zone > svg {
   width: 100%;
   height: 100%;

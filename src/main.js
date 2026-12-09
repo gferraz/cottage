@@ -918,6 +918,7 @@ class FloorPlan {
     const visibleRoofs = this.allRoofs;
     this.renderRoofs(visibleRoofs);
     FloorPlanHeadroomView.render(this);
+    FloorPlanStairHeadroomView.renderOutlines(this);
     if (this.roofSwitch) {
       const hasRoofs = this.allRoofs.length > 0;
       this.roofSwitch.hidden = !hasRoofs;
