@@ -59,10 +59,10 @@ const FloorPlanStairHeadroomView = {
         const defs = document.createElementNS(svg.namespaceURI, "defs");
         const clip = document.createElementNS(svg.namespaceURI, "clipPath");
         clip.id = `stair-overlay-clip-${overlayIndex++}-${partIndex}`;
-        clip.setAttribute("clipPathUnits", "objectBoundingBox");
+        clip.setAttribute("clipPathUnits", "userSpaceOnUse");
         const clipPath = document.createElementNS(svg.namespaceURI, "path");
         clipPath.setAttribute("d", visiblePolygons.map(polygon => `M${polygon.map(([x, y]) =>
-          `${(x - part.x) / part.w},${(y - part.y) / part.l}`).join("L")}Z`).join(" "));
+          `${x},${y}`).join("L")}Z`).join(" "));
         clip.append(clipPath);
         defs.append(clip);
         svg.append(defs);
