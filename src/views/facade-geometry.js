@@ -1,6 +1,6 @@
 const FloorPlanFacadeGeometry = {
   reflectsFront(direction, frame = "legacy") {
-    return direction === "front" && frame !== "cartesian";
+    return direction === "rear" || (direction === "front" && frame !== "cartesian");
   },
   // SVG uses a rightward X axis; this boundary keeps the current front view
   // projection and its text readable without changing model coordinates.
