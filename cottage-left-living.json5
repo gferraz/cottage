@@ -323,9 +323,9 @@
           walls: [],
           items: [
             // Guarda-corpo frontal com vão central alinhado à escada.
-            { id: "porch-railing-left", type: "railing", pos: ["x0", "y0"], size: ["front-stairs.x0 - porch.x0 + 0.6", 0.08, 1.1] },
-            { id: "porch-railing-right", type: "railing", pos: ["x0 + (front-stairs.x1 - porch.x0 - 0.6)", "y0"], size: ["porch.x1 - front-stairs.x1 + 0.6", 0.08, 1.1] },
-            { id: "porch-railing-side", type: "railing", pos: ["x1 - 0.08", "y0"], size: [0.08, "porch.l", 1.1] }
+            { type: "railing", pos: ["x0", "y0"], size: ["front-stairs.x0 - porch.x0 + 0.6", 0.08, 1.1] },
+            { type: "railing", pos: ["x0 + (front-stairs.x1 - porch.x0 - 0.6)", "y0"], size: ["porch.x1 - front-stairs.x1 + 0.6", 0.08, 1.1] },
+            { type: "railing", pos: ["x1 - 0.08", "y0"], size: [0.08, "porch.l", 1.1] }
           ]
         }
       ]
@@ -364,8 +364,8 @@
           rectangle: ["garage.x1", "kitchen.y1", "kitchen.x1", "garage.y1"],
           unused: true,
           items: [
-            { id: "terrace-railing-rear", type: "railing", pos: ["x0", "y1 - 0.08"], size: ["terrace.w", 0.08, 1.1] },
-            { id: "terrace-railing-side", type: "railing", pos: ["x1 - 0.08", "y0"], size: [0.08, "terrace.l", 1.1] }
+            { type: "railing", pos: ["x0", "y1 - 0.08"], size: ["terrace.w", 0.08, 1.1] },
+            { type: "railing", pos: ["x1 - 0.08", "y0"], size: [0.08, "terrace.l", 1.1] }
           ]
         }
       ]

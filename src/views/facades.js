@@ -863,6 +863,7 @@ const FloorPlanFacades = {
           const color = path.color || "#755d42";
           const group = document.createElementNS(svgNamespace, "g");
           const railThickness = Math.min(0.08, height * 0.09) * scale;
+          const postReveal = Math.min(0.16, height * 0.14);
           const addRailLine = (elevation) => {
             const rail = document.createElementNS(svgNamespace, "polyline");
             const points = Array.from({ length: Math.max(2, Math.ceil(span / 0.16)) + 1 }, (_, index) => {
@@ -879,16 +880,16 @@ const FloorPlanFacades = {
             group.append(rail);
           };
           addRailLine(railThickness / scale / 2);
-          addRailLine(height - railThickness / scale / 2);
+          addRailLine(height - postReveal - railThickness / scale / 2);
           const count = Math.max(2, Math.floor(span / 0.16));
           const postWidth = Math.max(1, 0.045 * scale);
           for (let index = 0; index < count; index++) {
             const coordinate = start + (index + 0.5) * span / count;
             const post = document.createElementNS(svgNamespace, "rect");
             post.setAttribute("x", `${xAt(coordinate) - postWidth / 2}`);
-            post.setAttribute("y", `${yAt(zAt(coordinate) + height - railThickness / scale)}`);
+            post.setAttribute("y", `${yAt(zAt(coordinate) + height)}`);
             post.setAttribute("width", `${postWidth}`);
-            post.setAttribute("height", `${Math.max(0, height * scale - railThickness * 2)}`);
+            post.setAttribute("height", `${height * scale}`);
             post.setAttribute("fill", color);
             post.classList.add("facade-fence-post");
             group.append(post);

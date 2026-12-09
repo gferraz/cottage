@@ -6558,12 +6558,20 @@ const FloorPlanPathView = {
         const zStart = path.followsTerrain ? terrainZ(start) : (start[2] ?? 0);
         const zEnd = path.followsTerrain ? terrainZ(end) : (end[2] ?? 0);
         const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
+        const baseAt = (along) => {
+          const fraction = along / length;
+          if (!path.followsTerrain) return zStart + (zEnd - zStart) * fraction;
+          const point = [start[0] + (end[0] - start[0]) * fraction,
+            start[1] + (end[1] - start[1]) * fraction];
+          return terrainZ(point);
+        };
         const fence = new THREE.Group();
         fence.name = path.label ?? path.id;
         fence.userData.domainId = path.id;
         const material = new THREE.MeshStandardMaterial({ color: this.color(plan, path) });
         const depth = Math.max(path.thickness, 0.035);
         const railHeight = Math.min(0.08, path.height * 0.09);
+        const postReveal = Math.min(0.16, path.height * 0.14);
         const boardDepth = Math.min(depth * 0.72, 0.055);
         const boardWidth = 0.045;
         const addBoard = (along, z, alongSize, verticalSize, across = 0) => {
@@ -6576,16 +6584,17 @@ const FloorPlanPathView = {
           board.userData.domainId = path.id;
           fence.add(board);
         };
-        const stations = Math.max(1, Math.ceil(length / 1.8));
+        // Sample densely enough that rails and posts follow terrain grade changes,
+        // including intermediate grid rows and diagonals, not just endpoint heights.
+        const stations = Math.max(1, Math.ceil(length / 0.18));
         for (let index = 0; index < stations; index++) {
           const along0 = index * length / stations;
           const along1 = (index + 1) * length / stations;
-          const fraction0 = along0 / length, fraction1 = along1 / length;
-          const bottom0 = zStart + (zEnd - zStart) * fraction0;
-          const bottom1 = zStart + (zEnd - zStart) * fraction1;
+          const bottom0 = baseAt(along0);
+          const bottom1 = baseAt(along1);
           const sectionLength = along1 - along0;
           const sectionAngle = Math.atan2((end[1] - start[1]) / stations, (end[0] - start[0]) / stations);
-          for (const elevation of [railHeight / 2, path.height - railHeight / 2]) {
+          for (const elevation of [railHeight / 2, path.height - postReveal - railHeight / 2]) {
             const rail = new THREE.Mesh(new THREE.BoxGeometry(depth, sectionLength, railHeight), material);
             rail.position.set(start[0] + Math.cos(angle) * (along0 + along1) / 2,
               start[1] + Math.sin(angle) * (along0 + along1) / 2,
@@ -6596,13 +6605,8 @@ const FloorPlanPathView = {
             rail.userData.domainId = path.id;
             fence.add(rail);
           }
-          const boardCount = Math.max(2, Math.floor(sectionLength / 0.18));
-          for (let board = 0; board < boardCount; board++) {
-            const along = along0 + (board + 0.5) * sectionLength / boardCount;
-            const fraction = along / length;
-            const bottom = zStart + (zEnd - zStart) * fraction;
-            addBoard(along, bottom + path.height / 2, boardWidth, path.height - railHeight * 2);
-          }
+          const along = (along0 + along1) / 2;
+          addBoard(along, baseAt(along) + path.height / 2, boardWidth, path.height);
         }
         scene.add(fence);
         continue;
@@ -8367,6 +8371,7 @@ const FloorPlanFacades = {
           const color = path.color || "#755d42";
           const group = document.createElementNS(svgNamespace, "g");
           const railThickness = Math.min(0.08, height * 0.09) * scale;
+          const postReveal = Math.min(0.16, height * 0.14);
           const addRailLine = (elevation) => {
             const rail = document.createElementNS(svgNamespace, "polyline");
             const points = Array.from({ length: Math.max(2, Math.ceil(span / 0.16)) + 1 }, (_, index) => {
@@ -8383,16 +8388,16 @@ const FloorPlanFacades = {
             group.append(rail);
           };
           addRailLine(railThickness / scale / 2);
-          addRailLine(height - railThickness / scale / 2);
+          addRailLine(height - postReveal - railThickness / scale / 2);
           const count = Math.max(2, Math.floor(span / 0.16));
           const postWidth = Math.max(1, 0.045 * scale);
           for (let index = 0; index < count; index++) {
             const coordinate = start + (index + 0.5) * span / count;
             const post = document.createElementNS(svgNamespace, "rect");
             post.setAttribute("x", `${xAt(coordinate) - postWidth / 2}`);
-            post.setAttribute("y", `${yAt(zAt(coordinate) + height - railThickness / scale)}`);
+            post.setAttribute("y", `${yAt(zAt(coordinate) + height)}`);
             post.setAttribute("width", `${postWidth}`);
-            post.setAttribute("height", `${Math.max(0, height * scale - railThickness * 2)}`);
+            post.setAttribute("height", `${height * scale}`);
             post.setAttribute("fill", color);
             post.classList.add("facade-fence-post");
             group.append(post);
