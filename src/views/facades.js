@@ -1025,7 +1025,7 @@ const FloorPlanFacades = {
         if (!section.polygons.length) return;
         const tops = section.polygons.flat().map(([, z]) => z);
         const topStart = Math.max(...tops);
-        const topStartY = (floorHeight - topStart + padding) * scale;
+          const bottomStartY = (floorHeight - z0 + padding) * scale;
         const rect = document.createElementNS(svgNamespace, "path");
         rect.setAttribute("d", section.path);
         rect.classList.add("facade-room");
@@ -1045,7 +1045,7 @@ const FloorPlanFacades = {
           const label = document.createElementNS(svgNamespace, "text");
           const labelX = (start - min + padding + 0.12) * scale;
           const displayedHeight = Math.max(0, topStart - z0);
-          const labelY = topStartY + 0.22 * scale;
+          const labelY = bottomStartY - 14;
           label.setAttribute("x", `${labelX}`);
           label.setAttribute("y", `${labelY}`);
           label.setAttribute("text-anchor", "start");

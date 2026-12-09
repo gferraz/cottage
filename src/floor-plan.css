@@ -422,9 +422,9 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .facade-terrain-front { stroke-linecap: round; }
 .facade-room { fill: var(--theme-wall-fill); fill-opacity: 1; stroke: var(--theme-wall); stroke-width: 1.5; }
 .facade-occluder { fill: var(--theme-wall-fill, #f7f7f4); fill-opacity: 1; stroke: none; }
-.facade-room-label { fill: var(--theme-label); font-size: 7px; font-weight: 400; }
+.facade-room-label { fill: var(--theme-label); font-size: 9.1px; font-weight: 400; }
 .facade-room-label-title { font-weight: 400; }
-.facade-room-label-details { font-size: 5px; font-weight: 400; }
+.facade-room-label-details { font-size: 6.5px; font-weight: 400; }
 .facade-opening { fill: var(--theme-opening); stroke: var(--theme-opening-line); stroke-width: 2; }
 .facade-window { fill: var(--theme-window); stroke: var(--theme-window-line); stroke-width: 2; }
 .facade-railing { fill: #fff; fill-opacity: 1; stroke: #777; stroke-width: 1; }
