@@ -829,7 +829,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   z-index: 18;
   opacity: 1;
   border: 2px solid #777;
-  background: #d8d8d8;
+  background: #f5f2e9 !important;
 }
 .layer-hidden { display: none !important; }
 .plan-hidden { display: none !important; }

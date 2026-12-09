@@ -60,7 +60,7 @@
       color: "#755d42",
       height: 1.1,
       thickness: 0.08,
-      edge: [["P001.x", "P001.y"], ["P001.x - 1.55", "P001.y + 17.94"]]
+      edge: [["P001.x", "P001.y"], ["P001.x - 1.894313704447", "P001.y + 21.925153456635"]]
     },
     {
       id: "right-lot-fence",
@@ -68,7 +68,7 @@
       color: "#755d42",
       height: 1.1,
       thickness: 0.08,
-      edge: [["P002.x", "P002.y"], ["P002.x - 1.21", "P002.y + 17.96"]]
+      edge: [["P002.x", "P002.y"], ["P002.x - 1.478878225257", "P002.y + 21.950952831090"]]
     },
     {
       id: "garage-driveway",
@@ -485,8 +485,8 @@
             { rectangle: ["stair-well.x1", "stair-well.y0 + 2.7", "stair-well.x1 + 1.1", "stair-well.y1"] }
           ],
           items: [
-            { type: "stair-railing", label: "Guarda-corpo lateral da escada", pos: ["stair-well.x0 - 0.08", "stair-well.y0"], size: [0.08, "stair-well.l", 1.1] },
-            { type: "stair-railing", label: "Guarda-corpo lateral da escada", pos: ["stair-well.x1", "stair-well.y0"], size: [0.08, "stair-well.l", 1.1] }
+            { type: "stair-railing", pos: ["stair-well.x0 - 0.08", "stair-well.y0"], size: [0.08, "stair-well.l", 1.1] },
+            { type: "stair-railing", pos: ["stair-well.x1", "stair-well.y1 - 1.1"], size: [0.08, 1.1, 1.1] }
           ]
         },
         {

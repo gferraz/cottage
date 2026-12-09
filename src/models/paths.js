@@ -64,6 +64,7 @@ const FloorPlanPaths = {
         }
         ids.add(path.id);
         let { a, b } = path.edges ?? {};
+        let centerline;
         if (path.edge !== undefined) {
           if (path.type !== "fence" || !Array.isArray(path.edge) || path.edge.length !== 2 ||
               !path.edge.every(point => Array.isArray(point) && [2, 3].includes(point.length))) {
@@ -75,6 +76,7 @@ const FloorPlanPaths = {
             if (!Number.isFinite(resolved)) throw new Error("medida inválida");
             return resolved;
           }));
+          centerline = center;
           const dx = center[1][0] - center[0][0], dy = center[1][1] - center[0][1];
           const length = Math.hypot(dx, dy);
           if (length <= this.epsilon) throw new Error("edge precisa ter comprimento maior que zero");
@@ -110,7 +112,7 @@ const FloorPlanPaths = {
         if (thickness < 0 || height < 0) throw new Error("thickness e height devem ser maiores ou iguais a zero");
         const points = input.map(p => [resolve(p[0]), resolve(p[1]), hasZ ? resolve(p[2]) : z0]);
         const triangles = this.triangulate(points);
-        return [{ ...path, points, triangles, thickness, height, followsTerrain }];
+        return [{ ...path, ...(centerline ? { centerline } : {}), points, triangles, thickness, height, followsTerrain }];
       } catch (error) {
         plan.errors.push({ category: "presentation", message: `Caminho ${path?.id ?? index + 1}: ${error.message}` });
         return [];

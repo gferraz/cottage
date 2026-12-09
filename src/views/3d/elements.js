@@ -307,10 +307,36 @@ const FloorPlan3DElements = {
         const z0 = Number(item.z0 ?? 0);
         const length = Number(item.l ?? item.length ?? item.w);
         if (!finite(x, y, width, length, height, z0) || width <= 0 || length <= 0 || height <= 0) return;
-        const railing = new THREE.Mesh(
-          new THREE.BoxGeometry(width, length, height),
-          wallLineMaterial,
-        );
+        const railingMaterial = wallLineMaterial.clone();
+        if (item.type === "stair-railing") {
+          railingMaterial.color.set(plan.themeFillColor(item.color ?? "#f5f2e9"));
+          const fence = new THREE.Group();
+          fence.position.set(x + width / 2, y + length / 2, z0);
+          fence.rotation.z = (Number(item.rotation ?? 0) * Math.PI) / 180;
+          fence.userData.domainId = item.id || "";
+          const railThickness = Math.min(0.055, height * 0.08);
+          const boardDepth = Math.min(width, 0.045);
+          const boardWidth = Math.min(width, 0.8 * width);
+          const makePart = (partWidth, partLength, partHeight, px, py, pz) => {
+            const board = new THREE.Mesh(new THREE.BoxGeometry(partWidth, partLength, partHeight), railingMaterial);
+            board.position.set(px, py, pz);
+            board.castShadow = true;
+            board.receiveShadow = true;
+            board.userData.domainId = item.id || "";
+            fence.add(board);
+          };
+          makePart(width, length, railThickness, 0, 0, height - railThickness / 2);
+          makePart(width, length, railThickness, 0, 0, railThickness / 2);
+          const usableHeight = Math.max(0, height - railThickness * 2);
+          const boardCount = Math.max(2, Math.floor(length / 0.16));
+          for (let index = 0; index < boardCount; index++) {
+            const along = -length / 2 + (index + 0.5) * length / boardCount;
+            makePart(boardWidth, boardDepth, usableHeight, 0, along, height / 2);
+          }
+          scene.add(fence);
+          return;
+        }
+        const railing = new THREE.Mesh(new THREE.BoxGeometry(width, length, height), railingMaterial);
         railing.castShadow = true;
         railing.receiveShadow = true;
         railing.position.set(x + width / 2, y + length / 2, z0 + height / 2);
