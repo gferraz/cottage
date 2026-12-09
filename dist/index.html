@@ -9487,6 +9487,55 @@ const FloorPlan3DElements = {
         riser.userData.stairFace = "arrival-riser";
         scene.add(riser);
       }
+
+      if (!["left", "right", "both"].includes(stair.handrails)) return;
+      const handrailMaterial = new THREE.MeshStandardMaterial({
+        color: stair.colors?.handrail ?? stair.colors?.railing ?? "#f5f2e9",
+      });
+      const direction = ascendsWithIncreasingAxis ? 1 : -1;
+      const sideOffsets = axis === "horizontal"
+        ? [y + Math.min(0.08, length * 0.1), y + length - Math.min(0.08, length * 0.1)]
+        : [x + Math.min(0.08, width * 0.1), x + width - Math.min(0.08, width * 0.1)];
+      const leftIndex = axis === "horizontal" ? (direction > 0 ? 1 : 0) : (direction > 0 ? 0 : 1);
+      const sideIndexes = stair.handrails === "both" ? [0, 1]
+        : [stair.handrails === "left" ? leftIndex : 1 - leftIndex];
+      sideIndexes.forEach((sideIndex) => {
+        const side = sideOffsets[sideIndex];
+        const lower = axis === "horizontal"
+          ? [x + (direction > 0 ? 0 : run), side, z0 + 0.9]
+          : [side, y + (direction > 0 ? 0 : run), z0 + 0.9];
+        const upper = axis === "horizontal"
+          ? [x + (direction > 0 ? run : 0), side, z0 + height + 0.9]
+          : [side, y + (direction > 0 ? run : 0), z0 + height + 0.9];
+        const start = new THREE.Vector3(...lower);
+        const end = new THREE.Vector3(...upper);
+        const delta = end.clone().sub(start);
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, delta.length(), 8), handrailMaterial);
+        rail.position.copy(start).add(end).multiplyScalar(0.5);
+        rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
+        rail.castShadow = true;
+        rail.receiveShadow = true;
+        rail.userData.domainId = stair.id;
+        rail.userData.stairHandrail = true;
+        scene.add(rail);
+
+        const postCount = Math.max(2, Math.floor(run / 0.16));
+        for (let index = 0; index < postCount; index += 1) {
+          const fraction = (index + 0.5) / postCount;
+          const postHeight = 0.84;
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, postHeight), handrailMaterial);
+          post.position.set(
+            axis === "horizontal" ? x + (direction > 0 ? run * fraction : run * (1 - fraction)) : side,
+            axis === "horizontal" ? side : y + (direction > 0 ? run * fraction : run * (1 - fraction)),
+            z0 + height * fraction + postHeight / 2,
+          );
+          post.castShadow = true;
+          post.receiveShadow = true;
+          post.userData.domainId = stair.id;
+          post.userData.stairHandrail = true;
+          scene.add(post);
+        }
+      });
     });
 
     if (stairLandings.length) {
@@ -16298,6 +16347,8 @@ const FloorPlanStairPath = {
         incoming = outgoing;
       }
       const geometry = { ...part, kind: flight ? 'flight' : 'landing',
+        handrails: stair.handrails,
+        colors: { ...(stair.colors ?? {}), ...(part.colors ?? {}) },
         classes: [...new Set(String(part.classes ?? '').split(/\s+/).filter(value => value && !['stair-flight', 'stair-landing'].includes(value))), flight ? 'stair-flight' : 'stair-landing'].join(' '),
         x, y, w, l, z0: Math.min(z, endZ), z1: Math.max(z, endZ), h: Math.abs(endZ - z), pathWidth: width,
         ...(flight ? { risers, stairAxis: d[0] ? 'horizontal' : 'vertical', stairDirection: d[0] + d[1] > 0 ? 'forward' : 'reverse', stairRise: endZ > z ? 'up' : 'down' } : {}),

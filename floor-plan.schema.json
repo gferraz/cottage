@@ -4515,6 +4515,10 @@
           "type": "boolean",
           "description": "Gera faixas de altura livre por cômodo a partir das interseções das coberturas (1,30 / 2,10 / 3 m)."
         },
+        "handrails": {
+          "enum": ["left", "right", "both"],
+          "description": "Lados com corrimão, vistos por quem sobe o primeiro lance; a seleção acompanha o sentido de subida nos demais lances."
+        },
         "id": {
           "type": "string",
           "minLength": 1
@@ -4898,6 +4902,10 @@
             },
             "riser": {
               "type": "string"
+            },
+            "handrail": {
+              "type": "string",
+              "description": "Cor dos corrimãos na vista 3D."
             }
           }
         },

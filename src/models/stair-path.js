@@ -184,6 +184,8 @@ const FloorPlanStairPath = {
         incoming = outgoing;
       }
       const geometry = { ...part, kind: flight ? 'flight' : 'landing',
+        handrails: stair.handrails,
+        colors: { ...(stair.colors ?? {}), ...(part.colors ?? {}) },
         classes: [...new Set(String(part.classes ?? '').split(/\s+/).filter(value => value && !['stair-flight', 'stair-landing'].includes(value))), flight ? 'stair-flight' : 'stair-landing'].join(' '),
         x, y, w, l, z0: Math.min(z, endZ), z1: Math.max(z, endZ), h: Math.abs(endZ - z), pathWidth: width,
         ...(flight ? { risers, stairAxis: d[0] ? 'horizontal' : 'vertical', stairDirection: d[0] + d[1] > 0 ? 'forward' : 'reverse', stairRise: endZ > z ? 'up' : 'down' } : {}),

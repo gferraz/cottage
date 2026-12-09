@@ -133,6 +133,7 @@
     {
       id: "main-stairs",
       label: "Principal",
+      handrails: "both",
       anchor: { room: "foyer", x1: "office.x0", y0: "foyer.y1", z0: "ground-front.z0" },
       parts: [
         // Lance reto: 18 espelhos de 17 cm e 17 pisos de 30 cm.
