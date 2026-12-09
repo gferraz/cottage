@@ -8356,8 +8356,8 @@ const FloorPlanFacades = {
             const t = (coordinate - (side ? first[1] : first[0])) /
               (side ? dy : dx);
             if (path.followsTerrain) {
-              const x = side ? pathDepth : coordinate;
-              const y = side ? coordinate : pathDepth;
+              const x = first[0] + dx * t;
+              const y = first[1] + dy * t;
               return terrainElevationAt(x, y) ?? 0;
             }
             return Number(first[2] ?? 0) + (Number(last[2] ?? first[2] ?? 0) - Number(first[2] ?? 0)) * t;
@@ -8368,14 +8368,17 @@ const FloorPlanFacades = {
           const group = document.createElementNS(svgNamespace, "g");
           const railThickness = Math.min(0.08, height * 0.09) * scale;
           const addRailLine = (elevation) => {
-            const rail = document.createElementNS(svgNamespace, "line");
-            rail.setAttribute("x1", `${xAt(start)}`);
-            rail.setAttribute("x2", `${xAt(end)}`);
-            rail.setAttribute("y1", `${yAt(zAt(start) + elevation)}`);
-            rail.setAttribute("y2", `${yAt(zAt(end) + elevation)}`);
+            const rail = document.createElementNS(svgNamespace, "polyline");
+            const points = Array.from({ length: Math.max(2, Math.ceil(span / 0.16)) + 1 }, (_, index) => {
+              const coordinate = start + span * index / (Math.max(2, Math.ceil(span / 0.16)));
+              return `${xAt(coordinate)},${yAt(zAt(coordinate) + elevation)}`;
+            });
+            rail.setAttribute("points", points.join(" "));
             rail.setAttribute("stroke", color);
             rail.setAttribute("stroke-width", `${railThickness}`);
             rail.setAttribute("stroke-linecap", "square");
+            rail.setAttribute("stroke-linejoin", "round");
+            rail.setAttribute("fill", "none");
             rail.classList.add("facade-fence-rail");
             group.append(rail);
           };
