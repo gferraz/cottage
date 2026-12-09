@@ -9608,8 +9608,6 @@ const FloorPlan3DElements = {
           fence.rotation.z = (Number(item.rotation ?? 0) * Math.PI) / 180;
           fence.userData.domainId = item.id || "";
           const railThickness = Math.min(0.055, height * 0.08);
-          const boardDepth = Math.min(width, 0.045);
-          const boardWidth = Math.min(width, 0.8 * width);
           const makePart = (partWidth, partLength, partHeight, px, py, pz) => {
             const board = new THREE.Mesh(new THREE.BoxGeometry(partWidth, partLength, partHeight), railingMaterial);
             board.position.set(px, py, pz);
@@ -9621,10 +9619,15 @@ const FloorPlan3DElements = {
           makePart(width, length, railThickness, 0, 0, height - railThickness / 2);
           makePart(width, length, railThickness, 0, 0, railThickness / 2);
           const usableHeight = Math.max(0, height - railThickness * 2);
-          const boardCount = Math.max(2, Math.floor(length / 0.16));
+          const horizontal = width >= length;
+          const run = horizontal ? width : length;
+          const boardCount = Math.max(2, Math.floor(run / 0.16));
+          const postWidth = Math.min(width, 0.045);
+          const postDepth = Math.min(length, 0.045);
           for (let index = 0; index < boardCount; index++) {
-            const along = -length / 2 + (index + 0.5) * length / boardCount;
-            makePart(boardWidth, boardDepth, usableHeight, 0, along, height / 2);
+            const along = -run / 2 + (index + 0.5) * run / boardCount;
+            makePart(horizontal ? postWidth : width, horizontal ? length : postDepth,
+              usableHeight, horizontal ? along : 0, horizontal ? 0 : along, height / 2);
           }
           scene.add(fence);
           return;
