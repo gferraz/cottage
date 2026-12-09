@@ -725,6 +725,16 @@ const FloorPlanFacades = {
           )
           .map(([id]) => String(id)),
       );
+      const outdoorSideEdges = side
+        ? [...outdoorRoomIds].flatMap((id) => {
+            try {
+              const room = plan.getRoomGeometry(id);
+              return [room.x0(), room.x1()];
+            } catch {
+              return [];
+            }
+          })
+        : [];
       const facadeOpenings = FloorPlanOpenings.rendered(plan).filter(
         (opening) =>
           (opening.to === "exterior" ||
@@ -756,8 +766,10 @@ const FloorPlanFacades = {
               : facadeEdge === "min"
                 ? near <= edge + 0.1
                 : far >= edge - 0.1;
+          const atOutdoorEdge = side && outdoorSideEdges.some((outdoorEdge) =>
+            near <= outdoorEdge + 0.1 && far >= outdoorEdge - 0.1);
           const parallel = side ? itemL >= itemW : itemW >= itemL;
-          return atEdge && parallel;
+          return (atEdge || atOutdoorEdge) && parallel;
         })
         .forEach((item) => {
           const itemStart = side ? itemValue(item, "y") : itemValue(item, "x");
@@ -790,20 +802,96 @@ const FloorPlanFacades = {
             const start = fragmentEnds[fragmentIndex];
             const end = fragmentEnds[fragmentIndex + 1];
             if (end - start <= 0.01) continue;
-            const railing = document.createElementNS(svgNamespace, "rect");
-            railing.setAttribute("x", `${(start - min + padding) * scale}`);
-            railing.setAttribute(
-              "y",
-              `${(floorHeight - z0 - height + padding) * scale}`,
-            );
-            railing.setAttribute("width", `${(end - start) * scale}`);
-            railing.setAttribute("height", `${height * scale}`);
-            railing.classList.add("facade-railing");
+            const railing = document.createElementNS(svgNamespace, "g");
+            const x0 = (start - min + padding) * scale;
+            const run = (end - start) * scale;
+            const top = (floorHeight - z0 - height + padding) * scale;
+            const railThickness = Math.min(0.055, height * 0.08) * scale;
+            const color = item.color || "#ffffff";
+            const addBoard = (x, y, width, boardHeight, className) => {
+              const board = document.createElementNS(svgNamespace, "rect");
+              board.setAttribute("x", `${x}`);
+              board.setAttribute("y", `${y}`);
+              board.setAttribute("width", `${width}`);
+              board.setAttribute("height", `${boardHeight}`);
+              board.setAttribute("fill", color);
+              board.classList.add("facade-railing", className);
+              railing.append(board);
+            };
+            addBoard(x0, top, run, railThickness, "facade-railing-top");
+            addBoard(x0, top + height * scale - railThickness, run, railThickness, "facade-railing-bottom");
+            const postWidth = Math.max(1, 0.045 * scale);
+            const count = Math.max(2, Math.floor((end - start) / 0.16));
+            const postHeight = Math.max(0, height * scale - railThickness * 2);
+            for (let index = 0; index < count; index++) {
+              const postX = x0 + (index + 0.5) * run / count - postWidth / 2;
+              addBoard(postX, top + railThickness, postWidth, postHeight, "facade-railing-post");
+            }
             railing.dataset.id = item.dataset?.id || item.id || "";
             const near = side ? itemValue(item, "x") : itemValue(item, "y");
             const far = near + (side ? itemValue(item, "w") : itemValue(item, "l"));
             addFace(facadeEdge === "min" ? near : far, [railing]);
           }
+        });
+
+      (plan.allPaths ?? [])
+        .filter((path) => path.type === "fence" && path.visible !== false && path.centerline?.length === 2)
+        .forEach((path) => {
+          const [first, last] = path.centerline;
+          const dx = last[0] - first[0];
+          const dy = last[1] - first[1];
+          const alongSide = Math.abs(dy) >= Math.abs(dx);
+          if (alongSide !== side) return;
+          const pathDepth = side ? (first[0] + last[0]) / 2 : (first[1] + last[1]) / 2;
+          const start = Math.max(facadeMin, side ? Math.min(first[1], last[1]) : Math.min(first[0], last[0]));
+          const end = Math.min(facadeMax, side ? Math.max(first[1], last[1]) : Math.max(first[0], last[0]));
+          const span = end - start;
+          const height = Number(path.height);
+          if (span <= 0.01 || height <= 0) return;
+          const zAt = (coordinate) => {
+            const t = (coordinate - (side ? first[1] : first[0])) /
+              (side ? dy : dx);
+            if (path.followsTerrain) {
+              const x = side ? pathDepth : coordinate;
+              const y = side ? coordinate : pathDepth;
+              return terrainElevationAt(x, y) ?? 0;
+            }
+            return Number(first[2] ?? 0) + (Number(last[2] ?? first[2] ?? 0) - Number(first[2] ?? 0)) * t;
+          };
+          const xAt = (coordinate) => (coordinate - min + padding) * scale;
+          const yAt = (z) => (floorHeight - z + padding) * scale;
+          const color = path.color || "#755d42";
+          const group = document.createElementNS(svgNamespace, "g");
+          const railThickness = Math.min(0.08, height * 0.09) * scale;
+          const addRailLine = (elevation) => {
+            const rail = document.createElementNS(svgNamespace, "line");
+            rail.setAttribute("x1", `${xAt(start)}`);
+            rail.setAttribute("x2", `${xAt(end)}`);
+            rail.setAttribute("y1", `${yAt(zAt(start) + elevation)}`);
+            rail.setAttribute("y2", `${yAt(zAt(end) + elevation)}`);
+            rail.setAttribute("stroke", color);
+            rail.setAttribute("stroke-width", `${railThickness}`);
+            rail.setAttribute("stroke-linecap", "square");
+            rail.classList.add("facade-fence-rail");
+            group.append(rail);
+          };
+          addRailLine(railThickness / scale / 2);
+          addRailLine(height - railThickness / scale / 2);
+          const count = Math.max(2, Math.floor(span / 0.16));
+          const postWidth = Math.max(1, 0.045 * scale);
+          for (let index = 0; index < count; index++) {
+            const coordinate = start + (index + 0.5) * span / count;
+            const post = document.createElementNS(svgNamespace, "rect");
+            post.setAttribute("x", `${xAt(coordinate) - postWidth / 2}`);
+            post.setAttribute("y", `${yAt(zAt(coordinate) + height - railThickness / scale)}`);
+            post.setAttribute("width", `${postWidth}`);
+            post.setAttribute("height", `${Math.max(0, height * scale - railThickness * 2)}`);
+            post.setAttribute("fill", color);
+            post.classList.add("facade-fence-post");
+            group.append(post);
+          }
+          group.dataset.id = path.id;
+          addFace(pathDepth, [group]);
         });
 
       const appendWallOutline = (polygons, className, id) => {
