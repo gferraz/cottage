@@ -323,8 +323,8 @@
           walls: [],
           items: [
             // Guarda-corpo frontal com vão central alinhado à escada.
-            { id: "porch-railing-left", type: "railing", pos: ["x0", "y0"], size: ["front-stairs.xc - 0.9 - porch.x0", 0.08, 1.1] },
-            { id: "porch-railing-right", type: "railing", pos: ["front-stairs.xc + 0.9 - porch.x0", "y0"], size: ["porch.x1 - front-stairs.xc - 0.9", 0.08, 1.1] },
+            { id: "porch-railing-left", type: "railing", pos: ["x0", "y0"], size: ["front-stairs.x0 - porch.x0 + 0.6", 0.08, 1.1] },
+            { id: "porch-railing-right", type: "railing", pos: ["x0 + (front-stairs.x1 - porch.x0 - 0.6)", "y0"], size: ["porch.x1 - front-stairs.x1 + 0.6", 0.08, 1.1] },
             { id: "porch-railing-side", type: "railing", pos: ["x1 - 0.08", "y0"], size: [0.08, "porch.l", 1.1] }
           ]
         }
