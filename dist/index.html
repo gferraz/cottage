@@ -1878,6 +1878,16 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   }
 }
 #terrain-summary { margin-bottom: 8px; font-weight: 650; color: #55724d; }
+.project-terrain-sides {
+  grid-column: span 2;
+}
+.project-terrain-sides ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin: 6px 0 0; padding: 0; list-style: none; }
+.project-terrain-sides li { display: flex; justify-content: space-between; gap: 8px; font-size: 0.78rem; }
+.project-terrain-sides li span { color: var(--theme-muted); }
+@media (max-width: 560px) {
+  .project-terrain-sides { grid-column: 1 / -1; }
+  .project-terrain-sides ul { grid-template-columns: minmax(0, 1fr); }
+}
 code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
 
 .technical-global-warnings { border-color: #a66b16; }
@@ -2945,6 +2955,10 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
         <div class="project-fact" id="project-terrain-fact" hidden>
           <dt>Área do terreno</dt>
           <dd id="project-terrain-area">—</dd>
+        </div>
+        <div class="project-fact project-terrain-sides" id="project-terrain-sides" hidden>
+          <dt>Lados do terreno</dt>
+          <ul id="project-terrain-side-list"></ul>
         </div>
         <div class="project-fact project-fact-location" id="project-coordinates-fact" hidden>
           <dt>Coordenadas geográficas</dt>
@@ -15174,6 +15188,52 @@ const FloorPlanLists = {
       terrainAreaElement.textContent = hasTerrainArea
         ? `${plan.formatMeters(plan.terrainArea)} m²`
         : "—";
+    }
+    const terrainSideBox = document.querySelector("#project-terrain-sides");
+    const terrainSideList = document.querySelector("#project-terrain-side-list");
+    if (terrainSideBox && terrainSideList) {
+      const terrain = config.terrain;
+      const order = terrain?.boundary_order ?? [];
+      const corners = terrain?.corners ?? {};
+      const segmentByPair = new Map((terrain?.segments ?? []).map(segment => [
+        [segment.from, segment.to].sort().join("|"), Number(segment.distance),
+      ]));
+      const namedSides = [
+        ["Frente", terrain?.front?.edge],
+        ["Direita", terrain?.right?.edge],
+        ["Fundos", terrain?.rear?.edge],
+        ["Esquerda", terrain?.left?.edge],
+      ];
+      const sideEntries = order.map((from, index) => {
+        const to = order[(index + 1) % order.length];
+        const named = namedSides.find(([, edge]) => edge?.length === 2 &&
+          [from, to].every(id => edge.includes(id)))?.[0];
+        const explicit = segmentByPair.get([from, to].sort().join("|"));
+        const first = corners[from], second = corners[to];
+        const distance = Number.isFinite(explicit) ? explicit : first && second
+          ? Math.hypot(Number(second.easting) - Number(first.easting), Number(second.northing) - Number(first.northing))
+          : NaN;
+        return Number.isFinite(distance) && distance > 0 ? { from, to, name: named, distance } : null;
+      }).filter(Boolean);
+      const unnamed = sideEntries.filter(side => !side.name);
+      if (unnamed.length === 2) {
+        unnamed[0].name = "Direita";
+        unnamed[1].name = "Esquerda";
+      }
+      const sides = sideEntries.map((side, index) => ({
+        ...side,
+        name: side.name ?? `Lado ${index + 1}`,
+      }));
+      terrainSideList.replaceChildren(...sides.map(({ name, distance }) => {
+        const item = document.createElement("li");
+        const label = document.createElement("span");
+        const value = document.createElement("strong");
+        label.textContent = name;
+        value.textContent = `${plan.formatMeters(distance)} m`;
+        item.append(label, value);
+        return item;
+      }));
+      terrainSideBox.hidden = !hasTerrainArea || !sides.length;
     }
     const coordinates = Array.isArray(config.coordinates)
       ? config.coordinates.filter(Boolean).join(" · ")

@@ -1816,6 +1816,16 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   }
 }
 #terrain-summary { margin-bottom: 8px; font-weight: 650; color: #55724d; }
+.project-terrain-sides {
+  grid-column: span 2;
+}
+.project-terrain-sides ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin: 6px 0 0; padding: 0; list-style: none; }
+.project-terrain-sides li { display: flex; justify-content: space-between; gap: 8px; font-size: 0.78rem; }
+.project-terrain-sides li span { color: var(--theme-muted); }
+@media (max-width: 560px) {
+  .project-terrain-sides { grid-column: 1 / -1; }
+  .project-terrain-sides ul { grid-template-columns: minmax(0, 1fr); }
+}
 code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
 
 .technical-global-warnings { border-color: #a66b16; }

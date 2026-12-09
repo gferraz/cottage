@@ -174,6 +174,52 @@ const FloorPlanLists = {
         ? `${plan.formatMeters(plan.terrainArea)} m²`
         : "—";
     }
+    const terrainSideBox = document.querySelector("#project-terrain-sides");
+    const terrainSideList = document.querySelector("#project-terrain-side-list");
+    if (terrainSideBox && terrainSideList) {
+      const terrain = config.terrain;
+      const order = terrain?.boundary_order ?? [];
+      const corners = terrain?.corners ?? {};
+      const segmentByPair = new Map((terrain?.segments ?? []).map(segment => [
+        [segment.from, segment.to].sort().join("|"), Number(segment.distance),
+      ]));
+      const namedSides = [
+        ["Frente", terrain?.front?.edge],
+        ["Direita", terrain?.right?.edge],
+        ["Fundos", terrain?.rear?.edge],
+        ["Esquerda", terrain?.left?.edge],
+      ];
+      const sideEntries = order.map((from, index) => {
+        const to = order[(index + 1) % order.length];
+        const named = namedSides.find(([, edge]) => edge?.length === 2 &&
+          [from, to].every(id => edge.includes(id)))?.[0];
+        const explicit = segmentByPair.get([from, to].sort().join("|"));
+        const first = corners[from], second = corners[to];
+        const distance = Number.isFinite(explicit) ? explicit : first && second
+          ? Math.hypot(Number(second.easting) - Number(first.easting), Number(second.northing) - Number(first.northing))
+          : NaN;
+        return Number.isFinite(distance) && distance > 0 ? { from, to, name: named, distance } : null;
+      }).filter(Boolean);
+      const unnamed = sideEntries.filter(side => !side.name);
+      if (unnamed.length === 2) {
+        unnamed[0].name = "Direita";
+        unnamed[1].name = "Esquerda";
+      }
+      const sides = sideEntries.map((side, index) => ({
+        ...side,
+        name: side.name ?? `Lado ${index + 1}`,
+      }));
+      terrainSideList.replaceChildren(...sides.map(({ name, distance }) => {
+        const item = document.createElement("li");
+        const label = document.createElement("span");
+        const value = document.createElement("strong");
+        label.textContent = name;
+        value.textContent = `${plan.formatMeters(distance)} m`;
+        item.append(label, value);
+        return item;
+      }));
+      terrainSideBox.hidden = !hasTerrainArea || !sides.length;
+    }
     const coordinates = Array.isArray(config.coordinates)
       ? config.coordinates.filter(Boolean).join(" · ")
       : typeof config.coordinates === "string"
