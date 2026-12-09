@@ -91,6 +91,7 @@ test('adjacent split levels do not cut rear walls or doors at the front slab hei
   assert.equal(view.allOpenings[0].z0, -0.34);
   assert.ok(view.allOpenings[0].z1 < view.wallRenderParts[0].z1);
   source.wallRenderParts[0].sourceRoomIds = ['down'];
+  source.roomFloorConfigs = new Map([['down', source.currentConfig.floors[0]]]);
   source.currentFloorId = 'front';
   assert.equal(renderer.floorView(source).wallRenderParts.length, 0);
   source.currentFloorId = 'upper';
@@ -111,6 +112,7 @@ test('ground view selects rooms, furniture and openings and clips walls at the n
   assert.equal(source.wallRenderParts[0].size[2], 7);
   assert.equal(source.allRooms.length, 2);
 });
+
 test('upper view keeps walls extending to the roof and retains world elevations', () => {
   const source = plan(); source.currentFloorId = 'upper';
   const view = renderer.floorView(source);

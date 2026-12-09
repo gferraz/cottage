@@ -47,7 +47,15 @@ const FloorPlanFacades3D = {
     const inFloor = (entry) => entry.floorId === floor.id;
     const clipWall = (wall) => {
       if (wall.scopeFloorId && wall.scopeFloorId !== floor.id) return [];
-      if (!FloorPlanMetrics.wallOverlapsFloor(plan, wall, floor.id)) return [];
+      if (wall.sourceRoomIds?.some(id => plan.roomFloorConfigs?.has(id)
+        || plan.allRooms?.some(room => room.id === id))
+        && !FloorPlanMetrics.wallOverlapsFloor(plan, wall, floor.id)) return [];
+      const ownerFloors = (wall.sourceRoomIds ?? []).map(id => plan.roomFloorConfigs?.get(id)?.id
+        ?? plan.allRooms?.find(room => room.id === id)?.floorId).filter(Boolean);
+      if (ownerFloors.length && !ownerFloors.includes(floor.id)) {
+        if (ownerFloors.some(id => !FloorPlanMetrics.floorsOverlap(plan, id, floor.id))) return [];
+      }
+      if (!ownerFloors.length && !FloorPlanMetrics.wallOverlapsFloor(plan, wall, floor.id)) return [];
       const reachesTerrain = wall.base === "terrain" && (index === 0 || wall.scopeFloorId === floor.id
         || (!wall.scopeFloorId && Number(wall.z1) > z0));
       const bottom = reachesTerrain ? Number(wall.z0) : Math.max(Number(wall.z0), z0);
@@ -391,7 +399,7 @@ const FloorPlanFacades3D = {
     container.append(renderer.domElement);
 
     const wallMaterial = new THREE.MeshLambertMaterial({
-      color: plan.themeFillColor("desejo-ambar"),
+      color: getComputedStyle(plan.root).getPropertyValue("--theme-wall-fill").trim() || "#e8dfd1",
       side: THREE.DoubleSide,
     });
     const wallLineMaterial = new THREE.LineBasicMaterial({ color: "#30302d" });

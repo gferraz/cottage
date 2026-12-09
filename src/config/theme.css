@@ -7,7 +7,7 @@
   --theme-surface: #fafafa;
   --theme-site: #f5f3ee;
   --theme-grid: rgba(0, 0, 0, 0.08);
-  --theme-wall-fill: var(--color-desejo-ambar);
+  --theme-wall-fill: var(--color-reboco-marfim);
   --theme-wall: #222;
   --theme-label: #263746;
   --theme-furniture: #765438;
@@ -36,6 +36,7 @@
 
   /* Paleta de pintura Cidadela / Sherwin-Williams. */
   --color-casca-de-pinus: #6e5241;
+  --color-reboco-marfim: #e8dfd1;
   --color-jangada-de-bambu: #ad9b8c;
   --color-mate-amargo: #606b4a;
   --color-prosa-ao-entardecer: #989192;

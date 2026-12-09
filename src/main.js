@@ -376,10 +376,15 @@ class FloorPlan {
     const roofs = FloorPlanWalls.roofLimits(this, this.currentConfig);
     this.walls.forEach((wall) => {
       if (wall.sourceRoomIds.every(id => this.hiddenStairs?.has(id))) return;
-      const ownFloor = wall.sourceRoomIds.some((roomId) => roomIds.has(roomId));
+      const belongsToFloor = wall.sourceRoomIds.some((roomId) => roomIds.has(roomId));
+      const ownFloor = belongsToFloor && wall.pos[2] >= Number(floorConfig.z0 ?? 0) - 1e-9;
       if (stairsOnly && !ownFloor) return;
       const stairWall = wall.sourceRoomIds.some(id => visibleStairIds.has(id));
       if (stairWall && !ownFloor) return;
+      if (!ownFloor && !stairWall && wall.sourceRoomIds.some(id => this.roomFloorConfigs?.has(id))
+        && (!wall.sourceRoomIds.some(id => FloorPlanMetrics.floorsOverlap(
+          this, this.roomFloorConfigs.get(id).id, floorConfig.id,
+        )) || wall.z1 <= Number(floorConfig.z0 ?? 0) + 1e-9)) return;
       if (!stairWall && !this.showAllFloors && !FloorPlanMetrics.wallOverlapsFloor(this, wall, floorConfig.id)) return;
       const parts = ownFloor ? [wall] : this.showAllFloors ? []
         : FloorPlanWalls.spanningPlanParts(wall, Number(floorConfig.z0 ?? 0), roofs);

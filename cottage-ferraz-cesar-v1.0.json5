@@ -15,7 +15,7 @@
   viewport: { size: [24, 24], origin: [-25, 1] },
   // Configuração
   config: {
-    walls: { base: "ground.z0", top: "roofs", thickness: 0.12, color: "desejo-ambar" },
+    walls: { base: "ground.z0", top: "roofs", thickness: 0.12, color: "reboco-marfim" },
     // Reserva preliminar de 30 cm perpendicular à água: estrutura com isolamento
     // entre peças, canal ventilado livre de aproximadamente 5 cm e acabamentos.
     // thickness é vertical: 0,30 / cos(51°), arredondado para cima.

@@ -3,6 +3,7 @@ window.FloorPlanCatalog = {
     thickness: 0.12,
   },
   colors: {
+    "reboco-marfim": "#e8dfd1",
     "casca-de-pinus": "#6e5241", // SW 2807
     "jangada-de-bambu": "#ad9b8c", // SW 7501
     "mate-amargo": "#606b4a", // SW 6433

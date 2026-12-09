@@ -10,7 +10,7 @@
   config: {
     floors: { ceiling_height: "params.floor_height" },
     roofs: { rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
-    walls: { thickness: 0.12, color: "desejo-ambar" },
+    walls: { thickness: 0.12, color: "reboco-marfim" },
     windows: { model: "cottage-sliding", glazing: { columns: 4, rows: 4 } }
   },
   parameters: {
@@ -274,7 +274,7 @@
           id: "living",
           type: "social",
           label: "Estar",
-          top: "living-roof",
+          top: "upper.z0",
           pos: ["front-wing.x0", "front-wing.y0"],
           size: [3.7, 5.1],
           doors: [{ from: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
@@ -480,7 +480,8 @@
           walls: ["front", "rear"],
           doors: [{ wall: "rear", to: "circulation.part-1"}],
           windows: [
-            { from: "front", model: "cottage-casement", w: 0.6, h: 1.5, dx: 2, dz: 0.8 }
+            { from: "front", model: "cottage-casement", w: 0.6, h: 1.5, dx: 3.3, dz: 0.8 },
+            { from: "front", model: "cottage-casement", w: 0.6, h: 1.5, dx: 2.3, dz: 0.8 }
           ],
           items: [
             { type: "twin-bed", pos: ["x0", "y0 + 0.2"], rotation: 270, nightstand: { side: "left" } },
@@ -590,8 +591,8 @@
         },
         {
           id: "laundry-chute",
-          rectangle: ["knee-rear-left.x1 - 0.7", "south-bathroom.y1", "knee-rear-left.x1", "main.y1"],
-          walls: ["rear"]
+          rectangle: ["knee-rear-left.x1", "south-bathroom.y1", "south-bathroom.x1", "main.y1"],
+          walls: ["rear", "left"]
         }
         // {
         //   id: "south-room",
@@ -718,13 +719,13 @@
     // esta meia parede alcança 1,09 de altura apenas.
     {
       id: "knee-rear-left", scope: "upper",
-      color: "blue",
+      //color: "red",
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
-        ["main-roof.x0 + params.knee_setback + 0.7", "main.y1"],
-        ["main-roof.x0 + params.knee_setback", "main.y1"],
         ["main-roof.x0 + params.knee_setback", "transversal-roof.y1 - params.knee_setback + 0.2"],
-        ["main.x0", "transversal-roof.y1 - params.knee_setback + 0.2"]
+        ["main.x0", "transversal-roof.y1 - params.knee_setback + 0.2"],
+        ["main.x0", "main.y1"],
+
       ] }
     },
     {
