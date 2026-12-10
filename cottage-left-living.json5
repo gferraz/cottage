@@ -16,7 +16,8 @@
   parameters: {
     floor_height: "18 * params.level_riser",
     level_riser: 0.17,
-    knee_setback: 1.0
+    knee_setback: 1.0,
+    knee_half_width: 4.505
   },
   terrain: {
     front: { edge: ["P001", "P002"], position: "top", label: "RUA/FRENTE" },
@@ -60,7 +61,7 @@
       color: "#755d42",
       height: 1.1,
       thickness: 0.08,
-      edge: [["P001.x", "P001.y"], ["P001.x - 1.894313704447", "P001.y + 21.925153456635"]]
+      edge: [["P001.x", "P001.y"], ["P001.x - 1.9", "P001.y + 21.9"]]
     },
     {
       id: "right-lot-fence",
@@ -672,7 +673,7 @@
       rectangle: ["dining.x0", "knee-front-left.y1", "master-bedroom.x1", "knee-rear-left.y0"],
       z0: "upper.z0 + 1.3",
       pitch: 51,
-      eaves: [0, 0]
+      eaves: 0.15,
       visible: true,
     },
     {
@@ -697,22 +698,21 @@
       // color: "blue",
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
-        ["main-roof.x0 + params.knee_setback", "main.y0"],
-        ["main-roof.x0 + params.knee_setback", "bay-suite.yc - main-roof.w / 2 + 0.405 + params.knee_setback"],
-        ["main.x0", "bay-suite.yc - main-roof.w / 2 + 0.405 + params.knee_setback"],
+        ["main.x0 + params.knee_setback + 2", "main.y0"],
+        ["main.x0 + params.knee_setback + 2", "bay-suite.yc - params.knee_half_width + 0.81 + params.knee_setback"],
+        ["main.x0", "bay-suite.yc - params.knee_half_width + 0.81 + params.knee_setback"],
       ] }
     },
     {
       id: "knee-front-right",
       scope: "upper",
-      // color: "blue",
+      //color: "orange",
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
-        ["main-roof.x1 - params.knee_setback", "main.y0"],
-        ["main-roof.x1 - params.knee_setback", "bay-suite.yc - main-roof.w / 2 + 0.405 + params.knee_setback"],
-        ["main.x1", "bay-suite.yc - main-roof.w / 2 + 0.405 + params.knee_setback"],
-        ["main.x1", "bay-suite.yc - main-roof.w / 2 + 0.405"]
-
+        ["main.x1 - params.knee_setback", "main.y0"],
+        ["main.x1 - params.knee_setback", "bay-suite.yc - params.knee_half_width + 0.81 + params.knee_setback"],
+        ["main.x1", "bay-suite.yc - params.knee_half_width + 0.81 + params.knee_setback"],
+        //["main.x1", "bay-suite.yc - params.knee_half_width + 0.81"]
       ] }
     },
     // esta meia parede alcança 1,09 de altura apenas.
@@ -721,8 +721,8 @@
       //color: "red",
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
-        ["main-roof.x0 + params.knee_setback", "bay-suite.yc + main-roof.w / 2 - 0.405 - params.knee_setback + 0.2"],
-        ["main.x0", "bay-suite.yc + main-roof.w / 2 - 0.405 - params.knee_setback + 0.2"],
+        ["main.x0 + 2 + params.knee_setback", "bay-suite.yc + params.knee_half_width - 0.81 - params.knee_setback + 0.2"],
+        ["main.x0", "bay-suite.yc + params.knee_half_width - 0.81 - params.knee_setback + 0.2"],
         ["main.x0", "main.y1"],
 
       ] }

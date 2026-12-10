@@ -113,7 +113,10 @@ const FloorPlanFacades = {
     );
 
     const roofLimits = FloorPlanWalls.roofLimits(plan);
-    const roofSurfaces = FloorPlanRoofs.intersectingSurfaces(plan);
+    const visibleRoofs = (plan.allRoofs ?? []).filter((roof) =>
+      !plan.hiddenRoofs?.has(roof.id),
+    );
+    const roofSurfaces = FloorPlanRoofs.intersectingSurfaces(plan, visibleRoofs);
 
     facades.forEach((facade, index) => {
       const direction = facade.direction || "front";
