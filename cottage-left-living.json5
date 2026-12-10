@@ -274,7 +274,7 @@
           id: "living",
           type: "social",
           label: "Estar",
-          top: "upper.z0",
+          top: "living-roof",
           pos: ["front-wing.x0", "front-wing.y0"],
           size: [3.7, 5.1],
           doors: [{ from: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
@@ -496,7 +496,7 @@
           parts: [
             { rectangle: ["stair-well.x0 - 1.1", "stair-well.y0", "stair-well.x0", "stair-well.y1"] },
             { rectangle: ["stair-well.x0 - 1.1", "stair-well.y1", "stair-well.x1 + 1.1", "stair-well.y1 + 0.7"] },
-            { rectangle: ["stair-well.x1", "stair-well.y0 + 2.7", "stair-well.x1 + 1.1", "stair-well.y1"] }
+            { rectangle: ["stair-well.x1", "transverse-axis.yc", "stair-well.x1 + 1.1", "stair-well.y1"] }
           ],
           items: [
             { type: "stair-railing", pos: ["stair-well.x0 - 0.08", "stair-well.y0"], size: [0.08, "stair-well.l", 1.1] },
@@ -524,7 +524,7 @@
           type: "bedroom",
           label: "Quarto W",
           from: ["stair-well.x1", "circulation.y0"],
-          to:   ["main.x1", "transversal-roof.yc"],
+          to:   ["main.x1", "transverse-axis.yc"],
           top: "transversal-roof",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "rear", to: "circulation"}],
@@ -666,15 +666,14 @@
     {
       id: "transversal-roof",
       visible: false,
-      label: "Transversal — Suíte e jantar",
+      label: "Transversal",
       type: "gable",
       orientation: "transverse",
-      // O vão mantém a cumeeira centrada na bay window e 0,50 m abaixo da frontal.
-      // 0,404892 m = 0,50 / tan(51°), aplicado a cada metade do vão.
-      rectangle: ["dining.x0", "bay-suite.yc - main-roof.w / 2 + 0.405", "master-bedroom.x1", "bay-suite.yc + main-roof.w / 2 - 0.405"],
-      z0: "upper.z0",
+      rectangle: ["dining.x0", "knee-front-left.y1", "master-bedroom.x1", "knee-rear-left.y0"],
+      z0: "upper.z0 + 1.3",
       pitch: 51,
-      visible: false
+      eaves: [0, 0]
+      visible: true,
     },
     {
       id: "living-roof",
@@ -699,8 +698,8 @@
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
         ["main-roof.x0 + params.knee_setback", "main.y0"],
-        ["main-roof.x0 + params.knee_setback", "transversal-roof.y0 + params.knee_setback"],
-        ["main.x0", "transversal-roof.y0 + params.knee_setback"],
+        ["main-roof.x0 + params.knee_setback", "bay-suite.yc - main-roof.w / 2 + 0.405 + params.knee_setback"],
+        ["main.x0", "bay-suite.yc - main-roof.w / 2 + 0.405 + params.knee_setback"],
       ] }
     },
     {
@@ -710,9 +709,9 @@
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
         ["main-roof.x1 - params.knee_setback", "main.y0"],
-        ["main-roof.x1 - params.knee_setback", "transversal-roof.y0 + params.knee_setback"],
-        ["main.x1", "transversal-roof.y0 + params.knee_setback"],
-        ["main.x1", "transversal-roof.y0"]
+        ["main-roof.x1 - params.knee_setback", "bay-suite.yc - main-roof.w / 2 + 0.405 + params.knee_setback"],
+        ["main.x1", "bay-suite.yc - main-roof.w / 2 + 0.405 + params.knee_setback"],
+        ["main.x1", "bay-suite.yc - main-roof.w / 2 + 0.405"]
 
       ] }
     },
@@ -722,8 +721,8 @@
       //color: "red",
       base: "upper.z0", top: "upper.z0 + 1.3",
       path: { points: [
-        ["main-roof.x0 + params.knee_setback", "transversal-roof.y1 - params.knee_setback + 0.2"],
-        ["main.x0", "transversal-roof.y1 - params.knee_setback + 0.2"],
+        ["main-roof.x0 + params.knee_setback", "bay-suite.yc + main-roof.w / 2 - 0.405 - params.knee_setback + 0.2"],
+        ["main.x0", "bay-suite.yc + main-roof.w / 2 - 0.405 - params.knee_setback + 0.2"],
         ["main.x0", "main.y1"],
 
       ] }

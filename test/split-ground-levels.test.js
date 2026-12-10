@@ -35,6 +35,29 @@ test("front plan excludes rear room walls while retaining walls spanning overlap
   assert.ok(visible.includes(plan.model.coordinateFrame === "cartesian" ? "powder-right" : "powder-left"));
 });
 
+test("living roof-height walls remain on their floor and stay off the non-overlapping upper floor", () => {
+  const config = FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "../cottage-left-living.json5"), "utf8"));
+  const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
+  plan.prepareProject(config);
+  const ground = plan.model.floors.find(floor => floor.id === "ground-front");
+  const upper = plan.model.floors.find(floor => floor.id === "upper");
+  const visible = [];
+  Object.assign(plan, {
+    currentFloorId: ground.id, currentFloorHeight: ground.z0,
+    roomElements: [], showAllFloors: false,
+    add(options) { visible.push(options.id); return null; },
+  });
+  plan.renderWallsForFloor(ground);
+  assert.ok(visible.includes("living-top"));
+  assert.ok(plan.walls.get("living-top").z1 > upper.z0);
+
+  visible.length = 0;
+  plan.currentFloorId = upper.id;
+  plan.currentFloorHeight = upper.z0;
+  plan.renderWallsForFloor(upper);
+  assert.ok(!visible.some(id => id.startsWith("living-")));
+});
+
 test("split ground levels connect through two corridor risers and retain usable rear openings", () => {
   const source = fs.readFileSync(path.join(__dirname, "../test/fixtures/cottage-ferraz-cesar-2-level-floors.json5"), "utf8");
   for (const rise of [0.17, 0.18]) {
