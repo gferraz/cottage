@@ -6,7 +6,7 @@
   floors: [
     {
       id: "ground", label: "Térreo", z0: 0, ceiling_height: 3.06,
-      rooms: [{ id: "stair-yard", label: "Pátio das escadas", classes: "outdoor", pos: [-14, 0], size: [14, 14], walls: [] }],
+      rooms: [{ id: "stair-yard", label: "Pátio das escadas", type: "outdoor", pos: [-14, 0], size: [14, 14], walls: [] }],
       stairs: [
         {
           id: "stairs", label: "Escada — três lances",

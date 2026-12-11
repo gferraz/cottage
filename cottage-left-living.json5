@@ -4,7 +4,7 @@
   $schema: "./floor-plan.schema.json",
   coordinate_system: "cartesian",
   title: "Cottage Ferraz-César — estar à esquerda",
-  summary: "Estar e escritório intercambiados. Estar longitudinal, girado 90°, com 3,70 m de largura alinhada ao jantar e mobiliário redistribuído.",
+  summary: "Versão com escada central",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
   viewport: { size: [24, 24], origin: [-25, 1] },
   config: {
@@ -316,7 +316,6 @@
           id: "porch",
           type: "outdoor",
           label: "Varanda",
-          classes: "outdoor porch",
           from: ["living.x1", "front-wing.y0"],
           to: ["front-wing.x1", "y0 + 2.5"],
           walls: [],
@@ -360,6 +359,7 @@
         {
           id: "terrace",
           label: "Terraço",
+          type: "outdoor",
           rectangle: ["garage.x1", "kitchen.y1", "kitchen.x1", "y0 + 4.5"],
           unused: true,
           items: [
@@ -396,7 +396,7 @@
           doors: [{ wall: "rear", to: "terrace", dx: 0.2, w: 1 }],
           // Conjunto de seis folhas nos fundos e quatro na lateral, com atributos compartilhados.
           windows: [
-            { wall: "rear", dx: 1.725, w: 2.7, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
+            { wall: "rear", dx: 2.5, w: 2.7, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
             { wall: "right", dx: 0.6, w: 1.8, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
           ],
           items: [

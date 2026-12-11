@@ -1640,6 +1640,10 @@
           "default": false,
           "description": "Quando true, exclui o cômodo da área usada, preservando sua área bruta e geometria."
         },
+        "type": {
+          "type": "string",
+          "description": "Categoria/função do cômodo; use outdoor para espaços externos."
+        },
         "comfort_zones": {
           "type": "boolean",
           "description": "Gera faixas de altura livre por cômodo a partir das interseções das coberturas (1,30 / 2,10 / 3 m)."

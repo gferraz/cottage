@@ -246,6 +246,7 @@ const FloorPlanDom = {
         }
       : room;
     const element = plan.add({ ...roomData, room: true, container });
+    if (room.type === "outdoor") element.classList.add("outdoor");
     element.normalizedParts = resolved.normalizedParts;
     element.unused = room.unused === true;
     if (element.unused) element.classList.add("room-unused");

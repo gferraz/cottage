@@ -251,7 +251,7 @@
           label: "Varanda",
           from: ["office-main.x0", "house-left.y0 - 2.5"],
           to: ["house-left.x0", "house-left.y0"],
-          classes: "outdoor porch"
+          type: "outdoor"
         },
         {
           id: "powder",
@@ -316,7 +316,7 @@
           label: "Terraço Traseiro",
           from: ["kitchen.x1", "kitchen.y1"],
           to: ["kitchen.x0", "y0 +  3"],
-          classes: "outdoor terrace"
+          type: "outdoor"
         },
         {
           id: "vestibule",

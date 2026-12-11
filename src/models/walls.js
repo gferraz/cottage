@@ -708,7 +708,7 @@ const FloorPlanWalls = {
         }
         if (!part) roomVolumes.push({
           id: roomId,
-          outdoor: definition.classes?.split(/\s+/).includes("outdoor"),
+          outdoor: definition.type === "outdoor",
           x0: geometry.x0(),
           x1: geometry.x1(),
           y0: geometry.y0(),

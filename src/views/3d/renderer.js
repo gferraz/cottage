@@ -456,7 +456,7 @@ const FloorPlanFacades3D = {
     });
     const outdoorIds = new Set(
       [...(plan.roomDefinitions?.entries() ?? [])]
-        .filter(([, room]) => String(room.classes || "").split(/\s+/).includes("outdoor"))
+        .filter(([, room]) => room.type === "outdoor")
         .map(([id]) => String(id)),
     );
     const externalOpenings = FloorPlanOpenings.rendered(plan).filter((opening) => {

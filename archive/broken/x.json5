@@ -321,7 +321,7 @@
           label: "Varanda",
           from: ["office.x1", "right.y0 - 2.5"],
           to: ["right.x1", "right.y0"],
-          classes: "outdoor porch",
+          type: "outdoor",
         },
         {
           id: "front-stairs",
@@ -484,7 +484,7 @@
           label: "Terraço Traseiro",
           from: ["kitchen.x0", "kitchen.y1"],
           to: ["kitchen.x1", "y0 +  3"],
-          classes: "outdoor terrace"
+          type: "outdoor"
         }
       ],
       items: [

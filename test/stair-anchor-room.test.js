@@ -58,7 +58,7 @@ test('anchor room checks use actual compound parts and reject invalid or outside
 });
 
 test('outdoor rooms and interior absolute coordinates keep anchors unchanged', () => {
-  const plan = prepare({ rooms: [{ ...room('yard'), classes: 'outdoor' }], stairs: [stair({ x1: 2, y1: 2 })] });
+  const plan = prepare({ rooms: [{ ...room('yard'), type: 'outdoor' }], stairs: [stair({ x1: 2, y1: 2 })] });
   assert.deepEqual(plan.errors, []);
   const first = plan.getRoomGeometry('stairs').normalizedParts[0];
   close(plan.model.coordinateFrame === 'cartesian' ? first.x + first.w : first.x,

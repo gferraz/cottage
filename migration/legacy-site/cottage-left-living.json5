@@ -299,7 +299,7 @@
           id: "porch",
           type: "outdoor",
           label: "Varanda",
-          classes: "outdoor porch",
+
           from: ["living.x1", "front-wing.y0"],
           to: ["front-wing.x1", "y0 + 2.5"],
           walls: []
