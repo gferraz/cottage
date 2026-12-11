@@ -1162,6 +1162,12 @@
   },
   "additionalProperties": false,
   "definitions": {
+    "coordinateValue": {
+      "anyOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1, "description": "Número, referência geométrica ou expressão com params.nome." }
+      ]
+    },
     "pathPoint": {
       "type": "array",
       "items": {
@@ -1306,6 +1312,11 @@
     "geometry": {
       "type": "object",
       "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
         "id": {
           "type": "string",
           "minLength": 1
@@ -1411,7 +1422,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "y": {
           "anyOf": [
@@ -1423,7 +1436,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "w": {
           "anyOf": [
@@ -1643,6 +1658,11 @@
     "room": {
       "type": "object",
       "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
         "items": {
           "type": "array",
           "items": {
@@ -1768,7 +1788,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "y": {
           "anyOf": [
@@ -1780,7 +1802,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "w": {
           "anyOf": [
@@ -2159,6 +2183,11 @@
     "item": {
       "type": "object",
       "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
         "chairs": {
           "oneOf": [
             { "type": "integer", "const": 0, "deprecated": true },
@@ -2305,7 +2334,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "y": {
           "anyOf": [
@@ -2317,7 +2348,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "w": {
           "anyOf": [
@@ -2858,6 +2891,11 @@
     "roof": {
       "type": "object",
       "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
         "id": {
           "type": "string",
           "minLength": 1
@@ -2963,7 +3001,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "y": {
           "anyOf": [
@@ -2975,7 +3015,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "w": {
           "anyOf": [
@@ -4294,6 +4336,8 @@
           ]
         },
         "x": {
+          "deprecated": true,
+          "description": "Posição antiga da abertura; use wall e dx.",
           "anyOf": [
             {
               "type": "number"
@@ -4306,6 +4350,8 @@
           ]
         },
         "y": {
+          "deprecated": true,
+          "description": "Posição antiga da abertura; use wall e dx/dz.",
           "anyOf": [
             {
               "type": "number"
@@ -4415,6 +4461,11 @@
     "stair": {
       "type": "object",
       "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
         "anchor": {
           "type": "object",
           "additionalProperties": false,
@@ -4664,7 +4715,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "y": {
           "anyOf": [
@@ -4676,7 +4729,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "w": {
           "anyOf": [
@@ -5093,6 +5148,11 @@
     "stair-part": {
       "type": "object",
       "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
         "id": {
           "type": "string",
           "minLength": 1
@@ -5210,7 +5270,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "y": {
           "anyOf": [
@@ -5222,7 +5284,9 @@
               "minLength": 1,
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
         },
         "w": {
           "anyOf": [
@@ -5582,6 +5646,10 @@
     "slab-opening": {
       "type": "object",
       "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
         "id": {
           "$ref": "#/definitions/wall-feature/properties/id"
         },

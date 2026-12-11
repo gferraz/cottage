@@ -134,7 +134,7 @@ const FloorPlanLegacyCoordinateReflection = {
     const preserved = new Set(["terrain", "building", "parameters", "id", "label", "title", "summary", "$schema", "classes", "color"]);
     const visit = (value, key) => {
       if (preserved.has(key)) return FloorPlanParser.cloneWithMetadata(value);
-      if (!value || typeof value !== "object") return this.scalar(value);
+      if (!value || typeof value !== "object") return ["x0", "x1"].includes(key) ? value : this.scalar(value);
       const result = Array.isArray(value) ? value.map((child) => visit(child))
         : Object.fromEntries(Object.entries(value).map(([name, child]) => [name, visit(child, name)]));
       return FloorPlanParser.copyMetadata(value, result);
@@ -162,9 +162,15 @@ const FloorPlanLegacyCoordinateReflection = {
       }
       if (["top", "bottom"].includes(wall) && category === "door") entry.hinge = (entry.hinge ?? "start") === "start" ? "end" : "start";
       if (typeof source === "string") entry[sourceKey] = (match?.[1] ?? "") + side(wall);
-      if (entry.rectangle || entry.pos || entry.parts || entry.inset || entry.outset) geometry(entry);
+      if (entry.rectangle || entry.pos || entry.parts || entry.inset || entry.outset || entry.x0 !== undefined || entry.x1 !== undefined) geometry(entry);
     };
     const geometry = (entry) => {
+      if (entry.x0 !== undefined && entry.x1 !== undefined) {
+        const x0 = entry.x0;
+        const x1 = entry.x1;
+        entry.x0 = this.negative(this.scalar(x1));
+        entry.x1 = this.negative(this.scalar(x0));
+      }
       if (entry.rectangle) {
         const [a, y, b, y1] = entry.rectangle;
         // x0 in a rectangle's far endpoint refers to its first point. Expand
@@ -188,7 +194,7 @@ const FloorPlanLegacyCoordinateReflection = {
         const reflected = {};
         for (const [key, value] of Object.entries(anchor)) {
           reflected[key === "x0" ? "x1" : key === "x1" ? "x0" : key] =
-            key === "x0" || key === "x1" ? this.negative(value) : value;
+            key === "x0" || key === "x1" ? this.negative(this.scalar(value)) : value;
         }
         entry.anchor = window.FloorPlanParser?.copyLocation(anchor, reflected) ?? reflected;
       }

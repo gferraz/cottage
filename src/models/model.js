@@ -26,6 +26,12 @@ const FloorPlanModel = {
         emit(value, "chairs", path, "chairs-zero",
           "chairs: 0 está depreciado. Use chairs: [] para desativar as cadeiras em mesas retangulares.");
       }
+      if (["", "floors", "rooms", "items", "roofs", "stairs", "parts", "zones", "guides"].includes(context)) {
+        for (const key of ["x", "y"]) if (Object.hasOwn(value, key)) {
+          emit(value, key, path, `geometry-${key}`,
+            `${key} está depreciado como coordenada de uma geometria retangular. Use x0/y0 e x1/y1 para declarar os limites, ou pos/size.`);
+        }
+      }
       if (independentStair && window.FloorPlanStairPath?.isPath(value) && Object.hasOwn(value, "pos")) {
         emit(value, "pos", path, "stair-path-pos",
           "pos em escadas por percurso está depreciado. Use anchor com um limite de X, Y e, opcionalmente, Z do primeiro lance. O pos antigo ancora o envelope completo; preserve a posição usando as coordenadas do primeiro lance.");
@@ -74,6 +80,10 @@ const FloorPlanModel = {
         for (const key of ["openings", "doors", "windows"]) {
           if (!Array.isArray(value[key])) continue;
           value[key].forEach((entry, index) => {
+            for (const position of ["x", "y"]) if (Object.hasOwn(entry, position)) {
+              emit(entry, position, `${path}.${key}[${index}]`, `opening-position-${position}`,
+                `${position} para posicionar uma abertura está depreciado. Use wall com dx e dz.`);
+            }
             if (entry.type !== undefined && (key !== "windows" || entry.type === "window")) {
               const collection = { door: "doors", window: "windows", opening: "openings" }[entry.type];
               const destination = key === "openings" ? collection ?? key : key;
@@ -115,7 +125,7 @@ const FloorPlanModel = {
         }
       }
       // Only inspect structural collections, never user-defined IDs or parameter names.
-      for (const key of ["config", "floors", "rooms", "stairs", "parts", "walls", "roofs", "items"]) {
+      for (const key of ["config", "floors", "rooms", "stairs", "parts", "walls", "roofs", "items", "zones", "guides"]) {
         if (value[key] && typeof value[key] === "object") {
           visit(value[key], `${path}.${key}`, key,
             key === "stairs" ? ["", "floors", "config"].includes(context) : key === "parts" && independentStair);
@@ -343,8 +353,12 @@ const FloorPlanModel = {
           if (item.pos) result.pos = point(item.pos);
           if (item.rectangle) result.rectangle = item.rectangle.map((value, index) => absolute(value, index % 2 ? "y0" : "x0", index >= 2));
           for (const key of ["from", "to"]) if (Array.isArray(item[key])) result[key] = point(item[key], key === "to");
-          for (const [key, axis] of [["x", "x0"], ["y", "y0"], ["z0", "z0"]]) {
-            if (item[key] !== undefined) result[key] = absolute(item[key], axis);
+          for (const [key, axis, endpoint] of [
+            ["x", "x0", false], ["y", "y0", false], ["z0", "z0", false],
+            ["x0", "x0", false], ["x1", "x0", true],
+            ["y0", "y0", false], ["y1", "y0", true], ["z1", "z0", true],
+          ]) {
+            if (item[key] !== undefined) result[key] = absolute(item[key], axis, endpoint);
           }
           if (!result.pos && item.x !== undefined && item.y !== undefined) {
             result.pos = [result.x, result.y, result.z0 ?? `${room.id}.z0`];

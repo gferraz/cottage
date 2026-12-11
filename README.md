@@ -102,7 +102,7 @@ O quadro técnico agrupa os níveis pelo campo `storey`, consolidando cômodos, 
 
 O seletor **Visibilidade** tem um grupo **Escadas**, independente dos pavimentos e dos telhados. Cada escada pode ser mostrada ou ocultada individualmente; a caixa do grupo controla todas e indica seleção parcial. As escadas selecionadas continuam visíveis mesmo com os pisos ocultos, nas vistas 2D e 3D. O controle **Todos** também inclui as escadas. Use `visible: false` na definição da escada para iniciá-la oculta; as escolhas feitas na página valem para a sessão e são reiniciadas ao carregar uma planta.
 
-Cada cômodo também aceita `items`. Coordenadas numéricas em `pos`, `rectangle`, `from/to` ou `x/y/z0` são deslocamentos em metros a partir do canto de menor X/Y e da cota inicial do cômodo. Em referências de itens, o canto X/Y considera a face interna das paredes, como nas demais referências a cômodos. Sem a terceira coordenada de `pos`, o item fica na cota inicial do cômodo. Ao mover o cômodo, os itens acompanham sua posição, inclusive em outro pavimento. Cômodos compostos usam seu retângulo envolvente como referência.
+Cada cômodo também aceita `items`. Coordenadas numéricas em `pos`, `rectangle`, `from/to` ou nos limites `x0/y0/x1/y1/z0/z1` são deslocamentos em metros a partir do canto de menor X/Y e da cota inicial do cômodo. Os aliases dimensionais `x/y` continuam aceitos, mas estão depreciados. Em referências de itens, o canto X/Y considera a face interna das paredes, como nas demais referências a cômodos. Sem a terceira coordenada de `pos`, o item fica na cota inicial do cômodo. Ao mover o cômodo, os itens acompanham sua posição, inclusive em outro pavimento. Cômodos compostos usam seu retângulo envolvente como referência.
 
 ```json5
 rooms: [{
@@ -183,7 +183,7 @@ Na planta baixa e na perspectiva 3D com um piso selecionado, a parede aparece so
 
 ## Geometria e referências
 
-Para retângulos, use `pos: [x, y]` e `size: [w, l]`, em metros. `x/y/w/l` também são aceitos diretamente. `h` é a altura vertical; `z0` é a cota inicial. `rectangle: [x0, y0, x1, y1]` é uma alternativa. Nos dois últimos valores de `rectangle`, os aliases locais `x0`, `y0` e `z0` representam o ponto inicial: `rectangle: ["main.x0", "main.y0", "x0 + 3", "y0 + 2"]` cria um retângulo de `3 × 2 m`. `from` e `to` também aceitam esses aliases: `from: [4, 8], to: ["x0 + 1", "y0 - 3"]` termina em `[5, 5]`. Para coordenadas absolutas ou referências, use expressões como `to: ["main.x1", "main.y1"]`; arrays numéricos em `to` continuam sendo coordenadas absolutas. `inset: ["id", dx, dy]` cria um retângulo interno e `outset: ["id", dx, dy]` cria um retângulo ampliado para fora, aumentando cada lado em `dx` e `dy`.
+Para retângulos, use `pos: [x0, y0]` e `size: [w, l]`, em metros. Os campos dimensionais `x/y/w/l` continuam aceitos por compatibilidade, mas `x` e `y` estão depreciados; use `x0/y0/x1/y1` ou `pos/size`. `x0`, `y0`, `x1` e `y1` declaram os limites; `z0`/`z1` declaram os limites verticais. Exemplo: `{ x0: -2, y0: -3, z0: 0, x1: 2, y1: 3, z1: 2.7 }`. Coordenadas negativas e limites invertidos são aceitos; o envelope é normalizado e `w`, `l` e `h` são calculados como diferenças absolutas. Na forma dimensional antiga, `h` é a altura vertical a partir de `z0`. `rectangle: [x0, y0, x1, y1]` também define limites no plano. Nos dois últimos valores de `rectangle`, os aliases locais `x0`, `y0` e `z0` representam o ponto inicial: `rectangle: ["main.x0", "main.y0", "x0 + 3", "y0 + 2"]` cria um retângulo de `3 × 2 m`. `from` e `to` também aceitam esses aliases: `from: [4, 8], to: ["x0 + 1", "y0 - 3"]` termina em `[5, 5]`. Para coordenadas absolutas ou referências, use expressões como `to: ["main.x1", "main.y1"]`; arrays numéricos em `to` continuam sendo coordenadas absolutas. `inset: ["id", dx, dy]` cria um retângulo interno e `outset: ["id", dx, dy]` cria um retângulo ampliado para fora, aumentando cada lado em `dx` e `dy`.
 
 Use `copy: "id"` para reutilizar explicitamente a geometria retangular de outro objeto:
 
@@ -659,7 +659,7 @@ windows: [{
 }]
 ```
 
-`dx` mede a distância desde o início da parede, inclusive para paredes verticais (no sentido crescente de y). Sem deslocamento, a janela continua centralizada. `dz` é relativo ao piso, enquanto o campo antigo `z0` continua sendo absoluto; `dz` tem prioridade. `dy`, `position`, `x` e `y` continuam aceitos por compatibilidade, com prioridade para `dx`. Portas e vãos de parede compartilham essas regras.
+`dx` mede a distância desde o início da parede, inclusive para paredes verticais (no sentido crescente de y). Sem deslocamento, a janela continua centralizada. `dz` é relativo ao piso, enquanto o campo antigo `z0` continua sendo absoluto; `dz` tem prioridade. `dy`, `position`, `x` e `y` continuam aceitos por compatibilidade e estão depreciados, com prioridade para `dx`. Portas e vãos de parede compartilham essas regras.
 
 ### Movimento das folhas e grade de vidros
 

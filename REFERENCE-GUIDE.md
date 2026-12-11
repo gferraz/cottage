@@ -72,14 +72,22 @@ Várias entidades retangulares aceitam estas formas equivalentes:
 // Retângulo por cantos: [x0, y0, x1, y1]
 { rectangle: [2, 3, 6, 8] }
 
-// Campos dimensionais
+// Forma legada, depreciada mas ainda aceita
 { x: 2, y: 3, w: 4, l: 5, h: 2.7, z0: 0 }
+
+// Limites em cada eixo (forma recomendada)
+{ x0: -2, y0: -3, z0: 0, x1: 2, y1: 3, z1: 2.7 }
+
+// Limites podem ser escritos em qualquer sentido; o envelope é normalizado
+{ x0: 2, y0: 3, z0: 2.7, x1: -2, y1: -3, z1: 0 }
 
 // Cantos inicial/final
 { from: [2, 3], to: [6, 8] }
 ```
 
-`w` é largura em X, `l` é comprimento em Y, `h` é extensão vertical e `z0` é a cota inferior. `rotation` gira a geometria em graus. `inset: ["id", dx, dy]` cria uma forma recuada em relação a uma referência; `outset: ["id", dx, dy]` a amplia. `copy: "id"` reutiliza a geometria retangular de outro elemento. `copy` não deve ser combinado com outra forma geométrica. Entidades compostas podem aceitar `parts`; cada parte tem seu próprio ID e geometria.
+Na forma por limites, `x0/y0/z0` e `x1/y1/z1` são coordenadas, não dimensões. O envelope final usa os menores valores como início e os maiores como fim; assim, qualquer coordenada pode ser negativa e os limites podem ser declarados em ordem inversa. `w = |x1 - x0|`, `l = |y1 - y0|` e `h = |z1 - z0|` são sempre comprimentos não negativos. `z0` sozinho define o nível inicial; `z1` pode ser omitido (altura zero) ou usado como limite vertical. Os campos `x` e `y` da forma `x/y/w/l` continuam aceitos por compatibilidade, mas estão depreciados; migre para `x0/y0/x1/y1` ou `pos/size`. Para a extensão vertical, informe `z0` e `z1`; `h` permanece aceito na forma dimensional antiga. Não combine a forma por limites X/Y com `x/y/w/l`, `pos/size`, `from/to`, `rectangle`, `inset` ou `outset`.
+
+`rotation` gira a geometria em graus. `inset: ["id", dx, dy]` cria uma forma recuada em relação a uma referência; `outset: ["id", dx, dy]` a amplia. `copy: "id"` reutiliza a geometria retangular de outro elemento. `copy` não deve ser combinado com outra forma geométrica. Entidades compostas podem aceitar `parts`; cada parte tem seu próprio ID e geometria.
 
 Pontos de caminho aceitam pares/trios numéricos ou formas nomeadas como `{x, y, z}`. Os detalhes de cada coleção (por exemplo, `terrain`, `paths` e `stairs`) estão tipados no schema e exemplificados nas seções abaixo.
 
