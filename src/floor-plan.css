@@ -1110,6 +1110,12 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 [data-item-type="closet-hangers"] { border: 2px solid #405cff; background-color: #f5ead6; background-image: repeating-linear-gradient(90deg, transparent 0 11%, #405cff 11% 12%, transparent 12% 20%); }
 [data-item-type="closet-hangers"]::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #405cff; }
 [data-item-type="washing-machine"]::after { content: ""; position: absolute; inset: 18%; border: 2px solid #71808a; border-radius: 50%; background: #eef4f6; }
+[data-item-type="laundry-chute"] {
+  box-sizing: border-box;
+  border: 2px solid #68757c;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e2e6e8 0 62%, #87939a 64% 72%, #c3cbd0 74% 100%);
+}
 
 .compound-room {
   border: none !important;

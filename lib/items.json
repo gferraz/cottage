@@ -39,6 +39,16 @@
     "classes": "appliance washing-machine",
     "color": "appliance"
   },
+  "laundry-chute": {
+    "label": "Duto de roupa suja",
+    "size": [
+      0.35,
+      0.35,
+      2.9
+    ],
+    "classes": "architectural laundry-chute",
+    "color": "#aeb7bd"
+  },
   "queen-bed": {
     "label": "Cama Queen",
     "size": [

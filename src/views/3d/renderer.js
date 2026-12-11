@@ -44,7 +44,8 @@ const FloorPlanFacades3D = {
     const z0 = Number(floor.z0);
     const nextFloor = this.nextFloorAbove(plan, floor);
     const z1 = nextFloor ? Number(nextFloor.z0) : Infinity;
-    const inFloor = (entry) => entry.floorId === floor.id;
+    const inFloor = (entry) => entry.floorId === floor.id || (entry.spansFloors &&
+      Number(entry.z0) <= z1 && Number(entry.z1) > z0);
     const clipWall = (wall) => {
       if (wall.scopeFloorId && wall.scopeFloorId !== floor.id) return [];
       if (wall.sourceRoomIds?.some(id => plan.roomFloorConfigs?.has(id)

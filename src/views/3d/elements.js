@@ -49,6 +49,10 @@ const FloorPlan3DElements = {
           material.transparent = material.opacity < 1;
         }
       }
+      if (item.type === "laundry-chute") {
+        material.metalness = 0.72;
+        material.roughness = 0.32;
+      }
       const detailMaterial = (color) => {
         const result = material.clone();
         result.color.set(color);
@@ -72,7 +76,18 @@ const FloorPlan3DElements = {
         mesh.userData.domainId = item.id || "";
         group.add(mesh);
       };
-      if (item.type === "range") {
+      if (item.type === "laundry-chute") {
+        const chute = new THREE.Mesh(
+          new THREE.CylinderGeometry(Math.min(w, l) / 2, Math.min(w, l) / 2, h, 32),
+          material,
+        );
+        chute.rotation.x = Math.PI / 2;
+        chute.position.z = h / 2;
+        chute.castShadow = true;
+        chute.receiveShadow = true;
+        chute.userData.domainId = item.id || "";
+        group.add(chute);
+      } else if (item.type === "range") {
         box(1, 1, 0.94, 0, 0, 0.47, light);
         box(1, 1, 0.04, 0, 0, 0.96, glass);
         for (const cx of [-0.25, 0.25]) for (const cy of (item.burners === 6 ? [-0.32, 0, 0.32] : [-0.25, 0.25])) {

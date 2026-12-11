@@ -424,7 +424,8 @@
             { type: "washing-machine", label: "Máquina de lavar", pos: ["x0 + 0.1", "y0"], size: [0.6, 0.65, 0.85] },
             { type: "washing-machine", label: "Secadora", pos: ["x0 + 0.75", "y0"], size: [0.6, 0.65, 0.85] },
             { type: "sink", label: "Tanque", pos: ["x0 + 1.45", "y0"], size: [0.65, 0.6, 0.85], color: "sanitary" },
-            { label: "Armário", pos: ["x0 + 2.2", "y0"], size: [1.2, 0.6, 2.1], color: "furniture" }
+            { label: "Armário", pos: ["x0 + 2.2", "y0"], size: [1.2, 0.6, 2.1], color: "furniture" },
+            { type: "laundry-chute", label: "Duto de roupa suja", spansFloors: true, pos: ["knee-rear-left.x1 + 0.05", "south-bathroom.y1 + 0.05", "upper.z0 - 1.8"], size: [0.35, 0.35, 2.9] }
           ]
         },
         {
@@ -458,7 +459,8 @@
       slab: {
         visible: true,
         openings: [
-          { id: "stair-well", rectangle: ["lower-flight.x0", "lower-flight.y0 + 1.2", "lower-flight.x1", "lower-flight.y1"] }
+          { id: "stair-well", rectangle: ["lower-flight.x0", "lower-flight.y0 + 1.2", "lower-flight.x1", "lower-flight.y1"] },
+          { id: "laundry-chute-opening", rectangle: ["knee-rear-left.x1 + 0.025", "south-bathroom.y1 + 0.025", "knee-rear-left.x1 + 0.425", "south-bathroom.y1 + 0.425"] }
         ]
       },
       rooms: [

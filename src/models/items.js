@@ -5,7 +5,19 @@ const FloorPlanItems = {
   recamierSource: Symbol("recamier-source"),
 
   items(plan, floor) {
-    return (floor.items ?? []).flatMap((item) => {
+    const projectedItems = (plan.currentConfig?.floors ?? [])
+      .filter((sourceFloor) => sourceFloor !== floor)
+      .flatMap((sourceFloor) => (sourceFloor.items ?? []).filter((item) => {
+        if (!item.spansFloors) return false;
+        try {
+          const geometry = plan.normalizeGeometryAtFloor(plan.resolveItemType(item), sourceFloor);
+          const targetZ = plan.resolve(floor.z0 ?? 0);
+          return targetZ >= geometry.z0 - 1e-9 && targetZ <= geometry.z1 + 1e-9;
+        } catch {
+          return false;
+        }
+      }));
+    return [...(floor.items ?? []), ...projectedItems].flatMap((item) => {
       const nightstand = item.nightstand ?? plan.itemTypes?.[item.type]?.nightstand;
 
       const definition = plan.itemTypes?.[item.type];
