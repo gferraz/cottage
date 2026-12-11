@@ -192,8 +192,8 @@
           walls: ["front", "rear", "left", "right"],
           windows: [
             // Janelas laterais com venezianas externas de abrir previstas.
-            { model: "cottage-standard", type: "casement", wall: "right", w: 0.6, dy: 0.2 },
-            { model: "cottage-standard", type: "casement", wall: "right", w: 0.6, dy: 1.1 }
+            { type: "casement", wall: "right", w: 0.6, dy: 0.2 },
+            { type: "casement", wall: "right", w: 0.6, dy: 1.1 }
           ],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
@@ -211,9 +211,9 @@
           facing: "right",
           angle: 45,
           windows: [
-            { wall: "front", model: "cottage-standard", type: "fixed" },
-            { wall: "left", model: "cottage-standard", type: "casement" },
-            { wall: "right", model: "cottage-standard", type: "casement" }
+            { wall: "front", type: "fixed" },
+            { wall: "left", type: "casement" },
+            { wall: "right", type: "casement" }
           ]
         },
         {
@@ -291,11 +291,11 @@
           ],
           walls: ["front", "rear", "left", "right"],
           windows: [
-            { model: "cottage-standard", type: "casement", wall: "left", w: 0.6, dx: 0.5 },
-            { model: "cottage-standard", type: "casement", wall: "left", w: 0.6, dx: 2.7 },
+            { type: "casement", wall: "left", w: 0.6, dx: 0.5 },
+            { type: "casement", wall: "left", w: 0.6, dx: 2.7 },
             // Conjunto frontal de 2,80 m, centralizado nos 3,70 m do estar.
-            { model: "cottage-standard", type: "sliding", wall: "front", w: 0.7, dx: 1.15, dz: 1.1, direction: "up" },
-            { model: "cottage-standard", type: "sliding", wall: "front", w: 0.7, dx: 1.85, dz: 1.1, direction: "up" }
+            { wall: "front", w: 0.7, dx: 1.15, dz: 1.1, direction: "up" },
+            { wall: "front", w: 0.7, dx: 1.85, dz: 1.1, direction: "up" }
           ]
         },
         {
@@ -307,12 +307,12 @@
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", to: "foyer", dy: 0.5, transom: true }],
           windows: [
-            { model: "cottage-standard", type: "casement", wall: "right", w: 0.6, dx: 0.5 },
+            { type: "casement", wall: "right", w: 0.6, dx: 0.5 },
             // Janela frontal de 1,80 m: folhas externas fixas e centrais de correr.
-            { model: "cottage-standard", type: "fixed", wall: "front", dx: 1.15, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-standard", type: "sliding", wall: "front", dx: 1.6, w: 0.45, dz: 1.05, direction: "left", glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-standard", type: "sliding", wall: "front", dx: 2.05, w: 0.45, dz: 1.05, direction: "right", glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-standard", type: "fixed", wall: "front", dx: 2.5, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } }
+            { type: "fixed", wall: "front", dx: 1.15, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } },
+            { wall: "front", dx: 1.6, w: 0.45, dz: 1.05, direction: "left", glazing: { columns: 2, rows: 4 } },
+            { wall: "front", dx: 2.05, w: 0.45, dz: 1.05, direction: "right", glazing: { columns: 2, rows: 4 } },
+            { type: "fixed", wall: "front", dx: 2.5, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } }
           ]
         },
         {
@@ -399,8 +399,8 @@
           doors: [{ wall: "rear", to: "terrace", dx: 0.2, w: 1 }],
           // Conjunto de seis folhas nos fundos e quatro na lateral, com atributos compartilhados.
           windows: [
-            { model: "cottage-standard", type: "sliding", wall: "rear", dx: 1.725, w: 2.7, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-standard", type: "sliding", wall: "right", dx: 0.6, w: 1.8, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
+            { wall: "rear", dx: 1.725, w: 2.7, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
+            { wall: "right", dx: 0.6, w: 1.8, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
           ],
           items: [
             // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
@@ -473,8 +473,8 @@
           walls: ["front", "rear"],
           doors: [{ wall: "rear", to: "circulation.part-1"}],
           windows: [
-            { wall: "front", model: "cottage-standard", type: "casement", w: 0.6, h: 1.5, dx: 3.3, dz: 0.8 },
-            { wall: "front", model: "cottage-standard", type: "casement", w: 0.6, h: 1.5, dx: 2.3, dz: 0.8 }
+            { wall: "front", type: "casement", w: 0.6, h: 1.5, dx: 3.3, dz: 0.8 },
+            { wall: "front", type: "casement", w: 0.6, h: 1.5, dx: 2.3, dz: 0.8 }
           ],
           items: [
             { type: "twin-bed", pos: ["x0", "y0 + 0.2"], rotation: 270, nightstand: { side: "left" } },
@@ -506,10 +506,10 @@
           walls: ["rear", "right"],
           windows: [
             // Janela de 1,80 m: folhas externas fixas e centrais de correr.
-            { model: "cottage-standard", type: "fixed", wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9", w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-standard", type: "sliding", wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9 + 0.45", w: 0.45, dz: 1.05, direction: "left", glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-standard", type: "sliding", wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9 + 0.9", w: 0.45, dz: 1.05, direction: "right", glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-standard", type: "fixed", wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9 + 1.35", w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } }
+            { type: "fixed", wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9", w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } },
+            { wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9 + 0.45", w: 0.45, dz: 1.05, direction: "left", glazing: { columns: 2, rows: 4 } },
+            { wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9 + 0.9", w: 0.45, dz: 1.05, direction: "right", glazing: { columns: 2, rows: 4 } },
+            { type: "fixed", wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9 + 1.35", w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } }
           ]
         },
         {
@@ -522,7 +522,7 @@
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "rear", to: "circulation"}],
           windows: [
-            { wall: "right", model: "cottage-standard", type: "casement", w: 0.6, h: 1.5, dy: "transversal-roof.yc - circulation.y0 - 1.2", dz: 0.8 }
+            { wall: "right", type: "casement", w: 0.6, h: 1.5, dy: "transversal-roof.yc - circulation.y0 - 1.2", dz: 0.8 }
           ],
           items: [
             { type: "queen-bed", pos: ["x0 + 1.7", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 } }
@@ -538,7 +538,7 @@
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left"}],
           windows: [
-            { wall: "right", model: "cottage-standard", type: "casement", w: 0.6, h: 1.5, dy: 0.6, dz: 0.8 }
+            { wall: "right", type: "casement", w: 0.6, h: 1.5, dy: 0.6, dz: 0.8 }
           ],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
@@ -557,8 +557,8 @@
           doors: [{ wall: "right", to: "circulation", dy: "east-room.l - 0.95" }],
           windows: [
             // Janela vertical com peitoril a 0,90 m do piso.
-            { wall: "left", model: "cottage-standard", type: "casement", w: 0.6, h: 1.5, dy: "2 * transversal-roof.yc - south-bathroom.y0 - 0.75 - east-room.y0", dz: 0.8 },
-            { wall: "left", model: "cottage-standard", type: "casement", w: 0.6, h: 1.5, dy: "transversal-roof.yc - east-room.y0 - 0.3", dz: 0.8 }
+            { wall: "left", type: "casement", w: 0.6, h: 1.5, dy: "2 * transversal-roof.yc - south-bathroom.y0 - 0.75 - east-room.y0", dz: 0.8 },
+            { wall: "left", type: "casement", w: 0.6, h: 1.5, dy: "transversal-roof.yc - east-room.y0 - 0.3", dz: 0.8 }
           ],
           items: [
             { type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 }, recamier: true }
@@ -574,7 +574,7 @@
           walls: ["front", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: 0.05, w: 0.8 }],
           windows: [
-            { wall: "left", model: "cottage-standard", type: "casement", w: 0.6, h: 1.5, dy: 0.15, dz: 0.8 }
+            { wall: "left", type: "casement", w: 0.6, h: 1.5, dy: 0.15, dz: 0.8 }
           ],
           items: [
             { type: "shower", pos: ["x0", "y1 - 1.6"], l: 1.6 },
@@ -596,7 +596,7 @@
         //   walls: ["front", "rear", "left", "right"],
         //   doors: [{ wall: "right", to: "circulation", dy: 0.1 }],
         //   windows: [
-        //     { wall: "left", model: "cottage-standard", type: "casement", w: 0.6, h: 1.5, dy: 0.4,  dz: 0.8 }
+        //     { wall: "left", type: "casement", w: 0.6, h: 1.5, dy: 0.4,  dz: 0.8 }
         //   ],
         //   items: [
         //     { type: "twin-bed", pos: ["x0 + 0.6", "y1 - 1.9"], rotation: 180, nightstand: { side: "left" } },

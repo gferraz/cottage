@@ -131,8 +131,8 @@
           walls: ["front", "rear", "left", "right"],
           windows: [
             // Janelas laterais com venezianas externas de abrir previstas.
-            { model: "cottage-standard", type: "casement", wall: "right", w: 0.6, dx: 0.5 },
-            { model: "cottage-standard", type: "casement", wall: "right", w: 0.6, dx: 2.7 }
+            { type: "casement", wall: "right", w: 0.6, dx: 0.5 },
+            { type: "casement", wall: "right", w: 0.6, dx: 2.7 }
           ],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
@@ -150,9 +150,9 @@
           facing: "right",
           angle: 45,
           windows: [
-            { wall: "front", model: "cottage-standard", type: "fixed" },
-            { wall: "left", model: "cottage-standard", type: "casement" },
-            { wall: "right", model: "cottage-standard", type: "casement" }
+            { wall: "front", type: "fixed" },
+            { wall: "left", type: "casement" },
+            { wall: "right", type: "casement" }
           ]
         },
         {
@@ -226,11 +226,11 @@
           ],
           walls: ["front", "rear", "left", "right"],
           windows: [
-            { model: "cottage-standard", type: "casement", wall: "left", w: 0.6, dx: 0.5 },
-            { model: "cottage-standard", type: "casement", wall: "left", w: 0.6, dx: 2.7 },
+            { type: "casement", wall: "left", w: 0.6, dx: 0.5 },
+            { type: "casement", wall: "left", w: 0.6, dx: 2.7 },
             // Conjunto frontal de 2,80 m, centralizado nos 3,70 m do estar.
-            { model: "cottage-standard", type: "sliding", wall: "front", w: 0.7, dx: 1.15, dz: 1.1, direction: "up", glazing: { columns: 4, rows: 4 } },
-            { model: "cottage-standard", type: "sliding", wall: "front", w: 0.7, dx: 1.85, dz: 1.1, direction: "up", glazing: { columns: 4, rows: 4 } }
+            { wall: "front", w: 0.7, dx: 1.15, dz: 1.1, direction: "up", glazing: { columns: 4, rows: 4 } },
+            { wall: "front", w: 0.7, dx: 1.85, dz: 1.1, direction: "up", glazing: { columns: 4, rows: 4 } }
           ]
         },
         {
@@ -241,12 +241,12 @@
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", to: "foyer", dy: 0.5, transom: true }],
           windows: [
-            { model: "cottage-standard", type: "casement", wall: "right", w: 0.6, dx: 0.5 },
+            { type: "casement", wall: "right", w: 0.6, dx: 0.5 },
             // Janela frontal de 1,80 m: folhas externas fixas e centrais de correr.
-            { model: "cottage-standard", type: "fixed", wall: "front", dx: 1.15, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-standard", type: "sliding", wall: "front", dx: 1.6, w: 0.45, dz: 1.05, direction: "left", glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-standard", type: "sliding", wall: "front", dx: 2.05, w: 0.45, dz: 1.05, direction: "right", glazing: { columns: 2, rows: 4 } },
-            { model: "cottage-standard", type: "fixed", wall: "front", dx: 2.5, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } }
+            { type: "fixed", wall: "front", dx: 1.15, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } },
+            { wall: "front", dx: 1.6, w: 0.45, dz: 1.05, direction: "left", glazing: { columns: 2, rows: 4 } },
+            { wall: "front", dx: 2.05, w: 0.45, dz: 1.05, direction: "right", glazing: { columns: 2, rows: 4 } },
+            { type: "fixed", wall: "front", dx: 2.5, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } }
           ]
         },
         {
@@ -282,9 +282,9 @@
           walls: ["rear", "right"],
           // Quatro folhas de correr entre duas folhas fixas, centralizadas na pia dupla.
           windows: [
-            { model: "cottage-standard", type: "sliding", wall: "rear", dx: 1.725, w: 2.7, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
+            { wall: "rear", dx: 1.725, w: 2.7, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
             // Janela lateral de 1,80 m: folhas externas fixas e centrais de correr.
-            { model: "cottage-standard", type: "sliding", wall: "right", dx: 0.6, w: 1.8, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
+            { wall: "right", dx: 0.6, w: 1.8, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
           ],
           items: [
             // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
