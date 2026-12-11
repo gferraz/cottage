@@ -1,6 +1,14 @@
 const FloorPlanOpeningDefinitions = {
   types: { fixed: "Fixa", casement: "De abrir", sliding: "De correr", awning: "Maxim-ar", tilt: "Basculante" },
 
+  windowLeaves(leaves) {
+    if (!Array.isArray(leaves) || leaves.length < 2 || leaves.length > 32 ||
+      !leaves.every(leaf => leaf === "fixed" || leaf === "sliding")) {
+      throw new Error("leaves deve ser uma lista de 2 a 32 folhas fixed ou sliding");
+    }
+    return [...leaves];
+  },
+
   windowAppearance(opening) {
     const type = opening.windowType ?? opening.type ?? "fixed";
     if (!Object.hasOwn(this.types, type)) throw new Error(`Tipo de abertura de janela inválido: ${type}`);

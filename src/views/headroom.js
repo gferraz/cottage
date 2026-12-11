@@ -1,6 +1,6 @@
 // Render precomputed regions; visibility affects presentation only.
 const FloorPlanHeadroomView = {
-  colors: ["rgba(240, 140, 35, 0.14)", "rgba(185, 195, 75, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.28)"],
+  colors: ["rgba(240, 140, 35, 0.14)", "rgba(245, 220, 70, 0.28)", "rgba(185, 195, 75, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.28)"],
   rangeLabel(range) {
     if (!range) return null;
     const format = value => (Math.round(value * 100) / 100).toLocaleString("pt-BR");

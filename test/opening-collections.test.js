@@ -79,9 +79,9 @@ test('roof collections validate surfaces and legacy formats warn at their origin
   const source = FloorPlanParser.parse(`{ config: { openings: { door: { w: 1 } } },
     floors: [{ rooms: [{ openings: [{ type: 'door', from: 'left' }] }] }] }`);
   const warnings = FloorPlanModel.collectDeprecations(source);
-  assert.deepEqual(warnings.map(w => w.code), ['opening-defaults', 'opening-type']);
+  assert.deepEqual(warnings.map(w => w.code), ['opening-defaults', 'opening-type', 'opening-from']);
   assert.equal(warnings[1].location.path, 'floors[0].rooms[0].openings[0].type');
-  assert.deepEqual(FloorPlanModel.collectDeprecations({ config: { doors: { w: 1 }, windows: { h: 1 }, openings: { w: 2 } }, doors: [{ from: 'r.left' }] }), []);
+  assert.deepEqual(FloorPlanModel.collectDeprecations({ config: { doors: { w: 1 }, windows: { h: 1 }, openings: { w: 2 } }, doors: [{ from: 'r.left' }] }).map(w => w.code), ['opening-from']);
 });
 
 test('schema exposes the collections in each supported context and separate defaults', () => {
@@ -109,13 +109,20 @@ test('window types and glazing generate distinct facade symbols and validate sub
   assert.throws(() => FloorPlanOpenings.windowAppearance({ type: 'unknown' }), /Tipo de abertura de janela/);
 });
 
+test('composite windows validate equal fixed and sliding leaves', () => {
+  assert.deepEqual(FloorPlanOpeningDefinitions.windowLeaves(['fixed', 'sliding', 'sliding', 'fixed']), ['fixed', 'sliding', 'sliding', 'fixed']);
+  for (const leaves of [[], ['fixed'], ['fixed', 'casement'], 'fixed']) {
+    assert.throws(() => FloorPlanOpeningDefinitions.windowLeaves(leaves), /leaves deve ser/);
+  }
+});
+
 test('wall accepts local and qualified references without changing the source', () => {
   const source = { doors: [{ wall: 'front', hinge: 'end', opens: 'outside', angle: 120 }] };
   assert.equal(FloorPlanOpenings.collect(source, { roomId: 'quarto' })[0].from, 'quarto.top');
   assert.equal(source.doors[0].wall, 'front');
   const config = FloorPlanModel.fromConfig({ rooms: [{ id: 'quarto', ...source }], doors: [{ wall: 'quarto.rear' }] }).config;
-  assert.equal(config.rooms[0].doors[0].from, 'top');
-  assert.equal(config.doors[0].from, 'quarto.bottom');
+  assert.equal(config.rooms[0].doors[0].wall, 'top');
+  assert.equal(config.doors[0].wall, 'quarto.bottom');
 });
 
 test('door symbols put the hinge and leaf on the correct side for every wall', () => {
@@ -144,7 +151,7 @@ test('cartesian reflection mirrors the door hinge along horizontal walls', () =>
   const config = FloorPlanModel.fromConfig({ coordinate_system: 'cartesian', rooms: [{ id: 'room',
     doors: [{ wall: 'front' }, { wall: 'rear', hinge: 'end' }, { wall: 'left' }],
   }] }, { normalize: config => FloorPlanLegacyCoordinateReflection.reflectX(config) }).config;
-  assert.deepEqual(config.rooms[0].doors.map(d => [d.from, d.hinge]), [['top', 'end'], ['bottom', 'start'], ['right', undefined]]);
+  assert.deepEqual(config.rooms[0].doors.map(d => [d.wall, d.hinge]), [['top', 'end'], ['bottom', 'start'], ['right', undefined]]);
 });
 
 

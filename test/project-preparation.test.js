@@ -299,7 +299,7 @@ test("both cottage studies prepare all domain data and floor validation without 
     const underStairs = plan.stairHeadroomResults.filter((result) => result.ownerId === "stairs");
     assert.deepEqual(underStairs.map((result) => result.floorId), ["ground"]);
     assert.ok(underStairs[0].covered.area > 0);
-    assert.deepEqual(underStairs[0].bands.map(band => band.height), [0, 1.3, 2.1, 2.3, 3.1]);
+    assert.deepEqual(underStairs[0].bands.map(band => band.height), [0, 1.3, 1.8, 2.1, 2.3, 3.1]);
   }
 });
 

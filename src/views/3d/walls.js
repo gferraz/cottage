@@ -252,7 +252,16 @@ const FloorPlan3DWalls = {
         );
         feature.renderOrder = 9;
         scene.add(feature);
-        if (part.type === "window" && !opening.components) this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+        if (part.type === "window" && !opening.leaves) this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+        if (part.type === "window" && opening.leaves) {
+          this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+          const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(alongX ? 0.025 : 0.04, alongX ? 0.04 : 0.025, part.h),
+            new THREE.MeshLambertMaterial({ color: FloorPlanOpenings.windowAppearance(opening).framing.color }),
+          );
+          frame.position.set(alongX ? part.x : wall.from[0], alongX ? wall.from[1] : part.y, part.z0 + part.h / 2);
+          scene.add(frame);
+        }
       }
       if (opening.type === "door") this.renderDoorHandles({ THREE, scene, opening, wall, alongX });
     });

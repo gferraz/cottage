@@ -156,10 +156,10 @@ const FloorPlanBayWindow = {
     if (!Array.isArray(supplied)) throw new Error("windows precisa ser uma lista.");
     const faceName = value => ({ top: "front", bottom: "back" }[value] ?? value);
     const windows = defaults.map(entry => {
-      const override = supplied.find(window => faceName(window.from) === entry.from || window.id === entry.id);
+      const override = supplied.find(window => faceName(window.wall ?? window.from) === entry.from || window.id === entry.id);
       return { ...entry, ...override, bayRoomId: room.id, baySide: entry.from };
     });
-    const extra = supplied.filter(window => !defaults.some(entry => faceName(window.from) === entry.from || window.id === entry.id));
+    const extra = supplied.filter(window => !defaults.some(entry => faceName(window.wall ?? window.from) === entry.from || window.id === entry.id));
     return [
       ...FloorPlanOpenings.collect({ windows: [...windows, ...extra] }, { roomId: room.id }),
       { id: `${room.id}-opening-back`, type: "opening", from: `${room.id}.back`, bayRoomId: room.id, baySide: "back" },

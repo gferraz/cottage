@@ -89,6 +89,9 @@ const FloorPlanOpeningGeometry = {
     const sharedLength = sharedIntervals.length
       ? Math.max(...sharedIntervals.map(([start, end]) => end - start))
       : wallLength;
+    const leaves = type === "window" && opening.leaves !== undefined
+      ? FloorPlanOpeningDefinitions.windowLeaves(opening.leaves)
+      : null;
     const width = Number(
       opening.w !== undefined || opening.length !== undefined
         ? plan.resolve(opening.w ?? opening.length)
@@ -229,6 +232,19 @@ const FloorPlanOpeningGeometry = {
         z1: normalized.z1 + frame,
       };
       normalized.components = FloorPlanOpeningDefinitions.doorComponents(normalized);
+    }
+    if (type === "window" && leaves) {
+      const leafWidth = width / leaves.length;
+      normalized.components = leaves.map((leaf, index) => ({
+        ...openingGeometry,
+        [horizontal ? "x" : "y"]: (horizontal ? normalized.x : normalized.y) + index * leafWidth,
+        w: leafWidth,
+        kind: "glass",
+        leafType: leaf,
+        type: "window",
+        direction: leaf === "sliding" ? (index < leaves.length / 2 ? "left" : "right") : undefined,
+      }));
+      normalized.leaves = leaves;
     }
     FloorPlanGeometryBox.attach(normalized, {
       label: normalized.id,

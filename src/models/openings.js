@@ -153,6 +153,7 @@ const FloorPlanOpenings = {
         ...(key === "windows" && entry.type !== undefined ? { windowType: entry.type } : {}),
         type,
         from: relative ? `${roomId}.${localSide}` : from,
+        ...(entry.wall !== undefined ? { wall: relative ? `${roomId}.${localSide}` : from } : {}),
         ...(roomId ? { roomId } : {}),
       };
       entries.push(window.FloorPlanParser?.copyLocation(entry, result) ?? result);

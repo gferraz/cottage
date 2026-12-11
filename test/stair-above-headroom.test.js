@@ -108,7 +108,7 @@ test('office clearance includes stair undersides without a roof or slab', () => 
   plan.prepareProject(source);
   const result = plan.headroomResults.get('office');
   assert.ok(Math.abs(result.covered.area - 3.12) < 1e-8);
-  assert.ok(Math.abs(result.areas[1].area - 1.716) < 1e-8);
+  assert.ok(Math.abs(result.areas.find(({ height }) => height === 2.1).area - 1.716) < 1e-8);
   assert.ok(Math.abs(result.heightRange.min - 1.5) < 0.0001);
   assert.ok(Math.abs(result.heightRange.max - 2.833333) < 0.0001);
 });

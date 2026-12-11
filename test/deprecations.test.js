@@ -91,7 +91,7 @@ test('keeps supported alternatives and arbitrary user names free of warnings', (
   assert.deepEqual(model.collectDeprecations({
     parameters: { wall_max_height: 3, eave: 1 },
     floors: [{ ceiling_height: 3, rooms: [
-      { top: 3, doors: [{ from: 'left' }] },
+      { top: 3, doors: [{ wall: 'left' }] },
       { top: { under: 'stairs', offset: 0.2 } },
     ], roofs: [{ eaves: { left: 0.4, right: 0.4 } }] }],
   }), []);
@@ -114,16 +114,24 @@ test('legacy opening syntax warns in every supported context with migration and 
     for (const text of [entry, `{ floors: [${entry}] }`, `{ rooms: [${entry}] }`, `{ roofs: [${entry}] }`]) {
       const source = FloorPlanParser.parse(text, { filename: 'legacy.json5' });
       const first = model.fromConfig(source);
-      assert.equal(first.warnings.length, 1);
+      assert.equal(first.warnings.length, 2);
       const warning = first.warnings[0];
       assert.equal(warning.code, 'opening-type');
       assert.equal(warning.location.file, 'legacy.json5');
       assert.match(warning.location.path, /openings\[0\]\.type$/);
       assert.ok(warning.message.includes(destination === 'openings' ? 'Mantenha' : `Mova a entrada para ${destination}`));
       assert.match(warning.message, /remova type/);
+      assert.equal(first.warnings[1].code, 'opening-from');
       assert.deepEqual(model.fromConfig({ ...first.config }).warnings, first.warnings);
     }
   }
+});
+
+test('wall references through from are deprecated and wall references are current', () => {
+  const warnings = model.collectDeprecations({ rooms: [{ id: 'room',
+    windows: [{ from: 'left' }, { wall: 'right' }],
+  }] });
+  assert.deepEqual(warnings.map(warning => [warning.code, warning.path]), [['opening-from', '$.rooms[0].windows[0].from']]);
 });
 
 test('all old default categories warn even when new defaults override them', () => {

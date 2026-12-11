@@ -1926,7 +1926,8 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
 .comfort-legend span { display: inline-block; margin-right: 1em; }
 .comfort-legend i { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.3em; }
 .comfort-legend .comfort-low { background: rgba(240, 140, 35, 0.14); }
-.comfort-legend .comfort-mid-low { background: rgba(185, 195, 75, 0.24); }
+.comfort-legend .comfort-mid-low { background: rgba(245, 220, 70, 0.28); }
+.comfort-legend .comfort-mid { background: rgba(185, 195, 75, 0.24); }
 .comfort-legend .comfort-high { background: rgba(255, 255, 255, 0.35); border: 1px solid #ccc; }
 
 .comfort-legend .comfort-below { background: rgba(210, 110, 25, 0.24); }
@@ -3023,8 +3024,9 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
       <p id="viewport-summary" class="viewport-summary">Viewport não carregado.</p>
       <p id="comfort-legend" class="comfort-legend" hidden>
         Altura livre: <span><i class="comfort-below"></i>&lt; 1,30 m</span>
-        <span><i class="comfort-low"></i>1,30–2,10 m</span>
-        <span><i class="comfort-mid-low"></i>2,10–2,30 m</span>
+        <span><i class="comfort-low"></i>1,30–1,80 m</span>
+        <span><i class="comfort-mid-low"></i>1,80–2,10 m</span>
+        <span><i class="comfort-mid"></i>2,10–2,30 m</span>
         <span><i class="comfort-high"></i>2,30–3,10 m</span>
         <span><i class="comfort-blue"></i>≥ 3,10 m</span>
       </p>
@@ -3282,6 +3284,14 @@ window.FloorPlanParser = FloorPlanParser;
 const FloorPlanOpeningDefinitions = {
   types: { fixed: "Fixa", casement: "De abrir", sliding: "De correr", awning: "Maxim-ar", tilt: "Basculante" },
 
+  windowLeaves(leaves) {
+    if (!Array.isArray(leaves) || leaves.length < 2 || leaves.length > 32 ||
+      !leaves.every(leaf => leaf === "fixed" || leaf === "sliding")) {
+      throw new Error("leaves deve ser uma lista de 2 a 32 folhas fixed ou sliding");
+    }
+    return [...leaves];
+  },
+
   windowAppearance(opening) {
     const type = opening.windowType ?? opening.type ?? "fixed";
     if (!Object.hasOwn(this.types, type)) throw new Error(`Tipo de abertura de janela inválido: ${type}`);
@@ -3456,6 +3466,9 @@ const FloorPlanOpeningGeometry = {
     const sharedLength = sharedIntervals.length
       ? Math.max(...sharedIntervals.map(([start, end]) => end - start))
       : wallLength;
+    const leaves = type === "window" && opening.leaves !== undefined
+      ? FloorPlanOpeningDefinitions.windowLeaves(opening.leaves)
+      : null;
     const width = Number(
       opening.w !== undefined || opening.length !== undefined
         ? plan.resolve(opening.w ?? opening.length)
@@ -3596,6 +3609,19 @@ const FloorPlanOpeningGeometry = {
         z1: normalized.z1 + frame,
       };
       normalized.components = FloorPlanOpeningDefinitions.doorComponents(normalized);
+    }
+    if (type === "window" && leaves) {
+      const leafWidth = width / leaves.length;
+      normalized.components = leaves.map((leaf, index) => ({
+        ...openingGeometry,
+        [horizontal ? "x" : "y"]: (horizontal ? normalized.x : normalized.y) + index * leafWidth,
+        w: leafWidth,
+        kind: "glass",
+        leafType: leaf,
+        type: "window",
+        direction: leaf === "sliding" ? (index < leaves.length / 2 ? "left" : "right") : undefined,
+      }));
+      normalized.leaves = leaves;
     }
     FloorPlanGeometryBox.attach(normalized, {
       label: normalized.id,
@@ -3797,6 +3823,7 @@ const FloorPlanOpenings = {
         ...(key === "windows" && entry.type !== undefined ? { windowType: entry.type } : {}),
         type,
         from: relative ? `${roomId}.${localSide}` : from,
+        ...(entry.wall !== undefined ? { wall: relative ? `${roomId}.${localSide}` : from } : {}),
         ...(roomId ? { roomId } : {}),
       };
       entries.push(window.FloorPlanParser?.copyLocation(entry, result) ?? result);
@@ -4075,8 +4102,10 @@ const FloorPlanLegacyCoordinateReflection = {
       (entry.type === "range" && entry.burners === 6 ? 0.681 : catalog?.items?.[entry.type]?.size?.[0]);
     const openingDefaults = window.FloorPlanOpeningDefinitions.verticalDefaults({ catalog: catalog ?? {}, currentConfig: result });
     const opening = (entry, owner, category) => {
-      const match = typeof entry.from === "string" && entry.from.match(/^(.*\.)(left|right|top|bottom)$/);
-      const wall = match?.[2] ?? entry.from;
+      const sourceKey = entry.wall !== undefined ? "wall" : "from";
+      const source = entry[sourceKey];
+      const match = typeof source === "string" && source.match(/^(.*\.)(left|right|top|bottom)$/);
+      const wall = match?.[2] ?? source;
       const positionKey = ["dx", "position", "x"].find((key) => entry[key] !== undefined);
       if (["top", "bottom"].includes(wall) && positionKey) {
         const roomId = match ? match[1].slice(0, -1) : owner;
@@ -4085,7 +4114,7 @@ const FloorPlanLegacyCoordinateReflection = {
         entry[positionKey] = this.arithmetic("-", this.arithmetic("-", `${roomId}.w`, entry[positionKey]), width);
       }
       if (["top", "bottom"].includes(wall) && category === "door") entry.hinge = (entry.hinge ?? "start") === "start" ? "end" : "start";
-      if (typeof entry.from === "string") entry.from = (match?.[1] ?? "") + side(wall);
+      if (typeof source === "string") entry[sourceKey] = (match?.[1] ?? "") + side(wall);
       if (entry.rectangle || entry.pos || entry.parts || entry.inset || entry.outset) geometry(entry);
     };
     const geometry = (entry) => {
@@ -4672,11 +4701,17 @@ const FloorPlanModel = {
         for (const key of ["openings", "doors", "windows"]) {
           if (!Array.isArray(value[key])) continue;
           value[key].forEach((entry, index) => {
-            if (entry.type !== undefined) {
+            if (entry.type !== undefined && (key !== "windows" || entry.type === "window")) {
               const collection = { door: "doors", window: "windows", opening: "openings" }[entry.type];
               const destination = key === "openings" ? collection ?? key : key;
               emit(entry, "type", `${path}.${key}[${index}]`, "opening-type",
                 `${key} com type: ${JSON.stringify(entry.type)} está depreciado. ${destination === key ? "Mantenha a entrada nesta coleção" : `Mova a entrada para ${destination}`} e remova type; a coleção determina a categoria.`);
+            }
+            const floorIds = new Set((config.floors ?? []).map(floor => floor.id));
+            const vertical = key === "openings" && floorIds.has(entry.from) && floorIds.has(entry.to);
+            if (Object.hasOwn(entry, "from") && !vertical) {
+              emit(entry, "from", `${path}.${key}[${index}]`, "opening-from",
+                "from para indicar a parede está depreciado. Use wall; from continua aceito durante a migração.");
             }
           });
         }
@@ -4732,12 +4767,11 @@ const FloorPlanModel = {
             if (["openings", "doors", "windows"].includes(name) && Array.isArray(child)) {
               return [name, child.map((opening) => {
                 const normalized = visit(opening);
-                if (normalized.wall !== undefined) {
-                  normalized.from = normalized.wall;
-                  delete normalized.wall;
-                }
+                const normalizeSide = value => typeof value === "string"
+                  ? value.replace(/(^|\.)(front|rear)$/, (_, prefix, wall) => prefix + side(wall)) : value;
+                if (normalized.wall !== undefined) normalized.wall = normalizeSide(normalized.wall);
                 if (typeof normalized.from === "string") {
-                  normalized.from = normalized.from.replace(/(^|\.)(front|rear)$/, (_, prefix, wall) => prefix + side(wall));
+                  normalized.from = normalizeSide(normalized.from);
                 }
                 return normalized;
               })];
@@ -8733,6 +8767,40 @@ const FloorPlanFacades = {
               panel.setAttribute("stroke-width", "0.7");
               featureGroup.append(panel);
             }
+            if (opening.type === "window" && opening.leaves) {
+              const framing = FloorPlanOpenings.windowAppearance(opening).framing;
+              opening.components.forEach((component, leafIndex) => {
+                const leafX = (side ? component.y : component.x);
+                const normalizedX = (leafX - start) / featureWidth;
+                if (leafIndex > 0) {
+                  const divider = document.createElementNS(svgNamespace, "line");
+                  const x = (start - min + padding + normalizedX * featureWidth) * scale;
+                  divider.setAttribute("x1", `${x}`); divider.setAttribute("x2", `${x}`);
+                  divider.setAttribute("y1", `${(floorHeight - z0 + padding) * scale}`);
+                  divider.setAttribute("y2", `${(floorHeight - z0 - height + padding) * scale}`);
+                  divider.setAttribute("stroke", framing.color);
+                  divider.setAttribute("stroke-width", `${Math.max(1, framing.frame * scale)}`);
+                  featureGroup.append(divider);
+                }
+                if (component.leafType === "sliding") {
+                  const x0 = (leafX - min + padding) * scale;
+                  const y0 = (floorHeight - z0 - height + padding) * scale;
+                  const leafWidth = component.w * scale;
+                  const leafHeight = height * scale;
+                  const direction = component.direction;
+                  const points = direction === "left"
+                    ? [[0.85, 0.5, 0.15, 0.5], [0.3, 0.4, 0.15, 0.5], [0.3, 0.6, 0.15, 0.5]]
+                    : [[0.15, 0.5, 0.85, 0.5], [0.7, 0.4, 0.85, 0.5], [0.7, 0.6, 0.85, 0.5]];
+                  points.forEach(([x1, y1, x2, y2]) => {
+                    const line = document.createElementNS(svgNamespace, "line");
+                    line.setAttribute("x1", `${x0 + x1 * leafWidth}`); line.setAttribute("x2", `${x0 + x2 * leafWidth}`);
+                    line.setAttribute("y1", `${y0 + y1 * leafHeight}`); line.setAttribute("y2", `${y0 + y2 * leafHeight}`);
+                    line.setAttribute("stroke", "#454545"); line.setAttribute("stroke-width", "1.5");
+                    line.setAttribute("pointer-events", "none"); featureGroup.append(line);
+                  });
+                }
+              });
+            }
             if (opening.type === "door") {
               const handle = document.createElementNS(svgNamespace, "line");
               const handleGeometry = FloorPlanOpenings.doorHandle(opening);
@@ -9348,7 +9416,16 @@ const FloorPlan3DWalls = {
         );
         feature.renderOrder = 9;
         scene.add(feature);
-        if (part.type === "window" && !opening.components) this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+        if (part.type === "window" && !opening.leaves) this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+        if (part.type === "window" && opening.leaves) {
+          this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+          const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(alongX ? 0.025 : 0.04, alongX ? 0.04 : 0.025, part.h),
+            new THREE.MeshLambertMaterial({ color: FloorPlanOpenings.windowAppearance(opening).framing.color }),
+          );
+          frame.position.set(alongX ? part.x : wall.from[0], alongX ? wall.from[1] : part.y, part.z0 + part.h / 2);
+          scene.add(frame);
+        }
       }
       if (opening.type === "door") this.renderDoorHandles({ THREE, scene, opening, wall, alongX });
     });
@@ -11227,7 +11304,7 @@ window.FloorPlanRoofs = FloorPlanRoofs;
 
 // Pure height-band analysis. All regions use the supplied physical roof underside.
 const FloorPlanHeadroomAnalysis = {
-  thresholds: [1.3, 2.1, 2.3, 3.1],
+  thresholds: [1.3, 1.8, 2.1, 2.3, 3.1],
 
   stairSurfaces(rooms = []) {
     return rooms.flatMap((room) => room.parts.flatMap((part) => {
@@ -11382,7 +11459,7 @@ window.FloorPlanHeadroomAnalysis = FloorPlanHeadroomAnalysis;
 
 // Render precomputed regions; visibility affects presentation only.
 const FloorPlanHeadroomView = {
-  colors: ["rgba(240, 140, 35, 0.14)", "rgba(185, 195, 75, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.28)"],
+  colors: ["rgba(240, 140, 35, 0.14)", "rgba(245, 220, 70, 0.28)", "rgba(185, 195, 75, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.28)"],
   rangeLabel(range) {
     if (!range) return null;
     const format = value => (Math.round(value * 100) / 100).toLocaleString("pt-BR");
@@ -11465,7 +11542,7 @@ window.FloorPlanHeadroomView = FloorPlanHeadroomView;
 
 
 const FloorPlanHeadroom = {
-  thresholds: [1.3, 2.1, 2.3, 3.1],
+  thresholds: [1.3, 1.8, 2.1, 2.3, 3.1],
 
   enabled(plan, roomId) {
     return plan.roomDefinitions.get(roomId)?.comfort_zones
@@ -16751,10 +16828,10 @@ const FloorPlanBayWindow = {
     if (!Array.isArray(supplied)) throw new Error("windows precisa ser uma lista.");
     const faceName = value => ({ top: "front", bottom: "back" }[value] ?? value);
     const windows = defaults.map(entry => {
-      const override = supplied.find(window => faceName(window.from) === entry.from || window.id === entry.id);
+      const override = supplied.find(window => faceName(window.wall ?? window.from) === entry.from || window.id === entry.id);
       return { ...entry, ...override, bayRoomId: room.id, baySide: entry.from };
     });
-    const extra = supplied.filter(window => !defaults.some(entry => faceName(window.from) === entry.from || window.id === entry.id));
+    const extra = supplied.filter(window => !defaults.some(entry => faceName(window.wall ?? window.from) === entry.from || window.id === entry.id));
     return [
       ...FloorPlanOpenings.collect({ windows: [...windows, ...extra] }, { roomId: room.id }),
       { id: `${room.id}-opening-back`, type: "opening", from: `${room.id}.back`, bayRoomId: room.id, baySide: "back" },
@@ -18458,7 +18535,8 @@ const FloorPlanStairHeadroom = {
   aboveColor(minimum) {
     if (!Number.isFinite(minimum)) return "#e6e3da";
     if (minimum < 1.3 - 1e-8) return "#e6b484";
-    if (minimum < 2.1 - 1e-8) return "#f3cea3";
+    if (minimum < 1.8 - 1e-8) return "#f3cea3";
+    if (minimum < 2.1 - 1e-8) return "#e8c77c";
     if (minimum < 2.3 - 1e-8) return "#d6d9a2";
     if (minimum < 3.1 - 1e-8) return "#f7f5ef";
     return "#b9d2eb";
@@ -19944,7 +20022,7 @@ class FloorPlan {
 window.FloorPlan = FloorPlan;
 
 
-window.FloorPlanWindowLibrary = {"cottage-casement":{"w":0.9,"h":1.5,"z0":0.9,"type":"casement","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-fixed":{"w":0.9,"h":1.5,"z0":0.9,"type":"fixed","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-sliding":{"w":0.9,"h":1.5,"z0":0.9,"type":"sliding","direction":"right","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}}};
+window.FloorPlanWindowLibrary = {"cottage-standard":{"w":0.9,"h":1.5,"z0":0.9,"glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-casement":{"w":0.9,"h":1.5,"z0":0.9,"type":"casement","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-fixed":{"w":0.9,"h":1.5,"z0":0.9,"type":"fixed","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}},"cottage-sliding":{"w":0.9,"h":1.5,"z0":0.9,"type":"sliding","direction":"right","glazing":{"columns":3,"rows":3},"framing":{"frame":0.05,"mullion":0.025,"color":"#f3f0e8"}}};
 
 window.FloorPlanCatalog = {"walls":{"thickness":0.12},"colors":{"reboco-marfim":"#e8dfd1","casca-de-pinus":"#6e5241","jangada-de-bambu":"#ad9b8c","mate-amargo":"#606b4a","prosa-ao-entardecer":"#989192","tacho-de-cobre":"#b27147","leite-maltado":"#decabd","endro":"#7c9067","malva-exotica":"#afa7ac","sertao-nordestino":"#cd7d4c","desejo-ambar":"#f2cb96","abobrinha-italiana":"#9ea67d","aroma-de-uva":"#c5c0c9","furniture":"#765438","bed":"#78b8b2","appliance":"#c7d2dc","sanitary":"#d9e8ee","circulation":"#f5eede","terracotta":"#b15232","neutral":"#d8d8d8","item":"#b8b9b6"},"items":{"rug":{"label":"Tapete","size":[2,3,0.01],"classes":"furniture rug","color":"endro"},"table":{"label":"Mesa","size":[1.8,0.9,0.75],"classes":"furniture table","color":"furniture"},"round-table":{"label":"Mesa redonda","size":[1.2,1.2,0.75],"classes":"furniture table","color":"furniture"},"washing-machine":{"label":"Lavadora","size":[0.6,0.6,0.85],"classes":"appliance washing-machine","color":"appliance"},"queen-bed":{"label":"Cama Queen","size":[1.6,2,0.55],"classes":"furniture queen-bed","nightstand":{"w":0.5,"side":"both"},"color":"bed"},"twin-bed":{"label":"Cama Twin","size":[0.97,1.91,0.55],"classes":"furniture twin-bed","color":"bed"},"three-seat-sofa":{"label":"Sofá de 3 lugares","size":[2.3,0.9,0.85],"classes":"furniture three-seat-sofa","color":"furniture"},"armchair":{"label":"Poltrona","size":[0.8,0.85,0.85],"classes":"furniture armchair","color":"furniture"},"railing":{"label":"Cerca da varanda","size":[1,0.08,1.1],"classes":"architectural railing","color":"#ffffff"},"stair-railing":{"label":"Guarda-corpo da escada","size":[1,0.08,1.1],"classes":"architectural railing stair-railing","color":"#f5f2e9"},"closet-hangers":{"label":"Cabideiro","size":[1.2,0.6,1.8],"classes":"furniture closet-hangers","color":"#f5ead6"},"car":{"label":"Carro","size":[1.8,4,1.45],"classes":"car","color":"furniture"},"chair":{"label":"Cadeira","size":[0.45,0.45,0.85],"classes":"furniture chair","color":"furniture"},"fireplace":{"label":"Lareira","size":[0.5,1.4,1.8],"classes":"fireplace","color":"#555"},"toilet":{"label":"Vaso sanitário","size":[0.4,0.7,0.8],"classes":"bathroom-toilet","color":"sanitary"},"vanity":{"label":"Pia com armário","size":[0.8,0.5,0.85],"classes":"bathroom-vanity","color":"sanitary"},"shower":{"label":"Box para chuveiro","size":[0.9,0.9,2.1],"classes":"bathroom-shower","color":"sanitary"},"range":{"label":"Fogão de piso","size":[0.65,0.52,0.97],"burners":4,"classes":"appliance kitchen-range","color":"appliance"},"fridge":{"label":"Geladeira","size":[0.95,0.75,1.8],"color":"appliance"},"sink":{"label":"Cuba de pia","size":[0.5,0.49,0.02],"color":"sanitary"}},"openings":{"door":{"w":0.8,"z0":0,"h":2.1},"opening":{"w":1,"z0":0,"h":2.1},"window":{"w":0.9,"z0":0.9,"h":1.5}}};
 

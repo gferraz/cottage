@@ -74,11 +74,17 @@ const FloorPlanModel = {
         for (const key of ["openings", "doors", "windows"]) {
           if (!Array.isArray(value[key])) continue;
           value[key].forEach((entry, index) => {
-            if (entry.type !== undefined) {
+            if (entry.type !== undefined && (key !== "windows" || entry.type === "window")) {
               const collection = { door: "doors", window: "windows", opening: "openings" }[entry.type];
               const destination = key === "openings" ? collection ?? key : key;
               emit(entry, "type", `${path}.${key}[${index}]`, "opening-type",
                 `${key} com type: ${JSON.stringify(entry.type)} está depreciado. ${destination === key ? "Mantenha a entrada nesta coleção" : `Mova a entrada para ${destination}`} e remova type; a coleção determina a categoria.`);
+            }
+            const floorIds = new Set((config.floors ?? []).map(floor => floor.id));
+            const vertical = key === "openings" && floorIds.has(entry.from) && floorIds.has(entry.to);
+            if (Object.hasOwn(entry, "from") && !vertical) {
+              emit(entry, "from", `${path}.${key}[${index}]`, "opening-from",
+                "from para indicar a parede está depreciado. Use wall; from continua aceito durante a migração.");
             }
           });
         }
@@ -134,12 +140,11 @@ const FloorPlanModel = {
             if (["openings", "doors", "windows"].includes(name) && Array.isArray(child)) {
               return [name, child.map((opening) => {
                 const normalized = visit(opening);
-                if (normalized.wall !== undefined) {
-                  normalized.from = normalized.wall;
-                  delete normalized.wall;
-                }
+                const normalizeSide = value => typeof value === "string"
+                  ? value.replace(/(^|\.)(front|rear)$/, (_, prefix, wall) => prefix + side(wall)) : value;
+                if (normalized.wall !== undefined) normalized.wall = normalizeSide(normalized.wall);
                 if (typeof normalized.from === "string") {
-                  normalized.from = normalized.from.replace(/(^|\.)(front|rear)$/, (_, prefix, wall) => prefix + side(wall));
+                  normalized.from = normalizeSide(normalized.from);
                 }
                 return normalized;
               })];

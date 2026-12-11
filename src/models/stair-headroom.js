@@ -57,7 +57,8 @@ const FloorPlanStairHeadroom = {
   aboveColor(minimum) {
     if (!Number.isFinite(minimum)) return "#e6e3da";
     if (minimum < 1.3 - 1e-8) return "#e6b484";
-    if (minimum < 2.1 - 1e-8) return "#f3cea3";
+    if (minimum < 1.8 - 1e-8) return "#f3cea3";
+    if (minimum < 2.1 - 1e-8) return "#e8c77c";
     if (minimum < 2.3 - 1e-8) return "#d6d9a2";
     if (minimum < 3.1 - 1e-8) return "#f7f5ef";
     return "#b9d2eb";

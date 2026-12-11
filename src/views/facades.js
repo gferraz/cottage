@@ -1210,6 +1210,40 @@ const FloorPlanFacades = {
               panel.setAttribute("stroke-width", "0.7");
               featureGroup.append(panel);
             }
+            if (opening.type === "window" && opening.leaves) {
+              const framing = FloorPlanOpenings.windowAppearance(opening).framing;
+              opening.components.forEach((component, leafIndex) => {
+                const leafX = (side ? component.y : component.x);
+                const normalizedX = (leafX - start) / featureWidth;
+                if (leafIndex > 0) {
+                  const divider = document.createElementNS(svgNamespace, "line");
+                  const x = (start - min + padding + normalizedX * featureWidth) * scale;
+                  divider.setAttribute("x1", `${x}`); divider.setAttribute("x2", `${x}`);
+                  divider.setAttribute("y1", `${(floorHeight - z0 + padding) * scale}`);
+                  divider.setAttribute("y2", `${(floorHeight - z0 - height + padding) * scale}`);
+                  divider.setAttribute("stroke", framing.color);
+                  divider.setAttribute("stroke-width", `${Math.max(1, framing.frame * scale)}`);
+                  featureGroup.append(divider);
+                }
+                if (component.leafType === "sliding") {
+                  const x0 = (leafX - min + padding) * scale;
+                  const y0 = (floorHeight - z0 - height + padding) * scale;
+                  const leafWidth = component.w * scale;
+                  const leafHeight = height * scale;
+                  const direction = component.direction;
+                  const points = direction === "left"
+                    ? [[0.85, 0.5, 0.15, 0.5], [0.3, 0.4, 0.15, 0.5], [0.3, 0.6, 0.15, 0.5]]
+                    : [[0.15, 0.5, 0.85, 0.5], [0.7, 0.4, 0.85, 0.5], [0.7, 0.6, 0.85, 0.5]];
+                  points.forEach(([x1, y1, x2, y2]) => {
+                    const line = document.createElementNS(svgNamespace, "line");
+                    line.setAttribute("x1", `${x0 + x1 * leafWidth}`); line.setAttribute("x2", `${x0 + x2 * leafWidth}`);
+                    line.setAttribute("y1", `${y0 + y1 * leafHeight}`); line.setAttribute("y2", `${y0 + y2 * leafHeight}`);
+                    line.setAttribute("stroke", "#454545"); line.setAttribute("stroke-width", "1.5");
+                    line.setAttribute("pointer-events", "none"); featureGroup.append(line);
+                  });
+                }
+              });
+            }
             if (opening.type === "door") {
               const handle = document.createElementNS(svgNamespace, "line");
               const handleGeometry = FloorPlanOpenings.doorHandle(opening);

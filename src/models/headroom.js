@@ -1,5 +1,5 @@
 const FloorPlanHeadroom = {
-  thresholds: [1.3, 2.1, 2.3, 3.1],
+  thresholds: [1.3, 1.8, 2.1, 2.3, 3.1],
 
   enabled(plan, roomId) {
     return plan.roomDefinitions.get(roomId)?.comfort_zones

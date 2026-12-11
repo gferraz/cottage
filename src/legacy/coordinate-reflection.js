@@ -149,8 +149,10 @@ const FloorPlanLegacyCoordinateReflection = {
       (entry.type === "range" && entry.burners === 6 ? 0.681 : catalog?.items?.[entry.type]?.size?.[0]);
     const openingDefaults = window.FloorPlanOpeningDefinitions.verticalDefaults({ catalog: catalog ?? {}, currentConfig: result });
     const opening = (entry, owner, category) => {
-      const match = typeof entry.from === "string" && entry.from.match(/^(.*\.)(left|right|top|bottom)$/);
-      const wall = match?.[2] ?? entry.from;
+      const sourceKey = entry.wall !== undefined ? "wall" : "from";
+      const source = entry[sourceKey];
+      const match = typeof source === "string" && source.match(/^(.*\.)(left|right|top|bottom)$/);
+      const wall = match?.[2] ?? source;
       const positionKey = ["dx", "position", "x"].find((key) => entry[key] !== undefined);
       if (["top", "bottom"].includes(wall) && positionKey) {
         const roomId = match ? match[1].slice(0, -1) : owner;
@@ -159,7 +161,7 @@ const FloorPlanLegacyCoordinateReflection = {
         entry[positionKey] = this.arithmetic("-", this.arithmetic("-", `${roomId}.w`, entry[positionKey]), width);
       }
       if (["top", "bottom"].includes(wall) && category === "door") entry.hinge = (entry.hinge ?? "start") === "start" ? "end" : "start";
-      if (typeof entry.from === "string") entry.from = (match?.[1] ?? "") + side(wall);
+      if (typeof source === "string") entry[sourceKey] = (match?.[1] ?? "") + side(wall);
       if (entry.rectangle || entry.pos || entry.parts || entry.inset || entry.outset) geometry(entry);
     };
     const geometry = (entry) => {

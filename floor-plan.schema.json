@@ -2533,7 +2533,9 @@
           "$ref": "#/definitions/wall-feature/properties/type"
         },
         "from": {
-          "$ref": "#/definitions/wall-feature/properties/from"
+          "$ref": "#/definitions/wall-feature/properties/from",
+          "deprecated": true,
+          "description": "Legado para indicar parede; use wall. Continua usado como origem em aberturas entre pisos."
         },
         "to": {
           "$ref": "#/definitions/wall-feature/properties/to"
@@ -2629,7 +2631,7 @@
         "wall": {
           "type": "string",
           "minLength": 1,
-          "description": "Parede local (front, rear, left, right) ou referência qualificada como quarto.front. Tem prioridade sobre from."
+          "description": "Parede local (front, rear, left, right) ou referência qualificada como quarto.front."
         }
       },
       "required": [],
@@ -3939,7 +3941,9 @@
           "description": "Redundante: a coleção determina a categoria."
         },
         "from": {
-          "$ref": "#/definitions/wall-feature/properties/from"
+          "$ref": "#/definitions/wall-feature/properties/from",
+          "deprecated": true,
+          "description": "Legado para indicar parede; use wall."
         },
         "to": {
           "$ref": "#/definitions/wall-feature/properties/to"
@@ -4035,7 +4039,7 @@
         "model": {
           "type": "string",
           "minLength": 1,
-          "description": "ID de um modelo em lib/windows.json5."
+          "description": "ID de um preset de dimensões e aparência em lib/windows.json5. O funcionamento é definido separadamente por type."
         },
         "direction": {
           "type": "string",
@@ -4046,11 +4050,20 @@
           ],
           "description": "Direção de movimento da folha deslizante."
         },
+        "leaves": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["fixed", "sliding"] },
+          "minItems": 2,
+          "maxItems": 32,
+          "description": "Folhas iguais de uma janela composta; a direção das móveis é inferida em relação ao lado fixo mais próximo."
+        },
         "id": {
           "$ref": "#/definitions/wall-feature/properties/id"
         },
         "from": {
-          "$ref": "#/definitions/wall-feature/properties/from"
+          "$ref": "#/definitions/wall-feature/properties/from",
+          "deprecated": true,
+          "description": "Legado para indicar parede; use wall."
         },
         "to": {
           "$ref": "#/definitions/wall-feature/properties/to"
@@ -4148,7 +4161,7 @@
         "wall": {
           "type": "string",
           "minLength": 1,
-          "description": "Parede local (front, rear, left, right) ou referência qualificada como quarto.front. Tem prioridade sobre from."
+          "description": "Parede local (front, rear, left, right) ou referência qualificada como quarto.front."
         }
       },
       "required": [],

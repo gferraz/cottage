@@ -18,10 +18,10 @@ test('prepared headroom bands partition coverage and retain cumulative threshold
   const input = { parts: [{ x: 0, y: 0, w: 4, l: 2 }], z0: 0 };
   const surfaces = [{ polygons: [[[0, 0, 1], [4, 0, 3], [4, 2, 3], [0, 2, 1]]] }];
   const result = FloorPlanHeadroomAnalysis.analyzeRoom(input, surfaces, []);
-  [6.8, 3.6, 2.8, 0].forEach((expected, i) => close(result.areas[i].area, expected));
-  [1.2, 3.2, 0.8, 2.8, 0].forEach((expected, i) => close(result.bands[i].area, expected));
+  [6.8, 4.8, 3.6, 2.8, 0].forEach((expected, i) => close(result.areas[i].area, expected));
+  [1.2, 2, 1.2, 0.8, 2.8, 0].forEach((expected, i) => close(result.bands[i].area, expected));
   close(result.bands.reduce((sum, band) => sum + band.area, 0), result.covered.area);
-  assert.equal(result.bands[4].labelPosition, null);
+  assert.equal(result.bands[5].labelPosition, null);
   close(result.bands[0].labelPosition[0], 0.3);
 });
 
@@ -46,12 +46,14 @@ test('headroom preparation does not mutate frozen inputs or depend on presentati
 test('single gable produces exact threshold areas relative to room floor', () => {
   const result = comfort.calculate([room], surfaces([roof('single')]), 0);
   close(result[0].area, 13.6);
-  close(result[1].area, 7.2);
-  close(result[2].area, 5.6);
-  close(result[3].area, 0);
+  close(result[1].area, 9.6);
+  close(result[2].area, 7.2);
+  close(result[3].area, 5.6);
+  close(result[4].area, 0);
   const raised = comfort.calculate([room], surfaces([roof('single')]), 1);
   close(raised[0].area, 5.6);
-  close(raised[1].area, 0);
+  close(raised[1].area, 1.6);
+  close(raised[4].area, 0);
 });
 
 test('crossed gables use the intersected envelope, including diagonal valleys', () => {
@@ -59,15 +61,15 @@ test('crossed gables use the intersected envelope, including diagonal valleys', 
   const result = comfort.calculate([room], surfaces(definitions), 0);
   // The high region is the union of two crossing strips.
   close(result[0].area, 16 - 0.6 * 0.6);
-  close(result[1].area, 16 - 2.2 * 2.2);
-  assert.ok(result[1].area > comfort.calculate([room], surfaces([definitions[0]]), 0)[1].area);
-  close(comfort.calculate([room], surfaces(definitions.reverse()), 0)[1].area, result[1].area);
+  close(result[2].area, 16 - 2.2 * 2.2);
+  assert.ok(result[2].area > comfort.calculate([room], surfaces([definitions[0]]), 0)[2].area);
+  close(comfort.calculate([room], surfaces(definitions.reverse()), 0)[2].area, result[2].area);
 });
 
 test('retained low roof limits the high roof; coplanar coverage is counted once', () => {
   const definitions = [roof('low', 'longitudinal', { clip_intersections: false }), roof('high', 'transverse', { z0: 6 })];
-  close(comfort.calculate([room], surfaces(definitions), 0)[1].area, 7.2);
-  close(comfort.calculate([room], surfaces([roof('a'), roof('b')]), 0)[1].area, 7.2);
+  close(comfort.calculate([room], surfaces(definitions), 0)[2].area, 7.2);
+  close(comfort.calculate([room], surfaces([roof('a'), roof('b')]), 0)[2].area, 7.2);
 });
 
 test('compound room pieces and deductions do not double-count overlapping footprints', () => {
@@ -95,7 +97,7 @@ test('remote and edge-touching surfaces do not change headroom in a room', () =>
 
 test('shed, flat threshold equality and partially uncovered rooms are handled', () => {
   const result = comfort.calculate([room], surfaces([roof('shed', 'transverse', { type: 'shed' })]), 0);
-  close(result[1].area, 11.6);
+  close(result[2].area, 11.6);
   const flat = [{ polygons: [[[0, 0, 3], [2, 0, 3], [2, 4, 3], [0, 4, 3]]] }];
   comfort.calculate([room], flat, 0).forEach(entry => close(entry.area, entry.height <= 3 ? 8 : 0));
 });
@@ -156,12 +158,12 @@ test('band ranges use actual extrema, distinguish flat ceilings and follow clipp
   const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.0001);
   near(result.bands[0].heightRange.min, 1);
   near(result.bands[0].heightRange.max, 1.3);
-  near(result.bands[3].heightRange.max, 3);
+  near(result.bands[4].heightRange.max, 3);
   assert.equal(FloorPlanHeadroomView.rangeLabel(result.bands[0].heightRange), '1–1,3 m');
   const clipped = FloorPlanHeadroomAnalysis.subtractRegions(result,
     [FloorPlanHeadroomAnalysis.rectangle({ x: 3.8, y: 0, w: 0.2, l: 2 })]);
-  near(clipped.bands[3].heightRange.max, 2.9);
+  near(clipped.bands[4].heightRange.max, 2.9);
   const flat = FloorPlanHeadroomAnalysis.analyzeRoom({ parts: [part], z0: 0 },
     [{ polygons: [[[0, 0, 2.5], [4, 0, 2.5], [4, 2, 2.5], [0, 2, 2.5]]] }], []);
-  assert.equal(FloorPlanHeadroomView.rangeLabel(flat.bands[3].heightRange), '2,5 m');
+  assert.equal(FloorPlanHeadroomView.rangeLabel(flat.bands[4].heightRange), '2,5 m');
 });

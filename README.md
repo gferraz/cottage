@@ -679,17 +679,17 @@ A grade representa subdivisões do vidro, não uma proteção metálica externa.
 
 `config.windows` define padrões de largura, altura, peitoril, tipo, grade e moldura para todas as janelas; valores informados em uma janela prevalecem. `framing` configura moldura e montantes em metros. Por padrão, a moldura externa tem 4 cm, os montantes 2,4 cm e a cor é `#454545`. Exemplo: `framing: { frame: 0.05, mullion: 0.025, color: "#454545" }`. A moldura aparece na fachada e na perspectiva 3D; a mesma cor e espessura são usadas nos montantes da grade.
 
-Os modelos reutilizáveis ficam em [`lib/windows.json5`](lib/windows.json5). Use `model: "cottage-casement"` numa janela ou `config.windows.model` para escolher o padrão do projeto. Propriedades locais, como `w`, `type`, `glazing` e `framing`, sobrescrevem o modelo. O build valida e incorpora a biblioteca em `dist/index.html`, que não depende de uma requisição externa.
+Os presets reutilizáveis ficam em [`lib/windows.json5`](lib/windows.json5). `model: "cottage-standard"` agrupa dimensões, grade e moldura; `type` define separadamente o funcionamento (`fixed`, `casement` ou `sliding`). Propriedades locais sobrescrevem o preset. Os nomes antigos específicos por tipo continuam aceitos para compatibilidade. O build incorpora a biblioteca em `dist/index.html`.
 
-Os modelos reutilizáveis ficam em [`lib/windows.json5`](lib/windows.json5). Use `model: "cottage-casement"` numa janela ou `config.windows.model` para escolher um padrão do projeto. Propriedades da janela instalada, como `w`, `type`, `glazing` e `framing`, sobrescrevem o modelo. O build valida e incorpora a biblioteca em `dist/index.html`, sem requisição externa.
+Os presets reutilizáveis ficam em [`lib/windows.json5`](lib/windows.json5). `model: "cottage-standard"` agrupa dimensões, grade e moldura; `type` define separadamente o funcionamento (`fixed`, `casement` ou `sliding`). Propriedades locais sobrescrevem o preset. Os nomes antigos específicos por tipo continuam aceitos para compatibilidade.
 
-Janelas `sliding` aceitam `direction: "left"`, `"right"` ou `"up"`, indicando para onde a folha se move na vista da fachada. Nas duas folhas móveis frontais, a esquerda desliza para a esquerda e a direita para a direita; o modelo `cottage-sliding` usa `right` como padrão.
+Janelas `sliding` aceitam `direction: "left"`, `"right"` ou `"up"`, indicando para onde a folha se move na vista da fachada. Em composições `leaves`, folhas iguais compartilham dimensões e aparência, e as folhas móveis correm em direção à folha fixa mais próxima.
 
 Com `pos` e `rotation`, a rotação é aplicada antes do posicionamento: `pos` indica o canto mínimo do retângulo envolvente do objeto rotacionado, sem incluir cadeiras ou acessórios. `size` mantém as dimensões locais. Por exemplo, `pos: [0.3, 0.3], size: [2.7, 1.1], rotation: 90` ocupa X de 0,30 a 1,40 m e Y de 0,30 a 3,00 m. As formas `x/y`, `rectangle` e `from/to` mantêm a convenção nominal.
 
-Portas podem usar `wall` para indicar a parede (`front`, `rear`, `left`, `right`)
+Portas e janelas usam `wall` para indicar a parede (`front`, `rear`, `left`, `right`)
 no ambiente que as declara, ou uma referência qualificada, como `quarto.front`,
-no nível do pavimento. `from` continua aceito; `wall` tem prioridade.
+no nível do pavimento. `from` continua aceito durante a migração, mas está depreciado.
 
 ```json5
 doors: [
@@ -735,9 +735,9 @@ Pisos (`floors`), telhados (`roofs`) e lajes (`slabs`) aceitam `visible: true | 
   facing: "front",
   angle: 45,
   windows: [
-    { from: "front", model: "cottage-fixed" },
-    { from: "left", model: "cottage-casement" },
-    { from: "right", model: "cottage-casement" }
+    { wall: "front", model: "cottage-standard", type: "fixed" },
+    { wall: "left", model: "cottage-standard", type: "casement" },
+    { wall: "right", model: "cottage-standard", type: "casement" }
   ]
 }
 ```

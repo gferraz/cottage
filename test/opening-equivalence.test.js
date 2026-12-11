@@ -51,7 +51,7 @@ test('migrated plans retain wall cuts and vertical geometry across every floor',
     const source = FloorPlanParser.parse(fs.readFileSync(file, 'utf8'), { filename: 'plan.json5' });
     const current = prepare(source);
     assert.deepEqual(current.entries, prepare(legacy(source)).entries, file);
-    assert.equal(current.plan.model.warnings.filter(w => /^opening-/.test(w.code)).length, 0, file);
+    assert.ok(current.plan.model.warnings.some(w => w.code === 'opening-from'), file);
   }
 });
 
@@ -125,6 +125,11 @@ test('independent windows preserve identity and geometry when moved out of rooms
   const normalized = independent.plan.normalizeOpening({ ...window, type: 'window' });
   assert.equal(normalized.id, 'janela-sala');
   assert.equal(normalized.element.type, 'window');
+  const composite = independent.plan.normalizeOpening({ ...window, type: 'window', w: 2, leaves: ['fixed', 'sliding', 'sliding', 'fixed'] });
+  assert.equal(composite.components.length, 4);
+  assert.ok(composite.components.every(leaf => Math.abs(leaf.w - 0.5) < 1e-9));
+  assert.deepEqual(composite.components.map(leaf => leaf.leafType), ['fixed', 'sliding', 'sliding', 'fixed']);
+  assert.deepEqual(composite.components.map(leaf => leaf.direction), [undefined, 'left', 'right', undefined]);
   independent.plan.currentFloorHeight = 3;
   const relative = independent.plan.normalizeOpening({ ...window, type: 'window',
     dx: 'sala.w / 2 - 1', dz: '0.5 + 0.4', z0: 9 });
