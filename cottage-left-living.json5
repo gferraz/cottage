@@ -25,7 +25,7 @@
     grading: {
       // Coordenadas X locais do terreno: frente, limites da casa e fim da frente.
       grid: {
-        x: [-18.3872934659, -10.3872934659, -0.187293465937, -0.000293465937098],
+        x: [-18.39, -10.39, -0.19, 0],
         rows: [
           { y: 0,    z: [0] },
           { y: "ground-front.y0 + 0.2", z: [0.15] },
@@ -192,8 +192,8 @@
           walls: ["front", "rear", "left", "right"],
           windows: [
             // Janelas laterais com venezianas externas de abrir previstas.
-            { leaves: ["casement"], wall: "right", dy: 0.2 },
-            { leaves: ["casement"], wall: "right", dy: 1.1 }
+            { leaves: ["casement"], wall: "right", dy: 0.2, w: 0.8 },
+            { leaves: ["casement"], wall: "right", dy: 1.1, w: 0.8 }
           ],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
