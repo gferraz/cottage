@@ -661,15 +661,15 @@ windows: [{
 
 `dx` mede a distância desde o início da parede, inclusive para paredes verticais (no sentido crescente de y). Sem deslocamento, a janela continua centralizada. `dz` é relativo ao piso, enquanto o campo antigo `z0` continua sendo absoluto; `dz` tem prioridade. `dy`, `position`, `x` e `y` continuam aceitos por compatibilidade, com prioridade para `dx`. Portas e vãos de parede compartilham essas regras.
 
-### Tipo de janela e grade de vidros
+### Movimento das folhas e grade de vidros
 
-Na coleção `windows`, `type` aceita `fixed` (fixa), `casement` (de abrir), `sliding` (de correr), `awning` (maxim-ar) e `tilt` (basculante). A fachada mostra a grade com linhas contínuas e o símbolo de abertura com linhas tracejadas; a janela fixa não tem símbolo de abertura. Os símbolos são esquemáticos e não definem lado de dobradiça ou quantidade de folhas.
+`leaves` define o movimento de cada folha: `fixed` (fixa), `casement` (de abrir), `sliding` (de correr), `awning` (maxim-ar) ou `tilt` (basculante). Sem `leaves`, a janela herda `config.windows.leaves` ou é fixa. A disposição pode ser `side-by-side` (padrão) ou `stacked`. A fachada mostra a grade e os símbolos de movimento; eles são esquemáticos e não definem lado de dobradiça.
 
-`glazing: { columns: 2, rows: 3 }` divide a janela em seis panos de vidro. Cada valor aceita inteiros de 1 a 32; `1 × 1` representa vidro inteiro. Sem `glazing`, a janela usa `config.windows.glazing` ou, na ausência desse valor, quatro colunas e quatro linhas; sem `type`, usa `config.windows.type` ou é fixa. A lista de janelas informa o tipo e a grade. As subdivisões de vidro aparecem nas fachadas e como montantes sólidos na perspectiva 3D. Os símbolos de abertura aparecem somente nas fachadas; a planta baixa mantém sua representação simplificada.
+`glazing: { columns: 2, rows: 3 }` divide a janela em seis panos de vidro. Cada valor aceita inteiros de 1 a 32; `1 × 1` representa vidro inteiro. Sem `glazing`, a janela usa `config.windows.glazing` ou, na ausência desse valor, quatro colunas e quatro linhas. A lista de janelas informa o movimento das folhas e a grade. As subdivisões aparecem nas fachadas e como montantes sólidos na perspectiva 3D; a planta baixa mantém sua representação simplificada.
 
 ```json5
-{ id: "janela-sala", from: "sala.front", dx: 1.25, dz: 1.1,
-  w: 0.7, h: 1.5, type: "casement", glazing: { columns: 1, rows: 3 } }
+{ id: "janela-sala", wall: "sala.front", dx: 1.25, dz: 1.1,
+  w: 0.7, h: 1.5, leaves: ["casement"], glazing: { columns: 1, rows: 3 } }
 ```
 
 A grade representa subdivisões do vidro, não uma proteção metálica externa.
@@ -677,13 +677,11 @@ A grade representa subdivisões do vidro, não uma proteção metálica externa.
 
 ### Moldura de janela
 
-`config.windows` define padrões de largura, altura, peitoril, tipo, grade e moldura para todas as janelas; valores informados em uma janela prevalecem. `framing` configura moldura e montantes em metros. Por padrão, a moldura externa tem 4 cm, os montantes 2,4 cm e a cor é `#454545`. Exemplo: `framing: { frame: 0.05, mullion: 0.025, color: "#454545" }`. A moldura aparece na fachada e na perspectiva 3D; a mesma cor e espessura são usadas nos montantes da grade.
+`config.windows` define padrões de dimensões, folhas, grade e moldura para as janelas do projeto; valores informados na janela prevalecem. `framing` configura moldura e montantes em metros. Os defaults gerais do aplicativo são 4 cm, 2,4 cm e `#454545`; neste projeto, `config.windows.framing` define `frame: 0.05`, `mullion: 0.025` e a cor `#f3f0e8`. A moldura aparece na fachada e na perspectiva 3D; a mesma cor e espessura são usadas nos montantes da grade.
 
-Os presets reutilizáveis ficam em [`lib/windows.json5`](lib/windows.json5). `model: "cottage-standard"` agrupa dimensões, grade e moldura; `type` define separadamente o funcionamento (`fixed`, `casement` ou `sliding`). Propriedades locais sobrescrevem o preset. Os nomes antigos específicos por tipo continuam aceitos para compatibilidade. O build incorpora a biblioteca em `dist/index.html`.
+Presets reutilizáveis específicos continuam disponíveis em [`lib/windows.json5`](lib/windows.json5); `model` seleciona um deles e propriedades locais prevalecem. As dimensões padrão do aplicativo são largura 0,9 m, altura 1,5 m e peitoril 0,9 m.
 
-Os presets reutilizáveis ficam em [`lib/windows.json5`](lib/windows.json5). `model: "cottage-standard"` agrupa dimensões, grade e moldura; `type` define separadamente o funcionamento (`fixed`, `casement` ou `sliding`). Propriedades locais sobrescrevem o preset. Os nomes antigos específicos por tipo continuam aceitos para compatibilidade.
-
-Janelas `sliding` aceitam `direction: "left"`, `"right"` ou `"up"`, indicando para onde a folha se move na vista da fachada. Em composições `leaves`, folhas iguais compartilham dimensões e aparência, e as folhas móveis correm em direção à folha fixa mais próxima.
+Janelas `sliding` aceitam `direction: "left"`, `"right"`, `"up"` ou `"down"`, indicando para onde a folha se move na vista da fachada. Em composições `leaves`, folhas iguais compartilham dimensões e aparência, e as folhas móveis correm em direção à folha fixa mais próxima.
 
 Com `pos` e `rotation`, a rotação é aplicada antes do posicionamento: `pos` indica o canto mínimo do retângulo envolvente do objeto rotacionado, sem incluir cadeiras ou acessórios. `size` mantém as dimensões locais. Por exemplo, `pos: [0.3, 0.3], size: [2.7, 1.1], rotation: 90` ocupa X de 0,30 a 1,40 m e Y de 0,30 a 3,00 m. As formas `x/y`, `rectangle` e `from/to` mantêm a convenção nominal.
 
@@ -735,9 +733,9 @@ Pisos (`floors`), telhados (`roofs`) e lajes (`slabs`) aceitam `visible: true | 
   facing: "front",
   angle: 45,
   windows: [
-    { wall: "front", model: "cottage-standard", type: "fixed" },
-    { wall: "left", model: "cottage-standard", type: "casement" },
-    { wall: "right", model: "cottage-standard", type: "casement" }
+    { wall: "front", leaves: ["fixed"] },
+    { wall: "left", leaves: ["casement"] },
+    { wall: "right", leaves: ["casement"] }
   ]
 }
 ```

@@ -11,7 +11,11 @@
     floors: { ceiling_height: "params.floor_height" },
     roofs: { rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
     walls: { thickness: 0.12, color: "desejo-ambar" },
-    windows: { model: "cottage-standard", type: "sliding", glazing: { columns: 4, rows: 4 } }
+    windows: {
+      leaves: ["sliding"],
+      glazing: { columns: 4, rows: 4 },
+      framing: { frame: 0.05, mullion: 0.025, color: "#f3f0e8" }
+    }
   },
   parameters: { floor_height: "18 * params.level_riser", level_riser: 0.17, knee_setback: 1.0527192432 },
   terrain: {

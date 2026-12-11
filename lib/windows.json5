@@ -1,12 +1,5 @@
 // Presets de dimensões e aparência. O movimento é definido em leaves.
 {
-  "cottage-standard": {
-    "w": 0.9,
-    "h": 1.5,
-    "z0": 0.9,
-    "glazing": { "columns": 3, "rows": 3 },
-    "framing": { "frame": 0.05, "mullion": 0.025, "color": "#f3f0e8" }
-  },
   // Presets com movimento explícito, preservados para compatibilidade de IDs.
   "cottage-casement": {
     "w": 0.9, "h": 1.5, "z0": 0.9, "leaves": ["casement"],
