@@ -243,10 +243,7 @@
           windows: [
             { type: "casement", wall: "right", w: 0.6, dx: 0.5 },
             // Janela frontal de 1,80 m: folhas externas fixas e centrais de correr.
-            { type: "fixed", wall: "front", dx: 1.15, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } },
-            { wall: "front", dx: 1.6, w: 0.45, dz: 1.05, direction: "left", glazing: { columns: 2, rows: 4 } },
-            { wall: "front", dx: 2.05, w: 0.45, dz: 1.05, direction: "right", glazing: { columns: 2, rows: 4 } },
-            { type: "fixed", wall: "front", dx: 2.5, w: 0.45, dz: 1.05, glazing: { columns: 2, rows: 4 } }
+            { wall: "front", dx: 1.15, w: 1.8, dz: 1.05, leaves: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
           ]
         },
         {
