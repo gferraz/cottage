@@ -8766,6 +8766,31 @@ const FloorPlanFacades = {
               panel.setAttribute("stroke", "var(--theme-opening-line)");
               panel.setAttribute("stroke-width", "0.7");
               featureGroup.append(panel);
+              if (opening.type === "window" && opening.leaves && component.kind === "glass") {
+                const { glazing, framing } = FloorPlanOpenings.windowAppearance(opening);
+                const leafStart = side ? component.y : component.x;
+                const x0 = (leafStart - min + padding) * scale;
+                const yTop = (floorHeight - component.z1 + padding) * scale;
+                const leafWidth = component.w * scale;
+                const leafHeight = component.h * scale;
+                const appendGridLine = (x1, y1, x2, y2) => {
+                  const line = document.createElementNS(svgNamespace, "line");
+                  line.setAttribute("x1", `${x1}`); line.setAttribute("y1", `${y1}`);
+                  line.setAttribute("x2", `${x2}`); line.setAttribute("y2", `${y2}`);
+                  line.setAttribute("stroke", framing.color);
+                  line.setAttribute("stroke-width", `${Math.max(1, framing.mullion * scale)}`);
+                  line.setAttribute("pointer-events", "none");
+                  featureGroup.append(line);
+                };
+                for (let column = 1; column < glazing.columns; column += 1) {
+                  const x = x0 + leafWidth * column / glazing.columns;
+                  appendGridLine(x, yTop, x, yTop + leafHeight);
+                }
+                for (let row = 1; row < glazing.rows; row += 1) {
+                  const y = yTop + leafHeight * row / glazing.rows;
+                  appendGridLine(x0, y, x0 + leafWidth, y);
+                }
+              }
             }
             if (opening.type === "window" && opening.leaves) {
               const framing = FloorPlanOpenings.windowAppearance(opening).framing;
