@@ -554,6 +554,18 @@
               "minLength": 1,
               "description": "Modelo padrão de janela em lib/windows.json5."
             },
+            "leaves": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["fixed", "sliding", "casement", "awning", "tilt"] },
+              "minItems": 1,
+              "maxItems": 32
+            },
+            "arrangement": {
+              "type": "string",
+              "enum": ["side-by-side", "stacked"],
+              "default": "side-by-side",
+              "description": "Disposição das folhas: lado a lado ou empilhadas de cima para baixo."
+            },
             "w": {
               "anyOf": [
                 {
@@ -598,14 +610,17 @@
                 "sliding",
                 "awning",
                 "tilt"
-              ]
+              ],
+              "deprecated": true,
+              "description": "Legado: use leaves para definir o movimento de cada folha."
             },
             "direction": {
               "type": "string",
               "enum": [
                 "left",
                 "right",
-                "up"
+                "up",
+                "down"
               ]
             },
             "framing": {
@@ -4043,23 +4058,30 @@
         "model": {
           "type": "string",
           "minLength": 1,
-          "description": "ID de um preset de dimensões e aparência em lib/windows.json5. O funcionamento é definido separadamente por type."
+          "description": "ID de um preset de dimensões e aparência em lib/windows.json5."
         },
         "direction": {
           "type": "string",
           "enum": [
             "left",
             "right",
-            "up"
+            "up",
+            "down"
           ],
           "description": "Direção de movimento da folha deslizante."
         },
         "leaves": {
           "type": "array",
-          "items": { "type": "string", "enum": ["fixed", "sliding"] },
-          "minItems": 2,
+          "items": { "type": "string", "enum": ["fixed", "sliding", "casement", "awning", "tilt"] },
+          "minItems": 1,
           "maxItems": 32,
-          "description": "Folhas iguais de uma janela composta; a direção das móveis é inferida em relação ao lado fixo mais próximo."
+          "description": "Folhas da janela; cada item define se a folha é fixed, sliding, casement, awning ou tilt."
+        },
+        "arrangement": {
+          "type": "string",
+          "enum": ["side-by-side", "stacked"],
+          "default": "side-by-side",
+          "description": "Disposição das folhas: lado a lado ou empilhadas de cima para baixo."
         },
         "id": {
           "$ref": "#/definitions/wall-feature/properties/id"
@@ -4160,7 +4182,8 @@
             "awning",
             "tilt"
           ],
-          "description": "Tipo de abertura. A categoria window é determinada pela coleção windows."
+          "deprecated": true,
+          "description": "Legado: use leaves para definir o movimento de cada folha."
         },
         "wall": {
           "type": "string",

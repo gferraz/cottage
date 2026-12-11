@@ -1240,24 +1240,53 @@ const FloorPlanFacades = {
                 const normalizedX = (leafX - start) / featureWidth;
                 if (leafIndex > 0) {
                   const divider = document.createElementNS(svgNamespace, "line");
-                  const x = (start - min + padding + normalizedX * featureWidth) * scale;
-                  divider.setAttribute("x1", `${x}`); divider.setAttribute("x2", `${x}`);
-                  divider.setAttribute("y1", `${(floorHeight - z0 + padding) * scale}`);
-                  divider.setAttribute("y2", `${(floorHeight - z0 - height + padding) * scale}`);
+                  if (opening.arrangement === "stacked") {
+                    const y = (floorHeight - component.z0 + padding) * scale;
+                    divider.setAttribute("x1", `${(start - min + padding) * scale}`);
+                    divider.setAttribute("x2", `${(start - min + padding + featureWidth) * scale}`);
+                    divider.setAttribute("y1", `${y}`); divider.setAttribute("y2", `${y}`);
+                  } else {
+                    const x = (start - min + padding + normalizedX * featureWidth) * scale;
+                    divider.setAttribute("x1", `${x}`); divider.setAttribute("x2", `${x}`);
+                    divider.setAttribute("y1", `${(floorHeight - z0 + padding) * scale}`);
+                    divider.setAttribute("y2", `${(floorHeight - z0 - height + padding) * scale}`);
+                  }
                   divider.setAttribute("stroke", framing.color);
                   divider.setAttribute("stroke-width", `${Math.max(1, framing.frame * scale)}`);
                   featureGroup.append(divider);
                 }
                 if (component.leafType === "sliding") {
                   const x0 = (leafX - min + padding) * scale;
-                  const y0 = (floorHeight - z0 - height + padding) * scale;
+                  const y0 = (floorHeight - component.z1 + padding) * scale;
                   const leafWidth = component.w * scale;
-                  const leafHeight = height * scale;
+                  const leafHeight = component.h * scale;
                   const direction = component.direction;
-                  const points = direction === "left"
+                  const points = direction === "up"
+                    ? [[0.5, 0.85, 0.5, 0.15], [0.4, 0.3, 0.5, 0.15], [0.6, 0.3, 0.5, 0.15]]
+                    : direction === "down"
+                    ? [[0.5, 0.15, 0.5, 0.85], [0.4, 0.7, 0.5, 0.85], [0.6, 0.7, 0.5, 0.85]]
+                    : direction === "left"
                     ? [[0.85, 0.5, 0.15, 0.5], [0.3, 0.4, 0.15, 0.5], [0.3, 0.6, 0.15, 0.5]]
                     : [[0.15, 0.5, 0.85, 0.5], [0.7, 0.4, 0.85, 0.5], [0.7, 0.6, 0.85, 0.5]];
                   points.forEach(([x1, y1, x2, y2]) => {
+                    const line = document.createElementNS(svgNamespace, "line");
+                    line.setAttribute("x1", `${x0 + x1 * leafWidth}`); line.setAttribute("x2", `${x0 + x2 * leafWidth}`);
+                    line.setAttribute("y1", `${y0 + y1 * leafHeight}`); line.setAttribute("y2", `${y0 + y2 * leafHeight}`);
+                    line.setAttribute("stroke", "#454545"); line.setAttribute("stroke-width", "1.5");
+                    line.setAttribute("pointer-events", "none"); featureGroup.append(line);
+                  });
+                }
+                if (["casement", "awning", "tilt"].includes(component.leafType)) {
+                  const x0 = (leafX - min + padding) * scale;
+                  const y0 = (floorHeight - component.z1 + padding) * scale;
+                  const leafWidth = component.w * scale;
+                  const leafHeight = component.h * scale;
+                  const symbols = {
+                    casement: [[0.1, 0.1, 0.9, 0.5], [0.9, 0.5, 0.1, 0.9]],
+                    awning: [[0.1, 0.1, 0.5, 0.9], [0.5, 0.9, 0.9, 0.1]],
+                    tilt: [[0.1, 0.9, 0.5, 0.1], [0.5, 0.1, 0.9, 0.9]],
+                  }[component.leafType];
+                  symbols.forEach(([x1, y1, x2, y2]) => {
                     const line = document.createElementNS(svgNamespace, "line");
                     line.setAttribute("x1", `${x0 + x1 * leafWidth}`); line.setAttribute("x2", `${x0 + x2 * leafWidth}`);
                     line.setAttribute("y1", `${y0 + y1 * leafHeight}`); line.setAttribute("y2", `${y0 + y2 * leafHeight}`);
@@ -1285,7 +1314,7 @@ const FloorPlanFacades = {
             const windowY = (floorHeight - z0 - height + padding) * scale;
             const windowWidth = featureWidth * scale;
             const windowHeight = height * scale;
-            featureGroup.dataset.windowType = opening.windowType ?? "fixed";
+            featureGroup.dataset.windowType = opening.leaves?.length === 1 ? opening.leaves[0] : "composite";
             const framing = FloorPlanOpenings.windowAppearance(opening).framing;
             rect.style.stroke = framing.color;
             rect.style.strokeWidth = `${Math.max(1, framing.frame * scale)}`;

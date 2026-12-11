@@ -2,19 +2,25 @@ const FloorPlanOpeningDefinitions = {
   types: { fixed: "Fixa", casement: "De abrir", sliding: "De correr", awning: "Maxim-ar", tilt: "Basculante" },
 
   windowLeaves(leaves) {
-    if (!Array.isArray(leaves) || leaves.length < 2 || leaves.length > 32 ||
-      !leaves.every(leaf => leaf === "fixed" || leaf === "sliding")) {
-      throw new Error("leaves deve ser uma lista de 2 a 32 folhas fixed ou sliding");
+    if (!Array.isArray(leaves) || leaves.length < 1 || leaves.length > 32 ||
+      !leaves.every(leaf => ["fixed", "sliding", "casement", "awning", "tilt"].includes(leaf))) {
+      throw new Error("leaves deve ser uma lista de 1 a 32 folhas fixed, sliding, casement, awning ou tilt");
     }
     return [...leaves];
   },
 
   windowAppearance(opening) {
-    const type = opening.windowType ?? opening.type ?? "fixed";
+    const type = opening.leaves?.length === 1
+      ? opening.leaves[0]
+      : opening.windowType ?? (Object.hasOwn(this.types, opening.type) ? opening.type : "fixed");
     if (!Object.hasOwn(this.types, type)) throw new Error(`Tipo de abertura de janela inválido: ${type}`);
     const direction = opening.direction ?? "right";
-    if (!Object.hasOwn({ left: true, right: true, up: true }, direction)) {
+    if (!Object.hasOwn({ left: true, right: true, up: true, down: true }, direction)) {
       throw new Error(`Direção de janela deslizante inválida: ${direction}`);
+    }
+    const arrangement = opening.arrangement ?? "side-by-side";
+    if (!Object.hasOwn({ "side-by-side": true, stacked: true }, arrangement)) {
+      throw new Error(`Disposição de folhas inválida: ${arrangement}`);
     }
     const framing = opening.framing ?? {};
     if (!framing || typeof framing !== "object" || Array.isArray(framing)) throw new Error("framing precisa ser um objeto");
@@ -30,7 +36,7 @@ const FloorPlanOpeningDefinitions = {
     if (![columns, rows].every(value => Number.isInteger(value) && value >= 1 && value <= 32)) {
       throw new Error("A grade de vidros precisa de 1 a 32 colunas e linhas");
     }
-    return { windowType: type, direction, glazing: { columns, rows }, framing: { frame: frameWidth, mullion: mullionWidth, color: frameColor } };
+    return { windowType: type, direction, arrangement, glazing: { columns, rows }, framing: { frame: frameWidth, mullion: mullionWidth, color: frameColor } };
   },
 
   windowDefaults(plan, opening = {}) {
@@ -38,8 +44,15 @@ const FloorPlanOpeningDefinitions = {
     const modelId = opening.model ?? configDefaults.model;
     const model = modelId ? window.FloorPlanWindowLibrary?.[modelId] : {};
     if (modelId && !model) throw new Error(`Modelo de janela desconhecido: ${modelId}`);
-    const openingType = opening.type === "window" ? undefined : opening.type;
-    return { ...model, ...configDefaults, ...opening, type: openingType ?? configDefaults.type ?? model?.type ?? "fixed" };
+    const legacyType = opening.type && opening.type !== "window"
+      ? opening.type
+      : opening.windowType ?? configDefaults.type ?? model?.type;
+    return {
+      ...model, ...configDefaults, ...opening,
+      leaves: opening.leaves ?? (opening.type && opening.type !== "window" ? [opening.type] : undefined) ??
+        (opening.windowType ? [opening.windowType] : undefined) ??
+        configDefaults.leaves ?? model?.leaves ?? [legacyType ?? "fixed"],
+    };
   },
 
   doorAppearance(opening) {

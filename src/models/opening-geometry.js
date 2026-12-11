@@ -89,9 +89,11 @@ const FloorPlanOpeningGeometry = {
     const sharedLength = sharedIntervals.length
       ? Math.max(...sharedIntervals.map(([start, end]) => end - start))
       : wallLength;
-    const leaves = type === "window" && opening.leaves !== undefined
-      ? FloorPlanOpeningDefinitions.windowLeaves(opening.leaves)
+    const configDefaults = type === "window" ? FloorPlanOpeningDefinitions.windowDefaults(plan, opening) : {};
+    const leaves = type === "window"
+      ? FloorPlanOpeningDefinitions.windowLeaves(configDefaults.leaves)
       : null;
+    const arrangement = configDefaults.arrangement ?? "side-by-side";
     const width = Number(
       opening.w !== undefined || opening.length !== undefined
         ? plan.resolve(opening.w ?? opening.length)
@@ -168,11 +170,10 @@ const FloorPlanOpeningGeometry = {
         "Opening z0 must be finite and h must be greater than zero",
       );
     }
-    const configDefaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const normalized = {
       ...opening,
       ...(type === "door" ? FloorPlanOpeningDefinitions.doorAppearance(opening) : {}),
-      ...(type === "window" ? FloorPlanOpeningDefinitions.windowAppearance({ ...configDefaults, ...opening, windowType: opening.windowType ?? (opening.type === "window" ? undefined : opening.type) ?? configDefaults.type ?? "fixed" }) : {}),
+      ...(type === "window" ? FloorPlanOpeningDefinitions.windowAppearance({ ...configDefaults, ...opening, leaves, arrangement }) : {}),
       id,
       from: reference,
       to: target,
@@ -235,16 +236,25 @@ const FloorPlanOpeningGeometry = {
     }
     if (type === "window" && leaves) {
       const leafWidth = width / leaves.length;
+      const leafHeight = height / leaves.length;
       normalized.components = leaves.map((leaf, index) => ({
         ...openingGeometry,
-        [horizontal ? "x" : "y"]: (horizontal ? normalized.x : normalized.y) + index * leafWidth,
-        w: leafWidth,
+        ...(arrangement === "stacked"
+          ? { z0: normalized.z0 + (leaves.length - 1 - index) * leafHeight, h: leafHeight,
+              z1: normalized.z0 + (leaves.length - index) * leafHeight, w: width }
+          : { [horizontal ? "x" : "y"]: (horizontal ? normalized.x : normalized.y) + index * leafWidth,
+              w: leafWidth, h: height, z1: normalized.z1 }),
         kind: "glass",
         leafType: leaf,
         type: "window",
-        direction: leaf === "sliding" ? (index < leaves.length / 2 ? "left" : "right") : undefined,
+        direction: leaf === "sliding"
+          ? arrangement === "stacked"
+            ? (leaves.length === 1 ? (configDefaults.direction ?? "up") : leaves.slice(0, index).includes("fixed") ? "up" : leaves.slice(index + 1).includes("fixed") ? "down" : index < leaves.length / 2 ? "down" : "up")
+            : (leaves.length === 1 ? (configDefaults.direction ?? "right") : index < leaves.length / 2 ? "left" : "right")
+          : undefined,
       }));
       normalized.leaves = leaves;
+      normalized.arrangement = arrangement;
     }
     FloorPlanGeometryBox.attach(normalized, {
       label: normalized.id,

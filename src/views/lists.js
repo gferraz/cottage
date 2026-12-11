@@ -641,7 +641,11 @@ const FloorPlanLists = {
           ? "EXTERIOR"
           : plan.roomDefinitions.get(window.to)?.label || window.to;
       const appearance = FloorPlanOpenings.windowAppearance(window);
-      details.textContent = `${from} → ${to} (${plan.formatMeters(window.w)}m) · ${FloorPlanOpenings.types[appearance.windowType]} · Vidros: ${appearance.glazing.columns} × ${appearance.glazing.rows}`;
+      const movements = (window.leaves ?? [appearance.windowType])
+        .map((leaf) => FloorPlanOpenings.types[leaf] ?? leaf)
+        .join(", ");
+      const arrangement = window.arrangement === "stacked" ? "Empilhadas" : "Lado a lado";
+      details.textContent = `${from} → ${to} (${plan.formatMeters(window.w)}m) · ${arrangement}: ${movements} · Vidros: ${appearance.glazing.columns} × ${appearance.glazing.rows}`;
       item.append(title, details);
       target.append(item);
     });

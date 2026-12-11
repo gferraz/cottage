@@ -151,7 +151,7 @@ const FloorPlan3DElements = {
     });
   },
 
-  render({ plan, THREE, scene, stairFlights, stairLandings = [], wallMaterial, wallLineMaterial, finite, reportInvalid }) {
+  render({ plan, THREE, scene, stairFlights, stairLandings = [], wallMaterial, finite, reportInvalid }) {
     stairFlights.forEach((stair) => {
       const x = Number(stair.x);
       const y = Number(stair.y);
@@ -356,9 +356,10 @@ const FloorPlan3DElements = {
         const z0 = Number(item.z0 ?? 0);
         const length = Number(item.l ?? item.length ?? item.w);
         if (!finite(x, y, width, length, height, z0) || width <= 0 || length <= 0 || height <= 0) return;
-        const railingMaterial = wallLineMaterial.clone();
+        const railingMaterial = new THREE.MeshLambertMaterial({
+          color: plan.themeFillColor(item.color ?? "#ffffff"),
+        });
         {
-          railingMaterial.color.set(plan.themeFillColor(item.color ?? "#ffffff"));
           const fence = new THREE.Group();
           fence.position.set(x + width / 2, y + length / 2, z0);
           fence.rotation.z = (Number(item.rotation ?? 0) * Math.PI) / 180;
