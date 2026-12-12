@@ -5284,6 +5284,12 @@ const FloorPlanValidation = {
     floors.forEach((floor, index) => {
       const label = floor.id || `piso ${index + 1}`;
       const z0 = Number(floor.z0);
+      for (const axis of ["x0", "y0"]) {
+        if (floor[axis] !== undefined && !Number.isFinite(Number(floor[axis]))) {
+          errors.push({ category: "floor", id: floor.id, opening: floor,
+            message: `${label}: ${axis} precisa ser numérico` });
+        }
+      }
       const height = Number(floor.h);
       if (!Number.isFinite(z0)) {
         errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: z0 precisa ser numérico` });
@@ -5808,6 +5814,8 @@ const FloorPlanGeometry = {
   context(plan) {
     return plan.resolutionContext ?? Object.freeze({
       floorZ: plan.currentFloorHeight,
+      floorX: plan.currentFloorX ?? 0,
+      floorY: plan.currentFloorY ?? 0,
       floorId: plan.currentFloorId ?? null,
       itemReferences: Boolean(plan.itemReferenceContext),
       roomBoundsCache: plan.itemRoomBoundsCache,
@@ -5824,6 +5832,8 @@ const FloorPlanGeometry = {
       resolutionContext: { value: context },
       resolutionOwner: { value: plan.resolutionOwner ?? plan },
       currentFloorHeight: { value: context.floorZ },
+      currentFloorX: { value: context.floorX },
+      currentFloorY: { value: context.floorY },
       currentFloorId: { value: context.floorId },
       itemReferenceContext: { value: context.itemReferences },
       itemRoomBoundsCache: { value: context.roomBoundsCache },
@@ -5951,8 +5961,11 @@ const FloorPlanGeometry = {
     }
 
     const reference = String(value).trim();
-    if (localOrigin && ["x0", "y0", "z0"].includes(reference)) {
-      return localOrigin[reference];
+    if (["x0", "y0", "z0"].includes(reference)) {
+      if (localOrigin?.[reference] !== undefined) return localOrigin[reference];
+      if (reference === "x0") return this.currentFloorX ?? 0;
+      if (reference === "y0") return this.currentFloorY ?? 0;
+      if (reference === "z0") return this.currentFloorHeight ?? 0;
     }
     if (/[()]/.test(reference) || /^[+-]/.test(reference) || reference.includes("*") || reference.includes("/") || /\s[+-]\s/.test(reference)
       || /^(?:x0|y0|z0)\s*[+-]/.test(reference)) {
@@ -13528,7 +13541,9 @@ const FloorPlanFloorFeatures = {
     const items = [];
     const openings = [];
     const scoped = FloorPlanGeometry.inContext(plan, {
-      floorZ: Number(floorConfig.z0 ?? 0), floorId: floorConfig.id ?? null,
+      floorZ: Number(floorConfig.z0 ?? 0),
+      floorX: plan.resolve(floorConfig.x0 ?? 0), floorY: plan.resolve(floorConfig.y0 ?? 0),
+      floorId: floorConfig.id ?? null,
     });
     (floorConfig.zones ?? []).forEach((zone, index) => {
       try {
@@ -13610,7 +13625,9 @@ const FloorPlanFloorFeatures = {
     });
     floors.forEach((floorConfig) => {
       const scoped = FloorPlanGeometry.inContext(plan, {
-        floorZ: Number(floorConfig.z0 ?? 0), floorId: floorConfig.id ?? null,
+        floorZ: Number(floorConfig.z0 ?? 0),
+        floorX: plan.resolve(floorConfig.x0 ?? 0), floorY: plan.resolve(floorConfig.y0 ?? 0),
+        floorId: floorConfig.id ?? null,
       });
       (floorConfig.roofs ?? []).forEach((roof) => {
         plan.allRoofs.push({
@@ -14312,7 +14329,11 @@ const FloorPlanReferences = {
       const room = plan.roomDefinitions.get(id);
       const owningFloor = plan.roomFloorConfigs?.get(id);
       const scoped = FloorPlanGeometry.inContext(plan, {
-        ...(owningFloor ? { floorZ: Number(owningFloor.z0 ?? 0), floorId: owningFloor.id ?? null } : {}),
+        ...(owningFloor ? {
+          floorZ: Number(owningFloor.z0 ?? 0),
+          floorX: plan.resolve(owningFloor.x0 ?? 0), floorY: plan.resolve(owningFloor.y0 ?? 0),
+          floorId: owningFloor.id ?? null,
+        } : {}),
         itemReferences: false,
       });
       const { normalizedParts, nominalGeometry } = FloorPlanGeometryDomain.normalizeRoomGeometry(scoped, room);
@@ -14791,7 +14812,11 @@ const FloorPlanLayerView = {
       });
       lowerFloors.forEach((floor) => {
         const previousHeight = plan.currentFloorHeight;
+        const previousX = plan.currentFloorX;
+        const previousY = plan.currentFloorY;
         plan.currentFloorHeight = Number(floor.z0 ?? 0);
+        plan.currentFloorX = plan.resolve(floor.x0 ?? 0);
+        plan.currentFloorY = plan.resolve(floor.y0 ?? 0);
         try {
           (floor.rooms ?? []).forEach((definition) => {
             const geometries = definition.parts?.length
@@ -14900,6 +14925,8 @@ const FloorPlanLayerView = {
           });
         } finally {
           plan.currentFloorHeight = previousHeight;
+          plan.currentFloorX = previousX;
+          plan.currentFloorY = previousY;
         }
       });
     }
@@ -17074,6 +17101,7 @@ const FloorPlanGeometryDomain = {
   normalizeGeometryAtFloor(plan, data, floorConfig) {
     const scoped = FloorPlanGeometry.inContext(plan, {
       floorZ: Number(floorConfig?.z0 ?? 0),
+      floorX: plan.resolve(floorConfig?.x0 ?? 0), floorY: plan.resolve(floorConfig?.y0 ?? 0),
       floorId: floorConfig?.id ?? null,
     });
     return scoped.normalizeGeometry(data);
@@ -17089,7 +17117,9 @@ const FloorPlanGeometryDomain = {
       if (geometry.z1() <= geometry.z0() || plan.currentFloorHeight < geometry.z0() ||
           plan.currentFloorHeight > geometry.z1()) continue;
       const scoped = FloorPlanGeometry.inContext(plan, {
-        floorZ: Number(entry.floor?.z0 ?? 0), floorId: entry.floorId ?? null,
+        floorZ: Number(entry.floor?.z0 ?? 0),
+        floorX: plan.resolve(entry.floor?.x0 ?? 0), floorY: plan.resolve(entry.floor?.y0 ?? 0),
+        floorId: entry.floorId ?? null,
       });
       scoped.addRoom({ ...entry.stair, derived: true, firstClassStair: true });
       plan.projectedStairIds?.add(entry.id);
@@ -17746,7 +17776,11 @@ const FloorPlanOpeningView = {
 
     (lowerFloor.rooms ?? []).forEach((room) => {
       const previousHeight = plan.currentFloorHeight;
+      const previousX = plan.currentFloorX;
+      const previousY = plan.currentFloorY;
       plan.currentFloorHeight = lowerFloorHeight;
+      plan.currentFloorX = plan.resolve(lowerFloor.x0 ?? 0);
+      plan.currentFloorY = plan.resolve(lowerFloor.y0 ?? 0);
       try {
         const geometry = room.parts?.length
           ? compoundGeometry(room)
@@ -17760,6 +17794,8 @@ const FloorPlanOpeningView = {
         });
       } finally {
         plan.currentFloorHeight = previousHeight;
+        plan.currentFloorX = previousX;
+        plan.currentFloorY = previousY;
       }
     });
     FloorPlanItems.items(plan, lowerFloor).forEach((item) => {
@@ -19249,6 +19285,8 @@ class FloorPlan {
     this.currentFloorId = null;
     this.showAllFloors = true;
     this.currentFloorHeight = 0;
+    this.currentFloorX = 0;
+    this.currentFloorY = 0;
     this.resolutionContext = null;
     this.currentSourceText = null;
     this.model = null;
@@ -19469,6 +19507,8 @@ class FloorPlan {
     const collisionErrors = [];
     const originalFloorId = this.currentFloorId;
     const originalHeight = this.currentFloorHeight;
+    const originalX = this.currentFloorX;
+    const originalY = this.currentFloorY;
     this.projectedStairIds = new Set();
     this.visibleStairOwnerIds = new Set((this.allStairs ?? []).map(entry => entry.id));
     try {
@@ -19476,6 +19516,8 @@ class FloorPlan {
         const floorVisible = floors.includes(floorConfig);
         this.currentFloorId = floorConfig.id || null;
         this.currentFloorHeight = Number(floorConfig.z0 ?? 0);
+        this.currentFloorX = this.resolve(floorConfig.x0 ?? 0);
+        this.currentFloorY = this.resolve(floorConfig.y0 ?? 0);
         keys.forEach((key) => { this[key] = []; });
         const invalidRoomIds = this.invalidRoomIds ?? new Set();
         const validRooms = (floorVisible ? floorConfig.rooms ?? [] : []).filter((room) => room.id
@@ -19530,6 +19572,8 @@ class FloorPlan {
     } finally {
       this.currentFloorId = originalFloorId;
       this.currentFloorHeight = originalHeight;
+      this.currentFloorX = originalX;
+      this.currentFloorY = originalY;
       delete this.projectedStairIds;
       delete this.visibleStairOwnerIds;
     }
@@ -20062,6 +20106,8 @@ class FloorPlan {
     this.showAllFloors = this.selectedFloorIds.size !== 1;
     this.currentFloorId = floorConfig.id || null;
     this.currentFloorHeight = Number(floorConfig.z0 ?? 0);
+    this.currentFloorX = this.resolve(floorConfig.x0 ?? 0);
+    this.currentFloorY = this.resolve(floorConfig.y0 ?? 0);
     if (!Number.isFinite(this.currentFloorHeight)) {
       throw new Error("floor.z0 precisa ser numérico");
     }

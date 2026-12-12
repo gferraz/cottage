@@ -76,6 +76,8 @@ class FloorPlan {
     this.currentFloorId = null;
     this.showAllFloors = true;
     this.currentFloorHeight = 0;
+    this.currentFloorX = 0;
+    this.currentFloorY = 0;
     this.resolutionContext = null;
     this.currentSourceText = null;
     this.model = null;
@@ -296,6 +298,8 @@ class FloorPlan {
     const collisionErrors = [];
     const originalFloorId = this.currentFloorId;
     const originalHeight = this.currentFloorHeight;
+    const originalX = this.currentFloorX;
+    const originalY = this.currentFloorY;
     this.projectedStairIds = new Set();
     this.visibleStairOwnerIds = new Set((this.allStairs ?? []).map(entry => entry.id));
     try {
@@ -303,6 +307,8 @@ class FloorPlan {
         const floorVisible = floors.includes(floorConfig);
         this.currentFloorId = floorConfig.id || null;
         this.currentFloorHeight = Number(floorConfig.z0 ?? 0);
+        this.currentFloorX = this.resolve(floorConfig.x0 ?? 0);
+        this.currentFloorY = this.resolve(floorConfig.y0 ?? 0);
         keys.forEach((key) => { this[key] = []; });
         const invalidRoomIds = this.invalidRoomIds ?? new Set();
         const validRooms = (floorVisible ? floorConfig.rooms ?? [] : []).filter((room) => room.id
@@ -357,6 +363,8 @@ class FloorPlan {
     } finally {
       this.currentFloorId = originalFloorId;
       this.currentFloorHeight = originalHeight;
+      this.currentFloorX = originalX;
+      this.currentFloorY = originalY;
       delete this.projectedStairIds;
       delete this.visibleStairOwnerIds;
     }
@@ -889,6 +897,8 @@ class FloorPlan {
     this.showAllFloors = this.selectedFloorIds.size !== 1;
     this.currentFloorId = floorConfig.id || null;
     this.currentFloorHeight = Number(floorConfig.z0 ?? 0);
+    this.currentFloorX = this.resolve(floorConfig.x0 ?? 0);
+    this.currentFloorY = this.resolve(floorConfig.y0 ?? 0);
     if (!Number.isFinite(this.currentFloorHeight)) {
       throw new Error("floor.z0 precisa ser numérico");
     }

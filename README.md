@@ -79,14 +79,18 @@ Ao carregar um arquivo, os erros indicam nome, linha, coluna e caminho, por exem
   "floors": [{
     "id": "ground",
     "label": "Térreo",
+    "x0": 10,
+    "y0": 20,
     "z0": 0,
     "h": 3,
-    "rooms": [],
+    "rooms": [{ "id": "hall", "pos": ["x0", "y0"], "size": [4, 3] }],
     "items": [],
     "openings": []
   }]
 }
 ```
+
+`floors[].x0`, `floors[].y0` e `floors[].z0` definem as origens disponíveis nas expressões dos elementos filhos do piso, como cômodos, escadas, itens, aberturas e telhados. Por exemplo, `pos: ["x0", "y0"]` começa o cômodo nas origens X e Y do piso. `x0` e `y0` são opcionais e valem `0` quando omitidos. Essas origens servem apenas como referências para fórmulas: não deslocam geometrias declaradas com coordenadas numéricas. Uma origem local de geometria, como `from` ou o início de um cômodo em itens, portas e janelas, continua prevalecendo no seu próprio contexto.
 
 Cada piso informa `z0` e a altura `h`, ou a cota superior absoluta `z1`. Com `h`, calcula-se `z1 = z0 + h`; com `z1`, calcula-se `h = z1 - z0`. Declare apenas um dos dois no mesmo piso. A geometria do telhado ainda pode limitar localmente o topo das paredes.
 

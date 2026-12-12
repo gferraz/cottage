@@ -2751,6 +2751,14 @@
         "label": {
           "type": "string"
         },
+        "x0": {
+          "$ref": "#/definitions/coordinateValue",
+          "description": "Origem X das expressões dos elementos filhos deste piso; não desloca geometrias."
+        },
+        "y0": {
+          "$ref": "#/definitions/coordinateValue",
+          "description": "Origem Y das expressões dos elementos filhos deste piso; não desloca geometrias."
+        },
         "z0": {
           "anyOf": [
             {

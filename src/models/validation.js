@@ -45,6 +45,12 @@ const FloorPlanValidation = {
     floors.forEach((floor, index) => {
       const label = floor.id || `piso ${index + 1}`;
       const z0 = Number(floor.z0);
+      for (const axis of ["x0", "y0"]) {
+        if (floor[axis] !== undefined && !Number.isFinite(Number(floor[axis]))) {
+          errors.push({ category: "floor", id: floor.id, opening: floor,
+            message: `${label}: ${axis} precisa ser numérico` });
+        }
+      }
       const height = Number(floor.h);
       if (!Number.isFinite(z0)) {
         errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: z0 precisa ser numérico` });

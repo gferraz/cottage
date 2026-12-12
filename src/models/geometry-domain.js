@@ -27,6 +27,7 @@ const FloorPlanGeometryDomain = {
   normalizeGeometryAtFloor(plan, data, floorConfig) {
     const scoped = FloorPlanGeometry.inContext(plan, {
       floorZ: Number(floorConfig?.z0 ?? 0),
+      floorX: plan.resolve(floorConfig?.x0 ?? 0), floorY: plan.resolve(floorConfig?.y0 ?? 0),
       floorId: floorConfig?.id ?? null,
     });
     return scoped.normalizeGeometry(data);
@@ -42,7 +43,9 @@ const FloorPlanGeometryDomain = {
       if (geometry.z1() <= geometry.z0() || plan.currentFloorHeight < geometry.z0() ||
           plan.currentFloorHeight > geometry.z1()) continue;
       const scoped = FloorPlanGeometry.inContext(plan, {
-        floorZ: Number(entry.floor?.z0 ?? 0), floorId: entry.floorId ?? null,
+        floorZ: Number(entry.floor?.z0 ?? 0),
+        floorX: plan.resolve(entry.floor?.x0 ?? 0), floorY: plan.resolve(entry.floor?.y0 ?? 0),
+        floorId: entry.floorId ?? null,
       });
       scoped.addRoom({ ...entry.stair, derived: true, firstClassStair: true });
       plan.projectedStairIds?.add(entry.id);

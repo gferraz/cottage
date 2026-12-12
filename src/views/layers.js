@@ -177,7 +177,11 @@ const FloorPlanLayerView = {
       });
       lowerFloors.forEach((floor) => {
         const previousHeight = plan.currentFloorHeight;
+        const previousX = plan.currentFloorX;
+        const previousY = plan.currentFloorY;
         plan.currentFloorHeight = Number(floor.z0 ?? 0);
+        plan.currentFloorX = plan.resolve(floor.x0 ?? 0);
+        plan.currentFloorY = plan.resolve(floor.y0 ?? 0);
         try {
           (floor.rooms ?? []).forEach((definition) => {
             const geometries = definition.parts?.length
@@ -286,6 +290,8 @@ const FloorPlanLayerView = {
           });
         } finally {
           plan.currentFloorHeight = previousHeight;
+          plan.currentFloorX = previousX;
+          plan.currentFloorY = previousY;
         }
       });
     }

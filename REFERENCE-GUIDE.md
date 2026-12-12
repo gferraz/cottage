@@ -37,9 +37,9 @@ Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID g
   },
   floors: [
     {
-      id: "ground", label: "Térreo", z0: 0,
+      id: "ground", label: "Térreo", x0: -4, y0: 2, z0: 0,
       rooms: [
-        { id: "living", label: "Sala", pos: [0, 0], size: [5, 4] },
+        { id: "living", label: "Sala", pos: ["x0", "y0"], size: [5, 4] },
       ],
     },
     {
@@ -156,6 +156,8 @@ Cada objeto de `floors` define `id`, `label`, `z0`, `rooms` e pode conter `items
   slab: { id: "mezzanine-slab", thickness: 0.15 },
 }
 ```
+
+`x0`, `y0` e `z0` do piso são origens disponíveis nas expressões dos elementos filhos, incluindo cômodos, escadas, itens, portas, janelas, vãos, zonas, guias e telhados. Por exemplo, `pos: ["x0", "y0"]` posiciona um cômodo nas origens horizontais do piso; `"x0 + 1"` e `"y0 + 2"` expressam afastamentos a partir delas. `x0` e `y0` são opcionais e valem `0` quando omitidos. São referências para fórmulas, não transformações: coordenadas numéricas existentes permanecem absolutas e não são deslocadas. Contextos locais mais específicos continuam prevalecendo: em `from`/`to`, `x0` e `y0` referem-se ao ponto inicial; dentro dos itens de um cômodo, as coordenadas numéricas são relativas ao cômodo e expressões podem referenciá-lo pelo ID.
 
 Use `z0` para a cota inferior e `h` para a altura; o sistema calcula `z1 = z0 + h`. Alternativamente, informe `z1` e o sistema calcula `h = z1 - z0`. Não declare `h` e `z1` simultaneamente no mesmo piso. `config.floors.h` define uma altura padrão. `ceiling_height` e `wall_max_height` ainda são aceitos, mas estão depreciados e geram avisos. Cotas de outros pisos são resolvidas independente da ordem no arquivo. `storey` agrupa níveis relacionados na apresentação.
 

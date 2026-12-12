@@ -5,6 +5,8 @@ const FloorPlanGeometry = {
   context(plan) {
     return plan.resolutionContext ?? Object.freeze({
       floorZ: plan.currentFloorHeight,
+      floorX: plan.currentFloorX ?? 0,
+      floorY: plan.currentFloorY ?? 0,
       floorId: plan.currentFloorId ?? null,
       itemReferences: Boolean(plan.itemReferenceContext),
       roomBoundsCache: plan.itemRoomBoundsCache,
@@ -21,6 +23,8 @@ const FloorPlanGeometry = {
       resolutionContext: { value: context },
       resolutionOwner: { value: plan.resolutionOwner ?? plan },
       currentFloorHeight: { value: context.floorZ },
+      currentFloorX: { value: context.floorX },
+      currentFloorY: { value: context.floorY },
       currentFloorId: { value: context.floorId },
       itemReferenceContext: { value: context.itemReferences },
       itemRoomBoundsCache: { value: context.roomBoundsCache },
@@ -148,8 +152,11 @@ const FloorPlanGeometry = {
     }
 
     const reference = String(value).trim();
-    if (localOrigin && ["x0", "y0", "z0"].includes(reference)) {
-      return localOrigin[reference];
+    if (["x0", "y0", "z0"].includes(reference)) {
+      if (localOrigin?.[reference] !== undefined) return localOrigin[reference];
+      if (reference === "x0") return this.currentFloorX ?? 0;
+      if (reference === "y0") return this.currentFloorY ?? 0;
+      if (reference === "z0") return this.currentFloorHeight ?? 0;
     }
     if (/[()]/.test(reference) || /^[+-]/.test(reference) || reference.includes("*") || reference.includes("/") || /\s[+-]\s/.test(reference)
       || /^(?:x0|y0|z0)\s*[+-]/.test(reference)) {

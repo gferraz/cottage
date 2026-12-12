@@ -665,7 +665,11 @@ const FloorPlanReferences = {
       const room = plan.roomDefinitions.get(id);
       const owningFloor = plan.roomFloorConfigs?.get(id);
       const scoped = FloorPlanGeometry.inContext(plan, {
-        ...(owningFloor ? { floorZ: Number(owningFloor.z0 ?? 0), floorId: owningFloor.id ?? null } : {}),
+        ...(owningFloor ? {
+          floorZ: Number(owningFloor.z0 ?? 0),
+          floorX: plan.resolve(owningFloor.x0 ?? 0), floorY: plan.resolve(owningFloor.y0 ?? 0),
+          floorId: owningFloor.id ?? null,
+        } : {}),
         itemReferences: false,
       });
       const { normalizedParts, nominalGeometry } = FloorPlanGeometryDomain.normalizeRoomGeometry(scoped, room);

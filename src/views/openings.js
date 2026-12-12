@@ -171,7 +171,11 @@ const FloorPlanOpeningView = {
 
     (lowerFloor.rooms ?? []).forEach((room) => {
       const previousHeight = plan.currentFloorHeight;
+      const previousX = plan.currentFloorX;
+      const previousY = plan.currentFloorY;
       plan.currentFloorHeight = lowerFloorHeight;
+      plan.currentFloorX = plan.resolve(lowerFloor.x0 ?? 0);
+      plan.currentFloorY = plan.resolve(lowerFloor.y0 ?? 0);
       try {
         const geometry = room.parts?.length
           ? compoundGeometry(room)
@@ -185,6 +189,8 @@ const FloorPlanOpeningView = {
         });
       } finally {
         plan.currentFloorHeight = previousHeight;
+        plan.currentFloorX = previousX;
+        plan.currentFloorY = previousY;
       }
     });
     FloorPlanItems.items(plan, lowerFloor).forEach((item) => {

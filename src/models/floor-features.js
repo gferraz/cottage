@@ -4,7 +4,9 @@ const FloorPlanFloorFeatures = {
     const items = [];
     const openings = [];
     const scoped = FloorPlanGeometry.inContext(plan, {
-      floorZ: Number(floorConfig.z0 ?? 0), floorId: floorConfig.id ?? null,
+      floorZ: Number(floorConfig.z0 ?? 0),
+      floorX: plan.resolve(floorConfig.x0 ?? 0), floorY: plan.resolve(floorConfig.y0 ?? 0),
+      floorId: floorConfig.id ?? null,
     });
     (floorConfig.zones ?? []).forEach((zone, index) => {
       try {
@@ -86,7 +88,9 @@ const FloorPlanFloorFeatures = {
     });
     floors.forEach((floorConfig) => {
       const scoped = FloorPlanGeometry.inContext(plan, {
-        floorZ: Number(floorConfig.z0 ?? 0), floorId: floorConfig.id ?? null,
+        floorZ: Number(floorConfig.z0 ?? 0),
+        floorX: plan.resolve(floorConfig.x0 ?? 0), floorY: plan.resolve(floorConfig.y0 ?? 0),
+        floorId: floorConfig.id ?? null,
       });
       (floorConfig.roofs ?? []).forEach((roof) => {
         plan.allRoofs.push({
