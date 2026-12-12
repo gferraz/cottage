@@ -13227,7 +13227,8 @@ const FloorPlanItems = {
         if (side === "left") side = "right";
         else if (side === "right") side = "left";
       }
-      const sides = nightstand === undefined || side === "none" ? [] : side === "both" ? ["left", "right"] : [side];
+      const hasNightstandDefault = nightstand !== undefined || ["queen-bed", "twin-bed"].includes(item.type);
+      const sides = !hasNightstandDefault || side === "none" ? [] : side === "both" ? ["left", "right"] : [side];
       const recamier = item.recamier ?? definition?.recamier;
       return [item, ...this.chairItems(plan, floor, item), ...(recamier === true ? [{
         ...(item.id ? { id: `${item.id}-recamier` } : {}),
@@ -13326,7 +13327,7 @@ const FloorPlanItems = {
   resolveNightstand(plan, { bed, side, floor }, id) {
     const definition = this.resolveItemType(plan, bed);
     const geometry = plan.normalizeGeometryAtFloor(definition, floor);
-    const w = plan.resolve(definition.nightstand.w);
+    const w = plan.resolve(definition.nightstand?.w ?? (definition.type === "twin-bed" ? 0.4 : 0.5));
     const angle = geometry.rotation * Math.PI / 180;
     // Rotate each square's center around the bed's center, just like the bed.
     const dx = (side === "left" ? -1 : 1) * ((geometry.w + w) / 2 + this.bedAccessoryGap);
