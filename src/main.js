@@ -407,7 +407,7 @@ class FloorPlan {
       parts.flatMap(part => FloorPlanWalls.planPartsOutsideStairs(part, wall, visibleStairPartIds)).forEach((part) => {
         const element = this.add({
           id: wall.id,
-          title: `Parede: ${wall.sourceSides?.length ? wall.id.replace(/-(top|bottom|left|right)$/, (_, side) => `-${{ top: "front", bottom: "rear", left: "right", right: "left" }[side]}`) : wall.id}`,
+          title: `Parede: ${wall.sourceSides?.length ? wall.id.replace(/-(top|bottom)$/, (_, side) => `-${{ top: "front", bottom: "rear" }[side]}`) : wall.id}`,
           color: wall.color,
           pos: part.pos,
           size: part.size,

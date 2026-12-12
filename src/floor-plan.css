@@ -818,6 +818,7 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   background: var(--theme-button);
   color: var(--theme-text);
   font: 12px ui-monospace, monospace;
+  white-space: pre-line;
   overflow-wrap: anywhere;
   pointer-events: none;
 }

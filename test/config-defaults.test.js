@@ -85,7 +85,7 @@ test('eaves defaults merge per property and local legacy widths still override d
   assert.equal(source.roofs[0].eaves.pitch, undefined);
 });
 
-test('house wall sides map room and part walls to plan coordinates once', () => {
+test('house wall sides preserve the named side for rooms and parts', () => {
   const source = {
     config: { room_wall_sides: 'house' },
     floors: [{
@@ -98,8 +98,8 @@ test('house wall sides map room and part walls to plan coordinates once', () => 
   };
   const result = model.applyDefaults(source);
   const [room] = result.floors[0].rooms;
-  assert.deepEqual(room.walls, ['top', 'right']);
-  assert.deepEqual(room.parts[0].walls, { left: 'virtual', right: 'open' });
+  assert.deepEqual(room.walls, ['top', 'left']);
+  assert.deepEqual(room.parts[0].walls, { right: 'virtual', left: 'open' });
   assert.deepEqual(room.openings, [{ from: 'left' }]);
   assert.deepEqual(source.floors[0].rooms[0].walls, ['top', 'left']);
   assert.deepEqual(model.applyDefaults(result), result);

@@ -1,38 +1,46 @@
 const FloorPlanDom = {
   configureWallTooltip(plan) {
     let tooltip;
-    let activeWall;
-    let title;
+    let activeWalls = [];
     const hide = () => {
-      if (activeWall) activeWall.title = title;
-      activeWall = null;
+      activeWalls.forEach((wall) => {
+        wall.title = wall.dataset.wallTooltipTitle;
+      });
+      activeWalls = [];
       if (tooltip) tooltip.hidden = true;
     };
     plan.root.addEventListener("pointermove", (event) => {
       // Room fills and labels can sit above independent knee walls.
-      // Inspect the stack under the cursor so those walls remain identifiable.
-      const wall = document.elementsFromPoint(event.clientX, event.clientY)
-        .find((element) => element.matches(".plan-wall") && plan.root.contains(element));
-      if (!wall || plan.pointerPan || event.pointerType === "touch") {
+      // Inspect the full stack so every coincident wall remains identifiable.
+      const walls = document.elementsFromPoint(event.clientX, event.clientY)
+        .filter((element) => element.matches(".plan-wall") && plan.root.contains(element));
+      if (plan.pointerPan || event.pointerType === "touch") {
         hide();
         return;
       }
-      if (wall !== activeWall) {
+      const namedWalls = walls.filter((wall) => wall.dataset.wallTooltipTitle || wall.title);
+      const names = [...new Set(namedWalls.map((wall) => {
+        wall.dataset.wallTooltipTitle ||= wall.title;
+        return wall.dataset.wallTooltipTitle;
+      }).filter(Boolean))];
+      if (!names.length) {
         hide();
-        title = wall.title;
-        if (!title) return;
+        return;
+      }
+      if (namedWalls.some((wall) => !activeWalls.includes(wall)) ||
+          activeWalls.some((wall) => !namedWalls.includes(wall))) {
+        hide();
+        activeWalls = namedWalls;
+        activeWalls.forEach((wall) => wall.removeAttribute("title"));
         if (!tooltip) {
           tooltip = document.createElement("div");
           tooltip.className = "wall-tooltip";
           tooltip.setAttribute("role", "tooltip");
           document.body.append(tooltip);
         }
-        activeWall = wall;
-        // Restore the native title on exit; avoid two tooltips during hover.
-        wall.removeAttribute("title");
-        tooltip.textContent = title;
-        tooltip.hidden = false;
       }
+      tooltip.textContent = names.join("\n");
+      tooltip.hidden = false;
       tooltip.style.left = `${Math.max(4, Math.min(event.clientX + 12, window.innerWidth - tooltip.offsetWidth - 4))}px`;
       tooltip.style.top = `${Math.max(4, Math.min(event.clientY + 16, window.innerHeight - tooltip.offsetHeight - 4))}px`;
     });

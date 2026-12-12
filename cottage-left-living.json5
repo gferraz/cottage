@@ -269,7 +269,7 @@
           type: "circulation",
           label: "foyer",
           walls: ["front"],
-          from: ["living.x1", "main.y0"],
+          from: ["living.x1", "porch.y1"],
           to: ["x0 + 2.4", "y0 + 1.8"],
           doors: [{ wall: "front", to: "porch", opens: "outside", w: 1 }]
         },
@@ -318,7 +318,7 @@
           id: "porch",
           type: "outdoor",
           label: "Varanda",
-          from: ["living.x1", "front-wing.y0"],
+          from: ["living.x1", "y0"],
           to: ["front-wing.x1", "y0 + 2.5"],
           walls: [],
           items: [
@@ -455,7 +455,7 @@
       visible: true,
       storey: "upper",
       label: "2º Piso",
-      z0: "ground-front.z0 + params.floor_height",
+      x0: "main.x0", y0: "main.y0", z0: "ground-front.z0 + params.floor_height",
       slab: {
         visible: true,
         openings: [
@@ -468,7 +468,7 @@
           id: "great-bedroom",
           type: "bedroom",
           label: "Quarto grande",
-          from: ["knee-front-left.x1", "main.y0"],
+          from: ["knee-front-left.x1", "y0"],
           to:   ["knee-front-right.x0", "circulation.y0"],
           top: "main-roof",
           walls: ["front", "rear"],
@@ -548,7 +548,7 @@
           id: "east-room",
           type: "bedroom",
           label: "Quarto E",
-          from: ["main.x0", "knee-front-left.y1"],
+          from: ["x0", "knee-front-left.y1"],
           to:   ["stair-well.x0 - 1.1", "y0 + 3.7"],
           top: "transversal-roof",
           walls: ["rear", "left", "right"],
@@ -566,7 +566,7 @@
           id: "south-bathroom",
           type: "bathroom",
           label: "Banheiro S",
-          from: ["main.x0", "east-room.y1"],
+          from: ["x0", "east-room.y1"],
           to:   ["circulation.x0", "knee-rear-left.y0"],
           top: "transversal-roof",
           walls: ["front", "left", "right"],

@@ -261,7 +261,7 @@ const FloorPlanModel = {
       ...(defaults.floors ? { floors: { ...floorDefaults, h: floorDefaults.h ?? _legacyCeilingHeight ?? _legacyWallMaxHeight } } : {}),
     };
     const useHouseSides = roomWallSides === "house";
-    const planSide = (side) => side === "left" ? "right" : side === "right" ? "left" : side;
+    const planSide = (side) => side;
     const roomWithPlanWalls = (room) => {
       const result = { ...room };
       if (Array.isArray(room.walls)) {
