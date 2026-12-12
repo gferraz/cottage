@@ -557,7 +557,7 @@
           type: "bedroom",
           label: "Quarto E",
           from: ["x0", "knee-front-left.y1"],
-          to:   ["stair-well.x0 - 1.1", "y0 + 3.7"],
+          to:   ["circulation.x0", "y0 + 3.7"],
           top: "transversal-roof",
           walls: ["rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: "east-room.l - 0.95" }],

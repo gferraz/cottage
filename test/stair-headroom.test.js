@@ -64,8 +64,8 @@ test("stair clearance reuses roof height thresholds and partitions the flight fo
   assert.equal(analyze(input).length, 1);
   assert.equal(result.floorId, "ground");
   assert.equal(result.ownerId, "future-stair");
-  assert.deepEqual(result.areas.map((area) => area.height), [1.3, 1.8, 2.1, 2.3, 3.1]);
-  result.bands.forEach((band, index) => close(band.area, [1.3, 0.5, 0.3, 0.2, 0.8, 0.9][index]));
+  assert.deepEqual(result.areas.map((area) => area.height), [1.3, 1.8, 2.1, 2.3, 3.1, 4]);
+  result.bands.forEach((band, index) => close(band.area, [1.3, 0.5, 0.3, 0.2, 0.8, 0.9, 0][index]));
   close(result.bands.reduce((sum, band) => sum + band.area, 0), result.covered.area);
   assert.deepEqual(input, original);
 });
@@ -96,7 +96,7 @@ test("level landings, multiple owners and floors use absolute underside elevatio
   const below = results.find((r) => r.ownerId === "future-stair" && r.floorId === "ground");
   close(below.bands[2].area, 4);
   const deep = results.find((r) => r.ownerId === "future-stair" && r.floorId === "lower");
-  close(deep.bands[5].area, 4);
+  close(deep.bands[6].area, 4);
 });
 test("the lowest overlapping underside or roof limits headroom without double-counting", () => {
   const [result] = analyze([flight(), { ...flight(), id: "landing", classes: "stair-landing",
@@ -153,9 +153,9 @@ test("stair and roof presentation share interval labels, colors and collision su
     const narrowResult = FloorPlanHeadroomAnalysis.analyzeRoom({ z0: 0, parts: [flight()] },
       [{ polygons: [[[0, 0, 1], [4, 0, 4], [4, 1, 4], [0, 1, 1]]] }], []);
     FloorPlanHeadroomView.appendBands({ formatMeters: String }, narrow, narrowResult,
-      { colors: ["low", "mid-low", "mid", "high", "blue"], label: "Sob a escada", allLabels: true });
-    assert.equal(narrow.children.filter(child => child.tag === "path").length, 6);
-    assert.ok(narrow.children.filter(child => child.tag === "text").length < 6);
+      { colors: ["low", "mid-low", "mid", "high", "blue", "purple"], label: "Sob a escada", allLabels: true });
+    assert.equal(narrow.children.filter(child => child.tag === "path").length, 7);
+    assert.ok(narrow.children.filter(child => child.tag === "text").length < 7);
   } finally {
     if (previous === undefined) delete globalThis.document;
     else globalThis.document = previous;
