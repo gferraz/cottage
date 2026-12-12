@@ -465,6 +465,14 @@
       },
       rooms: [
         {
+          id: "knee-front-left",
+          from: ["main.x0", "dining.y0"],
+          to: ["main.x0 + params.knee_setback + 2", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
+          unused: true,
+          confort_zones: false,
+          walls: []
+        },
+        {
           id: "great-bedroom",
           type: "bedroom",
           label: "Quarto grande",
@@ -664,7 +672,7 @@
   walls: [
     // 1,30 / tan(51°): contorno das águas no nível de 1,30 m acima do piso.
     {
-      id: "knee-front-left", scope: "upper",
+      id: "knee-front-left2", scope: "upper",
       // color: "blue",
       base: "upper.z0", top: "upper.z0 + params.knee_wall_height",
       path: { points: [

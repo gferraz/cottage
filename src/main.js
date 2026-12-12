@@ -939,7 +939,7 @@ class FloorPlan {
       this.roofSwitch.hidden = !hasRoofs;
       this.roofSwitch.checked = this.showRoofs;
       this.roofSwitch.indeterminate = this.showRoofs && this.allRoofs.some(roof => this.hiddenRoofs?.has(roof.id));
-      this.roofSwitch.closest(".visibility-switch")?.toggleAttribute("hidden", true);
+      this.roofSwitch.closest(".visibility-switch")?.toggleAttribute("hidden", !hasRoofs);
     }
     this.updateRoofVisibility();
     this.renderGuides(this.showAllFloors && config.floors

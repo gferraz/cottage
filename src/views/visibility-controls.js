@@ -28,7 +28,6 @@ const FloorPlanVisibilityControls = {
       });
     }
     if (plan.roofSwitch) {
-      this.hideControl(plan.roofSwitch, ".visibility-switch", { hideInput: true });
       plan.roofSwitch.checked = false;
       plan.roofSwitch.addEventListener("change", () => {
         plan.showRoofs = plan.roofSwitch.checked;

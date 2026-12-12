@@ -1955,6 +1955,7 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
 /* Nested solid tiers have their own front and side edges in plan. */
 .stair-flight[data-stair-type="solid-flared"]::after { content: none; }
 .comfort-legend .comfort-blue { background: rgba(45, 125, 220, 0.28); }
+.comfort-legend .comfort-vhigh { background: rgba(115, 75, 190, 0.28); }
 
 .hide-headroom .headroom-zone,
 .hide-headroom .stair-headroom-zone,
@@ -3035,7 +3036,8 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
         <span><i class="comfort-mid-low"></i>1,80–2,10 m</span>
         <span><i class="comfort-mid"></i>2,10–2,30 m</span>
         <span><i class="comfort-high"></i>2,30–3,10 m</span>
-        <span><i class="comfort-blue"></i>≥ 3,10 m</span>
+        <span><i class="comfort-blue"></i>3,10–4,00 m</span>
+        <span><i class="comfort-vhigh"></i>≥ 4,00 m</span>
       </p>
       <div class="site" id="floor-plan">
         <svg class="terrain-layer" id="terrain-layer" aria-label="Limite do terreno"></svg>
@@ -11451,7 +11453,7 @@ window.FloorPlanRoofs = FloorPlanRoofs;
 
 // Pure height-band analysis. All regions use the supplied physical roof underside.
 const FloorPlanHeadroomAnalysis = {
-  thresholds: [1.3, 1.8, 2.1, 2.3, 3.1],
+  thresholds: [1.3, 1.8, 2.1, 2.3, 3.1, 4],
 
   stairSurfaces(rooms = []) {
     return rooms.flatMap((room) => room.parts.flatMap((part) => {
@@ -11606,7 +11608,7 @@ window.FloorPlanHeadroomAnalysis = FloorPlanHeadroomAnalysis;
 
 // Render precomputed regions; visibility affects presentation only.
 const FloorPlanHeadroomView = {
-  colors: ["rgba(240, 140, 35, 0.14)", "rgba(245, 220, 70, 0.28)", "rgba(185, 195, 75, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.28)"],
+  colors: ["rgba(240, 140, 35, 0.14)", "rgba(245, 220, 70, 0.28)", "rgba(185, 195, 75, 0.24)", "rgba(255, 255, 255, 0.35)", "rgba(45, 125, 220, 0.22)", "rgba(115, 75, 190, 0.28)"],
   rangeLabel(range) {
     if (!range) return null;
     const format = value => (Math.round(value * 100) / 100).toLocaleString("pt-BR");
@@ -11689,7 +11691,7 @@ window.FloorPlanHeadroomView = FloorPlanHeadroomView;
 
 
 const FloorPlanHeadroom = {
-  thresholds: [1.3, 1.8, 2.1, 2.3, 3.1],
+  thresholds: [1.3, 1.8, 2.1, 2.3, 3.1, 4],
 
   enabled(plan, roomId) {
     return plan.roomDefinitions.get(roomId)?.comfort_zones
@@ -14975,7 +14977,6 @@ const FloorPlanVisibilityControls = {
       });
     }
     if (plan.roofSwitch) {
-      this.hideControl(plan.roofSwitch, ".visibility-switch", { hideInput: true });
       plan.roofSwitch.checked = false;
       plan.roofSwitch.addEventListener("change", () => {
         plan.showRoofs = plan.roofSwitch.checked;
@@ -20159,7 +20160,7 @@ class FloorPlan {
       this.roofSwitch.hidden = !hasRoofs;
       this.roofSwitch.checked = this.showRoofs;
       this.roofSwitch.indeterminate = this.showRoofs && this.allRoofs.some(roof => this.hiddenRoofs?.has(roof.id));
-      this.roofSwitch.closest(".visibility-switch")?.toggleAttribute("hidden", true);
+      this.roofSwitch.closest(".visibility-switch")?.toggleAttribute("hidden", !hasRoofs);
     }
     this.updateRoofVisibility();
     this.renderGuides(this.showAllFloors && config.floors
