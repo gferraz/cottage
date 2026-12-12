@@ -88,8 +88,8 @@ test('invalid paths report the part and reason', () => {
 const prepare = (stairs, config = {}) => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject({ config, floors: [
-    { id: 'ground', z0: 2, ceiling_height: 3, stairs },
-    { id: 'upper', z0: 5.06, ceiling_height: 3 },
+    { id: 'ground', z0: 2, h: 3, stairs },
+    { id: 'upper', z0: 5.06, h: 3 },
   ] });
   return plan;
 };
@@ -150,7 +150,7 @@ test('sample project prepares both types without errors or mutating the input', 
 
 test('Cartesian projects reflect the envelope origin and every horizontal direction', () => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
-  plan.prepareProject({ id: 'ground', z0: 0, ceiling_height: 3, coordinate_system: 'cartesian', stairs: [{ id: 'stairs', pos: [4, 6, 0], parts: [
+  plan.prepareProject({ id: 'ground', z0: 0, h: 3, coordinate_system: 'cartesian', stairs: [{ id: 'stairs', pos: [4, 6, 0], parts: [
     { id: 'one', direction: '+x', to: 1.02 }, { direction: '+y', run: 2.4 },
     { id: 'two', direction: '-x', to: 2.04 },
   ] }] });
@@ -261,7 +261,7 @@ test('anchor validation rejects ambiguous axes, conflicting syntax and the wrong
 
 test('Cartesian anchor expressions and descending references preserve the source and reload correctly', () => {
   for (const xKey of ['x0', 'x1']) {
-    const source = { coordinate_system: 'cartesian', parameters: { x: 4 }, z0: 3.06, ceiling_height: 3,
+    const source = { coordinate_system: 'cartesian', parameters: { x: 4 }, z0: 3.06, h: 3,
       rooms: [{ id: 'hall', pos: [0, 0], size: [12, 12], walls: [] }],
       stairs: [{ id: 'stairs', anchor: { [xKey]: 'params.x', y1: 6, z1: 'z0' }, parts: [
         { id: 'first', direction: '+x', to: 'z0 - 1.02' }, {},

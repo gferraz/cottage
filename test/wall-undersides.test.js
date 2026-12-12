@@ -437,7 +437,7 @@ test('central floor z1 raises room walls to the upper slab underside', () => {
   const source = FloorPlanParser.parse(require('node:fs').readFileSync('test/fixtures/cottage-left-living.json5', 'utf8'));
   const plan = prepare(source);
   const floor = plan.currentConfig.floors.find(f => f.id === 'ground-center');
-  assert.ok(Math.abs(floor.ceiling_height - 3.4) < 1e-8);
+  assert.ok(Math.abs(floor.h - 3.4) < 1e-8);
   const wall = plan.walls.get('master-bedroom-right');
   assert.ok(Math.abs(wall.z1 - 3.51) < 1e-8);
   const [x, y, z] = wall.pos, [w, l, h] = wall.size;

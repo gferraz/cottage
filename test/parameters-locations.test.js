@@ -28,8 +28,8 @@ test('metadata copying preserves nested locations and symbol descriptors without
 });
 
 test('parameters resolve arithmetic and dependent values before defaults and keep input intact', () => {
-  const config = { parameters: { thickness: 0.12, height: 3, double: 'params.height * 2' },
-    config: { walls: { thickness: 'params.thickness' }, floors: { ceiling_height: 'params.height' } },
+const config = { parameters: { thickness: 0.12, height: 3, double: 'params.height * 2' },
+    config: { walls: { thickness: 'params.thickness' }, floors: { h: 'params.height' } },
     floors: [{ id: 'upper', z0: 'params.double', rooms: [{ id: 'office', from: [0, 0], to: ['x0 + params.height', 4] }] }],
   };
   const original = structuredClone(config);
@@ -37,7 +37,7 @@ test('parameters resolve arithmetic and dependent values before defaults and kee
   const normalized = prepared.config;
   assert.equal(normalized.config.walls.thickness, 0.12);
   assert.equal(normalized.floors[0].z0, 6);
-  assert.equal(normalized.floors[0].ceiling_height, 3);
+  assert.equal(normalized.floors[0].h, 3);
   assert.equal(normalized.floors[0].rooms[0].to[0], prepared.coordinateFrame === 'cartesian' ? 'x0 + (3)' : 'x0 - (3)');
   assert.deepEqual(config, original);
 });
@@ -50,7 +50,7 @@ test('parameter cycles, missing parameters and nonnumeric values fail without ev
 });
 
 test('domain errors retain file, line and path after defaults and local opening expansion', () => {
-  const text = '{\n  parameters: { height: 3 },\n  config: { floors: { ceiling_height: "params.height" } },\n  floors: [{ id: "ground", z0: 0, rooms: [{\n    id: "office",\n    doors: [\n      { from: "left" }\n    ]\n  }] }]\n}';
+  const text = '{\n  parameters: { height: 3 },\n  config: { floors: { h: "params.height" } },\n  floors: [{ id: "ground", z0: 0, rooms: [{\n    id: "office",\n    doors: [\n      { from: "left" }\n    ]\n  }] }]\n}';
   const parsed = parser.parse(text, { filename: 'house.json5' });
   const prepared = model.fromConfig(parsed);
   const expanded = prepared.config;

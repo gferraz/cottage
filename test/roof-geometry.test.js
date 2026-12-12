@@ -10,7 +10,7 @@ const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8
   `${actual} != ${expected}`);
 const base = FloorPlanGeometryBox.fromValues({ x: -4, y: 2, w: 4, l: 6, z0: 3, h: 0 });
 const plan = { references: new Map([["base", base]]), resolve: Number,
-  currentConfig: { floors: [{ id: "upper", z0: 3, ceiling_height: 2.5 }] } };
+  currentConfig: { floors: [{ id: "upper", z0: 3, h: 2.5 }] } };
 const definition = (orientation) => ({ type: "gable", orientation, base: "base", pitch: 45,
   eaves: { left: 0.5, right: 1 }, rake: [0.2, 0.4], z0: 5.5 });
 
@@ -64,7 +64,7 @@ test("render geometry and exports preserve their distinct inherited elevation po
   close(FloorPlanExport.roofMetrics(plan, roof).baseElevation, 3);
   const zeroBase = FloorPlanGeometryBox.fromValues({ x: 0, y: 0, w: 4, l: 6 });
   const ground = { ...plan, references: new Map([["base", zeroBase]]),
-    currentConfig: { ceiling_height: 2.5 } };
+    currentConfig: { h: 2.5 } };
   close(geometry.gableGeometry(ground, roof).z0, 2.5);
   close(FloorPlanExport.roofMetrics(ground, roof).baseElevation, 0);
 });

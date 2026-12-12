@@ -10,20 +10,20 @@ test('roof and floor defaults cover global and floor roofs without mutating inpu
   const source = {
     config: {
       roofs: { type: 'gable', pitch: 51, eave: 0.5, rake: 0.5 },
-      floors: { ceiling_height: 3 },
+      floors: { h: 3 },
     },
     roofs: [{ id: 'main', eave: 0 }],
     floors: [
       { id: 'ground', roofs: [{ id: 'porch', pitch: 30, rake: [0, 1] }] },
-      { id: 'upper', ceiling_height: 2.5 },
+      { id: 'upper', h: 2.5 },
     ],
   };
   const original = structuredClone(source);
   const result = model.fromConfig(source);
   assert.equal(result.config.roofs[0].type, 'gable');
   assert.equal(result.config.roofs[0].eave, 0);
-  assert.equal(result.floors[0].ceiling_height, 3);
-  assert.equal(result.floors[1].ceiling_height, 2.5);
+  assert.equal(result.floors[0].h, 3);
+  assert.equal(result.floors[1].h, 2.5);
   assert.equal(result.floors[0].roofs[0].pitch, 30);
   assert.deepEqual(result.floors[0].roofs[0].rake, result.coordinateFrame === 'cartesian' ? [0, 1] : [1, 0]);
   assert.deepEqual(source, original);
@@ -32,9 +32,12 @@ test('roof and floor defaults cover global and floor roofs without mutating inpu
 
 test('legacy single-floor configurations support defaults and existing configs stay compatible', () => {
   const legacy = { rooms: [], config: { floors: { ceiling_height: 3 } } };
-  assert.equal(model.fromConfig(legacy).floors[0].ceiling_height, 3);
-  const explicit = { floors: [{ id: 'ground', ceiling_height: 3 }], roofs: [{ type: 'gable', pitch: 45 }] };
-  assert.deepEqual(model.fromConfig(explicit).config, explicit);
+  assert.equal(model.fromConfig(legacy).floors[0].h, 3);
+  const explicit = { floors: [{ id: 'ground', h: 3 }], roofs: [{ type: 'gable', pitch: 45 }] };
+  assert.equal(model.fromConfig(explicit).floors[0].h, 3);
+  const legacyExplicit = model.fromConfig({ floors: [{ id: 'ground', ceiling_height: 3 }] });
+  assert.equal(legacyExplicit.floors[0].h, 3);
+  assert.equal(legacyExplicit.warnings[0].code, 'floor-ceiling-height');
 });
 
 test('opening defaults merge per property and preserve unspecified catalog settings', () => {
@@ -50,29 +53,30 @@ test('opening defaults merge per property and preserve unspecified catalog setti
   assert.deepEqual(plan, before);
 });
 
-test('ceiling_height takes precedence over the legacy name, with local settings before defaults', () => {
+test('h takes precedence over the legacy name, with local settings before defaults', () => {
   const result = model.fromConfig({
-    config: { floors: { ceiling_height: 3, wall_max_height: 4 } },
+    config: { floors: { h: 3, wall_max_height: 4 } },
     floors: [
-      { id: 'both', ceiling_height: 2.8, wall_max_height: 5 },
+      { id: 'both', h: 2.8, wall_max_height: 5 },
       { id: 'legacy', wall_max_height: 2.6 },
       { id: 'default' },
     ],
   });
-  assert.deepEqual(result.floors.map((floor) => floor.ceiling_height), [2.8, 2.6, 3]);
-  assert.equal(model.fromConfig({ wall_max_height: 2.7 }).floors[0].ceiling_height, 2.7);
-  assert.equal(model.fromConfig({ config: { floors: { wall_max_height: 3.2 } } }).floors[0].ceiling_height, 3.2);
+  assert.deepEqual(result.floors.map((floor) => floor.h), [2.8, 2.6, 3]);
+  assert.equal(model.fromConfig({ wall_max_height: 2.7 }).floors[0].h, 2.7);
+  assert.equal(model.fromConfig({ config: { floors: { wall_max_height: 3.2 } } }).floors[0].h, 3.2);
 });
 
-test('invalid ceiling_height is reported instead of falling back to a valid legacy value', () => {
+test('invalid h is reported instead of falling back to a valid legacy value', () => {
   require('../src/models/validation.js');
-  for (const ceiling_height of [0, -1, 'invalid']) {
-    const errors = globalThis.FloorPlanValidation.validateFloors({ z0: 0, ceiling_height, wall_max_height: 3 });
+  for (const h of [0, -1, 'invalid']) {
+    const errors = globalThis.FloorPlanValidation.validateFloors({ z0: 0, z1: 3, h, wall_max_height: 3 });
     assert.equal(errors.length, 1);
-    assert.match(errors[0].message, /ceiling_height precisa ser positivo/);
+    assert.match(errors[0].message, /h precisa ser positivo/);
   }
-  assert.deepEqual(globalThis.FloorPlanValidation.validateFloors({ z0: 0, ceiling_height: 3 }), []);
-  assert.deepEqual(globalThis.FloorPlanValidation.validateFloors({ z0: 0, wall_max_height: 3 }), []);
+  assert.deepEqual(globalThis.FloorPlanValidation.validateFloors({ z0: 0, z1: 3, h: 3 }), []);
+  const legacy = model.fromConfig({ z0: 0, wall_max_height: 3 });
+  assert.deepEqual(globalThis.FloorPlanValidation.validateFloors(legacy.config), []);
 });
 
 

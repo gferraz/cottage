@@ -55,9 +55,13 @@ test('floor stairs warn at the collection while global stairs and defaults remai
   }`, { filename: 'old-stairs.json5' });
   const original = JSON.stringify(config);
   const first = model.fromConfig(config);
-  assert.equal(first.warnings.length, 2);
+  assert.equal(first.warnings.length, 4);
   assert.deepEqual(first.stairs.map(entry => entry.stair.id), ['global', 'old']);
-  first.warnings.forEach((warning, index) => {
+  const stairWarnings = first.warnings.filter(warning => warning.code === 'floor-stairs');
+  const heightWarnings = first.warnings.filter(warning => warning.code === 'floor-ceiling-height');
+  assert.equal(stairWarnings.length, 2);
+  assert.equal(heightWarnings.length, 2);
+  stairWarnings.forEach((warning, index) => {
     assert.equal(warning.code, 'floor-stairs');
     assert.equal(warning.path, `$.floors[${index}].stairs`);
     assert.equal(warning.location.path, `floors[${index}].stairs`);
@@ -65,6 +69,10 @@ test('floor stairs warn at the collection while global stairs and defaults remai
     assert.equal(warning.location.line, index + 5);
     assert.match(warning.message, /stairs na raiz/);
     assert.match(warning.message, /scope/);
+  });
+  heightWarnings.forEach((warning, index) => {
+    assert.equal(warning.path, `$.floors[${index}].ceiling_height`);
+    assert.match(warning.message, /Use h/);
   });
   assert.equal(JSON.stringify(config), original);
   assert.deepEqual(model.fromConfig(first.config).warnings, first.warnings);
@@ -90,7 +98,7 @@ test('reports original locations, defaults and inactive floors without mutating 
 test('keeps supported alternatives and arbitrary user names free of warnings', () => {
   assert.deepEqual(model.collectDeprecations({
     parameters: { wall_max_height: 3, eave: 1 },
-    floors: [{ ceiling_height: 3, rooms: [
+    floors: [{ h: 3, rooms: [
       { top: 3, doors: [{ wall: 'left' }] },
       { top: { under: 'stairs', offset: 0.2 } },
     ], roofs: [{ eaves: { left: 0.4, right: 0.4 } }] }],
