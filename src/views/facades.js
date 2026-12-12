@@ -66,7 +66,7 @@ const FloorPlanFacades = {
     const rooms = floorConfigs.flatMap((floorConfig) =>
       (floorConfig?.rooms ?? []).flatMap((definition) => {
         try {
-          const defaultWallHeight = Number(floorConfig?.ceiling_height ?? floorConfig?.wall_max_height ?? 0);
+          const defaultWallHeight = Number(floorConfig?.h ?? 0);
           const resolved = plan.getRoomGeometry(definition.id);
           const parts = definition.parts?.length ? resolved.normalizedParts : null;
           const geometry = resolved.nominalGeometry;

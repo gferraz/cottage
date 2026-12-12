@@ -57,13 +57,13 @@ parameters: {
 },
 config: {
   walls: { thickness: "params.wall_thickness", color: "desejo-ambar" },
-  floors: { ceiling_height: "params.ground_height" }
+  floors: { h: "params.ground_height" }
 }
 ```
 
 Use `"params.nome"` como valor, ou em expressões geométricas como `"office.x0 + params.knee_setback"`. Parâmetros podem depender de outros parâmetros (`"params.ground_height * 2"`); ciclos, nomes inexistentes e valores não numéricos geram erro. Não use referências a cômodos dentro de `parameters`.
 
-`config.walls` define padrões somente das paredes independentes; `config.roofs`, dos telhados; `config.doors`, das portas; `config.windows`, das janelas; `config.openings`, dos vãos livres; e `config.floors`, dos pavimentos. O valor explícito no elemento prevalece. `ceiling_height` é o nome atual; `wall_max_height` continua aceito por compatibilidade.
+`config.walls` define padrões somente das paredes independentes; `config.roofs`, dos telhados; `config.doors`, das portas; `config.windows`, das janelas; `config.openings`, dos vãos livres; e `config.floors`, dos pavimentos. O valor explícito no elemento prevalece. Use `h` para a altura do piso. `ceiling_height` e `wall_max_height` continuam aceitos durante a migração e geram avisos de depreciação.
 
 O [JSON Schema](floor-plan.schema.json) fornece sugestões e validação estrutural em editores com suporte a JSON5 e JSON Schema. O arquivo ativo mantém chaves sem aspas, comentários e vírgulas finais. `.vscode/settings.json` registra o schema local, sem forçar o modo JSONC; o VS Code precisa de suporte a JSON5 com integração ao schema para oferecer validação e autocompletar nesse formato.
 
@@ -80,7 +80,7 @@ Ao carregar um arquivo, os erros indicam nome, linha, coluna e caminho, por exem
     "id": "ground",
     "label": "Térreo",
     "z0": 0,
-    "ceiling_height": 3,
+    "h": 3,
     "rooms": [],
     "items": [],
     "openings": []
@@ -88,7 +88,7 @@ Ao carregar um arquivo, os erros indicam nome, linha, coluna e caminho, por exem
 }
 ```
 
-Cada piso deve informar `z0`, sua cota vertical, e `ceiling_height`, o pé-direito desse piso. Quando existe um piso acima, a altura efetiva das paredes é limitada pela diferença entre os `z0`; no último piso, usa-se `ceiling_height`. O antigo `h` do piso não é mais usado para definir sua posição.
+Cada piso informa `z0` e a altura `h`, ou a cota superior absoluta `z1`. Com `h`, calcula-se `z1 = z0 + h`; com `z1`, calcula-se `h = z1 - z0`. Declare apenas um dos dois no mesmo piso. A geometria do telhado ainda pode limitar localmente o topo das paredes.
 
 Para reunir níveis com desníveis no mesmo pavimento visual, use `storey`, por exemplo `storey: "ground"` nos dois térreos e `storey: "upper"` nos dois níveis dos dormitórios. Na página, os grupos seguem sua menor cota Z, e seus níveis são apresentados da frente para os fundos (menor Y), com desempate pelo menor X. A posição considera os limites dos cômodos. Sem `storey`, cada nível segue sua própria cota Z. A ordem do arquivo e os cálculos geométricos não mudam.
 
@@ -578,7 +578,7 @@ A mureta periférica do estudo é a parede independente `perimeter-plinth`, com 
 
 O quadro técnico apresenta **Avisos de depreciação**, separados dos erros. A planta continua carregando com a sintaxe antiga; cada aviso informa a substituição recomendada e, quando o arquivo é lido pelo parser JSON5, arquivo, linha, coluna e caminho da propriedade. Para configurações criadas diretamente em JavaScript, apresenta o caminho no objeto.
 
-As regras atuais são `wall_max_height` → `ceiling_height`, `eave` → `eaves.left/right` e `top: { under: ... }` sem deslocamento → `top` com ID ou lista de IDs. `top: { level: ... }` gera aviso para usar a cota diretamente. `top.under` com deslocamento continua válido sem aviso. O campo `type` nas coleções de aberturas e os padrões antigos `config.openings.door/window/opening` agora geram avisos com a orientação de migração. Os aliases `front/rear` e os atalhos de geometria também continuam válidos.
+As regras atuais incluem `ceiling_height` e `wall_max_height` → `h`, `eave` → `eaves.left/right` e `top: { under: ... }` sem deslocamento → `top` com ID ou lista de IDs. `top: { level: ... }` gera aviso para usar a cota diretamente. `top.under` com deslocamento continua válido sem aviso. O campo `type` nas coleções de aberturas e os padrões antigos `config.openings.door/window/opening` também geram avisos com a orientação de migração. Os aliases `front/rear` e os atalhos de geometria continuam válidos.
 
 A coleta fica centralizada em `FloorPlanModel.collectDeprecations`, antes da normalização e da aplicação de padrões. Novas regras devem indicar código estável, propriedade e orientação de migração, inspecionando apenas os contextos estruturais correspondentes. Os avisos originais são preservados nas recargas internas para não repetir ocorrências nem atribuir avisos a valores herdados dos padrões; não são incluídos no JSON exportado.
 
@@ -608,7 +608,7 @@ lajes ou obstáculos internos.
 
 Um piso pode usar `z1: "upper.z0"` para indicar a cota superior absoluta. A altura das paredes é calculada por `z1 - z0`, acompanhando mudanças nas cotas. `z1` aceita números, expressões com parâmetros e referências às cotas `z0`/`z1` de outros pisos, independentemente da ordem do arquivo; ciclos são rejeitados. A cota superior precisa ser maior que a inferior.
 
-`z1` substitui a altura herdada de `config.floors.ceiling_height`. Não declare `z1` e `ceiling_height` diretamente no mesmo piso. Pisos sem `z1` mantêm o comportamento anterior. O limite é o topo até onde as paredes podem chegar; lajes continuam recortando-as na face inferior. Também é aceito na raiz de plantas de piso único.
+`z1` é a cota superior absoluta do piso e substitui `h`: `h` é calculado como `z1 - z0`. Sem `z1`, informe `h` diretamente; a cota superior será `z0 + h`. Não declare `z1` e `h` no mesmo piso. `config.floors.h` pode fornecer a altura padrão. O limite superior do piso define até onde as paredes podem chegar; telhados inclinados e lajes ainda as limitam localmente. Esses campos também são aceitos na raiz de plantas de piso único.
 
 ### Laje do piso (`slab`)
 

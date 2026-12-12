@@ -13,7 +13,7 @@ const FloorPlanMetrics = {
       const floor = floors.find((item) => item.id === entry.floorId) ?? entry.floor ?? {};
       for (const part of geometry?.normalizedParts ?? []) {
         const z0 = Number(part.z0 ?? floor.z0 ?? 0);
-        const ceiling = Number(floor.ceiling_height ?? floor.wall_max_height ?? 0);
+        const ceiling = Number(floor.h ?? 0);
         const partTop = Number(part.z1 ?? z0);
         const z1 = partTop > z0 ? partTop : z0 + (plan.stairDefinitions?.has(entry.id) ? 0 : ceiling);
         add(part.x, part.y, z0, part.x + part.w, part.y + part.l, z1);

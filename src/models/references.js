@@ -216,7 +216,7 @@ const FloorPlanReferences = {
       )
         return;
       const height = Number(floorConfig.z0 ?? 0);
-      const wallMaxHeight = Number(floorConfig.ceiling_height ?? floorConfig.wall_max_height ?? 0);
+      const wallMaxHeight = Number(floorConfig.h ?? 0);
       plan.references.set(floorConfig.id, {
         z0: () => height,
         z1: () => height + wallMaxHeight,
@@ -394,7 +394,7 @@ const FloorPlanReferences = {
           Number(definition.thickness ?? plan.catalog.walls?.thickness ?? 0.12) / 2);
         return plan.resolve(FloorPlanWalls.topLevel(definition.top) ?? (limits.length
           ? Math.max(...limits.map((limit) => limit.peakZ), ...floors.map((floor) =>
-            Number(floor.z0 ?? 0) + Number(floor.ceiling_height ?? floor.wall_max_height ?? 0))) : ground));
+            Number(floor.z0 ?? 0) + Number(floor.h ?? 0))) : ground));
       });
       const reference = Object.fromEntries(["x0", "x1", "xc", "y0", "y1", "yc", "w", "l", "area"]
         .map((method) => [method, () => footprint()[method]() ]));

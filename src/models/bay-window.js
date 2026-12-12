@@ -184,7 +184,7 @@ const FloorPlanBayWindow = {
     const geometry = room.normalizedParts[0];
     const face = this.faces(geometry).find(face => face.side === opening.baySide);
     const floor = plan.roomFloorConfigs.get(roomId);
-    const height = geometry.h > 0 ? geometry.h : Number(floor.ceiling_height ?? floor.wall_max_height);
+    const height = geometry.h > 0 ? geometry.h : Number(floor.h);
     const back = face.side === "back";
     const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const margin = back ? 0 : Math.min(0.12, face.length / 5);

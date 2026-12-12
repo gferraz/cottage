@@ -4708,9 +4708,15 @@ const FloorPlanModel = {
             `${key} em escadas independentes está depreciado e não tem efeito. Remova a propriedade. ${reason}`);
         }
       }
-      if (["", "floors"].includes(context) && Object.hasOwn(value, "wall_max_height")) {
-        emit(value, "wall_max_height", path, "floor-wall-max-height",
-          "wall_max_height está depreciado. Use ceiling_height; quando ambos existem, ceiling_height tem prioridade.");
+      if (["", "floors"].includes(context)) {
+        if (Object.hasOwn(value, "ceiling_height")) {
+          emit(value, "ceiling_height", path, "floor-ceiling-height",
+            "ceiling_height está depreciado. Use h; h define a altura a partir de z0 e z1 é calculado.");
+        }
+        if (Object.hasOwn(value, "wall_max_height")) {
+          emit(value, "wall_max_height", path, "floor-wall-max-height",
+            "wall_max_height está depreciado. Use h; h define a altura a partir de z0 e z1 é calculado.");
+        }
       }
       if (context === "roofs" && Object.hasOwn(value, "eave")) {
         emit(value, "eave", path, "roof-eave",
@@ -4890,7 +4896,7 @@ const FloorPlanModel = {
         };
         if (axis === "z1" && floor.z1 === undefined) {
           return resolve(nodes.get(floor).z0) + FloorPlanExpressions.evaluate(
-            floor.ceiling_height ?? floor.wall_max_height ?? 0, referenceValue);
+            floor.h ?? floor.ceiling_height ?? floor.wall_max_height ?? 0, referenceValue);
         }
         return FloorPlanExpressions.evaluate(floor[axis] ?? 0, referenceValue);
       },
@@ -4898,11 +4904,9 @@ const FloorPlanModel = {
     const resolved = floors.map(floor => {
       const bottom = evaluate(nodes.get(floor).z0);
       const result = { ...floor, ...(floor.z0 !== undefined ? { z0: bottom } : {}) };
-      if (floor.z1 !== undefined) {
-        result.z1 = evaluate(nodes.get(floor).z1);
-        result.ceiling_height = result.z1 - bottom;
-        result[this.floorHeightDerivedKey] = true;
-      }
+      result.z1 = evaluate(nodes.get(floor).z1);
+      result.h = result.z1 - bottom;
+      result[this.floorHeightDerivedKey] = true;
       return window.FloorPlanParser?.copyLocation(floor, result) ?? result;
     });
     const result = config.floors ? { ...config, floors: resolved } : resolved[0];
@@ -4912,7 +4916,12 @@ const FloorPlanModel = {
   applyDefaults(config) {
     config = this.resolveParameters(this.normalizeWallSides(config));
     const defaults = config.config ?? {};
-    const { room_wall_sides: roomWallSides, ...elementDefaults } = defaults;
+    const { room_wall_sides: roomWallSides, ...rawElementDefaults } = defaults;
+    const { ceiling_height: _legacyCeilingHeight, wall_max_height: _legacyWallMaxHeight, ...floorDefaults } = defaults.floors ?? {};
+    const elementDefaults = {
+      ...rawElementDefaults,
+      ...(defaults.floors ? { floors: { ...floorDefaults, h: floorDefaults.h ?? _legacyCeilingHeight ?? _legacyWallMaxHeight } } : {}),
+    };
     const useHouseSides = roomWallSides === "house";
     const planSide = (side) => side === "left" ? "right" : side === "right" ? "left" : side;
     const roomWithPlanWalls = (room) => {
@@ -4964,16 +4973,19 @@ const FloorPlanModel = {
       return window.FloorPlanParser?.copyLocation(entry, result) ?? result;
     };
     const expand = (floor) => {
-      if (floor.z1 !== undefined && floor.ceiling_height !== undefined && !floor[this.floorHeightDerivedKey]) {
-        throw FloorPlanExpressions.withLocation(new Error("Não combine z1 e ceiling_height no mesmo piso"),
+      const { ceiling_height: legacyCeilingHeight, wall_max_height: legacyWallMaxHeight, ...floorFields } = floor;
+      if (floor.z1 !== undefined && !floor[this.floorHeightDerivedKey] &&
+          (floor.h !== undefined || legacyCeilingHeight !== undefined || legacyWallMaxHeight !== undefined)) {
+        throw FloorPlanExpressions.withLocation(new Error("Não combine z1 com h, ceiling_height ou wall_max_height no mesmo piso"),
           window.FloorPlanParser?.location(floor, "z1") ?? window.FloorPlanParser?.location(floor));
       }
-      const ceilingHeight = floor.ceiling_height ?? floor.wall_max_height ??
-        defaults.floors?.ceiling_height ?? defaults.floors?.wall_max_height;
       const result = {
-        ...floor,
+        ...floorFields,
+        ...(floor.h === undefined && floor.z1 === undefined &&
+            (legacyCeilingHeight ?? legacyWallMaxHeight ?? defaults.floors?.h ?? defaults.floors?.ceiling_height ?? defaults.floors?.wall_max_height) !== undefined
+          ? { h: legacyCeilingHeight ?? legacyWallMaxHeight ?? defaults.floors?.h ?? defaults.floors?.ceiling_height ?? defaults.floors?.wall_max_height }
+          : {}),
         ...(useHouseSides && floor.rooms ? { rooms: floor.rooms.map(roomWithPlanWalls) } : {}),
-        ...(floor.z1 === undefined && ceilingHeight !== undefined ? { ceiling_height: ceilingHeight } : {}),
         ...(floor.stairs ? { stairs: floor.stairs.map(stairWithDefaults).map(stair => useHouseSides ? roomWithPlanWalls(stair) : stair) } : {}),
         ...(floor.roofs ? { roofs: floor.roofs.map(roofWithDefaults) } : {}),
       };
@@ -5272,15 +5284,16 @@ const FloorPlanValidation = {
     floors.forEach((floor, index) => {
       const label = floor.id || `piso ${index + 1}`;
       const z0 = Number(floor.z0);
-      const wallMaxHeight = Number(floor.ceiling_height ?? floor.wall_max_height);
+      const height = Number(floor.h);
       if (!Number.isFinite(z0)) {
         errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: z0 precisa ser numérico` });
       }
-      if (floor.z1 !== undefined && (!Number.isFinite(Number(floor.z1)) || Number(floor.z1) <= z0)) {
-        errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: z1 precisa ser numérico e superior a z0` });
+      if (!Number.isFinite(height) || height <= 0) {
+        errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: h precisa ser positivo` });
       }
-      if (floor.z1 === undefined && (!Number.isFinite(wallMaxHeight) || wallMaxHeight <= 0)) {
-        errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: ceiling_height precisa ser positivo` });
+      if (Number.isFinite(height) && height > 0 &&
+          (!Number.isFinite(Number(floor.z1)) || Number(floor.z1) <= z0)) {
+        errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: z1 precisa ser numérico e superior a z0` });
       }
     });
     return errors;
@@ -6119,7 +6132,7 @@ const FloorPlanMetrics = {
       const floor = floors.find((item) => item.id === entry.floorId) ?? entry.floor ?? {};
       for (const part of geometry?.normalizedParts ?? []) {
         const z0 = Number(part.z0 ?? floor.z0 ?? 0);
-        const ceiling = Number(floor.ceiling_height ?? floor.wall_max_height ?? 0);
+        const ceiling = Number(floor.h ?? 0);
         const partTop = Number(part.z1 ?? z0);
         const z1 = partTop > z0 ? partTop : z0 + (plan.stairDefinitions?.has(entry.id) ? 0 : ceiling);
         add(part.x, part.y, z0, part.x + part.w, part.y + part.l, z1);
@@ -7672,7 +7685,7 @@ const FloorPlanFacades = {
     const rooms = floorConfigs.flatMap((floorConfig) =>
       (floorConfig?.rooms ?? []).flatMap((definition) => {
         try {
-          const defaultWallHeight = Number(floorConfig?.ceiling_height ?? floorConfig?.wall_max_height ?? 0);
+          const defaultWallHeight = Number(floorConfig?.h ?? 0);
           const resolved = plan.getRoomGeometry(definition.id);
           const parts = definition.parts?.length ? resolved.normalizedParts : null;
           const geometry = resolved.nominalGeometry;
@@ -10309,7 +10322,7 @@ const FloorPlanFacades3D = {
         const floor = floors[floorIndex] || floors[0] || {};
         const floorZ0 = Number(floor.z0 ?? 0);
         const nextZ0 = Number(this.nextFloorAbove(plan, floor)?.z0);
-        const wallMaxHeight = Number(floor.ceiling_height ?? floor.wall_max_height ?? 0);
+        const wallMaxHeight = Number(floor.h ?? 0);
         const defaultHeight = Number.isFinite(nextZ0)
           ? Math.min(Math.max(0, nextZ0 - floorZ0), wallMaxHeight)
           : wallMaxHeight;
@@ -11107,7 +11120,7 @@ const FloorPlanRoofGeometry = {
 
     if (candidates[0]) return candidates[0].z1();
 
-    const wallMaxHeight = Number(owningFloor?.ceiling_height ?? owningFloor?.wall_max_height);
+    const wallMaxHeight = Number(owningFloor?.h);
     if (baseZ0 > 0) return baseZ0;
     if (Number.isFinite(wallMaxHeight) && wallMaxHeight > 0) {
       return baseZ0 + wallMaxHeight;
@@ -12188,7 +12201,7 @@ const FloorPlanWalls = {
           plan.roomFloorConfigs.get(definition.scope) !== floor) continue;
       const wall = plan.independentWalls?.get(source.id);
       if (wall && (wall.z1 <= Number(floor?.z0 ?? 0) + epsilon ||
-          wall.z0 >= Number(floor?.z0 ?? 0) + Number(floor?.ceiling_height ?? 3))) continue;
+          wall.z0 >= Number(floor?.z0 ?? 0) + Number(floor?.h ?? 3))) continue;
       if (!wall) {
         // During preparation, a wall's height can depend on this very item.
         // Only evaluate independent floor/numeric levels at this point.
@@ -12201,7 +12214,7 @@ const FloorPlanWalls = {
         const top = floorLevel(this.topLevel(definition.top));
         const base = floorLevel(definition.base?.level);
         if (top !== null && top <= Number(floor?.z0 ?? 0) + epsilon) continue;
-        if (base !== null && base >= Number(floor?.z0 ?? 0) + Number(floor?.ceiling_height ?? 3)) continue;
+        if (base !== null && base >= Number(floor?.z0 ?? 0) + Number(floor?.h ?? 3)) continue;
       }
       const points = definition.from !== undefined ? [definition.from, definition.to] : definition.path?.points;
       if (!points) continue;
@@ -12803,7 +12816,7 @@ const FloorPlanWalls = {
       try {
         const geometry = part ? FloorPlanGeometryBox.fromGeometry(part) : plan.getRoomGeometry(roomId);
         const floorZ0 = Number(part?.z0 ?? floor.z0 ?? 0);
-        const configuredMaxHeight = Number(floor.ceiling_height ?? floor.wall_max_height);
+        const configuredMaxHeight = Number(floor.h);
         const floorHeight = configuredMaxHeight;
         const explicitHeight = Number(geometry.h());
         let height = explicitHeight > 0 ? explicitHeight : floorHeight;
@@ -13084,7 +13097,7 @@ const FloorPlanWalls = {
         const topZ = roofOnly
           ? Math.max(...roofLimits.map((roof) => roof.peakZ))
           : plan.resolve(this.topLevel(definition.top) ?? (undersideLimits.length ? Math.max(...undersideLimits.map((limit) => limit.peakZ), ...floors.map((floor) =>
-            Number(floor.z0 ?? 0) + Number(floor.ceiling_height ?? floor.wall_max_height ?? 0))) : groundLevel));
+            Number(floor.z0 ?? 0) + Number(floor.h ?? 0))) : groundLevel));
         if (
           !Number.isFinite(thickness) || thickness <= 0 ||
           !Number.isFinite(baseZ) || !Number.isFinite(topZ)
@@ -13850,7 +13863,7 @@ const FloorPlanReferences = {
       )
         return;
       const height = Number(floorConfig.z0 ?? 0);
-      const wallMaxHeight = Number(floorConfig.ceiling_height ?? floorConfig.wall_max_height ?? 0);
+      const wallMaxHeight = Number(floorConfig.h ?? 0);
       plan.references.set(floorConfig.id, {
         z0: () => height,
         z1: () => height + wallMaxHeight,
@@ -14028,7 +14041,7 @@ const FloorPlanReferences = {
           Number(definition.thickness ?? plan.catalog.walls?.thickness ?? 0.12) / 2);
         return plan.resolve(FloorPlanWalls.topLevel(definition.top) ?? (limits.length
           ? Math.max(...limits.map((limit) => limit.peakZ), ...floors.map((floor) =>
-            Number(floor.z0 ?? 0) + Number(floor.ceiling_height ?? floor.wall_max_height ?? 0))) : ground));
+            Number(floor.z0 ?? 0) + Number(floor.h ?? 0))) : ground));
       });
       const reference = Object.fromEntries(["x0", "x1", "xc", "y0", "y1", "yc", "w", "l", "area"]
         .map((method) => [method, () => footprint()[method]() ]));
@@ -16024,7 +16037,7 @@ const FloorPlanTextExport = {
       const nextZ0 = Number(floors[index + 1]?.z0);
       const floorTop = Number.isFinite(nextZ0)
         ? nextZ0
-        : floorZ0 + Number(floor.ceiling_height ?? floor.wall_max_height ?? 0);
+        : floorZ0 + Number(floor.h ?? 0);
       return wall.baseZ < floorTop && wall.topZ > floorZ0;
     });
     return intersectingFloor >= 0 ? intersectingFloor : null;
@@ -16589,7 +16602,7 @@ const FloorPlanStairPath = {
       const geometry = plan.getRoomGeometry(id);
       const floor = plan.roomFloorConfigs.get(id);
       const contains = geometry.normalizedParts.some(part => {
-        const top = part.z0 + (part.h > epsilon ? part.h : Number(floor?.ceiling_height ?? 3));
+        const top = part.z0 + (part.h > epsilon ? part.h : Number(floor?.h ?? 3));
         return point[0] >= part.x - epsilon && point[0] <= part.x + part.w + epsilon &&
           point[1] >= part.y - epsilon && point[1] <= part.y + part.l + epsilon &&
           z >= part.z0 - epsilon && z < top - epsilon;
@@ -16990,7 +17003,7 @@ const FloorPlanBayWindow = {
     const geometry = room.normalizedParts[0];
     const face = this.faces(geometry).find(face => face.side === opening.baySide);
     const floor = plan.roomFloorConfigs.get(roomId);
-    const height = geometry.h > 0 ? geometry.h : Number(floor.ceiling_height ?? floor.wall_max_height);
+    const height = geometry.h > 0 ? geometry.h : Number(floor.h);
     const back = face.side === "back";
     const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const margin = back ? 0 : Math.min(0.12, face.length / 5);

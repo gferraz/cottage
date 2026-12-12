@@ -4,9 +4,10 @@
   "description": "Estrutura de edição JSON/JSONC/JSON5. Referências e colisões são validadas ao carregar a planta.",
   "type": "object",
   "not": {
-    "required": [
-      "z1",
-      "ceiling_height"
+    "anyOf": [
+      { "required": ["z1", "h"] },
+      { "required": ["z1", "ceiling_height"] },
+      { "required": ["z1", "wall_max_height"] }
     ]
   },
   "properties": {
@@ -475,7 +476,14 @@
                   "minLength": 1
                 }
               ],
-              "description": "Cota superior absoluta do piso. Calcula ceiling_height = z1 - z0 e prevalece sobre a altura dos defaults. Não combine com ceiling_height no mesmo piso. Aceita params.nome e ID-do-pavimento.z0/z1; precisa ser superior a z0."
+              "description": "Cota superior absoluta do piso. Calcula h = z1 - z0. Não combine com h ou aliases antigos neste piso. Aceita params.nome e ID-do-pavimento.z0/z1; precisa ser superior a z0."
+            },
+            "h": {
+              "anyOf": [
+                { "type": "number", "exclusiveMinimum": 0 },
+                { "type": "string", "minLength": 1 }
+              ],
+              "description": "Altura do piso a partir de z0; quando z1 não é informado, calcula z1 = z0 + h."
             },
             "ceiling_height": {
               "anyOf": [
@@ -487,7 +495,9 @@
                   "type": "string",
                   "minLength": 1
                 }
-              ]
+              ],
+              "deprecated": true,
+              "description": "Depreciado; use h."
             },
             "wall_max_height": {
               "anyOf": [
@@ -499,7 +509,9 @@
                   "type": "string",
                   "minLength": 1
                 }
-              ]
+              ],
+              "deprecated": true,
+              "description": "Depreciado; use h."
             }
           },
           "additionalProperties": false
@@ -1046,6 +1058,13 @@
         }
       ]
     },
+    "h": {
+      "anyOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ],
+      "description": "Altura do piso a partir de z0; quando z1 não é informado, calcula z1 = z0 + h."
+    },
     "comfort_zones": {
       "type": "boolean",
       "description": "Gera faixas de altura livre por cômodo a partir das interseções das coberturas (1,30 / 2,10 / 3 m)."
@@ -1060,7 +1079,9 @@
           "type": "string",
           "minLength": 1
         }
-      ]
+      ],
+      "deprecated": true,
+      "description": "Depreciado; use h."
     },
     "wall_max_height": {
       "anyOf": [
@@ -1073,7 +1094,8 @@
           "minLength": 1
         }
       ],
-      "description": "Nome antigo de ceiling_height, aceito por compatibilidade."
+              "deprecated": true,
+              "description": "Depreciado; use h."
     },
     "rooms": {
       "type": "array",
@@ -2704,9 +2726,10 @@
     "floor": {
       "type": "object",
       "not": {
-        "required": [
-          "z1",
-          "ceiling_height"
+        "anyOf": [
+          { "required": ["z1", "h"] },
+          { "required": ["z1", "ceiling_height"] },
+          { "required": ["z1", "wall_max_height"] }
         ]
       },
       "properties": {
@@ -2747,7 +2770,14 @@
               "minLength": 1
             }
           ],
-          "description": "Cota superior absoluta do piso. Calcula ceiling_height = z1 - z0 e prevalece sobre a altura dos defaults. Não combine com ceiling_height no mesmo piso. Aceita params.nome e ID-do-pavimento.z0/z1; precisa ser superior a z0."
+          "description": "Cota superior absoluta do piso. Calcula h = z1 - z0. Não combine com h ou aliases antigos neste piso. Aceita params.nome e ID-do-pavimento.z0/z1; precisa ser superior a z0."
+        },
+        "h": {
+          "anyOf": [
+            { "type": "number", "exclusiveMinimum": 0 },
+            { "type": "string", "minLength": 1 }
+          ],
+          "description": "Altura do piso a partir de z0; quando z1 não é informado, calcula z1 = z0 + h."
         },
         "ceiling_height": {
           "anyOf": [
@@ -2759,7 +2789,9 @@
               "type": "string",
               "minLength": 1
             }
-          ]
+          ],
+          "deprecated": true,
+          "description": "Depreciado; use h."
         },
         "wall_max_height": {
           "anyOf": [
@@ -2772,7 +2804,8 @@
               "minLength": 1
             }
           ],
-          "description": "Nome antigo de ceiling_height, aceito por compatibilidade."
+          "deprecated": true,
+          "description": "Depreciado; use h."
         },
         "rooms": {
           "type": "array",

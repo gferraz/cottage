@@ -21,7 +21,7 @@
     // thickness é vertical: 0,30 / cos(51°), arredondado para cima.
     // A superfície de referência representa o acabamento interno; volume acima dela.
     roofs: { type: "gable", pitch: 51, thickness: 0.477, rake: 0.5, eaves: { pitch: 30 } },
-    floors: { ceiling_height: "params.floor_height" }
+    floors: { h: "params.floor_height" }
   },
   // Parâmetros
   parameters: {

@@ -8,7 +8,7 @@
   },
   floors: [
     {
-      id: "ground", label: "Térreo", z0: 0, ceiling_height: 3.2,
+      id: "ground", label: "Térreo", z0: 0, h: 3.2,
       rooms: [{
         id: "sala", label: "Sala", pos: [-6, 0], size: [6, 4], walls: "solid",
         doors: [{ id: "entrada", from: "right", dx: 1 }],
@@ -22,7 +22,7 @@
       openings: [{ id: "vao-pisos", from: "ground", to: "upper", pos: [-5, 2], size: [1, 1] }],
     },
     {
-      id: "upper", windows: [{ id: "janela-superior", from: "quarto.front", dx: "quarto.w - 3.2" }], label: "Superior", z0: 3.2, ceiling_height: 3,
+      id: "upper", windows: [{ id: "janela-superior", from: "quarto.front", dx: "quarto.w - 3.2" }], label: "Superior", z0: 3.2, h: 3,
       rooms: [{
         id: "quarto", label: "Quarto", pos: [-6, 0], size: [6, 4], walls: "solid",
         doors: [{ id: "porta-superior", from: "left", dx: 1, w: 0.8 }],

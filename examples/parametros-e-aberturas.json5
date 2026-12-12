@@ -10,7 +10,7 @@
   },
   config: {
     walls: { thickness: "params.wall_thickness", color: "desejo-ambar" },
-    floors: { ceiling_height: "params.ground_height" },
+    floors: { h: "params.ground_height" },
     windows: { w: 0.9, h: 1.5, z0: 0.9 }
   },
   floors: [{

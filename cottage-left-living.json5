@@ -8,7 +8,7 @@
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
   viewport: { size: [24, 24], origin: [-25, 1] },
   config: {
-    floors: { ceiling_height: "params.floor_height" },
+    floors: { h: "params.floor_height" },
     roofs: { rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
     walls: { thickness: 0.12, color: "reboco-marfim" },
     windows: { leaves: ["sliding"], glazing: { columns: 4, rows: 4 }, framing: { frame: 0.05, mullion: 0.025, color: "#f3f0e8" } }

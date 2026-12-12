@@ -45,15 +45,16 @@ const FloorPlanValidation = {
     floors.forEach((floor, index) => {
       const label = floor.id || `piso ${index + 1}`;
       const z0 = Number(floor.z0);
-      const wallMaxHeight = Number(floor.ceiling_height ?? floor.wall_max_height);
+      const height = Number(floor.h);
       if (!Number.isFinite(z0)) {
         errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: z0 precisa ser numérico` });
       }
-      if (floor.z1 !== undefined && (!Number.isFinite(Number(floor.z1)) || Number(floor.z1) <= z0)) {
-        errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: z1 precisa ser numérico e superior a z0` });
+      if (!Number.isFinite(height) || height <= 0) {
+        errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: h precisa ser positivo` });
       }
-      if (floor.z1 === undefined && (!Number.isFinite(wallMaxHeight) || wallMaxHeight <= 0)) {
-        errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: ceiling_height precisa ser positivo` });
+      if (Number.isFinite(height) && height > 0 &&
+          (!Number.isFinite(Number(floor.z1)) || Number(floor.z1) <= z0)) {
+        errors.push({ category: "floor", id: floor.id, opening: floor, message: `${label}: z1 precisa ser numérico e superior a z0` });
       }
     });
     return errors;

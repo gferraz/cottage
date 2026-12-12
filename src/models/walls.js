@@ -57,7 +57,7 @@ const FloorPlanWalls = {
           plan.roomFloorConfigs.get(definition.scope) !== floor) continue;
       const wall = plan.independentWalls?.get(source.id);
       if (wall && (wall.z1 <= Number(floor?.z0 ?? 0) + epsilon ||
-          wall.z0 >= Number(floor?.z0 ?? 0) + Number(floor?.ceiling_height ?? 3))) continue;
+          wall.z0 >= Number(floor?.z0 ?? 0) + Number(floor?.h ?? 3))) continue;
       if (!wall) {
         // During preparation, a wall's height can depend on this very item.
         // Only evaluate independent floor/numeric levels at this point.
@@ -70,7 +70,7 @@ const FloorPlanWalls = {
         const top = floorLevel(this.topLevel(definition.top));
         const base = floorLevel(definition.base?.level);
         if (top !== null && top <= Number(floor?.z0 ?? 0) + epsilon) continue;
-        if (base !== null && base >= Number(floor?.z0 ?? 0) + Number(floor?.ceiling_height ?? 3)) continue;
+        if (base !== null && base >= Number(floor?.z0 ?? 0) + Number(floor?.h ?? 3)) continue;
       }
       const points = definition.from !== undefined ? [definition.from, definition.to] : definition.path?.points;
       if (!points) continue;
@@ -672,7 +672,7 @@ const FloorPlanWalls = {
       try {
         const geometry = part ? FloorPlanGeometryBox.fromGeometry(part) : plan.getRoomGeometry(roomId);
         const floorZ0 = Number(part?.z0 ?? floor.z0 ?? 0);
-        const configuredMaxHeight = Number(floor.ceiling_height ?? floor.wall_max_height);
+        const configuredMaxHeight = Number(floor.h);
         const floorHeight = configuredMaxHeight;
         const explicitHeight = Number(geometry.h());
         let height = explicitHeight > 0 ? explicitHeight : floorHeight;
@@ -953,7 +953,7 @@ const FloorPlanWalls = {
         const topZ = roofOnly
           ? Math.max(...roofLimits.map((roof) => roof.peakZ))
           : plan.resolve(this.topLevel(definition.top) ?? (undersideLimits.length ? Math.max(...undersideLimits.map((limit) => limit.peakZ), ...floors.map((floor) =>
-            Number(floor.z0 ?? 0) + Number(floor.ceiling_height ?? floor.wall_max_height ?? 0))) : groundLevel));
+            Number(floor.z0 ?? 0) + Number(floor.h ?? 0))) : groundLevel));
         if (
           !Number.isFinite(thickness) || thickness <= 0 ||
           !Number.isFinite(baseZ) || !Number.isFinite(topZ)

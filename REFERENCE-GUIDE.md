@@ -30,7 +30,7 @@ Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID g
   summary: "Estudo de dois pavimentos",
   parameters: { altura: 3.0, parede: 0.12 },
   config: {
-    floors: { ceiling_height: "params.altura" },
+    floors: { h: "params.altura" },
     walls: { thickness: "params.parede", color: "desejo-ambar" },
     doors: { w: 0.8, h: 2.1, z0: 0 },
     windows: { w: 1.2, h: 1.0, z0: 0.9 },
@@ -54,7 +54,7 @@ Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID g
 
 Campos frequentes da raiz: `$schema`, `coordinate_system`, `title`, `summary`, `coordinates`, `parameters`, `config`, `viewport`, `terrain`, `building`, `theme`, `solar`, `item-types`, `paths`, `zones`, `floors`, `walls`, `roofs`, `guides`, `stairs`, `slab` e, em planta de nível único, coleções como `rooms`, `items`, `openings`, `windows` e `doors`. O schema lista a estrutura integral.
 
-Uma planta simples, sem coleção de pisos, também pode declarar `rooms`, `items`, `walls`, `roofs`, `stairs`, `doors`, `windows`, `openings`, `z0` e `ceiling_height` diretamente na raiz. Em projetos com `floors`, as coleções próprias de cada piso ficam em `floors[n]`; paredes, telhados, caminhos e escadas independentes também podem ser coleções de projeto.
+Uma planta simples, sem coleção de pisos, também pode declarar `rooms`, `items`, `walls`, `roofs`, `stairs`, `doors`, `windows`, `openings`, `z0` e `h` ou `z1` diretamente na raiz. Em projetos com `floors`, as coleções próprias de cada piso ficam em `floors[n]`; paredes, telhados, caminhos e escadas independentes também podem ser coleções de projeto.
 
 ## 3. Coordenadas e formas geométricas
 
@@ -104,7 +104,7 @@ parameters: {
 },
 config: {
   walls: { thickness: "params.wall" },
-  floors: { ceiling_height: "params.floor_height" },
+  floors: { h: "params.floor_height" },
 },
 ```
 
@@ -114,7 +114,7 @@ Uma expressão é uma string. Operadores suportados: `+`, `-`, `*`, `/` e parên
 { id: "living", pos: [0, 0], size: [5, 4] }
 { id: "dining", pos: ["living.x1 + 0.2", "living.y0"], size: [3, 3] }
 { id: "desk", pos: ["params.room_width / 2", 1] }
-{ id: "upper", z0: "ground.z1 + 0.1", ceiling_height: 2.7 }
+{ id: "upper", z0: "ground.z1 + 0.1", h: 2.7 }
 ```
 
 Propriedades geométricas comuns: `x0`, `x1`, `xc`, `y0`, `y1`, `yc`, `z0`, `z1`, `zc`, `w`, `l`, `h` e `area`. Referências podem depender de outras referências, mas ciclos, IDs ausentes, nomes de parâmetros desconhecidos e divisões inválidas produzem erros. Parâmetros não podem usar referências a cômodos.
@@ -127,7 +127,7 @@ Dentro de `rooms[].items`, coordenadas numéricas são locais ao canto mínimo d
 
 ```json5
 config: {
-  floors: { ceiling_height: 3, wall_max_height: 2.8 },
+  floors: { h: 3 },
   walls: { base: 0, thickness: 0.12, top: "roofs", color: "desejo-ambar" },
   roofs: { type: "gable", pitch: 30, eave: 0.3, rake: 0.2 },
   doors: { w: 0.8, h: 2.1, z0: 0 },
@@ -141,7 +141,7 @@ theme: { colors: { wall: "#38332e", furniture: "#a98260" } },
 
 ## 6. Pavimentos
 
-Cada objeto de `floors` define `id`, `label`, `z0`, `rooms` e pode conter `items`, `doors`, `windows`, `openings`, `roofs`, `zones`, `guides`, `stairs`, `slab`, `visible`, `storey`, `ceiling_height` e `z1`.
+Cada objeto de `floors` define `id`, `label`, `z0`, `rooms` e pode conter `items`, `doors`, `windows`, `openings`, `roofs`, `zones`, `guides`, `stairs`, `slab`, `visible`, `storey` e `h` ou `z1`.
 
 ```json5
 {
@@ -152,7 +152,7 @@ Cada objeto de `floors` define `id`, `label`, `z0`, `rooms` e pode conter `items
 }
 ```
 
-Use `z0` para a cota inferior e `ceiling_height` para a altura padrão. Alternativamente, `z1` determina a cota superior e a altura é inferida; não declare `z1` e `ceiling_height` simultaneamente no mesmo piso. Cotas de outros pisos são resolvidas independente da ordem no arquivo. `storey` agrupa níveis relacionados na apresentação.
+Use `z0` para a cota inferior e `h` para a altura; o sistema calcula `z1 = z0 + h`. Alternativamente, informe `z1` e o sistema calcula `h = z1 - z0`. Não declare `h` e `z1` simultaneamente no mesmo piso. `config.floors.h` define uma altura padrão. `ceiling_height` e `wall_max_height` ainda são aceitos, mas estão depreciados e geram avisos. Cotas de outros pisos são resolvidas independente da ordem no arquivo. `storey` agrupa níveis relacionados na apresentação.
 
 Uma laje é definida por `slab: { id?, label?, thickness?, openings? }`; `slab: false` omite a laje. Uma abertura de laje pode ter `id` e `rectangle`, ou `parts` com retângulos:
 
@@ -331,7 +331,7 @@ Os nomes de campo específicos e enumerações de terreno, caminhos, zonas e gui
 - Dimensões como largura, altura, espessura e passo precisam respeitar os limites indicados no schema.
 - Expressões são strings: escreva `"params.wall * 2"`, não `params.wall * 2`.
 - Strings de referência e enums são sensíveis à grafia: use, por exemplo, `"cartesian"`, `"gable"`, `"sliding"`.
-- Não combine `z1` e `ceiling_height` no mesmo piso.
+- Não combine `z1` e `h` no mesmo piso.
 - Referências circulares de geometria ou parâmetros são inválidas.
 - Paredes, portas e janelas devem caber na geometria e nos limites verticais correspondentes.
 - A sintaxe depreciada ainda pode ser carregada, mas o aplicativo pode exibir aviso de migração.

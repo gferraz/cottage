@@ -37,7 +37,7 @@ const FloorPlanStairPath = {
       const geometry = plan.getRoomGeometry(id);
       const floor = plan.roomFloorConfigs.get(id);
       const contains = geometry.normalizedParts.some(part => {
-        const top = part.z0 + (part.h > epsilon ? part.h : Number(floor?.ceiling_height ?? 3));
+        const top = part.z0 + (part.h > epsilon ? part.h : Number(floor?.h ?? 3));
         return point[0] >= part.x - epsilon && point[0] <= part.x + part.w + epsilon &&
           point[1] >= part.y - epsilon && point[1] <= part.y + part.l + epsilon &&
           z >= part.z0 - epsilon && z < top - epsilon;

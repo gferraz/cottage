@@ -5,7 +5,7 @@
   config: { stairs: { width: 1.2, riser: 0.17, tread: 0.28 } },
   floors: [
     {
-      id: "ground", label: "Térreo", z0: 0, ceiling_height: 3.06,
+      id: "ground", label: "Térreo", z0: 0, h: 3.06,
       rooms: [{ id: "stair-yard", label: "Pátio das escadas", type: "outdoor", pos: [-14, 0], size: [14, 14], walls: [] }],
       stairs: [
         {
@@ -30,6 +30,6 @@
         },
       ],
     },
-    { id: "upper", label: "Superior", z0: 3.06, ceiling_height: 2.7 },
+    { id: "upper", label: "Superior", z0: 3.06, h: 2.7 },
   ],
 }
