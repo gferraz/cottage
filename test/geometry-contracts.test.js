@@ -144,6 +144,17 @@ test("rotation anchors the rotated footprint at pos while retaining local dimens
   assert.deepEqual(source, original);
 });
 
+test("authored heights survive normalization and matching elevations tolerate float noise", () => {
+  const plan = prepare({ floors: [{ id: "ground", z0: 0, h: 3, rooms: [] }] });
+  const height = plan.normalizeGeometry({ pos: [0, 0, 3], size: [1, 1, 0.55], z1: 3.55 });
+  assert.equal(height.h, 0.55);
+  assert.equal(height.z1, 3.55);
+  const decimal = plan.normalizeGeometry({ x: 0, y: 0, w: 1, l: 1, z0: 1.1, z1: 3.2, h: 2.1 });
+  assert.equal(decimal.h, 2.1);
+  assert.throws(() => plan.normalizeGeometry({ x: 0, y: 0, w: 1, l: 1, z0: 1.1, z1: 3.2, h: 2.11 }),
+    /h deve corresponder/);
+});
+
 test("floor-scoped normalization restores its caller elevation after success and failure", () => {
   const plan = prepare(fixture());
   plan.currentFloorHeight = 17;

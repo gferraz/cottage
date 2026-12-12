@@ -455,9 +455,11 @@ const FloorPlanGeometryDomain = {
     const authoredZ1 = data.z1 === undefined ? authoredZ0 + plan.resolve(hValue ?? 0) : plan.resolve(data.z1, { z0: authoredZ0 });
     const z0 = Math.min(authoredZ0, authoredZ1);
     const z1 = Math.max(authoredZ0, authoredZ1);
-    const h = z1 - z0;
+    const resolvedHeight = hValue === undefined ? undefined : plan.resolve(hValue);
+    const h = resolvedHeight ?? z1 - z0;
     if (![authoredZ0, authoredZ1].every(Number.isFinite) ||
-        (data.z1 !== undefined && hValue !== undefined && plan.resolve(hValue) !== Math.abs(authoredZ1 - authoredZ0))) {
+        (data.z1 !== undefined && resolvedHeight !== undefined &&
+          Math.abs(resolvedHeight - Math.abs(authoredZ1 - authoredZ0)) > 1e-9)) {
       throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
     }
 

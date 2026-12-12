@@ -106,7 +106,7 @@ test('window types and glazing generate distinct facade symbols and validate sub
     assert.ok(lines.every(l => l.points.every(n => n >= 0 && n <= 1)));
   }
   for (const columns of [0, -1, 1.5, 33, '2']) assert.throws(() => FloorPlanOpenings.windowAppearance({ glazing: { columns } }), /grade de vidros/);
-  assert.throws(() => FloorPlanOpenings.windowAppearance({ windowType: 'unknown' }), /Tipo de abertura de janela/);
+  assert.throws(() => FloorPlanOpenings.windowAppearance({ type: 'unknown' }), /Tipo de abertura de janela/);
 });
 
 test('composite windows validate equal fixed and sliding leaves', () => {

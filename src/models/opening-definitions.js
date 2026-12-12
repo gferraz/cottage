@@ -12,7 +12,7 @@ const FloorPlanOpeningDefinitions = {
   windowAppearance(opening) {
     const type = opening.leaves?.length === 1
       ? opening.leaves[0]
-      : opening.windowType ?? (Object.hasOwn(this.types, opening.type) ? opening.type : "fixed");
+      : opening.windowType ?? (opening.type === undefined || opening.type === "window" ? "fixed" : opening.type);
     if (!Object.hasOwn(this.types, type)) throw new Error(`Tipo de abertura de janela inválido: ${type}`);
     const direction = opening.direction ?? "right";
     if (!Object.hasOwn({ left: true, right: true, up: true, down: true }, direction)) {
