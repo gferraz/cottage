@@ -85,7 +85,12 @@ Várias entidades retangulares aceitam estas formas equivalentes:
 { from: [2, 3], to: [6, 8] }
 ```
 
-Na forma por limites, `x0/y0/z0` e `x1/y1/z1` são coordenadas, não dimensões. O envelope final usa os menores valores como início e os maiores como fim; assim, qualquer coordenada pode ser negativa e os limites podem ser declarados em ordem inversa. `w = |x1 - x0|`, `l = |y1 - y0|` e `h = |z1 - z0|` são sempre comprimentos não negativos. `z0` sozinho define o nível inicial; `z1` pode ser omitido (altura zero) ou usado como limite vertical. Os campos `x` e `y` da forma `x/y/w/l` continuam aceitos por compatibilidade, mas estão depreciados; migre para `x0/y0/x1/y1` ou `pos/size`. Para a extensão vertical, informe `z0` e `z1`; `h` permanece aceito na forma dimensional antiga. Não combine a forma por limites X/Y com `x/y/w/l`, `pos/size`, `from/to`, `rectangle`, `inset` ou `outset`.
+Na forma por limites, `x0/y0/z0` e `x1/y1/z1` são coordenadas, não dimensões. O envelope final usa os menores valores como início e os maiores como fim; assim, qualquer coordenada pode ser negativa e os limites podem ser declarados em ordem inversa. `w = |x1 - x0|`, `l = |y1 - y0|` e `h = |z1 - z0|` são sempre comprimentos não negativos. Também se pode posicionar pelos centros: `xc` com `w`, `yc` com `l`, e `zc` com `z0` e `h` ou `z1`. Um centro pode ser combinado com um limite e a dimensão correspondente para calcular o limite oposto. Se centro e dois limites forem informados, eles precisam concordar. Os campos `x` e `y` da forma `x/y/w/l` continuam aceitos por compatibilidade, mas estão depreciados; migre para `x0/y0/x1/y1` ou `pos/size`. Não combine a forma por limites/centros com `pos/size`, `from/to`, `rectangle`, `inset` ou `outset`.
+
+```json5
+// Caixa centrada em (xc, yc, zc), com dimensões 4 × 3 × 2
+{ xc: 2, yc: 1.5, z0: 0, zc: 1, w: 4, l: 3, h: 2 }
+```
 
 `rotation` gira a geometria em graus. `inset: ["id", dx, dy]` cria uma forma recuada em relação a uma referência; `outset: ["id", dx, dy]` a amplia. `copy: "id"` reutiliza a geometria retangular de outro elemento. `copy` não deve ser combinado com outra forma geométrica. Entidades compostas podem aceitar `parts`; cada parte tem seu próprio ID e geometria.
 

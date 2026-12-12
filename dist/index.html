@@ -17214,26 +17214,47 @@ const FloorPlanGeometryDomain = {
     if (data.inset !== undefined && data.outset !== undefined) {
       throw new Error("Uma geometria não pode combinar inset e outset");
     }
-    const planarLimitKeys = ["x0", "y0", "x1", "y1"];
+    const planarLimitKeys = ["x0", "y0", "x1", "y1", "xc", "yc"];
     if (planarLimitKeys.some((key) => data[key] !== undefined)) {
-      if (["x0", "y0", "x1", "y1"].some((key) => data[key] === undefined)) {
-        throw new Error("A geometria por limites precisa de x0, y0, x1 e y1");
-      }
       const conflictingKeys = ["from", "to", "pos", "size", "rectangle", "inset", "outset", "x", "y", "w", "l", "parts"];
       if (conflictingKeys.some((key) => data[key] !== undefined)) {
         throw new Error("Limites x0/y0/x1/y1 não podem ser combinados com outra definição geométrica");
       }
-      const x0 = plan.resolve(data.x0);
-      const y0 = plan.resolve(data.y0);
-      const x1 = plan.resolve(data.x1, { x0, y0, z0: plan.resolve(data.z0 ?? plan.currentFloorHeight) });
-      const y1 = plan.resolve(data.y1, { x0, y0, z0: plan.resolve(data.z0 ?? plan.currentFloorHeight) });
       const authoredZ0 = plan.resolve(data.z0 ?? plan.currentFloorHeight);
-      const authoredZ1 = plan.resolve(data.z1 ?? authoredZ0, { x0, y0, z0: authoredZ0 });
-      if (![x0, y0, x1, y1, authoredZ0, authoredZ1].every(Number.isFinite) || x0 === x1 || y0 === y1) {
-        throw new Error("Os limites da geometria precisam ser numéricos e ter largura e comprimento diferentes de zero");
+      const origin = { z0: authoredZ0 };
+      const bounds = (lowKey, highKey, centerKey, sizeKey) => {
+        const low = data[lowKey] === undefined ? undefined : plan.resolve(data[lowKey], origin);
+        const high = data[highKey] === undefined ? undefined : plan.resolve(data[highKey], origin);
+        const center = data[centerKey] === undefined ? undefined : plan.resolve(data[centerKey], origin);
+        const size = data[sizeKey] === undefined ? undefined : plan.resolve(data[sizeKey], origin);
+        if ([low, high, center, size].some(value => value !== undefined && !Number.isFinite(value)) ||
+            (size !== undefined && size <= 0) || (low === undefined && high === undefined && center === undefined) ||
+            (low !== undefined && high !== undefined && center !== undefined && Math.abs((low + high) / 2 - center) > 1e-9) ||
+            (low !== undefined && high !== undefined && size !== undefined && Math.abs(Math.abs(high - low) - size) > 1e-9) ||
+            (center !== undefined && size !== undefined && low !== undefined && Math.abs((low + (low + size)) / 2 - center) > 1e-9) ||
+            (center !== undefined && size !== undefined && high !== undefined && Math.abs((high - size + high) / 2 - center) > 1e-9) ||
+            (center !== undefined && low !== undefined && high === undefined && size === undefined) ||
+            (center !== undefined && high !== undefined && low === undefined && size === undefined)) {
+          throw new Error(`Informe ${lowKey}/${highKey}, ou ${centerKey} com ${sizeKey} ou um limite`);
+        }
+        let a = low, b = high;
+        if (a === undefined && b === undefined) { a = center - size / 2; b = center + size / 2; }
+        else if (a === undefined) a = center === undefined ? b - size : 2 * center - b;
+        else if (b === undefined) b = center === undefined ? a + size : 2 * center - a;
+        if (center !== undefined && size !== undefined && Math.abs(Math.abs(b - a) - size) > 1e-9)
+          throw new Error(`${centerKey} e ${sizeKey} não correspondem aos limites`);
+        return [Math.min(a, b), Math.max(a, b)];
+      };
+      const [x0, x1] = bounds("x0", "x1", "xc", "w");
+      const [y0, y1] = bounds("y0", "y1", "yc", "l");
+      const authoredZ1 = data.z1 === undefined ? (data.h === undefined ? authoredZ0 : authoredZ0 + plan.resolve(data.h)) : plan.resolve(data.z1, { x0, y0, z0: authoredZ0 });
+      const zCenter = data.zc === undefined ? undefined : plan.resolve(data.zc, { x0, y0, z0: authoredZ0 });
+      if (zCenter !== undefined) {
+        if (data.z1 === undefined && data.h === undefined) throw new Error("zc precisa ser combinado com z0 e z1 ou h");
+        const derivedBottom = data.z1 === undefined ? authoredZ0 : Math.min(authoredZ0, authoredZ1);
+        const derivedTop = data.z1 === undefined ? authoredZ1 : Math.max(authoredZ0, authoredZ1);
+        if (Math.abs((derivedBottom + derivedTop) / 2 - zCenter) > 1e-9) throw new Error("zc não corresponde a z0/z1 ou z0/h");
       }
-      const w = Math.abs(x1 - x0);
-      const l = Math.abs(y1 - y0);
       const z0 = Math.min(authoredZ0, authoredZ1);
       const z1 = Math.max(authoredZ0, authoredZ1);
       const h = z1 - z0;
@@ -17243,7 +17264,7 @@ const FloorPlanGeometryDomain = {
       const stairAxis = stairAxisFor(data, w, l);
       return {
         ...data,
-        x: Math.min(x0, x1), y: Math.min(y0, y1), w, l,
+        x: x0, y: y0, w: x1 - x0, l: y1 - y0,
         z0: Math.min(z0, z1), z1: Math.max(z0, z1), h,
         ...(isStair ? {
           stairAxis,
