@@ -78,9 +78,9 @@ test("legacy input converts once to the same Cartesian room and openings", () =>
 test("converted geometry-copy example matches its legacy source in the Cartesian model", () => {
   const read = file => FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, "..", file), "utf8"));
   const oldPlan = newPlan(), newPlanInstance = newPlan();
-  const oldPrepared = oldPlan.prepareProject(read("examples/legacy/copiar-geometria.json5"),
+  const oldPrepared = oldPlan.prepareProject(read("plans/examples/legacy/copiar-geometria.json5"),
     { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
-  const newPrepared = newPlanInstance.prepareProject(read("examples/copiar-geometria.json5"),
+  const newPrepared = newPlanInstance.prepareProject(read("plans/examples/copiar-geometria.json5"),
     { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
   assert.deepEqual(oldPrepared.errors, []);
   assert.deepEqual(newPrepared.errors, []);
@@ -94,8 +94,8 @@ test("converted geometry-copy example matches its legacy source in the Cartesian
 test("converted parameter example preserves room and opening geometry", () => {
   const read = file => FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, "..", file), "utf8"));
   for (const width of [4, 6]) {
-    const legacy = read("examples/legacy/parametros-e-aberturas.json5");
-    const cartesian = read("examples/parametros-e-aberturas.json5");
+    const legacy = read("plans/examples/legacy/parametros-e-aberturas.json5");
+    const cartesian = read("plans/examples/parametros-e-aberturas.json5");
     legacy.parameters.room_width = cartesian.parameters.room_width = width;
     const a = newPlan(), b = newPlan();
     const first = a.prepareProject(legacy, { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
@@ -117,8 +117,8 @@ for (const [name, ids] of [["itens-por-comodo", ["quarto", "sala"]], ["portas-ja
   test(`converted ${name} example preserves rooms, items and openings`, () => {
     const read = file => FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, "..", file), "utf8"));
     const a = newPlan(), b = newPlan();
-    const first = a.prepareProject(read(`examples/legacy/${name}.json5`), { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
-    const second = b.prepareProject(read(`examples/${name}.json5`), { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
+    const first = a.prepareProject(read(`plans/examples/legacy/${name}.json5`), { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
+    const second = b.prepareProject(read(`plans/examples/${name}.json5`), { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
     assert.deepEqual(first.errors, []);
     assert.deepEqual(second.errors, []);
     const bounds = plan => ids.map(id => { const room = plan.getRoomGeometry(id);
@@ -141,8 +141,8 @@ for (const [name, ids] of [["itens-por-comodo", ["quarto", "sala"]], ["portas-ja
 test("converted staircase example preserves all flight and landing geometry", () => {
   const read = file => FloorPlanParser.parse(fs.readFileSync(path.resolve(__dirname, "..", file), "utf8"));
   const a = newPlan(), b = newPlan();
-  const first = a.prepareProject(read("examples/legacy/escadas-percurso.json5"), { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
-  const second = b.prepareProject(read("examples/escadas-percurso.json5"), { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
+  const first = a.prepareProject(read("plans/examples/legacy/escadas-percurso.json5"), { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian });
+  const second = b.prepareProject(read("plans/examples/escadas-percurso.json5"), { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
   assert.deepEqual(first.errors, []);
   assert.deepEqual(second.errors, []);
   const parts = plan => ["stairs", "entry-stairs"].flatMap(id => plan.getRoomGeometry(id).normalizedParts.map(part => [
@@ -487,8 +487,9 @@ test("migrated site plans preserve the physical position of each building refere
   ];
   const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
   for (const file of plans) {
-    const convertedPath = fs.existsSync(file) ? file : `archive/${file}`;
-    const original = read(`migration/legacy-site/${file}`), converted = read(convertedPath);
+    const convertedPath = fs.existsSync(file) ? file
+      : fs.existsSync(path.join("plans", file)) ? path.join("plans", file) : `plans/archive/${file}`;
+    const original = read(`plans/migration/legacy-site/${file}`), converted = read(convertedPath);
     const a = newPlan(), b = newPlan();
     a.prepareProject(original);
     b.prepareProject(converted, { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
@@ -507,7 +508,7 @@ test("migrated site plans preserve the physical position of each building refere
 test("migrated terrain grid preserves elevations at the same physical points", () => {
   require('../src/models/metrics');
   const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
-  const source = read("migration/legacy-site/cottage-left-living.json5"), migrated = read("cottage-left-living.json5");
+  const source = read("plans/migration/legacy-site/cottage-left-living.json5"), migrated = read("plans/cottage-left-living.json5");
   const a = newPlan(), b = newPlan();
   a.prepareProject(source);
   b.prepareProject(migrated, { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect });
@@ -526,8 +527,8 @@ test("migrated terrain grid preserves elevations at the same physical points", (
 
 test("active site plans prepare in Cartesian coordinates without changing their placement", () => {
   require('../src/models/metrics');
-  for (const file of ["archive/cottage-ferraz-cesar-2-level-floors.json5", "cottage-ferraz-cesar-v1.0.json5",
-    "archive/cottage-ferraz-cesar-pisos-livres.json5", "cottage-left-living.json5", "archive/kitnets-balneario-camboriu.json5"]) {
+  for (const file of ["plans/archive/cottage-ferraz-cesar-2-level-floors.json5", "plans/cottage-ferraz-cesar-v1.0.json5",
+    "plans/archive/cottage-ferraz-cesar-pisos-livres.json5", "plans/cottage-left-living.json5", "plans/archive/kitnets-balneario-camboriu.json5"]) {
     const source = FloorPlanParser.parse(fs.readFileSync(file, "utf8"));
     const expected = structuredClone(source.building.position);
     const plan = newPlan();
@@ -574,7 +575,7 @@ test("the default model uses the Cartesian frame without reflecting input geomet
 
 test("legacy terrain placement is converted once while preserving the source", () => {
   require('../src/models/metrics');
-  const input = FloorPlanParser.parse(fs.readFileSync('archive/cottage-ferraz-cesar-front-gables.json5', 'utf8'));
+  const input = FloorPlanParser.parse(fs.readFileSync('plans/archive/cottage-ferraz-cesar-front-gables.json5', 'utf8'));
   const before = structuredClone(input.building.position);
   const plan = newPlan();
   plan.prepareProject(input);

@@ -1,0 +1,5919 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Planta da casa",
+  "description": "Estrutura de edição JSON/JSONC/JSON5. Referências e colisões são validadas ao carregar a planta.",
+  "type": "object",
+  "not": {
+    "anyOf": [
+      { "required": ["z1", "h"] },
+      { "required": ["z1", "ceiling_height"] },
+      { "required": ["z1", "wall_max_height"] }
+    ]
+  },
+  "properties": {
+    "coordinate_system": {
+      "enum": [
+        "cartesian",
+        "legacy"
+      ],
+      "description": "cartesian é o padrão: X cresce para a direita e Y para os fundos. legacy identifica o referencial anterior, com X espelhado, e está depreciado. Terreno e implantação usam o referencial cartesiano comum."
+    },
+    "$schema": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "coordinates": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "description": "Número, referência geométrica ou expressão com params.nome."
+          }
+        ]
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "parameters": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "description": "Número, referência geométrica ou expressão com params.nome."
+          }
+        ]
+      },
+      "description": "Medidas nomeadas; use params.nome. Parâmetros aceitam números e expressões entre parâmetros, sem referências geométricas."
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "room_wall_sides": {
+          "const": "house",
+          "description": "Em rooms[].walls e nas paredes das partes, left é a esquerda da casa (x1 na planta) e right é a direita (x0). Sem esta opção, left é x0 e right é x1."
+        },
+        "walls": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Cota absoluta em metros, expressão ou terrain."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Número, referência geométrica ou expressão com params.nome."
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "level"
+                  ],
+                  "additionalProperties": false,
+                  "deprecated": true
+                }
+              ]
+            },
+            "top": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "description": "Cota absoluta do topo em metros."
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Cota em expressão (ex.: upper-rear.z0 - 0.15), ID do objeto superior, ou roofs para o conjunto de telhados."
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Número, referência geométrica ou expressão com params.nome."
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "level"
+                  ],
+                  "additionalProperties": false,
+                  "deprecated": true
+                },
+                {
+                  "$ref": "#/definitions/undersideTop",
+                  "deprecated": true
+                }
+              ]
+            },
+            "thickness": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "color": {
+              "type": "string",
+              "description": "Token do catálogo (ex.: desejo-ambar, blue) ou cor CSS."
+            }
+          },
+          "additionalProperties": false
+        },
+        "roofs": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": [
+                "gable",
+                "shed"
+              ]
+            },
+            "pitch": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 90
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "eave": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  ]
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "rake": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  ]
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "slope": {
+              "enum": [
+                "top",
+                "right",
+                "bottom",
+                "left"
+              ],
+              "description": "Caimento do shed; longitudinal: left/right; transverse: top/bottom."
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Espessura vertical da cobertura no 3D, em metros. Padrão: 0.12."
+            },
+            "eaves": {
+              "type": "object",
+              "description": "Beirais: left/right correspondem ao primeiro/segundo lado de eave, no eixo transversal ao caimento da cumeeira.",
+              "properties": {
+                "left": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "right": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "pitch": {
+                  "description": "Inclinação do beiral em graus; ausente: segue pitch do telhado.",
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "exclusiveMaximum": 90
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "openings": {
+          "type": "object",
+          "properties": {
+            "door": {
+              "type": "object",
+              "properties": {
+                "w": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                },
+                "h": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                },
+                "z0": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "deprecated": true
+            },
+            "window": {
+              "type": "object",
+              "properties": {
+                "w": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                },
+                "h": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                },
+                "z0": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "deprecated": true
+            },
+            "opening": {
+              "type": "object",
+              "properties": {
+                "w": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                },
+                "h": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                },
+                "z0": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "deprecated": true
+            },
+            "w": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "h": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "z0": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Número, referência geométrica ou expressão com params.nome."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "floors": {
+          "type": "object",
+          "properties": {
+            "z1": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ],
+              "description": "Cota superior absoluta do piso. Calcula h = z1 - z0. Não combine com h ou aliases antigos neste piso. Aceita params.nome e ID-do-pavimento.z0/z1; precisa ser superior a z0."
+            },
+            "h": {
+              "anyOf": [
+                { "type": "number", "exclusiveMinimum": 0 },
+                { "type": "string", "minLength": 1 }
+              ],
+              "description": "Altura do piso a partir de z0; quando z1 não é informado, calcula z1 = z0 + h."
+            },
+            "ceiling_height": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ],
+              "deprecated": true,
+              "description": "Depreciado; use h."
+            },
+            "wall_max_height": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ],
+              "deprecated": true,
+              "description": "Depreciado; use h."
+            }
+          },
+          "additionalProperties": false
+        },
+        "doors": {
+          "type": "object",
+          "properties": {
+            "w": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "h": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "z0": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Número, referência geométrica ou expressão com params.nome."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "windows": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Modelo padrão de janela em lib/windows.json5."
+            },
+            "leaves": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["fixed", "sliding", "casement", "awning", "tilt"] },
+              "minItems": 1,
+              "maxItems": 32
+            },
+            "arrangement": {
+              "type": "string",
+              "enum": ["side-by-side", "stacked"],
+              "default": "side-by-side",
+              "description": "Disposição das folhas: lado a lado ou empilhadas de cima para baixo."
+            },
+            "w": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "h": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "z0": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Número, referência geométrica ou expressão com params.nome."
+                }
+              ]
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "fixed",
+                "casement",
+                "sliding",
+                "awning",
+                "tilt"
+              ],
+              "deprecated": true,
+              "description": "Legado: use leaves para definir o movimento de cada folha."
+            },
+            "direction": {
+              "type": "string",
+              "enum": [
+                "left",
+                "right",
+                "up",
+                "down"
+              ]
+            },
+            "framing": {
+              "type": "object",
+              "properties": {
+                "frame": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.2,
+                  "description": "Largura da moldura externa, em metros."
+                },
+                "mullion": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.2,
+                  "description": "Largura dos montantes da grade, em metros."
+                },
+                "color": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false,
+              "description": "Espessuras e cor da esquadria."
+            },
+            "glazing": {
+              "type": "object",
+              "properties": {
+                "columns": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32
+                },
+                "rows": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32
+                }
+              },
+              "additionalProperties": false,
+              "description": "Grade de vidros: colunas e linhas. Use 1 × 1 para vidro inteiro."
+            }
+          },
+          "additionalProperties": false
+        },
+        "stairs": {
+          "type": "object",
+          "description": "Padrões para escadas e suas partes. Valores explícitos prevalecem.",
+          "properties": {
+            "kind": {
+              "enum": [
+                "flight",
+                "landing"
+              ],
+              "default": "flight",
+              "description": "flight representa um lance; landing representa um patamar plano."
+            },
+            "risers": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
+            },
+            "orientation": {
+              "enum": [
+                "longitudinal",
+                "transverse"
+              ]
+            },
+            "color": {
+              "type": "string"
+            },
+            "classes": {
+              "type": "string"
+            },
+            "walls": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "top",
+                      "front",
+                      "right",
+                      "bottom",
+                      "rear",
+                      "left"
+                    ]
+                  }
+                },
+                {
+                  "type": "object"
+                }
+              ]
+            },
+            "top": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "description": "Cota absoluta do topo em metros."
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Cota em expressão (ex.: upper-rear.z0 - 0.15), ID do objeto superior, ou roofs para o conjunto de telhados."
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Número, referência geométrica ou expressão com params.nome."
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "level"
+                  ],
+                  "additionalProperties": false,
+                  "deprecated": true
+                },
+                {
+                  "$ref": "#/definitions/undersideTop",
+                  "deprecated": true
+                }
+              ]
+            },
+            "type": {
+              "enum": [
+                "solid-flared"
+              ],
+              "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
+            },
+            "steps": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "widths": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "description": "Larguras em metros da base ao topo, decrescentes e centralizadas no lance."
+                }
+              }
+            },
+            "colors": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "thread": {
+                  "type": "string"
+                },
+                "riser": {
+                  "type": "string"
+                }
+              }
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ],
+              "default": 1.2,
+              "description": "Largura do percurso em metros."
+            },
+            "riser": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ],
+              "default": 0.17,
+              "description": "Altura desejada do espelho; ajustada ao desnível exato."
+            },
+            "tread": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ],
+              "default": 0.28,
+              "description": "Profundidade do piso do degrau em metros."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "viewport": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "origin": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "terrain": {
+      "type": "object",
+      "properties": {
+        "grading": {
+          "type": "object",
+          "oneOf": [
+            { "required": ["profile"] },
+            { "required": ["profiles"] },
+            { "required": ["grid"] }
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "grid": {
+              "type": "object",
+              "description": "Malha em coordenadas locais do terreno; cada linha repete a última cota até preencher x.",
+              "required": ["x", "rows"],
+              "additionalProperties": false,
+              "properties": {
+                "x": { "type": "array", "minItems": 2, "items": { "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1 }] } },
+                "rows": {
+                  "type": "array", "minItems": 2,
+                  "items": {
+                    "type": "object", "required": ["y", "z"], "additionalProperties": false,
+                    "properties": {
+                      "y": { "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1 }] },
+                      "z": { "type": "array", "minItems": 1, "items": { "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1 }] } }
+                    }
+                  }
+                }
+              }
+            },
+            "profiles": {
+              "description": "Dois perfis longitudinais em posições x locais crescentes; a superfície interpola entre eles e mantém o perfil mais próximo nas extremidades.",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["x", "profile"],
+                "additionalProperties": false,
+                "properties": {
+                  "x": { "type": "number" },
+                  "profile": { "type": "array", "minItems": 2, "items": { "$ref": "#/definitions/terrain-profile-y" } }
+                }
+              }
+            },
+            "profile": {
+              "description": "Perfil no referencial local do terreno. Todos os pontos usam x ou todos y, estritamente crescentes. Interpolação linear; cotas constantes além das extremidades.",
+              "type": "array",
+              "minItems": 2,
+              "oneOf": [
+                {
+                  "items": {
+                    "$ref": "#/definitions/terrain-profile-x"
+                  }
+                },
+                {
+                  "items": {
+                    "$ref": "#/definitions/terrain-profile-y"
+                  }
+                }
+              ]
+            },
+            "flatAreas": {
+              "type": "array",
+              "description": "Áreas niveladas na cota inferior da referência, em coordenadas da edificação.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "reference"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "reference": {
+                    "type": "string"
+                  },
+                  "margin": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "transition": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "building": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ID de uma geometria estável usada como envelope de implantação, independente da ordem dos pavimentos e das escadas externas."
+        }
+      }
+    },
+    "theme": {
+      "type": "object"
+    },
+    "solar": {
+      "type": "object"
+    },
+    "item-types": {
+      "type": "object"
+    },
+    "paths": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/path" }
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/geometry"
+      }
+    },
+    "floors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/floor"
+      }
+    },
+    "walls": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/wall"
+      }
+    },
+    "roofs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/roof"
+      }
+    },
+    "guides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/geometry"
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "z0": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "description": "Número ou expressão com params.nome e ID-do-pavimento.z0/z1. Referências entre pavimentos independem da ordem; ciclos não são permitidos."
+        }
+      ]
+    },
+    "h": {
+      "anyOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ],
+      "description": "Altura do piso a partir de z0; quando z1 não é informado, calcula z1 = z0 + h."
+    },
+    "comfort_zones": {
+      "type": "boolean",
+      "description": "Gera faixas de altura livre por cômodo a partir das interseções das coberturas (1,30 / 2,10 / 3 m)."
+    },
+    "ceiling_height": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "deprecated": true,
+      "description": "Depreciado; use h."
+    },
+    "wall_max_height": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+              "deprecated": true,
+              "description": "Depreciado; use h."
+    },
+    "rooms": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/room"
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/item"
+      }
+    },
+    "openings": {
+      "type": "array",
+      "description": "Vãos livres, incluindo vãos entre pavimentos. type é aceito apenas por compatibilidade.",
+      "items": {
+        "$ref": "#/definitions/opening"
+      }
+    },
+    "windows": {
+      "type": "array",
+      "description": "Janelas; a coleção determina a categoria.",
+      "items": {
+        "$ref": "#/definitions/window"
+      }
+    },
+    "doors": {
+      "type": "array",
+      "description": "Portas; a coleção determina a categoria.",
+      "items": {
+        "$ref": "#/definitions/door"
+      }
+    },
+    "slabs": {
+      "type": "array",
+      "description": "Depreciado: use slab como objeto ou slab: false. slab tem prioridade quando ambos existem.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "thickness": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true,
+            "description": "Visibilidade inicial. Os seletores permitem alterá-la durante a sessão."
+          },
+          "openings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/slab-opening"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "Laje do piso; sem label, usa o label do piso."
+      },
+      "deprecated": true
+    },
+    "stairs": {
+      "type": "array",
+      "description": "Escadas independentes dos cômodos: lances, patamares ou conjuntos com parts.",
+      "items": {
+        "$ref": "#/definitions/stair"
+      }
+    },
+    "slab": {
+      "description": "Laje do piso. Ausente: laje padrão de 0,15 m; false: sem laje.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/slab"
+        },
+        {
+          "const": false
+        }
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "coordinateValue": {
+      "anyOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1, "description": "Número, referência geométrica ou expressão com params.nome." }
+      ]
+    },
+    "pathPoint": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "string"
+        ]
+      },
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "path": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "oneOf": [
+        { "required": ["edges"] },
+        { "required": ["edge"], "properties": { "type": { "const": "fence" } } }
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "driveway",
+            "sidewalk",
+            "fence"
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "z0": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "thickness": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "height": {
+          "anyOf": [
+            { "type": "number", "minimum": 0 },
+            { "type": "string" }
+          ],
+          "description": "Altura acima da superfície do terreno, usada por cercas."
+        },
+        "edge": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/definitions/pathPoint" },
+          "description": "Eixo central de uma cerca; thickness define sua largura."
+        },
+        "edges": {
+          "type": "object",
+          "required": [
+            "a",
+            "b"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/definitions/pathPoint"
+              }
+            },
+            "b": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/definitions/pathPoint"
+              }
+            }
+          }
+        }
+      }
+    },
+    "terrain-profile-x": {
+      "type": "object",
+      "required": [
+        "x",
+        "z"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Identificador opcional, único dentro do perfil."
+        },
+        "x": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        }
+      }
+    },
+    "terrain-profile-y": {
+      "type": "object",
+      "required": [
+        "y",
+        "z"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Identificador opcional, único dentro do perfil."
+        },
+        "y": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "xc": { "$ref": "#/definitions/coordinateValue" },
+        "yc": { "$ref": "#/definitions/coordinateValue" },
+        "zc": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "rectangle": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "l": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "z0": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "inset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "outset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "color": {
+          "type": "string"
+        },
+        "classes": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "enum": [
+            "longitudinal",
+            "transverse"
+          ]
+        },
+        "copy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reutiliza os limites retangulares e a extensão vertical do objeto referenciado. Não herda aparência nem aberturas."
+        },
+        "risers": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
+        },
+        "type": {
+          "enum": [
+            "solid-flared"
+          ],
+          "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "widths": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "description": "Larguras em metros da base ao topo, decrescentes e centralizadas no lance."
+            }
+          }
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "riser": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "copy"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "to"
+                  ]
+                },
+                {
+                  "required": [
+                    "pos"
+                  ]
+                },
+                {
+                  "required": [
+                    "size"
+                  ]
+                },
+                {
+                  "required": [
+                    "rectangle"
+                  ]
+                },
+                {
+                  "required": [
+                    "inset"
+                  ]
+                },
+                {
+                  "required": [
+                    "outset"
+                  ]
+                },
+                {
+                  "required": [
+                    "x"
+                  ]
+                },
+                {
+                  "required": [
+                    "y"
+                  ]
+                },
+                {
+                  "required": [
+                    "w"
+                  ]
+                },
+                {
+                  "required": [
+                    "l"
+                  ]
+                },
+                {
+                  "required": [
+                    "z0"
+                  ]
+                },
+                {
+                  "required": [
+                    "h"
+                  ]
+                },
+                {
+                  "required": [
+                    "parts"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "room": {
+      "type": "object",
+      "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/item"
+          },
+          "description": "Itens do cômodo. Coordenadas numéricas são deslocamentos relativos ao cômodo; referências geométricas explícitas permanecem absolutas."
+        },
+        "unused": {
+          "type": "boolean",
+          "default": false,
+          "description": "Quando true, exclui o cômodo da área usada, preservando sua área bruta e geometria."
+        },
+        "type": {
+          "type": "string",
+          "description": "Categoria/função do cômodo; use outdoor para espaços externos."
+        },
+        "comfort_zones": {
+          "type": "boolean",
+          "description": "Gera faixas de altura livre por cômodo a partir das interseções das coberturas (1,30 / 2,10 / 3 m)."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "rectangle": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "l": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "z0": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "inset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "outset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "color": {
+          "type": "string"
+        },
+        "classes": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "enum": [
+            "longitudinal",
+            "transverse"
+          ]
+        },
+        "walls": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "top",
+                  "front",
+                  "right",
+                  "bottom",
+                  "rear",
+                  "left"
+                ]
+              }
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/room"
+          }
+        },
+        "openings": {
+          "type": "array",
+          "description": "Vãos livres, incluindo vãos entre pavimentos. type é aceito apenas por compatibilidade.",
+          "items": {
+            "$ref": "#/definitions/opening"
+          }
+        },
+        "overlaps": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "overlays": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "copy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reutiliza os limites retangulares e a extensão vertical do objeto referenciado. Não herda aparência nem aberturas."
+        },
+        "top": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Cota absoluta do topo em metros."
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Cota em expressão (ex.: upper-rear.z0 - 0.15), ID do objeto superior, ou roofs para o conjunto de telhados."
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "level"
+              ],
+              "additionalProperties": false,
+              "deprecated": true
+            },
+            {
+              "$ref": "#/definitions/undersideTop",
+              "deprecated": true
+            }
+          ]
+        },
+        "risers": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
+        },
+        "doors": {
+          "type": "array",
+          "description": "Portas; a coleção determina a categoria.",
+          "items": {
+            "$ref": "#/definitions/door"
+          }
+        },
+        "windows": {
+          "type": "array",
+          "description": "Janelas; a coleção determina a categoria.",
+          "items": {
+            "$ref": "#/definitions/window"
+          }
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "solid-flared",
+            "bay-window"
+          ],
+          "description": "solid-flared: blocos sólidos sobrepostos até a varanda. bay-window: cômodo trapezoidal, três paredes com janelas e vão na base."
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "widths": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "description": "Larguras em metros da base ao topo, decrescentes e centralizadas no lance."
+            }
+          }
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "riser": {
+              "type": "string"
+            }
+          }
+        },
+        "roof": {
+          "description": "Cobertura automática de três águas do bay window. true usa os padrões; false ou omitido desativa.",
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "properties": {
+                "pitch": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 90, "default": 30 },
+                "eave": { "type": "number", "minimum": 0, "default": 0.15 },
+                "thickness": { "type": "number", "minimum": 0, "default": 0.12 },
+                "clearance": { "type": "number", "minimum": 0, "default": 0.2, "description": "Faixa vertical entre o topo da janela mais alta e o apoio da cobertura, em metros." }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "facing": {
+          "type": "string",
+          "enum": [
+            "front",
+            "rear",
+            "left",
+            "right"
+          ],
+          "default": "front"
+        },
+        "angle": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 90,
+          "default": 45,
+          "description": "Ângulo das laterais em relação à frente do bay window, em graus."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "copy"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "to"
+                  ]
+                },
+                {
+                  "required": [
+                    "pos"
+                  ]
+                },
+                {
+                  "required": [
+                    "size"
+                  ]
+                },
+                {
+                  "required": [
+                    "rectangle"
+                  ]
+                },
+                {
+                  "required": [
+                    "inset"
+                  ]
+                },
+                {
+                  "required": [
+                    "outset"
+                  ]
+                },
+                {
+                  "required": [
+                    "x"
+                  ]
+                },
+                {
+                  "required": [
+                    "y"
+                  ]
+                },
+                {
+                  "required": [
+                    "w"
+                  ]
+                },
+                {
+                  "required": [
+                    "l"
+                  ]
+                },
+                {
+                  "required": [
+                    "z0"
+                  ]
+                },
+                {
+                  "required": [
+                    "h"
+                  ]
+                },
+                {
+                  "required": [
+                    "parts"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
+        "chairs": {
+          "oneOf": [
+            { "type": "integer", "const": 0, "deprecated": true },
+            { "type": "array", "uniqueItems": true, "items": { "enum": ["front", "rear", "left", "right"] } }
+          ],
+          "description": "Em table, selecione os lados da planta; use [] para desativar. Omita para distribuição automática. 0 está depreciado."
+        },
+        "recamier": {
+          "type": "boolean",
+          "description": "Somente queen-bed: adiciona um recamier de 1.4 × 0.45 × 0.45 m, centralizado aos pés da cama, com afastamento de 0.05 m. Padrão: false."
+        },
+        "nightstand": {
+          "description": "Criados-mudos quadrados, afastados 0.05 m das laterais da cama, alinhados à cabeceira e com a altura da cama. O lado padrão é right em camas twin e both em camas queen.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "left",
+                "right",
+                "both",
+                "none"
+              ],
+              "description": "Use none para não criar criados-mudos. Lado antes da rotação da cama. Padrão: right para twin-bed; both para queen-bed."
+            },
+            "w": {
+              "description": "Largura e profundidade opcionais em metros. Padrão: 0.5 para queen-bed; 0.4 para twin-bed (ou o valor do catálogo).",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            }
+          }
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "rectangle": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "l": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "z0": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "inset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "outset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "color": {
+          "type": "string"
+        },
+        "classes": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "enum": [
+            "longitudinal",
+            "transverse"
+          ]
+        },
+        "type": {
+          "type": "string"
+        },
+        "showLabel": {
+          "type": "boolean"
+        },
+        "copy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reutiliza os limites retangulares e a extensão vertical do objeto referenciado. Não herda aparência nem aberturas."
+        },
+        "risers": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "widths": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "description": "Larguras em metros da base ao topo, decrescentes e centralizadas no lance."
+            }
+          }
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "riser": {
+              "type": "string"
+            }
+          }
+        },
+        "burners": {
+          "type": "integer",
+          "enum": [
+            4,
+            6
+          ],
+          "description": "Número de bocas do fogão (type: range). Padrão: 4."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "copy"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "to"
+                  ]
+                },
+                {
+                  "required": [
+                    "pos"
+                  ]
+                },
+                {
+                  "required": [
+                    "size"
+                  ]
+                },
+                {
+                  "required": [
+                    "rectangle"
+                  ]
+                },
+                {
+                  "required": [
+                    "inset"
+                  ]
+                },
+                {
+                  "required": [
+                    "outset"
+                  ]
+                },
+                {
+                  "required": [
+                    "x"
+                  ]
+                },
+                {
+                  "required": [
+                    "y"
+                  ]
+                },
+                {
+                  "required": [
+                    "w"
+                  ]
+                },
+                {
+                  "required": [
+                    "l"
+                  ]
+                },
+                {
+                  "required": [
+                    "z0"
+                  ]
+                },
+                {
+                  "required": [
+                    "h"
+                  ]
+                },
+                {
+                  "required": [
+                    "parts"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "opening": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/wall-feature/properties/id"
+        },
+        "type": {
+          "$ref": "#/definitions/wall-feature/properties/type"
+        },
+        "from": {
+          "$ref": "#/definitions/wall-feature/properties/from",
+          "deprecated": true,
+          "description": "Legado para indicar parede; use wall. Continua usado como origem em aberturas entre pisos."
+        },
+        "to": {
+          "$ref": "#/definitions/wall-feature/properties/to"
+        },
+        "w": {
+          "$ref": "#/definitions/wall-feature/properties/w"
+        },
+        "h": {
+          "$ref": "#/definitions/wall-feature/properties/h"
+        },
+        "z0": {
+          "$ref": "#/definitions/wall-feature/properties/z0"
+        },
+        "dx": {
+          "$ref": "#/definitions/wall-feature/properties/dx"
+        },
+        "dy": {
+          "$ref": "#/definitions/wall-feature/properties/dy"
+        },
+        "position": {
+          "$ref": "#/definitions/wall-feature/properties/position"
+        },
+        "x": {
+          "$ref": "#/definitions/wall-feature/properties/x"
+        },
+        "y": {
+          "$ref": "#/definitions/wall-feature/properties/y"
+        },
+        "length": {
+          "$ref": "#/definitions/wall-feature/properties/length"
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "rectangle": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "inset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "outset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "wall": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Parede local (front, rear, left, right) ou referência qualificada como quarto.front."
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "wall"
+          ]
+        },
+        {
+          "required": [
+            "from"
+          ]
+        }
+      ]
+    },
+    "floor": {
+      "type": "object",
+      "not": {
+        "anyOf": [
+          { "required": ["z1", "h"] },
+          { "required": ["z1", "ceiling_height"] },
+          { "required": ["z1", "wall_max_height"] }
+        ]
+      },
+      "properties": {
+        "storey": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Agrupa níveis do mesmo pavimento na apresentação. Grupos seguem sua menor cota Z; dentro deles, a ordem é Y e X crescentes. Não altera a geometria."
+        },
+        "comfort_zones": {
+          "type": "boolean",
+          "description": "Gera faixas de altura livre por cômodo a partir das interseções das coberturas (1,30 / 2,10 / 3 m)."
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "x0": {
+          "$ref": "#/definitions/coordinateValue",
+          "description": "Origem X das expressões dos elementos filhos deste piso; não desloca geometrias."
+        },
+        "y0": {
+          "$ref": "#/definitions/coordinateValue",
+          "description": "Origem Y das expressões dos elementos filhos deste piso; não desloca geometrias."
+        },
+        "z0": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número ou expressão com params.nome e ID-do-pavimento.z0/z1. Referências entre pavimentos independem da ordem; ciclos não são permitidos."
+            }
+          ]
+        },
+        "z1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "Cota superior absoluta do piso. Calcula h = z1 - z0. Não combine com h ou aliases antigos neste piso. Aceita params.nome e ID-do-pavimento.z0/z1; precisa ser superior a z0."
+        },
+        "h": {
+          "anyOf": [
+            { "type": "number", "exclusiveMinimum": 0 },
+            { "type": "string", "minLength": 1 }
+          ],
+          "description": "Altura do piso a partir de z0; quando z1 não é informado, calcula z1 = z0 + h."
+        },
+        "ceiling_height": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "deprecated": true,
+          "description": "Depreciado; use h."
+        },
+        "wall_max_height": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "deprecated": true,
+          "description": "Depreciado; use h."
+        },
+        "rooms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/room"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/item"
+          }
+        },
+        "openings": {
+          "type": "array",
+          "description": "Vãos livres, incluindo vãos entre pavimentos. type é aceito apenas por compatibilidade.",
+          "items": {
+            "$ref": "#/definitions/opening"
+          }
+        },
+        "windows": {
+          "type": "array",
+          "description": "Janelas; a coleção determina a categoria.",
+          "items": {
+            "$ref": "#/definitions/window"
+          }
+        },
+        "roofs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/roof"
+          }
+        },
+        "zones": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/geometry"
+          }
+        },
+        "guides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/geometry"
+          }
+        },
+        "doors": {
+          "type": "array",
+          "description": "Portas; a coleção determina a categoria.",
+          "items": {
+            "$ref": "#/definitions/door"
+          }
+        },
+        "slabs": {
+          "type": "array",
+          "description": "Depreciado: use slab como objeto ou slab: false. slab tem prioridade quando ambos existem.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "thickness": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "visible": {
+                "type": "boolean",
+                "default": true,
+                "description": "Visibilidade inicial. Os seletores permitem alterá-la durante a sessão."
+              },
+              "openings": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/slab-opening"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "deprecated": true
+        },
+        "stairs": {
+          "type": "array",
+          "deprecated": true,
+          "description": "Depreciado: mova as escadas para stairs na raiz da planta, preservando as cotas e usando scope para o piso de origem quando necessário.",
+          "items": {
+            "$ref": "#/definitions/stair"
+          }
+        },
+        "visible": {
+          "type": "boolean",
+          "default": true,
+          "description": "Visibilidade inicial. Os seletores permitem alterá-la durante a sessão."
+        },
+        "slab": {
+          "description": "Laje do piso. Ausente: laje padrão de 0,15 m; false: sem laje.",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/slab"
+            },
+            {
+              "const": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "z0"
+      ],
+      "additionalProperties": false
+    },
+    "roof": {
+      "type": "object",
+      "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "rectangle": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "l": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "z0": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "inset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "outset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "color": {
+          "type": "string"
+        },
+        "classes": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean",
+          "default": true,
+          "description": "Visibilidade inicial. Os seletores permitem alterá-la durante a sessão."
+        },
+        "orientation": {
+          "enum": [
+            "longitudinal",
+            "transverse"
+          ]
+        },
+        "type": {
+          "enum": [
+            "gable",
+            "shed"
+          ]
+        },
+        "pitch": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 90
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "eave": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              ]
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "rake": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              ]
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "base": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "label": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Número, referência geométrica ou expressão com params.nome."
+                      }
+                    ]
+                  },
+                  "minItems": 2,
+                  "maxItems": 3
+                },
+                "to": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Número, referência geométrica ou expressão com params.nome."
+                      }
+                    ]
+                  },
+                  "minItems": 2,
+                  "maxItems": 3
+                },
+                "pos": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Número, referência geométrica ou expressão com params.nome."
+                      }
+                    ]
+                  },
+                  "minItems": 2,
+                  "maxItems": 3
+                },
+                "size": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Número, referência geométrica ou expressão com params.nome."
+                      }
+                    ]
+                  },
+                  "minItems": 2,
+                  "maxItems": 3
+                },
+                "rectangle": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Número, referência geométrica ou expressão com params.nome."
+                      }
+                    ]
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                },
+                "x": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "y": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "w": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "l": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "h": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "z0": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "rotation": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "inset": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "outset": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "color": {
+                  "type": "string"
+                },
+                "classes": {
+                  "type": "string"
+                },
+                "visible": {
+                  "type": "boolean"
+                },
+                "orientation": {
+                  "enum": [
+                    "longitudinal",
+                    "transverse"
+                  ]
+                },
+                "copy": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Reutiliza os limites retangulares e a extensão vertical do objeto referenciado. Não herda aparência nem aberturas."
+                },
+                "risers": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
+                },
+                "type": {
+                  "enum": [
+                    "solid-flared"
+                  ],
+                  "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
+                },
+                "steps": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "widths": {
+                      "type": "array",
+                      "minItems": 2,
+                      "items": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "description": "Larguras em metros da base ao topo, decrescentes e centralizadas no lance."
+                    }
+                  }
+                },
+                "colors": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "thread": {
+                      "type": "string"
+                    },
+                    "riser": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "copy"
+                    ]
+                  },
+                  "then": {
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "from"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "to"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "pos"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "size"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "rectangle"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "inset"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "outset"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "x"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "y"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "w"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "l"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "z0"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "h"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "parts"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "openings": {
+          "type": "array",
+          "description": "Vãos livres, incluindo vãos entre pavimentos. type é aceito apenas por compatibilidade.",
+          "items": {
+            "$ref": "#/definitions/opening"
+          }
+        },
+        "windows": {
+          "type": "array",
+          "description": "Janelas; a coleção determina a categoria.",
+          "items": {
+            "$ref": "#/definitions/window"
+          }
+        },
+        "copy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reutiliza os limites retangulares e a extensão vertical do objeto referenciado. Não herda aparência nem aberturas."
+        },
+        "slope": {
+          "enum": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "description": "Caimento do shed; longitudinal: left/right; transverse: top/bottom."
+        },
+        "clip_intersections": {
+          "type": "boolean",
+          "default": true,
+          "description": "Recorta a superfície nos encontros com outros telhados. Use false para preservar uma cobertura inferior completa."
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Espessura vertical da cobertura no 3D, em metros. Padrão: 0.12."
+        },
+        "eaves": {
+          "type": "object",
+          "description": "Beirais: left/right correspondem ao primeiro/segundo lado de eave, no eixo transversal ao caimento da cumeeira.",
+          "properties": {
+            "left": {
+              "type": "number",
+              "minimum": 0
+            },
+            "right": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pitch": {
+              "description": "Inclinação do beiral em graus; ausente: segue pitch do telhado.",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 90
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "risers": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
+        },
+        "doors": {
+          "type": "array",
+          "description": "Portas; a coleção determina a categoria.",
+          "items": {
+            "$ref": "#/definitions/door"
+          }
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "widths": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "description": "Larguras em metros da base ao topo, decrescentes e centralizadas no lance."
+            }
+          }
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "riser": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "copy"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "to"
+                  ]
+                },
+                {
+                  "required": [
+                    "pos"
+                  ]
+                },
+                {
+                  "required": [
+                    "size"
+                  ]
+                },
+                {
+                  "required": [
+                    "rectangle"
+                  ]
+                },
+                {
+                  "required": [
+                    "inset"
+                  ]
+                },
+                {
+                  "required": [
+                    "outset"
+                  ]
+                },
+                {
+                  "required": [
+                    "x"
+                  ]
+                },
+                {
+                  "required": [
+                    "y"
+                  ]
+                },
+                {
+                  "required": [
+                    "w"
+                  ]
+                },
+                {
+                  "required": [
+                    "l"
+                  ]
+                },
+                {
+                  "required": [
+                    "z0"
+                  ]
+                },
+                {
+                  "required": [
+                    "h"
+                  ]
+                },
+                {
+                  "required": [
+                    "parts"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "wall": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "base": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Cota absoluta em metros, expressão ou terrain."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "level"
+              ],
+              "additionalProperties": false,
+                  "deprecated": true
+            }
+          ]
+        },
+        "top": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Cota absoluta do topo em metros."
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Cota em expressão (ex.: upper-rear.z0 - 0.15), ID do objeto superior, ou roofs para o conjunto de telhados."
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "level"
+              ],
+              "additionalProperties": false,
+              "deprecated": true
+            },
+            {
+              "$ref": "#/definitions/undersideTop",
+              "deprecated": true
+            }
+          ]
+        },
+        "thickness": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "color": {
+          "type": "string",
+          "description": "Token do catálogo (ex.: desejo-ambar, blue) ou cor CSS."
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "path": {
+          "type": "object",
+          "properties": {
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 2
+            }
+          },
+          "required": [
+            "points"
+          ],
+          "additionalProperties": false
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ID de um cômodo ou pavimento. Associa a parede ao piso do escopo para os filtros; não altera suas coordenadas, base ou altura."
+        },
+        "alignment": {
+          "type": "string",
+          "enum": [
+            "inside",
+            "center",
+            "outside"
+          ],
+          "description": "Alinhamento na borda da escada indicada por top. Padrão: inside sob escadas; center nas demais paredes."
+        },
+        "inset": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "Recuo adicional em metros para dentro da escada. Aceita expressão. Padrão: 0; exige top referenciando escada."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "from",
+            "to"
+          ],
+          "not": {
+            "required": [
+              "path"
+            ]
+          }
+        },
+        {
+          "required": [
+            "path"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "from"
+                ]
+              },
+              {
+                "required": [
+                  "to"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "undersideTop": {
+      "type": "object",
+      "description": "Limita as paredes pela face inferior dos objetos indicados. Lances de escada seguem a inclinação; demais retângulos usam z0. Fora da projeção, preserva o topo normal.",
+      "properties": {
+        "under": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          ]
+        },
+        "offset": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "Desconto vertical em metros para estrutura/forro; padrão 0."
+        }
+      },
+      "required": [
+        "under"
+      ],
+      "additionalProperties": false
+    },
+    "door": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/wall-feature/properties/id"
+        },
+        "type": {
+          "const": "door",
+          "deprecated": true,
+          "description": "Redundante: a coleção determina a categoria."
+        },
+        "from": {
+          "$ref": "#/definitions/wall-feature/properties/from",
+          "deprecated": true,
+          "description": "Legado para indicar parede; use wall."
+        },
+        "to": {
+          "$ref": "#/definitions/wall-feature/properties/to"
+        },
+        "w": {
+          "$ref": "#/definitions/wall-feature/properties/w"
+        },
+        "h": {
+          "$ref": "#/definitions/wall-feature/properties/h"
+        },
+        "z0": {
+          "$ref": "#/definitions/wall-feature/properties/z0"
+        },
+        "dx": {
+          "$ref": "#/definitions/wall-feature/properties/dx"
+        },
+        "dy": {
+          "$ref": "#/definitions/wall-feature/properties/dy"
+        },
+        "position": {
+          "$ref": "#/definitions/wall-feature/properties/position"
+        },
+        "x": {
+          "$ref": "#/definitions/wall-feature/properties/x"
+        },
+        "y": {
+          "$ref": "#/definitions/wall-feature/properties/y"
+        },
+        "length": {
+          "$ref": "#/definitions/wall-feature/properties/length"
+        },
+        "dz": {
+          "description": "Deslocamento do peitoril em relação à cota do piso. Tem prioridade sobre z0.",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "wall": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Parede local (front, rear, left, right) ou referência qualificada como quarto.front. Tem prioridade sobre from."
+        },
+        "hinge": {
+          "enum": [
+            "start",
+            "end"
+          ],
+          "default": "start"
+        },
+        "opens": {
+          "enum": [
+            "inside",
+            "outside"
+          ],
+          "default": "inside"
+        },
+        "angle": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 180,
+          "default": 90
+        },
+        "transom": {
+          "type": "boolean",
+          "default": false,
+          "description": "Bandeira fixa acima da porta, com a mesma largura e altura igual à metade da largura da porta."
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "wall"
+          ]
+        },
+        {
+          "required": [
+            "from"
+          ]
+        }
+      ]
+    },
+    "window": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ID de um preset de dimensões e aparência em lib/windows.json5."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right",
+            "up",
+            "down"
+          ],
+          "description": "Direção de movimento da folha deslizante."
+        },
+        "leaves": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["fixed", "sliding", "casement", "awning", "tilt"] },
+          "minItems": 1,
+          "maxItems": 32,
+          "description": "Folhas da janela; cada item define se a folha é fixed, sliding, casement, awning ou tilt."
+        },
+        "arrangement": {
+          "type": "string",
+          "enum": ["side-by-side", "stacked"],
+          "default": "side-by-side",
+          "description": "Disposição das folhas: lado a lado ou empilhadas de cima para baixo."
+        },
+        "id": {
+          "$ref": "#/definitions/wall-feature/properties/id"
+        },
+        "from": {
+          "$ref": "#/definitions/wall-feature/properties/from",
+          "deprecated": true,
+          "description": "Legado para indicar parede; use wall."
+        },
+        "to": {
+          "$ref": "#/definitions/wall-feature/properties/to"
+        },
+        "w": {
+          "$ref": "#/definitions/wall-feature/properties/w"
+        },
+        "h": {
+          "$ref": "#/definitions/wall-feature/properties/h"
+        },
+        "z0": {
+          "$ref": "#/definitions/wall-feature/properties/z0"
+        },
+        "dx": {
+          "$ref": "#/definitions/wall-feature/properties/dx"
+        },
+        "dy": {
+          "$ref": "#/definitions/wall-feature/properties/dy"
+        },
+        "position": {
+          "$ref": "#/definitions/wall-feature/properties/position"
+        },
+        "x": {
+          "$ref": "#/definitions/wall-feature/properties/x"
+        },
+        "y": {
+          "$ref": "#/definitions/wall-feature/properties/y"
+        },
+        "length": {
+          "$ref": "#/definitions/wall-feature/properties/length"
+        },
+        "dz": {
+          "description": "Deslocamento do peitoril em relação à cota do piso. Tem prioridade sobre z0.",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "glazing": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          },
+          "additionalProperties": false,
+          "description": "Grade de vidros: colunas e linhas. Use 1 × 1 para vidro inteiro."
+        },
+        "framing": {
+          "type": "object",
+          "properties": {
+            "frame": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "description": "Largura da moldura externa, em metros."
+            },
+            "mullion": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "description": "Largura dos montantes da grade, em metros."
+            },
+            "color": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false,
+          "description": "Espessuras e cor da esquadria."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "casement",
+            "sliding",
+            "awning",
+            "tilt"
+          ],
+          "deprecated": true,
+          "description": "Legado: use leaves para definir o movimento de cada folha."
+        },
+        "wall": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Parede local (front, rear, left, right) ou referência qualificada como quarto.front."
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "wall"
+          ]
+        },
+        {
+          "required": [
+            "from"
+          ]
+        }
+      ]
+    },
+    "wall-feature": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string",
+          "description": "Lado local (left/right/front/rear; top/bottom também aceitos) dentro do cômodo; id.lado no pavimento; ID do piso para vão vertical."
+        },
+        "to": {
+          "type": "string",
+          "description": "ID do cômodo ou exterior; ID do piso para vão vertical."
+        },
+        "w": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "h": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "z0": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "dx": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "description": "Deslocamento ao longo da parede, inclusive nas paredes verticais. Tem prioridade sobre dy e position."
+        },
+        "dy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "position": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "x": {
+          "deprecated": true,
+          "description": "Posição antiga da abertura; use wall e dx.",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "y": {
+          "deprecated": true,
+          "description": "Posição antiga da abertura; use wall e dx/dz.",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "length": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "dz": {
+          "description": "Deslocamento do peitoril em relação à cota do piso. Tem prioridade sobre z0.",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "glazing": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          },
+          "additionalProperties": false,
+          "description": "Grade de vidros: colunas e linhas. Use 1 × 1 para vidro inteiro."
+        },
+        "framing": {
+          "type": "object",
+          "properties": {
+            "frame": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "description": "Largura da moldura externa, em metros."
+            },
+            "mullion": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "description": "Largura dos montantes da grade, em metros."
+            },
+            "color": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false,
+          "description": "Espessuras e cor da esquadria."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "casement",
+            "sliding",
+            "awning",
+            "tilt"
+          ],
+          "description": "Tipo de abertura. Na coleção windows, a categoria já é determinada pela coleção."
+        },
+        "wall": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Parede local (front, rear, left, right) ou referência qualificada como quarto.front. Tem prioridade sobre from."
+        }
+      },
+      "required": [],
+      "anyOf": [
+        {
+          "required": [
+            "wall"
+          ]
+        },
+        {
+          "required": [
+            "from"
+          ]
+        }
+      ]
+    },
+    "stair": {
+      "type": "object",
+      "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
+        "anchor": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "room": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Cômodo que contém o ponto absoluto da âncora nesta cota. Opcional quando houver um único candidato; obrigatório nas divisas e sobreposições."
+            },
+            "x0": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "x1": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "y0": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "y1": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "z0": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "z1": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "required": [
+                    "x0"
+                  ],
+                  "not": {
+                    "required": [
+                      "x1"
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "x1"
+                  ],
+                  "not": {
+                    "required": [
+                      "x0"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "oneOf": [
+                {
+                  "required": [
+                    "y0"
+                  ],
+                  "not": {
+                    "required": [
+                      "y1"
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "y1"
+                  ],
+                  "not": {
+                    "required": [
+                      "y0"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "not": {
+                "required": [
+                  "z0",
+                  "z1"
+                ]
+              }
+            }
+          ],
+          "description": "Canto do primeiro lance. Informe um limite de X e Y e, opcionalmente, Z. z0 fixa a base para subir; z1 fixa o topo para descer. Sem Z, usa a cota do piso. As coordenadas são absolutas; a face interna das paredes limita o ponto. room resolve ambiguidades. Sem cômodo nesta cota, a âncora é inválida. Não combine com pos."
+        },
+        "comfort_zones": {
+          "type": "boolean",
+          "description": "Gera faixas de altura livre por cômodo a partir das interseções das coberturas (1,30 / 2,10 / 3 m)."
+        },
+        "handrails": {
+          "enum": ["left", "right", "both"],
+          "description": "Lados com corrimão, vistos por quem sobe o primeiro lance; a seleção acompanha o sentido de subida nos demais lances."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "rectangle": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "l": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "z0": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "inset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "outset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "color": {
+          "type": "string"
+        },
+        "classes": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "enum": [
+            "longitudinal",
+            "transverse"
+          ]
+        },
+        "walls": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "top",
+                  "front",
+                  "right",
+                  "bottom",
+                  "rear",
+                  "left"
+                ]
+              }
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/stair-part"
+          }
+        },
+        "openings": {
+          "type": "array",
+          "description": "Vãos livres, incluindo vãos entre pavimentos. type é aceito apenas por compatibilidade.",
+          "items": {
+            "$ref": "#/definitions/opening"
+          }
+        },
+        "overlaps": {
+          "deprecated": true,
+          "description": "Depreciado em escadas independentes e suas partes: não tem efeito. Remova a propriedade; escadas não exigem autorização de interseção com cômodos nem descontam sua área.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "overlays": {
+          "deprecated": true,
+          "description": "Depreciado em escadas independentes e suas partes: não tem efeito. Remova a propriedade; a ordem visual é calculada pelas cotas dos degraus, patamares e pisos.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "copy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reutiliza os limites retangulares e a extensão vertical do objeto referenciado. Não herda aparência nem aberturas."
+        },
+        "top": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Cota absoluta do topo em metros."
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Cota em expressão (ex.: upper-rear.z0 - 0.15), ID do objeto superior, ou roofs para o conjunto de telhados."
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "level"
+              ],
+              "additionalProperties": false,
+              "deprecated": true
+            },
+            {
+              "$ref": "#/definitions/undersideTop",
+              "deprecated": true
+            }
+          ]
+        },
+        "risers": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
+        },
+        "doors": {
+          "type": "array",
+          "description": "Portas; a coleção determina a categoria.",
+          "items": {
+            "$ref": "#/definitions/door"
+          }
+        },
+        "windows": {
+          "type": "array",
+          "description": "Janelas; a coleção determina a categoria.",
+          "items": {
+            "$ref": "#/definitions/window"
+          }
+        },
+        "kind": {
+          "enum": [
+            "flight",
+            "landing"
+          ],
+          "default": "flight",
+          "description": "flight representa um lance; landing representa um patamar plano."
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ID do pavimento de origem da escada global. Define o contexto de elevação e o filtro de piso."
+        },
+        "type": {
+          "enum": [
+            "solid-flared"
+          ],
+          "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "widths": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "description": "Larguras em metros da base ao topo, decrescentes e centralizadas no lance."
+            }
+          }
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "riser": {
+              "type": "string"
+            },
+            "handrail": {
+              "type": "string",
+              "description": "Cor dos corrimãos na vista 3D."
+            }
+          }
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "default": 1.2,
+          "description": "Largura do percurso em metros."
+        },
+        "riser": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "default": 0.17,
+          "description": "Altura desejada do espelho; ajustada ao desnível exato."
+        },
+        "tread": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "default": 0.28,
+          "description": "Profundidade do piso do degrau em metros."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "allOf": [
+        {
+          "not": {
+            "required": [
+              "anchor",
+              "pos"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "copy"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "to"
+                  ]
+                },
+                {
+                  "required": [
+                    "pos"
+                  ]
+                },
+                {
+                  "required": [
+                    "size"
+                  ]
+                },
+                {
+                  "required": [
+                    "rectangle"
+                  ]
+                },
+                {
+                  "required": [
+                    "inset"
+                  ]
+                },
+                {
+                  "required": [
+                    "outset"
+                  ]
+                },
+                {
+                  "required": [
+                    "x"
+                  ]
+                },
+                {
+                  "required": [
+                    "y"
+                  ]
+                },
+                {
+                  "required": [
+                    "w"
+                  ]
+                },
+                {
+                  "required": [
+                    "l"
+                  ]
+                },
+                {
+                  "required": [
+                    "z0"
+                  ]
+                },
+                {
+                  "required": [
+                    "h"
+                  ]
+                },
+                {
+                  "required": [
+                    "parts"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "description": "Escada de primeira classe. kind padrão flight; parts reúne lances e patamares com IDs globais. No percurso, anchor fixa um canto do primeiro lance; pos é legado e fixa o canto mínimo do envelope completo; parts encadeia direções, cotas e patamares."
+    },
+    "stair-part": {
+      "type": "object",
+      "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "z1": { "$ref": "#/definitions/coordinateValue" },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "to": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Número, referência geométrica ou expressão com params.nome."
+                  }
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 3
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "Array para geometria explícita; número ou expressão para a cota absoluta final de um lance por percurso. Nas expressões por percurso, z0 é a cota de partida da parte atual."
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "rectangle": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ],
+          "deprecated": true,
+          "description": "Deprecated rectangular position alias; use x0/y0 and x1/y1 limits or pos/size."
+        },
+        "w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "l": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "z0": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Número, referência geométrica ou expressão com params.nome."
+            }
+          ]
+        },
+        "inset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "outset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "color": {
+          "type": "string"
+        },
+        "classes": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "enum": [
+            "longitudinal",
+            "transverse"
+          ]
+        },
+        "copy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reutiliza os limites retangulares e a extensão vertical do objeto referenciado. Não herda aparência nem aberturas."
+        },
+        "risers": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
+        },
+        "kind": {
+          "enum": [
+            "flight",
+            "landing"
+          ],
+          "default": "flight",
+          "description": "flight representa um lance; landing representa um patamar plano."
+        },
+        "walls": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "top",
+                  "front",
+                  "right",
+                  "bottom",
+                  "rear",
+                  "left"
+                ]
+              }
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "top": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Cota absoluta do topo em metros."
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "Cota em expressão (ex.: upper-rear.z0 - 0.15), ID do objeto superior, ou roofs para o conjunto de telhados."
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "level"
+              ],
+              "additionalProperties": false,
+              "deprecated": true
+            },
+            {
+              "$ref": "#/definitions/undersideTop",
+              "deprecated": true
+            }
+          ]
+        },
+        "type": {
+          "enum": [
+            "solid-flared"
+          ],
+          "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "widths": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "description": "Larguras em metros da base ao topo, decrescentes e centralizadas no lance."
+            }
+          }
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "riser": {
+              "type": "string"
+            }
+          }
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "default": 1.2,
+          "description": "Largura do percurso em metros."
+        },
+        "riser": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "default": 0.17,
+          "description": "Altura desejada do espelho; ajustada ao desnível exato."
+        },
+        "tread": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "default": 0.28,
+          "description": "Profundidade do piso do degrau em metros."
+        },
+        "direction": {
+          "enum": [
+            "+x",
+            "-x",
+            "+y",
+            "-y"
+          ],
+          "description": "Sentido do percurso; obrigatório em lances e patamares de retorno."
+        },
+        "run": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "Comprimento total horizontal. Sem to, define um patamar; com to, substitui o comprimento calculado do lance."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "copy"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "to"
+                  ]
+                },
+                {
+                  "required": [
+                    "pos"
+                  ]
+                },
+                {
+                  "required": [
+                    "size"
+                  ]
+                },
+                {
+                  "required": [
+                    "rectangle"
+                  ]
+                },
+                {
+                  "required": [
+                    "inset"
+                  ]
+                },
+                {
+                  "required": [
+                    "outset"
+                  ]
+                },
+                {
+                  "required": [
+                    "x"
+                  ]
+                },
+                {
+                  "required": [
+                    "y"
+                  ]
+                },
+                {
+                  "required": [
+                    "w"
+                  ]
+                },
+                {
+                  "required": [
+                    "l"
+                  ]
+                },
+                {
+                  "required": [
+                    "z0"
+                  ]
+                },
+                {
+                  "required": [
+                    "h"
+                  ]
+                },
+                {
+                  "required": [
+                    "parts"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "slab-opening": {
+      "type": "object",
+      "properties": {
+        "x0": { "$ref": "#/definitions/coordinateValue" },
+        "y0": { "$ref": "#/definitions/coordinateValue" },
+        "x1": { "$ref": "#/definitions/coordinateValue" },
+        "y1": { "$ref": "#/definitions/coordinateValue" },
+        "id": {
+          "$ref": "#/definitions/wall-feature/properties/id"
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "rectangle": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Número, referência geométrica ou expressão com params.nome."
+              }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "inset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "outset": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/definitions/wall-feature/properties/id"
+              },
+              "pos": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "minItems": 2,
+                "maxItems": 3
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "minItems": 2,
+                "maxItems": 3
+              },
+              "rectangle": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Número, referência geométrica ou expressão com params.nome."
+                    }
+                  ]
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "inset": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "outset": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "rectangle"
+                ]
+              },
+              {
+                "required": [
+                  "inset"
+                ]
+              },
+              {
+                "required": [
+                  "outset"
+                ]
+              },
+              {
+                "required": [
+                  "pos",
+                  "size"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Recorte na laje proprietária, com geometria retangular ou parts para a união de retângulos. A cota vem do piso da laje; não usa from/to.",
+      "anyOf": [
+        {
+          "required": [
+            "rectangle"
+          ]
+        },
+        {
+          "required": [
+            "inset"
+          ]
+        },
+        {
+          "required": [
+            "outset"
+          ]
+        },
+        {
+          "required": [
+            "parts"
+          ]
+        },
+        {
+          "required": [
+            "pos",
+            "size"
+          ]
+        }
+      ]
+    },
+    "slab": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "thickness": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "visible": {
+          "type": "boolean",
+          "default": true,
+          "description": "Visibilidade inicial. Os seletores permitem alterá-la durante a sessão."
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/slab-opening"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Laje do piso; sem label, usa o label do piso."
+    }
+  }
+}

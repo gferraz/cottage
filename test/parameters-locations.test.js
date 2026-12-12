@@ -70,7 +70,7 @@ test('syntax and parameter errors report their source location', () => {
 });
 
 test('editor example and active file parse and all schema references exist', () => {
-  const schema = JSON.parse(fs.readFileSync('floor-plan.schema.json', 'utf8'));
+  const schema = JSON.parse(fs.readFileSync('src/floor-plan.schema.json', 'utf8'));
   const visit = (value) => {
     if (!value || typeof value !== 'object') return;
     if (value.$ref) {
@@ -80,7 +80,7 @@ test('editor example and active file parse and all schema references exist', () 
     Object.values(value).forEach(visit);
   };
   visit(schema);
-  for (const file of ['examples/parametros-e-aberturas.json5', 'test/fixtures/archive/cottage-ferraz-cesar.json5']) {
+  for (const file of ['plans/examples/parametros-e-aberturas.json5', 'test/fixtures/archive/cottage-ferraz-cesar.json5']) {
     const config = parser.parse(fs.readFileSync(file, 'utf8'), { filename: file });
     assert.ok(model.fromConfig(config).floors.length);
   }

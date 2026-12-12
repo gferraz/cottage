@@ -20,11 +20,10 @@
 //
 // Para localizar uma definição por ID, busque, por exemplo: id: "left-wall".
 // Coordenadas em metros. x0/y0/z0 em "to" referem-se à origem de "from".
-// Em path.points, x0/y0 referem-se ao ponto anterior.
 // Paredes: top: "roof" termina na cobertura e omite trechos sem telhado acima.
 {
   coordinate_system: "legacy",
-  $schema: "./floor-plan.schema.json",
+  $schema: "../../../src/floor-plan.schema.json",
 
   // [01] Metadados e apresentação
   title: "Cottage Ferraz-César",
@@ -71,10 +70,6 @@
     headroom_2m_inset: 1.619569,
     // Altura livre de 3 m: 3 / tan(51°), arredondado para cima.
     headroom_3m_inset: 2.429353,
-    // Escritório: base do telhado 1 m acima do piso; (2 - 1) / tan(51°).
-    office_headroom_2m_inset: 0.809785,
-    // Escritório: altura livre de 3 m; (3 - 1) / tan(51°).
-    office_headroom_3m_inset: 1.619569,
     knee_setback: 0.8
   },
 
@@ -98,7 +93,7 @@
       { from: "P19", to: "P01", distance: 41.103, azimuth_deg: 22.1720830, azimuth_dms: " 22° 10' 19\"" }
     ]
   },
-  building: { anchor: "terrain.front-start", position: { x: 4, y: 3 } },
+  building: { anchor: "terrain.front-start", position: { x: 3, y: 3 } },
 
   // [03] Zonas de referência
   zones: [
@@ -121,10 +116,10 @@
     { id: "dorm-top", rectangle: ["top.x0", "top.y0 + params.knee_setback", "top.x1", "top.y1"], color: "blue", visible: false },
     { id: "dorm-top-right", rectangle: ["office.x0 + params.knee_setback", "top.y0", "top.x1 - params.knee_setback", "top.y1"], color: "blue", visible: false },
     { id: "hall-roof-base", from: ["hall.x0", "porch.y0"], to: ["hall.x1", "porch.y1"], visible: false },
-    { id: "left",    rectangle: ["main.x0",    "main.y0", "central.x0", "central.y1"], visible: false },
-    { id: "main",    pos: [0, 2.5], size: [9.6, 9.6], visible: false },
+    { id: "left",    rectangle: ["main.x0", "main.y0", "central.x0", "central.y1"], visible: false },
+    { id: "main",    pos: ["perimeter.x0 + params.knee_setback", "perimeter.y0 + 2.5"], size: ["perimeter.w", 9.6], visible: true },
     { id: "office-roof-base", from: ["office.x0", "office.y0"], to: ["hall.x1", "office.y1"], visible: false },
-    { id: "perimeter", pos: [0, 2.5], size: [9.6, 12.6], visible: false },
+    { id: "perimeter", pos: [0, 0], size: [10.8, 12.6], visible: false },
     { id: "right",   rectangle: ["central.x1", "central.y0", "main.x1", "main.y1"], visible: false },
     { id: "top",     rectangle: ["main.x0",    "main.y0", "main.x1", "y0 + main.l / 2"], visible: false }
   ],
@@ -148,7 +143,7 @@
         {
           id: "closet",
           label: "Closet",
-          from: ["left.x0", "master.y1"],
+          from: ["left.x0", "master-bath.y1"],
           to: ["x0 + 3.2", "y0 + 2.4"],
           openings: [
             { type: "opening", from: "right", to: "vestibule" }
@@ -167,8 +162,8 @@
         {
           id: "front-corridor",
           label: "C-1.",
-          rectangle: ["master.x1", "hall.y1", "central.x1", "living.y0"],
-          walls: ["left"],
+          rectangle: ["powder.x1", "powder.y0", "central.x1", "powder.y1"],
+          walls: [],
           classes: "circulation"
         },
         {
@@ -195,7 +190,8 @@
           id: "hall",
           label: "Hall",
           from: ["office.x1", "main.y0"],
-          to: ["right.x0", "office.y1"],
+          to: ["central.x0", "y0 + 1"],
+          walls: [],
           openings: [
             { type: "door", from: "top", to: "porch", w: 1 }
           ],
@@ -215,9 +211,7 @@
         {
           id: "laundry",
           label: "Lavanderia",
-          top: "stairs",
-          // Faixa técnica sob o lance 2 e o patamar 1; acesso pelo lado dos fundos.
-          rectangle: ["middle-flight.x0", "middle-flight.y0", "lower-landing.x1", "lower-landing.y1 + 0.1"],
+          rectangle: ["right.x0", "upper-flight.y1", "right.x1", "y0 + 1.6"],
           walls: ["left"],
           classes: "service laundry wet"
         },
@@ -225,12 +219,12 @@
           id: "living",
           label: "Estar",
           from: ["master.x1", "dining.y1"],
-          to: ["right.x1", "y0 + 3.5"]
+          to: ["right.x1", "y0 + 3.8"]
         },
         {
           id: "master",
           label: "Suíte Master",
-          rectangle: ["left.x0", "office.y1", "left.x1 + 0.3", "y0 + 3.2"],
+          rectangle: ["left.x0", "closet.y1", "left.x1 + 0.3", "y0 + 3.2"],
           walls: ["top", "right"],
           openings: [
             { type: "window", from: "left", to: "exterior", dy: 0.6 },
@@ -240,9 +234,9 @@
         {
           id: "master-bath",
           label: "Banheiro Master",
-          from: ["left.x0", "closet.y1"],
-          to: ["left.x1", "knee-bottom.y0"],
-          walls: ["top", "bottom", "right"],
+          from: ["left.x0", "powder.y1"],
+          to: ["office.x1", "y0 + 1.6"],
+          walls: ["top", "bottom", "right", "left"],
           openings: [
             { type: "door", from: "top", to: "vestibule" },
             { type: "window", from: "left", to: "exterior" }
@@ -261,14 +255,16 @@
         {
           id: "office",
           label: "Escritório",
-          from: ["left.x0 - 0.8", "left.y0  - 2.5"],
-          to: ["left.x1 - 1.1", "left.y0 + 1.5"],
+          from: ["perimeter.x0", "perimeter.y0"],
+          to: ["left.x1 - 1.1", "y0 + 3.6"],
           openings: [
-            { type: "door", from: "right", to: "hall" },
-            { type: "window", from: "top", w: 1.2},
+            { type: "door", from: "bottom", to: "hall" },
+            { type: "window", from: "top", w: 0.6, dx: "office.w / 2 - 0.75" },
+            { type: "window", from: "top", w: 0.6, dx: "office.w / 2 + 0.15" },
             { type: "window", from: "left" }
           ],
-          classes: "office"
+          classes: "office",
+          walls: ["top", "right", "bottom", "left"]
         },
         {
           id: "pantry",
@@ -290,12 +286,10 @@
         {
           id: "powder",
           label: "Lavabo",
-          top: "stairs",
-          // Ocupa exatamente a projeção do lance 3 e do patamar 2.
-          rectangle: ["upper-flight.x0", "upper-flight.y0", "upper-flight.x1", "upper-landing.y1"],
-          walls: ["top", "right", "bottom", "left"],
+          rectangle: ["left.x0", "office.y1", "x0 + 2.4", "y0 + 1.4"],
+          walls: ["top", "left"],
           openings: [
-            { type: "door", from: "left", to: "rear-corridor", dy: 0.1 }
+            { type: "door", from: "right", to: "hall" }
           ],
           classes: "powder wet"
         },
@@ -306,8 +300,6 @@
           walls: ["left"],
           classes: "circulation"
         },
-        // Escada anterior — dois lances e patamar intermediário na cota 1,67 m.
-        /*
         {
           id: "stairs",
           label: "Escada",
@@ -346,57 +338,6 @@
           overlaps: ["powder", "laundry"],
           overlays: ["powder", "laundry"]
         },
-        */
-        // Escada em U — três lances de 6 espelhos (18 no total).
-        // Projeção dos lances 1 e 3: 1,40 m; do lance 2: 1,30 m.
-        // Com 5 pisos por lance: 0,28 m nos lances 1 e 3; 0,26 m no lance 2.
-        // Largura dos três lances: 1,40 m.
-        // Dois patamares de 1,40 × 1,40 m.
-        // Caixa de 4,10 × 2,80 m, sem paredes.
-        // Lance inferior à direita (lado baixo do telhado); chegada à esquerda.
-        // Borda esquerda da caixa alinhada à guia central direita.
-        {
-          id: "stairs",
-          label: "Escada",
-          parts: [
-            {
-              id: "lower-flight",
-              from: ["right.x1 - 1.4", "living.y1", "ground.z0"],
-              to: ["right.x1", "y0 + 1.3", "ground.z0 + (upper.z0 - ground.z0) / 3"],
-              orientation: "longitudinal",
-              classes: "stair-flight"
-            },
-            {
-              id: "lower-landing",
-              from: ["lower-flight.x0", "lower-flight.y1", "lower-flight.z1"],
-              to: ["lower-flight.x1", "y0 + 1.3", "z0"],
-              classes: "stair-landing"
-            },
-            {
-              id: "middle-flight",
-              from: ["lower-landing.x0", "lower-landing.y0", "lower-landing.z0"],
-              to: ["x0 - 1.3", "lower-landing.y1", "ground.z0 + 2 * (upper.z0 - ground.z0) / 3"],
-              orientation: "transverse",
-              classes: "stair-flight"
-            },
-            {
-              id: "upper-flight",
-              from: ["upper-landing.x0", "upper-landing.y0", "upper-landing.z0"],
-              to: ["upper-landing.x1", "lower-flight.y0", "upper.z0"],
-              orientation: "longitudinal",
-              classes: "stair-flight"
-            },
-            {
-              id: "upper-landing",
-              from: ["middle-flight.x0", "middle-flight.y0", "middle-flight.z1"],
-              to: ["central-right.x0", "middle-flight.y1", "z0"],
-              classes: "stair-landing"
-            }
-          ],
-          walls: [],
-          overlaps: ["powder", "laundry"],
-          overlays: ["powder", "laundry"]
-        },
         {
           id: "terrace",
           label: "Terraço Traseiro",
@@ -425,13 +366,8 @@
           type: "fireplace", classes: "fireplace"
         },
         { title: "Carro", pos: ["garage.x0 + 1", "garage.y0 + 1"], size: [1.8, 4.0], type: "car", classes: "car" },
-        // Lavadoras frontais lado a lado, voltadas para a circulação/mudroom.
-        // Folga de 5 cm entre máquinas e 2,5 cm nas extremidades do lance.
-        // A lavadora do lado baixo exige conferir a espessura real da escada.
-        { type: "washing-machine", pos: ["middle-flight.x0 + 0.025", "middle-flight.y1 - 0.65"], rotation: 180 },
-        { type: "washing-machine", pos: ["middle-flight.x1 - 0.625", "middle-flight.y1 - 0.65"], rotation: 180 },
-        // Sob o patamar de 1 m: somente armazenamento baixo.
-        { title: "Armário baixo", pos: ["lower-landing.x0 + 0.1", "lower-landing.y0 + 0.1"], size: ["lower-landing.w - 0.2", 0.4, 0.6], classes: "storage", color: "furniture" },
+        { type: "washing-machine", pos: ["laundry.x1 - 0.7", "laundry.y0"] },
+        { type: "washing-machine", pos: ["laundry.x1 - 1.4", "laundry.y0"] },
         { type: "queen-bed", pos: ["master.x0 + 1", "master.y0"] },
 
         { type: "railing", pos: ["porch.x0",        "porch.y0"], size: ["hall.xc - 0.9 - porch.x0", 0.08, 1.1] },
@@ -450,74 +386,31 @@
           id: "bedroom-north",
           label: "Quarto N",
           from: ["knee-left.x0", "hall.y0"],
-          to: ["knee-left.x0 + 2.9", "y0 + 4.6"],
+          to: ["knee-left.x0 + 3.3", "y0 + 2.8"],
           walls: ["right", "bottom"],
           openings: [
-            { type: "door", from: "bottom", to: "upper-corridor"},
-            // Par de janelas simétrico em relação ao eixo do frontão principal.
-            { type: "window", from: "top", to: "exterior", w: 0.9, h: 1.2, z0: "upper.z0 + 1", dx: "main-roof.xc - 1.2 - 0.45 - bedroom-north.x0" }
+            { type: "door", from: "right", to: "playroom", dy: 3 }
           ]
         },
         {
           id: "bedroom-east",
           label: "Quarto E",
           from: ["knee-right.x0", "hall.y0"],
-          to: ["bedroom-north.x1", "y0 + 3.6"],
+          to: ["bedroom-north.x1", "y0 + 2.8"],
           walls: ["bottom"],
           openings: [
-            { type: "door", from: "bottom", to: "playroom", w: 0.8, dx: 0.2 },
-            { type: "window", from: "top", to: "exterior", w: 0.9, h: 1.2, z0: "upper.z0 + 1", dx: "main-roof.xc + 1.2 - 0.45 - bedroom-east.x0" }
+            { type: "door", from: "right", to: "playroom", dy: 3 }
           ]
         },
         {
-          id: "bedroom-west",
-          label: "Quarto Oeste",
-          from: ["knee-left.x0", "bathroom.y0 - 0.9"],
-          to: ["stairs.x0", "main.y1"],
-          walls: ["top", "right"],
-          openings: [
-            { type: "door", from: "top", to: "upper-corridor" },
-            // Janela no frontão dos fundos, na faixa mais alta da cobertura principal.
-            { type: "window", from: "bottom", to: "exterior", w: 1.2, h: 1.2, z0: "upper.z0 + 0.9", dx: "bedroom-west.w - 1.8" }
-          ]
-        },
-        {
-          id: "playroom",
-          label: "Sala de Estar",
-          from: ["bedroom-east.x0", "bedroom-east.y1"],
-          to: ["right.x1", "stairs.y0"],
-          walls: [],
-          openings: [
-            { type: "window", from: "right", w: 0.9, dy: "transverse-roof.yc - playroom.y0 - 0.45" }
-          ]
-        },
-        {
-          id: "bathroom",
-          label: "Banheiro",
-          from: ["left.x0", "stairs.y0"],
-          to: ["knee-left.x0", "main.y1"],
-          walls: ["top"],
-          openings: [
-            { type: "door", from: "top", to: "unused-left" },
-            // Janela alta no frontão do escritório; abertura operável a detalhar.
-            { type: "window", from: "bottom", to: "exterior", w: 0.8, h: 0.6, z0: "upper.z0 + 1.5", dx: 0.7 }
-          ]
-        },
-        {
-          id: "unused-left",
+          id: "unused-north",
           label: "Sem uso",
-          from: ["left.x0", "office.y0"],
-          to: ["knee-left.x0", "bathroom.y0"],
-        },
-        {
-          id: "upper-corridor",
-          label: "Corredorr",
-          from: ["unused-left.x1", "bedroom-north.y1"],
-          to: ["playroom.x0", "bedroom-west.y0"]
+          from: ["office.x0 + params.knee_setback", "office.y0"],
+          to: ["office.x1 - params.knee_setback", "transverse-roof.y0 + 0.8"]
         }
       ],
       // Altura livre no piso superior: verde >= 2 m; azul >= 3 m.
-      // Cada telhado tem suas faixas de altura livre de 2 m e 3 m.
+      // O escritório não tem zona de 3 m: sua altura livre máxima é aproximadamente 2,35 m.
       // Sem beirais; as sobreposições representam regiões atendidas por mais de um telhado.
       zones: [
         {
@@ -529,7 +422,7 @@
             "main-roof.x1 - params.headroom_2m_inset",
             "main-roof.y1"
           ],
-          color: "rgba(98, 139, 90, 0.35)"
+          color: "green"
         },
         {
           id: "headroom-main-roof-3m",
@@ -540,29 +433,18 @@
             "main-roof.x1 - params.headroom_3m_inset",
             "main-roof.y1"
           ],
-          color: "rgba(77, 120, 153, 0.35)"
+          color: "blue"
         },
         {
           id: "headroom-office-roof-2m",
           label: "Telhado do escritório — altura ≥ 2 m",
           rectangle: [
-            "office-roof.x0 + params.office_headroom_2m_inset",
+            "office-roof.x0 + params.headroom_2m_inset",
             "office-roof.y0",
-            "office-roof.x1 - params.office_headroom_2m_inset",
+            "office-roof.x1 - params.headroom_2m_inset",
             "office-roof.y1"
           ],
-          color: "rgba(98, 139, 90, 0.35)"
-        },
-        {
-          id: "headroom-office-roof-3m",
-          label: "Telhado do escritório — altura ≥ 3 m",
-          rectangle: [
-            "office-roof.x0 + params.office_headroom_3m_inset",
-            "office-roof.y0",
-            "office-roof.x1 - params.office_headroom_3m_inset",
-            "office-roof.y1"
-          ],
-          color: "rgba(77, 120, 153, 0.35)"
+          color: "green"
         },
         {
           id: "headroom-transverse-roof-2m",
@@ -573,7 +455,7 @@
             "transverse-roof.x1",
             "transverse-roof.y1 - params.headroom_2m_inset"
           ],
-          color: "rgba(98, 139, 90, 0.35)"
+          color: "green"
         },
         {
           id: "headroom-transverse-roof-3m",
@@ -584,25 +466,11 @@
             "transverse-roof.x1",
             "transverse-roof.y1 - params.headroom_3m_inset"
           ],
-          color: "rgba(77, 120, 153, 0.35)"
+          color: "blue"
         }
       ],
       // Mobiliário e equipamentos.
       items: [
-        // Camas Twin de 0,97 × 1,91 m; posições compensam a rotação em torno do centro.
-        // Quarto E: cabeceiras à direita; três espaços iguais entre camas e faces internas frontal/traseira.
-        { id: "bed-east", type: "twin-bed", pos: ["bedroom-east.x1 - 1.44 - params.wall_thickness / 2", "bedroom-east.y0 + params.wall_thickness / 2 + (bedroom-east.l - params.wall_thickness - 1.94) / 3 - 0.47"], rotation: 90 },
-        { id: "bed-east-2", type: "twin-bed", pos: ["bedroom-east.x1 - 1.44 - params.wall_thickness / 2", "bedroom-east.y0 + params.wall_thickness / 2 + 2 * (bedroom-east.l - params.wall_thickness - 1.94) / 3 + 0.97 - 0.47"], rotation: 90 },
-        // Quarto N: cabeceira à esquerda, cama centralizada entre frente e fundo.
-        { id: "bed-north-1", type: "queen-bed", pos: ["bedroom-north.x0 + 0.2 + params.wall_thickness / 2", "bedroom-north.yc - 1"], rotation: 270 },
-        // Quarto Oeste: cabeceiras à direita; faixa de circulação aos pés e entre camas.
-        { id: "bed-west-1", type: "twin-bed", pos: ["bedroom-west.x1 - 1.44 - params.wall_thickness / 2", "bedroom-west.y0 + 0.3"], rotation: 90 },
-        { id: "bed-west-2", type: "twin-bed", pos: ["bedroom-west.x1 - 1.44 - params.wall_thickness / 2", "bedroom-west.y1 - 1.74"], rotation: 90 },
-        // Armários baixos sob a água do telhado; portas de correr a detalhar.
-        { id: "wardrobe-west-front", title: "Armário baixo — Quarto Oeste", pos: ["bedroom-west.x0 + 0.06", "bedroom-west.y0 + 0.06"], size: [0.8, 0.6, 1.2], classes: "storage", color: "furniture" },
-        { id: "wardrobe-west-rear", title: "Armário baixo — Quarto Oeste", pos: ["bedroom-west.x0 + 0.06", "bedroom-west.y1 - 0.66"], size: [0.8, 0.6, 1.2], classes: "storage", color: "furniture" },
-        // Borda frontal do vão; chegada do lance superior permanece livre à esquerda.
-        { id: "stair-arrival-railing", type: "railing", label: "Guarda-corpo do desembarque", pos: ["upper-flight.x1", "stairs.y0 - 0.08"], size: ["stairs.x1 - upper-flight.x1 - params.wall_thickness / 2", 0.08, 1.1] }
       ],
       // Aberturas do pavimento; aberturas locais ficam dentro do cômodo.
       openings: [
@@ -620,24 +488,29 @@
       path: {
         points: [
           ["hall.x0", "hall.y0"],
-          ["hall.x1", "y0"],
-          ["x0", "right.y0"],
-          ["right.x1", "y0"]
+          ["right.x1", "right.y0"]
         ]
-      },
+      }
     },
     {
-      id: "office-walls",
-      scope: "ground",
-      top: "upper.z0 + 1",
+      id: "knee-wall-office-left",
+      scope: "upper",
+      color: "blue",
       path: {
         points: [
-          ["office.x0", "office.y1"],
-          ["x0", "office.y0"],
-          ["office.x1", "y0"],
-          ["x0", "office.y1"],
+          ["office.x0 + params.knee_setback", "office.y0"],
+          ["office.x0 + params.knee_setback", "transverse-roof.y0 + params.knee_setback"]
         ]
       },
+      base: "upper.z0",
+    },
+    {
+      id: "knee-wall-office-right",
+      scope: "upper",
+      color: "blue",
+      from: ["office.x1 - params.knee_setback", "office.y0"],
+      to: ["office.x1 - params.knee_setback", "transverse-roof.y0 + params.knee_setback"],
+      base: "upper.z0",
     },
     {
       id: "knee-wall-rear",
@@ -645,8 +518,9 @@
       color: "blue",
       path: {
         points: [
-          ["knee-left.x0", "stairs.y0 - 0.9"],
-          ["x0", "left.y1"]
+          ["left.x0", "transverse-roof.y1 - params.knee_setback"],
+          ["knee-left.x0", "transverse-roof.y1 - params.knee_setback"],
+          ["knee-left.x0", "left.y1"]
         ]
       },
       base: "upper.z0",
@@ -658,8 +532,8 @@
       path: {
         points: [
           ["knee-right.x0", "right.y0"],
-          ["x0", "transverse-roof.y0 + params.knee_setback + 0.8"],
-          ["right.x1", "y0"]
+          ["knee-right.x0", "transverse-roof.y0 + params.knee_setback"],
+          ["right.x1", "transverse-roof.y0 + params.knee_setback"]
         ]
       },
       base: "upper.z0",
@@ -670,9 +544,8 @@
       top: "upper.z0",
       path: {
         points: [
-          ["office.x0", "office.y1"],
-          ["left.x0", "y0"],
-          ["x0", "kitchen.y1"]
+          ["left.x0", "powder.y1"],
+          ["left.x0", "kitchen.y1"]
         ]
       },
     },
@@ -683,7 +556,7 @@
       path: {
         points: [
           ["kitchen.x0", "kitchen.y1"],
-          ["kitchen.x1", "y0"],
+          ["kitchen.x1", "kitchen.y1"],
           ["pantry.x0", "pantry.y1"],
           ["mudroom.x1", "mudroom.y1"]
         ]
@@ -694,21 +567,29 @@
       scope: "ground",
       top: "upper.z0",
       from: ["right.x1", "dining.y0"],
-      to: ["x0", "mudroom.y1"],
+      to: ["right.x1", "mudroom.y1"],
     },
+    // Fechamento frontal do vão da escada no segundo piso.
     {
-      id: "upper-office-walls",
+      id: "stairs-upper-wall",
       scope: "upper",
-      color: "red",
+      color: "aroma-de-uva",
+      base: "upper.z0",
+      top: "roof",
+      from: ["stairs.x0", "stairs.y0"],
+      to: ["stairs.x1", "stairs.y0"]
+    },
+    // Fechamentos periféricos do piso superior, independentes do térreo.
+    {
+      id: "upper-office-front-wall",
+      scope: "upper",
+      color: "aroma-de-uva",
       base: "upper.z0",
       top: "roof",
       path: {
         points: [
-          ["main-left.x0", "office.y1"],
-          ["office.x0", "y0"],
-          ["x0", "office.y0"],
-          ["office.x1", "y0"],
-          ["x0", "main.y0"]
+          ["office.x0", "office.y0"],
+          ["office.x1", "office.y0"]
         ]
       }
     },
@@ -721,9 +602,9 @@
       path: {
         points: [
           ["knee-left.x0", "hall.y0"],
-          ["hall.x1", "y0"],
-          ["x0", "right.y0"],
-          ["right.x1", "y0"]
+          ["hall.x1", "hall.y0"],
+          ["hall.x1", "right.y0"],
+          ["right.x1", "right.y0"]
         ]
       }
     },
@@ -735,21 +616,9 @@
       top: "roof",
       path: {
         points: [
+          ["office.x0", "office.y1"],
           ["left.x0", "office.y1"],
-          ["x0", "main.y1"]
-        ]
-      }
-    },
-    {
-      id: "knee-wall-front-left",
-      scope: "upper",
-      color: "blue",
-      base: "upper.z0",
-      top: "roof",
-      path: {
-        points: [
-          ["knee-left.x0", "main.y0"],
-          ["x0", "y0 + 4.6"]
+          ["left.x0", "main.y1"]
         ]
       }
     },
@@ -760,7 +629,7 @@
       base: "upper.z0",
       top: "roof",
       from: ["main.x0", "main.y1"],
-      to: ["main.x1", "y0"]
+      to: ["main.x1", "main.y1"]
     },
     {
       id: "upper-right-wall",
@@ -769,26 +638,12 @@
       base: "upper.z0",
       top: "roof",
       from: ["right.x1", "right.y0"],
-      to: ["x0", "main.y1"]
+      to: ["right.x1", "main.y1"]
     }
   ],
 
   // [06] Telhados
   roofs: [
-    {
-      id: "porch-roof",
-      label: "Cobertura da varanda",
-      type: "shed",
-      // Mantém a cobertura inteira sob os beirais dos corpos mais altos.
-      clip_intersections: false,
-      base: "porch",
-      orientation: "transverse",
-      slope: "top",
-      pitch: 12,
-      z0: "ground.z0 + 2.6",
-      eave: [0.35, 0],
-      rake: [0, 0.25]
-    },
     {
       id: "main-roof",
       label: "Telhado Principal",
@@ -800,8 +655,7 @@
     {
       id: "office-roof",
       label: "Escritório",
-      z0: "upper.z0 + 1",
-      rectangle: ["office.x0", "office.y0", "office.x1", "main.y1"],
+      rectangle: ["office.x0", "office.y0", "office.x1", "transverse-roof.y0 + params.knee_setback"],
       orientation: "longitudinal",
     },
     {
@@ -819,13 +673,13 @@
     { id: "central-left", label: "central esquerda", pos: ["l-axis.x0 - 0.7", -2.5], l: 20, color: "green" },
     { id: "central-right", label: "central direita", pos: ["l-axis.x0 + 0.7", -2.5], l: 20, color: "green" },
     { id: "knee-bottom", label: "meia parede traseira", pos: [-4.0, "dorm.y1"], w: 20, color: "green" },
-    { id: "knee-left",   label: "meia parede esquerda", pos: ["main-roof.x0 + 0.4 + params.knee_setback", -2.5], l: 20, color: "terracotta" },
+    { id: "knee-left",   label: "meia parede esquerda", pos: ["main-roof.x0 + params.knee_setback", -2.5], l: 20, color: "terracotta" },
     { id: "knee-right",  label: "meia parede direita",  pos: ["main-roof.x1 - params.knee_setback", -2.5], l: 20, color: "terracotta" },
     { id: "l-axis", label: "eixo longitudinal", pos: ["central.xc", -2.5], l: 20, color: "green" },
     { id: "main-bottom", label: "parede traseira", pos: [-4.0, "main.y1"], w: 20, color: "green" },
     { id: "main-left", label: "parede esquerda", pos: ["left.x0", -2.5], l: 20, color: "green" },
     { id: "main-right", label: "parede direita", pos: ["right.x1", -2.5], l: 20, color: "green" },
     { id: "main-top", label: "parede frontal", pos: [-4.0, "main.y0"], w: 20, color: "green" },
-    { id: "w-axis", label: "eixo transversal", pos: [-4.0, "main.yc + 0.5"], w: 20, color: "green" }
+    { id: "w-axis", label: "eixo transversal", pos: [-4.0, "main.yc"], w: 20, color: "green" }
   ]
 }

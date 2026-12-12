@@ -53,7 +53,7 @@ exampleButtons.forEach((button) => {
     try {
       const filename = "cottage-ferraz-cesar-2-level-floors.json5";
       const response = await fetch(
-        `https://raw.githubusercontent.com/gferraz/cottage/refs/heads/main/${filename}`,
+        `https://raw.githubusercontent.com/gferraz/cottage/refs/heads/main/plans/archive/${filename}`,
         { cache: "no-cache", signal: AbortSignal.timeout(30000) },
       );
       if (!response.ok) throw new Error(`HTTP ${response.status}`);

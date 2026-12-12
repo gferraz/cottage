@@ -4,14 +4,14 @@ O contrato é X crescente para a direita de quem olha para a fachada, Y crescent
 
 ## Arquivos em uso
 
-- As cinco plantas JSON5 na raiz usam implantação cartesiana sem marcador separado.
-- Os cinco exemplos carregáveis em `examples/` declaram coordenadas cartesianas e não têm implantação de terreno a converter.
+- As plantas atuais estão em `plans/`; o schema compartilhado fica em `src/floor-plan.schema.json`. As plantas usam implantação cartesiana sem marcador separado.
+- Os cinco exemplos carregáveis em `plans/examples/` declaram coordenadas cartesianas e não têm implantação de terreno a converter.
 
 ## Arquivos históricos
 
-- `migration/legacy-site/` preserva as cinco implantações anteriores para comparar posição e relevo.
-- `examples/legacy/` contém exemplos no sistema anterior para testes de migração.
-- `archive/`, incluindo `archive/broken/`, reúne estudos históricos; parte usa geometria ou implantação anteriores. Não são plantas ativas.
+- `plans/migration/legacy-site/` preserva as cinco implantações anteriores para comparar posição e relevo.
+- `plans/examples/legacy/` contém exemplos no sistema anterior para testes de migração.
+- `plans/archive/`, incluindo `plans/archive/broken/`, reúne estudos históricos; parte usa geometria ou implantação anteriores. Não são plantas ativas.
 - `test/fixtures/`, incluindo `test/fixtures/legacy/` e `test/fixtures/archive/`, guarda entradas históricas para testes; algumas têm implantação anterior.
 
 Esses arquivos permanecem identificados como históricos durante a transição. Antes da retirada definitiva do suporte legado, decidir quais devem ser convertidos e quais devem continuar apenas como registros ou ser substituídos nos testes.
@@ -88,4 +88,4 @@ As exportações têm como alvo apenas o modelo cartesiano. A comparação hist�
 
 A ponte de implantação para o modelo interno histórico e o marcador `site_coordinate_system` foram removidos das plantas ativas e do esquema. O carregamento cartesiano preserva as coordenadas de implantação e relevo sem conversão adicional.
 
-Na verificação da remoção do marcador, `archive/cottage-ferraz-cesar-front-gables.json5`, que declara `coordinate_system: "legacy"` e tem terreno cadastrado, apresentou deslocamento da construção. A posição de `building` ancorada em `terrain.front-start` agora é convertida uma vez na entrada legada, depois da resolução dos limites, sem modificar o arquivo. Planta e fachada foram verificadas no navegador. A conversão de malhas de relevo em arquivos legados declarados como `legacy` não foi validada nesta etapa.
+Na verificação da remoção do marcador, `plans/archive/cottage-ferraz-cesar-front-gables.json5`, que declara `coordinate_system: "legacy"` e tem terreno cadastrado, apresentou deslocamento da construção. A posição de `building` ancorada em `terrain.front-start` agora é convertida uma vez na entrada legada, depois da resolução dos limites, sem modificar o arquivo. Planta e fachada foram verificadas no navegador. A conversão de malhas de relevo em arquivos legados declarados como `legacy` não foi validada nesta etapa.

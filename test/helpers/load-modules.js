@@ -10,7 +10,7 @@ globalThis.window = globalThis;
 const src = (module) =>
   require(path.resolve(__dirname, "../../src", `${module}.js`));
 
-// Keep this list in the same relative order as floor-plan.html.
+// Keep this list in the same relative order as src/floor-plan.html.
 src("config/parser");
 src("models/opening-definitions");
 src("models/opening-geometry");

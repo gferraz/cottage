@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Planta térrea — separada por módulos</title>
-    <link rel="stylesheet" href="src/config/theme.css?v=roof-color-20261119" />
-  <link rel="stylesheet" href="src/floor-plan.css?v=item-visibility-20261205" />
-<link rel="stylesheet" href="src/fonts.css?v=architects-daughter-dimensions-roofs-20261119" />
+    <link rel="stylesheet" href="config/theme.css?v=roof-color-20261119" />
+  <link rel="stylesheet" href="floor-plan.css?v=item-visibility-20261205" />
+<link rel="stylesheet" href="fonts.css?v=architects-daughter-dimensions-roofs-20261119" />
   </head>
   <body class="page-empty">
 <template id="portable-export-css"><style>
@@ -1095,77 +1095,77 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
       window.THREE = THREE;
       window.dispatchEvent(new Event("three-ready"));
     </script>
-    <script src="src/config/parser.js?v=metadata-20261206" defer></script>
-    <script src="src/models/opening-definitions.js" defer></script>
-    <script src="src/models/opening-geometry.js?v=dxf-equivalence-20261206" defer></script>
-    <script src="src/models/openings.js?v=bay-window-20261204" defer></script>
-    <script src="src/models/diagnostics.js" defer></script>
-    <script src="src/legacy/coordinate-reflection.js?v=legacy-site-20261206" defer></script>
-    <script src="src/config/coordinates.js?v=cartesian-default-20261206" defer></script>
-    <script src="src/models/expressions.js?v=merge-20261119" defer></script>
-    <script src="src/models/geometry-operations.js?v=bay-window-20261204" defer></script>
-    <script src="src/models/room-area.js?v=bay-window-20261204" defer></script>
-    <script src="src/models/model.js?v=cartesian-default-20261206" defer></script>
-    <script src="src/models/validation.js?v=floor-z1-20261201" defer></script>
-    <script src="src/views/renderer.js?v=merge-20261119" defer></script>
-    <script src="src/views/legend.js?v=merge-20261119" defer></script>
-    <script src="src/exports/dxf.js?v=cartesian-only-20261206" defer></script>
-    <script src="src/models/geometry.js?v=merge-20261119" defer></script>
-    <script src="src/models/geometry-box.js?v=merge-20261119" defer></script>
-    <script src="src/models/metrics.js?v=envelope-floor-base-20261205" defer></script>
-    <script src="src/views/viewport.js?v=front-viewport-center-20261207" defer></script>
-    <script src="src/models/paths.js" defer></script>
-    <script src="src/views/paths.js" defer></script>
-    <script src="src/models/terrain.js?v=grid-x-20261206" defer></script>
-    <script src="src/views/terrain.js?v=front-viewport-center-20261207" defer></script>
-    <script src="src/views/guides.js?v=merge-20261119" defer></script>
-    <script src="src/views/facade-geometry.js" defer></script>
-    <script src="src/views/facades.js?v=front-viewport-center-20261207" defer></script>
-    <script src="src/views/3d/slabs.js?v=bay-window-20261204" defer></script>
-    <script src="src/views/3d/site.js?v=paths-20261206" defer></script>
-    <script src="src/views/3d/walls.js?v=bay-facades-parent-wall-20261204" defer></script>
-    <script src="src/views/3d/elements.js?v=fridge-doors-20261203" defer></script>
-    <script src="src/views/3d/roofs.js?v=merge-20261119" defer></script>
-    <script src="src/views/3d/sun.js?v=merge-20261119" defer></script>
-    <script src="src/views/3d/renderer.js?v=paths-20261206" defer></script>
-    <script src="src/models/roof-geometry.js?v=merge-20261119" defer></script>
-    <script src="src/views/roofs.js?v=merge-20261119" defer></script>
-    <script src="src/models/headroom-analysis.js?v=spatial-filter-20261206" defer></script>
-    <script src="src/views/headroom.js?v=height-intervals-20261201" defer></script>
-    <script src="src/models/headroom.js?v=physical-stair-order-20261130" defer></script>
-    <script src="src/models/wall-geometry.js?v=terrain-grid-20261206" defer></script>
-    <script src="src/models/walls.js?v=terrain-grid-20261206" defer></script>
-    <script src="src/models/items.js?v=dxf-equivalence-20261206" defer></script>
-    <script src="src/views/elements.js?v=item-visibility-20261205" defer></script>
-    <script src="src/models/floor-features.js" defer></script>
-    <script src="src/models/references.js?v=terrain-corner-references-20261207" defer></script>
-    <script src="src/models/communications.js?v=merge-20261119" defer></script>
-    <script src="src/models/overlap-analysis.js?v=bay-window-20261204" defer></script>
-    <script src="src/models/layers.js?v=physical-stair-order-20261130" defer></script>
-    <script src="src/views/layers.js" defer></script>
-    <script src="src/views/visibility-controls.js?v=visibility-controls-20261207" defer></script>
-    <script src="src/views/solar-camera-controls.js?v=solar-camera-controls-20261207" defer></script>
-    <script src="src/views/lists.js?v=building-envelope-20261205" defer></script>
-    <script src="src/exports/text.js?v=merge-20261119" defer></script>
-    <script src="src/models/stair-path.js?v=anchor-dependencies-20261201" defer></script>
-    <script src="src/models/bay-window.js?v=bay-roof-preserve-20261204" defer></script>
-    <script src="src/models/geometry-domain.js?v=bay-window-20261204" defer></script>
-    <script src="src/views/openings.js" defer></script>
-    <script src="src/views/dom.js?v=bay-window-20261204" defer></script>
-    <script src="src/exports/html.js?v=lazy-perspective-20261205" defer></script>
-    <script src="src/exports/controls.js?v=export-controls-20261207" defer></script>
-    <script src="src/models/stair-connectivity.js?v=merge-20261119" defer></script>
-    <script src="src/models/derived-zones.js?v=merge-20261119" defer></script>
-    <script src="src/models/stair-projection.js?v=physical-stair-order-20261130" defer></script>
-    <script src="src/views/stair-projection.js?v=physical-stair-order-20261130" defer></script>
-    <script src="src/models/stair-headroom.js?v=physical-stair-order-20261130" defer></script>
-    <script src="src/views/stair-headroom.js?v=physical-stair-order-20261130" defer></script>
-    <script src="src/models/stair-access.js?v=merge-20261119" defer></script>
-    <script src="src/views/stair-access.js?v=physical-stair-order-20261130" defer></script>
-    <script src="src/models/project.js?v=terrain-corner-references-20261207" defer></script>
-    <script src="src/main.js?v=front-viewport-center-20261207" defer></script>
-    <script src="src/config/window-library.js?v=window-library-20261119" defer></script>
-    <script src="src/config/catalog.js?v=range-burners-20261203" defer></script>
-    <script src="src/config/app.js?v=item-visibility-20261205" defer></script>
+    <script src="config/parser.js?v=metadata-20261206" defer></script>
+    <script src="models/opening-definitions.js" defer></script>
+    <script src="models/opening-geometry.js?v=dxf-equivalence-20261206" defer></script>
+    <script src="models/openings.js?v=bay-window-20261204" defer></script>
+    <script src="models/diagnostics.js" defer></script>
+    <script src="legacy/coordinate-reflection.js?v=legacy-site-20261206" defer></script>
+    <script src="config/coordinates.js?v=cartesian-default-20261206" defer></script>
+    <script src="models/expressions.js?v=merge-20261119" defer></script>
+    <script src="models/geometry-operations.js?v=bay-window-20261204" defer></script>
+    <script src="models/room-area.js?v=bay-window-20261204" defer></script>
+    <script src="models/model.js?v=cartesian-default-20261206" defer></script>
+    <script src="models/validation.js?v=floor-z1-20261201" defer></script>
+    <script src="views/renderer.js?v=merge-20261119" defer></script>
+    <script src="views/legend.js?v=merge-20261119" defer></script>
+    <script src="exports/dxf.js?v=cartesian-only-20261206" defer></script>
+    <script src="models/geometry.js?v=merge-20261119" defer></script>
+    <script src="models/geometry-box.js?v=merge-20261119" defer></script>
+    <script src="models/metrics.js?v=envelope-floor-base-20261205" defer></script>
+    <script src="views/viewport.js?v=front-viewport-center-20261207" defer></script>
+    <script src="models/paths.js" defer></script>
+    <script src="views/paths.js" defer></script>
+    <script src="models/terrain.js?v=grid-x-20261206" defer></script>
+    <script src="views/terrain.js?v=front-viewport-center-20261207" defer></script>
+    <script src="views/guides.js?v=merge-20261119" defer></script>
+    <script src="views/facade-geometry.js" defer></script>
+    <script src="views/facades.js?v=front-viewport-center-20261207" defer></script>
+    <script src="views/3d/slabs.js?v=bay-window-20261204" defer></script>
+    <script src="views/3d/site.js?v=paths-20261206" defer></script>
+    <script src="views/3d/walls.js?v=bay-facades-parent-wall-20261204" defer></script>
+    <script src="views/3d/elements.js?v=fridge-doors-20261203" defer></script>
+    <script src="views/3d/roofs.js?v=merge-20261119" defer></script>
+    <script src="views/3d/sun.js?v=merge-20261119" defer></script>
+    <script src="views/3d/renderer.js?v=paths-20261206" defer></script>
+    <script src="models/roof-geometry.js?v=merge-20261119" defer></script>
+    <script src="views/roofs.js?v=merge-20261119" defer></script>
+    <script src="models/headroom-analysis.js?v=spatial-filter-20261206" defer></script>
+    <script src="views/headroom.js?v=height-intervals-20261201" defer></script>
+    <script src="models/headroom.js?v=physical-stair-order-20261130" defer></script>
+    <script src="models/wall-geometry.js?v=terrain-grid-20261206" defer></script>
+    <script src="models/walls.js?v=terrain-grid-20261206" defer></script>
+    <script src="models/items.js?v=dxf-equivalence-20261206" defer></script>
+    <script src="views/elements.js?v=item-visibility-20261205" defer></script>
+    <script src="models/floor-features.js" defer></script>
+    <script src="models/references.js?v=terrain-corner-references-20261207" defer></script>
+    <script src="models/communications.js?v=merge-20261119" defer></script>
+    <script src="models/overlap-analysis.js?v=bay-window-20261204" defer></script>
+    <script src="models/layers.js?v=physical-stair-order-20261130" defer></script>
+    <script src="views/layers.js" defer></script>
+    <script src="views/visibility-controls.js?v=visibility-controls-20261207" defer></script>
+    <script src="views/solar-camera-controls.js?v=solar-camera-controls-20261207" defer></script>
+    <script src="views/lists.js?v=building-envelope-20261205" defer></script>
+    <script src="exports/text.js?v=merge-20261119" defer></script>
+    <script src="models/stair-path.js?v=anchor-dependencies-20261201" defer></script>
+    <script src="models/bay-window.js?v=bay-roof-preserve-20261204" defer></script>
+    <script src="models/geometry-domain.js?v=bay-window-20261204" defer></script>
+    <script src="views/openings.js" defer></script>
+    <script src="views/dom.js?v=bay-window-20261204" defer></script>
+    <script src="exports/html.js?v=lazy-perspective-20261205" defer></script>
+    <script src="exports/controls.js?v=export-controls-20261207" defer></script>
+    <script src="models/stair-connectivity.js?v=merge-20261119" defer></script>
+    <script src="models/derived-zones.js?v=merge-20261119" defer></script>
+    <script src="models/stair-projection.js?v=physical-stair-order-20261130" defer></script>
+    <script src="views/stair-projection.js?v=physical-stair-order-20261130" defer></script>
+    <script src="models/stair-headroom.js?v=physical-stair-order-20261130" defer></script>
+    <script src="views/stair-headroom.js?v=physical-stair-order-20261130" defer></script>
+    <script src="models/stair-access.js?v=merge-20261119" defer></script>
+    <script src="views/stair-access.js?v=physical-stair-order-20261130" defer></script>
+    <script src="models/project.js?v=terrain-corner-references-20261207" defer></script>
+    <script src="main.js?v=front-viewport-center-20261207" defer></script>
+    <script src="config/window-library.js?v=window-library-20261119" defer></script>
+    <script src="config/catalog.js?v=range-burners-20261203" defer></script>
+    <script src="config/app.js?v=item-visibility-20261205" defer></script>
   </body>
 </html>

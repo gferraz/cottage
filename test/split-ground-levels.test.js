@@ -36,7 +36,7 @@ test("front plan excludes rear room walls while retaining walls spanning overlap
 });
 
 test("living roof-height walls remain on their floor and stay off the non-overlapping upper floor", () => {
-  const config = FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "../cottage-left-living.json5"), "utf8"));
+  const config = FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "../plans/cottage-left-living.json5"), "utf8"));
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject(config);
   const ground = plan.model.floors.find(floor => floor.id === "ground-front");

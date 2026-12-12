@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const root = require('node:path').resolve(__dirname, '..');
 globalThis.window=globalThis;
 for(const file of ['config/parser','config/catalog','models/opening-definitions','models/openings','legacy/coordinate-reflection','config/coordinates'])require(`${root}/src/${file}.js`);
-const source=FloorPlanParser.parse(fs.readFileSync(`${root}/cottage-ferraz-cesar.json5`,'utf8'));
+const source=FloorPlanParser.parse(fs.readFileSync(`${root}/plans/archive/cottage-ferraz-cesar.json5`,'utf8'));
 const converted=FloorPlanCoordinates.reflectX(source);
 converted.coordinate_system='cartesian';
 // Format as JSON5 with section comments and compact coordinate arrays. All
@@ -33,6 +33,6 @@ const {$schema,...rest}=converted;
 const output={$schema,coordinate_system:'cartesian',...rest};
 const header=`// Versão paramétrica cartesiana de cottage-ferraz-cesar.json5.\n// X cresce da esquerda para a direita; Y cresce da frente aos fundos (baixo para cima).\n// X = 0 na lateral direita do corpo principal; a geometria à esquerda usa X negativo.\n// Fórmulas, parâmetros e IDs são preservados; o original não é substituído.\n// walls e openings: left = x0; right = x1. top/bottom continuam frente/fundos.\n// Beirais longitudinais: left/right = x0/x1; transversais: frente/fundos.\n// from/to preservam o sentido dos lances de escada; não precisam estar em ordem crescente.\n// Terreno cadastral e building permanecem no referencial de implantação.\n\n`;
 if (require.main === module) {
-  fs.writeFileSync(`${root}/cottage-ferraz-cesar-cartesiana-parametrica.json5`, header + format(output) + '\n');
+  fs.writeFileSync(`${root}/plans/cottage-ferraz-cesar-cartesiana-parametrica.json5`, header + format(output) + '\n');
 }
 module.exports = { format };

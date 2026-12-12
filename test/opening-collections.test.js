@@ -85,7 +85,7 @@ test('roof collections validate surfaces and legacy formats warn at their origin
 });
 
 test('schema exposes the collections in each supported context and separate defaults', () => {
-  const schema = JSON.parse(fs.readFileSync('floor-plan.schema.json', 'utf8'));
+  const schema = JSON.parse(fs.readFileSync('src/floor-plan.schema.json', 'utf8'));
   for (const properties of [schema.properties, ...['room', 'floor', 'roof'].map(k => schema.definitions[k].properties)]) {
     for (const key of ['doors', 'windows', 'openings']) assert.equal(properties[key].type, 'array');
   }

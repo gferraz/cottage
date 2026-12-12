@@ -41,7 +41,7 @@ test("the cottage paths reach the garage and the porch stairs in the Cartesian p
     "views/roofs", "main"]) require(`../src/${name}.js`);
   window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync("lib/windows.json5", "utf8"));
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
-  plan.prepareProject(FloorPlanParser.parse(fs.readFileSync("cottage-left-living.json5", "utf8")));
+  plan.prepareProject(FloorPlanParser.parse(fs.readFileSync("plans/cottage-left-living.json5", "utf8")));
   const driveway = plan.allPaths.find(path => path.id === "garage-driveway");
   assert.ok(driveway, JSON.stringify(plan.errors));
   const garage = plan.getRoomGeometry("garage");

@@ -1,8 +1,8 @@
 # Plantas históricas com erros
 
-Verificação em 12/11/2026, carregando os 16 arquivos `.json`/`.json5` de `archive/` na aplicação atual, em navegador, com cada pavimento ativo. Foram verificados os diagnósticos de carregamento/validação e as falhas de renderização reportadas pela aplicação. Não foi feita revisão visual individual de cada planta.
+Verificação em 12/11/2026, carregando os 16 arquivos `.json`/`.json5` de `plans/archive/` na aplicação atual, em navegador, com cada pavimento ativo. Foram verificados os diagnósticos de carregamento/validação e as falhas de renderização reportadas pela aplicação. Não foi feita revisão visual individual de cada planta.
 
-Os 15 arquivos abaixo foram movidos de `archive/` para `archive/broken/`, sem alteração de conteúdo. “Com erros” inclui carregamentos parciais com geometria ou referências inválidas; não significa necessariamente que o parser rejeitou o arquivo inteiro. Avisos de depreciação e colisões isoladas não motivaram a separação.
+Os 15 arquivos abaixo foram movidos de `plans/archive/` para `plans/archive/broken/`, sem alteração de conteúdo. “Com erros” inclui carregamentos parciais com geometria ou referências inválidas; não significa necessariamente que o parser rejeitou o arquivo inteiro. Avisos de depreciação e colisões isoladas não motivaram a separação.
 
 | Arquivo | Principais motivos |
 | --- | --- |
@@ -22,4 +22,4 @@ Os 15 arquivos abaixo foram movidos de `archive/` para `archive/broken/`, sem al
 | `quarto-na-frente.json` | Piso(s) sem `z0`/`ceiling_height` válidos; paredes sem volume vertical. |
 | `segundo-pavimento.json` | Piso sem `z0`/`ceiling_height` válidos; paredes sem volume vertical e abertura com largura não positiva. |
 
-O arquivo `archive/cottage-ferraz-cesar-front-gables.json5` permaneceu no local original: carregou sem erros em todos os pavimentos, com quatro avisos de depreciação. Os arquivos HTML e CSS históricos não fizeram parte desta verificação.
+O arquivo `plans/archive/cottage-ferraz-cesar-front-gables.json5` permaneceu no local original: carregou sem erros em todos os pavimentos, com quatro avisos de depreciação. Os arquivos HTML e CSS históricos não fizeram parte desta verificação.

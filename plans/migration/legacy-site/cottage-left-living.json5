@@ -1,7 +1,7 @@
 // X = 0 na extremidade esquerda da planta (incluindo o avanço traseiro); X cresce para a direita.
 // Origem deslocada 14 m; geometria e implantação no terreno preservadas.
 {
-  $schema: "../../floor-plan.schema.json",
+  $schema: "../../../src/floor-plan.schema.json",
   coordinate_system: "cartesian",
   title: "Cottage Ferraz-César — estar à esquerda",
   summary: "Estar e escritório intercambiados. Estar longitudinal, girado 90°, com 3,70 m de largura alinhada ao jantar e mobiliário redistribuído.",

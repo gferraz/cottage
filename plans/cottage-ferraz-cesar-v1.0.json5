@@ -4,10 +4,10 @@
 // walls e openings: left = x0; right = x1. front = frente; rear = fundos.
 // Beirais longitudinais: left/right = x0/x1; transversais: frente/fundos.
 // from/to preservam o sentido dos lances de escada; não precisam estar em ordem crescente.
-// Terreno cadastral e building permanecem no referencial de implantação.
+// Terreno e implantação usam X cartesiano com origem no primeiro vértice frontal.
 
 {
-  $schema: "../../floor-plan.schema.json",
+  $schema: "../src/floor-plan.schema.json",
   coordinate_system: "cartesian",
   title: "Cottage Ferraz-César",
   summary: "Residência de dois pavimentos em terreno cadastrado com diferença de cota de 6 m entre frente e fundos.",
@@ -15,13 +15,13 @@
   viewport: { size: [24, 24], origin: [-25, 1] },
   // Configuração
   config: {
-    walls: { base: "ground.z0", top: "roofs", thickness: 0.12, color: "desejo-ambar" },
+    walls: { base: "ground.z0", top: "roofs", thickness: 0.12, color: "reboco-marfim" },
     // Reserva preliminar de 30 cm perpendicular à água: estrutura com isolamento
     // entre peças, canal ventilado livre de aproximadamente 5 cm e acabamentos.
     // thickness é vertical: 0,30 / cos(51°), arredondado para cima.
     // A superfície de referência representa o acabamento interno; volume acima dela.
     roofs: { type: "gable", pitch: 51, thickness: 0.477, rake: 0.5, eaves: { pitch: 30 } },
-    floors: { ceiling_height: "params.floor_height" }
+    floors: { h: "params.floor_height" }
   },
   // Parâmetros
   parameters: {
@@ -69,7 +69,7 @@
     ]
   },
   // Implantação no terreno
-  building: { anchor: "terrain.front-start", position: { x: 4, y: 3 }, reference: "building-placement" },
+  building: { anchor: "terrain.front-start", position: { x: -18, y: 3 }, reference: "building-placement" },
   // Zonas de referência
   zones: [
     // Implantação estável do corpo térreo; escadas externas não deslocam a casa.

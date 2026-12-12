@@ -8,9 +8,9 @@ Os nomes dos cômodos, as medidas da planta e as legendas dos telhados usam Arch
 
 ## Abrir e carregar uma planta
 
-Abra [`floor-plan.html`](floor-plan.html) no navegador e clique em **Carregar JSON**. A página inicia vazia; o projeto só é carregado quando um arquivo é escolhido. Para trocar a planta, selecione outro arquivo JSON.
+Abra [`src/floor-plan.html`](src/floor-plan.html) no navegador e clique em **Carregar JSON**. A página inicia vazia; o projeto só é carregado quando um arquivo é escolhido. Para trocar a planta, selecione outro arquivo JSON.
 
-O botão **Carregar exemplo**, na tela inicial e na barra lateral, busca `cottage-ferraz-cesar-2-level-floors.json5` diretamente do arquivo raw da branch `main` no GitHub (`gferraz/cottage`). Esse carregamento requer internet; arquivos locais continuam disponíveis pelo botão **Carregar planta**.
+O botão **Carregar exemplo**, na tela inicial e na barra lateral, busca `plans/archive/cottage-ferraz-cesar-2-level-floors.json5` diretamente do arquivo raw da branch `main` no GitHub (`gferraz/cottage`). Esse carregamento requer internet; arquivos locais continuam disponíveis pelo botão **Carregar planta**.
 
 Arquivos `.json5` e `.jsonc` também são aceitos. Eles usam a mesma estrutura do JSON, mas permitem comentários, chaves sem aspas e vírgulas finais:
 
@@ -27,7 +27,7 @@ As caixas de seleção dos pisos mudam apenas o desenho: marque um ou mais pisos
 
 ## Editar a planta
 
-As cinco plantas em uso estão na raiz do repositório, incluindo `cottage-left-living.json5` e `cottage-ferraz-cesar-2-level-floors.json5`. Elas usam coordenadas cartesianas e preservam as fórmulas paramétricas. Paredes e aberturas usam `left = x0`, `right = x1`, `front = y0` e `rear = y1`. Nos telhados transversais, `eaves.left/right` indicam frente e fundos.
+As plantas atuais ficam em `plans/`; versões anteriores e estudos históricos ficam em `plans/archive/` e `plans/migration/`. As plantas atuais usam coordenadas cartesianas e preservam as fórmulas paramétricas. Paredes e aberturas usam `left = x0`, `right = x1`, `front = y0` e `rear = y1`. Nos telhados transversais, `eaves.left/right` indicam frente e fundos.
 
 O sistema cartesiano é o padrão quando `coordinate_system` é omitido. Plantas que usam o referencial anterior devem declará-lo explicitamente com `coordinate_system: "legacy"`; essa opção está depreciada e gera um aviso de migração.
 
@@ -39,13 +39,13 @@ Nas plantas migradas, a origem local do terreno é o primeiro vértice de `bound
 
 O modelo interno usa coordenadas cartesianas diretamente. A reflexão em `src/legacy/coordinate-reflection.js` é usada somente para entrada legada e testes de comparação; o suporte legado é temporário e será removido após a adaptação dos arquivos restantes. As coordenadas de tela e dos formatos de exportação são tratadas nas respectivas saídas.
 
-As cinco plantas da raiz usam diretamente o referencial cartesiano para implantação e relevo, sem marcador separado. As versões anteriores ficam em `migration/legacy-site/`. O [inventário da migração](migration/README.md) registra as verificações e pendências.
+As plantas atuais em `plans/` usam diretamente o referencial cartesiano para implantação e relevo, sem marcador separado. As versões anteriores ficam em `plans/migration/legacy-site/`. O [inventário da migração](plans/migration/README.md) registra as verificações e pendências.
 
 Nas fórmulas de **itens**, referências a cômodos usam automaticamente os limites internos em planta: `x0`, `x1`, `y0`, `y1`, centros, largura, comprimento e área consideram as faces das paredes. Por exemplo, `"bedroom-east.x0 + 0.4"` indica 40 cm livres a partir da face interna, sem somar metade da espessura. O cálculo considera paredes sólidas do cômodo, compartilhadas com vizinhos e independentes coincidentes com seus limites no mesmo piso; paredes virtuais não descontam espaço. Em limites parcialmente cobertos, o afastamento retangular usa a maior espessura coincidente naquele lado.
 
 Essa convenção vale também para `copy`, `inset` e `outset` dos itens. As definições dos próprios cômodos, paredes, zonas, guias e telhados mantêm suas referências originais. Referenciar uma zona ou guia a partir de um item também mantém os valores originais, mesmo que sua definição use um cômodo. Referências a outros itens usam a geometria já calculada deles. Coordenadas Z e espessuras de telhados não mudam nesta etapa; não há sintaxe `raw`.
 
-Ao adaptar arquivos antigos, remova das fórmulas dos itens as compensações manuais de meia espessura **somente nas referências a cômodos**. Zonas e guias não passam a ter espessura. A planta ativa já foi migrada; arquivos em `archive/` preservam fórmulas históricas e podem precisar desse ajuste ao serem reabertos.
+Ao adaptar arquivos antigos, remova das fórmulas dos itens as compensações manuais de meia espessura **somente nas referências a cômodos**. Zonas e guias não passam a ter espessura. A planta ativa já foi migrada; arquivos em `plans/archive/` preservam fórmulas históricas e podem precisar desse ajuste ao serem reabertos.
 
 Medidas reutilizáveis ficam em `parameters`:
 
@@ -65,9 +65,9 @@ Use `"params.nome"` como valor, ou em expressões geométricas como `"office.x0 
 
 `config.walls` define padrões somente das paredes independentes; `config.roofs`, dos telhados; `config.doors`, das portas; `config.windows`, das janelas; `config.openings`, dos vãos livres; e `config.floors`, dos pavimentos. O valor explícito no elemento prevalece. Use `h` para a altura do piso. `ceiling_height` e `wall_max_height` continuam aceitos durante a migração e geram avisos de depreciação.
 
-O [JSON Schema](floor-plan.schema.json) fornece sugestões e validação estrutural em editores com suporte a JSON5 e JSON Schema. O arquivo ativo mantém chaves sem aspas, comentários e vírgulas finais. `.vscode/settings.json` registra o schema local, sem forçar o modo JSONC; o VS Code precisa de suporte a JSON5 com integração ao schema para oferecer validação e autocompletar nesse formato.
+O [JSON Schema](src/floor-plan.schema.json) fornece sugestões e validação estrutural em editores com suporte a JSON5 e JSON Schema. O arquivo-fonte fica junto da aplicação; o build o copia para `dist/floor-plan.schema.json` para publicação. O VS Code precisa de suporte a JSON5 com integração ao schema para oferecer validação e autocompletar nesse formato.
 
-Veja um [exemplo curto e carregável](examples/parametros-e-aberturas.json5). O schema detecta erros de formato, propriedades e tipos; referências geométricas, conexões e colisões são verificadas pela aplicação.
+Veja um [exemplo curto e carregável](plans/examples/parametros-e-aberturas.json5). O schema detecta erros de formato, propriedades e tipos; referências geométricas, conexões e colisões são verificadas pela aplicação.
 
 Ao carregar um arquivo, os erros indicam nome, linha, coluna e caminho, por exemplo `casa.json5:42:7 · floors[0].rooms[3].openings[0]`. A linha aponta para o início do objeto que originou o erro; erros sintáticos apontam para a posição do problema. Arquivos carregados sem nome, como pelo link de compartilhamento, aparecem como `JSON5`.
 
@@ -126,7 +126,7 @@ Expressões numéricas e parâmetros, como `"params.recuo + 0.2"`, também são 
 
 Dentro de `rooms[].items`, os atalhos `x0`, `x1`, `xc`, `y0`, `y1`, `yc`, `z0`, `z1` e `zc` em coordenadas referem-se ao próprio cômodo. Por exemplo, `pos: ["xc - 0.8", "y0 + 0.1"]` centraliza uma cama de 1,60 m na largura do cômodo. Em `rectangle` e `from/to`, os aliases `x0/y0/z0` do segundo ponto continuam indicando o primeiro ponto, como nas demais geometrias.
 
-Veja um [exemplo carregável com itens por cômodo](examples/itens-por-comodo.json5).
+Veja um [exemplo carregável com itens por cômodo](plans/examples/itens-por-comodo.json5).
 
 Tipos reutilizáveis de itens ficam em [`lib/items.json`](lib/items.json); padrões de portas/janelas e tokens de cor ficam em [`src/config/catalog.js`](src/config/catalog.js). O build incorpora a biblioteca de itens em `dist/index.html`, sem requisição externa. Uma planta pode sobrescrever tipos em `item-types`, valores de abertura no próprio objeto e cores em `theme.colors`. A prioridade é: definição explícita da planta, catálogo compartilhado e padrão interno.
 
@@ -195,7 +195,7 @@ Use `copy: "id"` para reutilizar explicitamente a geometria retangular de outro 
 { id: "office-copy", copy: "office", label: "Cópia do escritório", color: "blue" }
 ```
 
-Veja o [exemplo completo](examples/copiar-geometria.json5).
+Veja o [exemplo completo](plans/examples/copiar-geometria.json5).
 
 A cópia acompanha as alterações da origem e reutiliza posição, largura, comprimento e extensão vertical. Aparência, rotação original, paredes e aberturas não são herdadas; defina essas propriedades no novo objeto. Para cômodos compostos, usa-se o retângulo envolvente, sem reproduzir as partes. Não combine `copy` com `from/to`, `pos/size`, `rectangle`, `inset/outset` ou outras medidas geométricas. Paredes independentes continuam usando `from/to` ou `path.points`.
 
@@ -234,7 +234,7 @@ Quando nenhuma pisada ou patamar tem menos de 2,70 m livres (inclusive sem cober
 
 ### Escadas por percurso
 
-Também é possível definir uma escada por uma sequência de direções e cotas, sem calcular as coordenadas de cada parte. Veja o projeto completo em [`escadas-percurso.json5`](examples/escadas-percurso.json5), que reúne três lances e uma semi-pirâmide.
+Também é possível definir uma escada por uma sequência de direções e cotas, sem calcular as coordenadas de cada parte. Veja o projeto completo em [`escadas-percurso.json5`](plans/examples/escadas-percurso.json5), que reúne três lances e uma semi-pirâmide.
 
 ```json5
 {
@@ -351,7 +351,7 @@ O padrão é quatro paredes sólidas. Use `walls` com `solid`, `open` ou `virtua
 "walls": { "top": "solid", "right": "open", "bottom": "virtual", "left": "solid" }
 ```
 
-Com `config.room_wall_sides: "house"`, como em `cottage-ferraz-cesar.json5`, `left` segue a esquerda da casa (`x1`, à esquerda na planta com a frente embaixo) e `right` segue a direita da casa (`x0`, à direita nessa vista). A opção vale para `walls` dos cômodos e de suas partes. Sem ela, `left` é `x0` e `right` é `x1`. As aberturas em `doors`, `windows` e `openings` mantêm os eixos geométricos anteriores ao giro: `left = x0` e `right = x1`. O giro da vista não altera coordenadas ou referências. IDs como `house-left`, `central-left`, `knee-left`, `main-left` e `upper-left-wall` seguem os lados da casa; seus pares `right` seguem o lado oposto.
+Com `config.room_wall_sides: "house"`, como em `plans/archive/cottage-ferraz-cesar.json5`, `left` segue a esquerda da casa (`x1`, à esquerda na planta com a frente embaixo) e `right` segue a direita da casa (`x0`, à direita nessa vista). A opção vale para `walls` dos cômodos e de suas partes. Sem ela, `left` é `x0` e `right` é `x1`. As aberturas em `doors`, `windows` e `openings` mantêm os eixos geométricos anteriores ao giro: `left = x0` e `right = x1`. O giro da vista não altera coordenadas ou referências. IDs como `house-left`, `central-left`, `knee-left`, `main-left` e `upper-left-wall` seguem os lados da casa; seus pares `right` seguem o lado oposto.
 
 Como atalho, `walls: ["top", "bottom"]` torna somente esses lados sólidos; `walls: "virtual"` torna todos pontilhados. `virtual` é separação visual, não parede sólida. Sobreposição intencional é declarada com `"overlaps": "corridor"` ou uma lista. Ela é descontada da área útil do elemento que recebe a autorização; itens também podem descontar área de cômodos.
 
@@ -385,7 +385,7 @@ Para direcionar uma porta ou vão a uma parte específica de um cômodo composto
 
 Por compatibilidade, `openings` com `type: "door"`, `"window"` ou `"opening"` continua interpretado pela categoria antiga e gera aviso de depreciação. Mova a entrada para a coleção correspondente e remova `type`. Em `doors` e `windows`, a coleção sempre tem prioridade sobre `type`; o schema exige que um `type` redundante corresponda à coleção. Os padrões antigos `config.openings.door/window/opening` também continuam aceitos com aviso. A prioridade é por propriedade: padrões novos → padrões antigos → catálogo.
 
-Veja o [exemplo carregável com dois pavimentos](examples/portas-janelas-vaos.json5). Os exemplos que usam o referencial anterior estão em `examples/legacy/`; estudos históricos em `archive/` preservam suas definições originais. Carregar um arquivo não altera sua fonte automaticamente.
+Veja o [exemplo carregável com dois pavimentos](plans/examples/portas-janelas-vaos.json5). Os exemplos que usam o referencial anterior estão em `plans/examples/legacy/`; estudos históricos em `plans/archive/` preservam suas definições originais. Carregar um arquivo não altera sua fonte automaticamente.
 
 Itens são objetos concretos, aparecem em lista própria e podem usar `overlaps`. Use `title` para o texto exibido ao passar o mouse e `label` para a legenda. Tipos reutilizáveis podem ser declarados em `item-types`. Portas, janelas e vãos aparecem em listas e tabelas separadas. Zonas virtuais (`zones`) servem para referências e marcações, sem entrar em áreas ou conflitos.
 
@@ -441,7 +441,7 @@ O exportador reutiliza o resolvedor de geometria da aplicação e cria as layers
 
 ## Gerar HTML portátil
 
-O HTML de desenvolvimento referencia os módulos em `src/`. Para gerar uma versão
+O HTML de desenvolvimento em `src/` referencia os módulos e estilos da própria pasta. Para gerar uma versão
 autônoma, com JavaScript e CSS incorporados em um único arquivo, execute:
 
 ```sh
@@ -449,8 +449,9 @@ bin/build
 ```
 
 O resultado será salvo em `dist/index.html`. Esse arquivo pode ser copiado
-ou aberto diretamente, sem servidor local. A visualização 3D carrega Three.js de um CDN. O JSON da
-planta continua sendo escolhido pelo botão “Carregar JSON”.
+ou aberto diretamente, sem servidor local. O build também publica a cópia compartilhada do schema em
+`dist/floor-plan.schema.json`, acessível no GitHub Pages em
+`https://gferraz.github.io/cottage/floor-plan.schema.json`. A visualização 3D carrega Three.js de um CDN. O JSON da planta continua sendo escolhido pelo botão “Carregar JSON”.
 
 ## Publicar no GitHub Pages
 
@@ -463,7 +464,7 @@ O endereço padrão é https://gferraz.github.io/cottage/.
 
 ## Arquivos principais
 
-- `floor-plan.html`: shell, interface e template de CSS portátil.
+- `src/floor-plan.html`: shell, interface e template de CSS portátil.
 - `src/floor-plan.css`: estilos da aplicação.
 - `src/main.js`: fachada pública `FloorPlan` e orquestração no navegador.
 - `src/models/`: modelo, validação, geometria, métricas, aberturas, paredes, referências e camadas.
@@ -471,7 +472,7 @@ O endereço padrão é https://gferraz.github.io/cottage/.
 - `src/exports/`: exportadores DXF, HTML e Markdown/ASCII.
 - `src/config/`: catálogo de tipos e cores, tema, parser JSON5 e inicialização da aplicação.
 - `src/floor-plan.css`: estilos gerais da página.
-- `cottage-ferraz-cesar.json`: exemplo com terreno e múltiplos pisos.
+- `plans/`: plantas JSON5 atuais, exemplos e estudos históricos. O schema compartilhado fica em `src/` e é copiado para `dist/` durante o build.
 
 No 3D, as superfícies dos telhados têm espessura vertical padrão de 0,12 m, com topo, face inferior e bordas fechadas. Use `thickness` no telhado (ou em `config.roofs`) para ajustar em metros; `0` mantém uma superfície sem volume. A espessura cresce acima da superfície de referência, preservando o contato das paredes. A planta, as elevações e as cotas de referência continuam representando a superfície original.
 
@@ -574,7 +575,7 @@ Cada linha tem uma cota para cada coluna X; quando há menos cotas, a última é
 
 Os valores de X, Y e Z também aceitam expressões aritméticas, parâmetros e referências, por exemplo `"main.x0"`, `"front-wing.t0 + 0.2"` e `"ground-garage.z0"`. Posições da casa são convertidas para o referencial do terreno considerando a implantação; `t0`, `t1` e `tc` são aliases de `y0`, `y1` e `yc`. Valores numéricos sem referência permanecem no referencial local do terreno. Após resolver as expressões, X e Y precisam continuar em ordem crescente.
 
-Cada ponto aceita um `id` opcional, não vazio e único dentro do perfil, por exemplo `{ id: "tp-02-entrada", y: 3, z: -0.45 }`. O ID identifica o ponto para edição; ainda não funciona como referência em expressões geométricas. O arquivo `cottage-ferraz-cesar.json5` contém seis pontos longitudinais provisórios (`tp-01-rua` a `tp-06-fundos-terreno`), com patamar em −0,45 m e início da descida em Y = 12 m. A cota de estudo nos fundos do envelope térreo é −0,90 m em Y = 23,8 m. O perfil alcança −6 m em Y = 44,32 m e mantém essa cota até o restante da divisa oblíqua. As cotas intermediárias são hipóteses editáveis, não um projeto de terraplenagem.
+Cada ponto aceita um `id` opcional, não vazio e único dentro do perfil, por exemplo `{ id: "tp-02-entrada", y: 3, z: -0.45 }`. O ID identifica o ponto para edição; ainda não funciona como referência em expressões geométricas. O arquivo `plans/archive/cottage-ferraz-cesar.json5` contém seis pontos longitudinais provisórios (`tp-01-rua` a `tp-06-fundos-terreno`), com patamar em −0,45 m e início da descida em Y = 12 m. A cota de estudo nos fundos do envelope térreo é −0,90 m em Y = 23,8 m. O perfil alcança −6 m em Y = 44,32 m e mantém essa cota até o restante da divisa oblíqua. As cotas intermediárias são hipóteses editáveis, não um projeto de terraplenagem.
 
 A mureta periférica do estudo é a parede independente `perimeter-plinth`, com `scope: "ground"`, `base: "terrain"` e `top: "ground.z0"`. Seu caminho fechado acompanha o contorno do térreo, incluindo varanda, terraço e garagem, sem incluir a escada frontal. A espessura usa `params.wall_thickness`. A base é recortada pelo perfil do terreno nas fachadas e no 3D, inclusive nas mudanças de inclinação; a mureta permanece visível na seleção do térreo. Trata-se do fechamento geométrico entre terreno e piso, sem dimensionamento estrutural de fundação ou contenção.
 

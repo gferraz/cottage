@@ -1,6 +1,6 @@
 # Guia de referência da planta em JSON
 
-Este guia descreve como escrever arquivos de planta aceitos por `floor-plan.html`. A estrutura completa de propriedades e tipos está em [`floor-plan.schema.json`](floor-plan.schema.json); a documentação conceitual e os exemplos adicionais estão no [`README.md`](README.md). O schema ajuda o editor a validar e completar a estrutura, enquanto o carregador também verifica referências, conectividade, ciclos e colisões.
+Este guia descreve como escrever arquivos de planta aceitos por [`src/floor-plan.html`](src/floor-plan.html). A estrutura completa de propriedades e tipos está em [`src/floor-plan.schema.json`](src/floor-plan.schema.json); a documentação conceitual e os exemplos adicionais estão no [`README.md`](README.md). O schema ajuda o editor a validar e completar a estrutura, enquanto o carregador também verifica referências, conectividade, ciclos e colisões.
 
 ## 1. Formatos aceitos
 
@@ -24,7 +24,7 @@ Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID g
 
 ```json5
 {
-  $schema: "./floor-plan.schema.json",
+  $schema: "../src/floor-plan.schema.json",
   coordinate_system: "cartesian",
   title: "Casa de exemplo",
   summary: "Estudo de dois pavimentos",
@@ -297,7 +297,7 @@ Para composições, `parts` contém lances (`kind: "flight"`) e patamares (`kind
 }
 ```
 
-O percurso usa direções `+x`, `-x`, `+y` ou `-y`; propriedades opcionais incluem `run`, `width`, `riser`, `tread` e `steps`. Para escadas em blocos sólidos, use `type: "solid-flared"` e `steps: { widths: [...] }`. Exemplos completos em [`examples/escadas-percurso.json5`](examples/escadas-percurso.json5).
+O percurso usa direções `+x`, `-x`, `+y` ou `-y`; propriedades opcionais incluem `run`, `width`, `riser`, `tread` e `steps`. Para escadas em blocos sólidos, use `type: "solid-flared"` e `steps: { widths: [...] }`. Exemplos completos em [`plans/examples/escadas-percurso.json5`](plans/examples/escadas-percurso.json5).
 
 ## 12. Terreno, caminhos, zonas e guias
 
@@ -347,10 +347,10 @@ Erros de carregamento incluem arquivo, linha, coluna e caminho de propriedade, c
 
 ## 14. Referências e exemplos do repositório
 
-- [`floor-plan.schema.json`](floor-plan.schema.json): contrato estrutural exaustivo para autocompletar e validação.
+- [`src/floor-plan.schema.json`](src/floor-plan.schema.json): contrato estrutural exaustivo para autocompletar e validação.
 - [`README.md`](README.md): regras semânticas completas, migrações e opções avançadas.
-- [`examples/parametros-e-aberturas.json5`](examples/parametros-e-aberturas.json5): parâmetros, defaults, cômodos e aberturas.
-- [`examples/portas-janelas-vaos.json5`](examples/portas-janelas-vaos.json5): coleções de portas, janelas e vãos.
-- [`examples/itens-por-comodo.json5`](examples/itens-por-comodo.json5): itens locais em cômodos.
-- [`examples/copiar-geometria.json5`](examples/copiar-geometria.json5): referências e cópia geométrica.
-- [`examples/escadas-percurso.json5`](examples/escadas-percurso.json5): escadas definidas por percurso.
+- [`plans/examples/parametros-e-aberturas.json5`](plans/examples/parametros-e-aberturas.json5): parâmetros, defaults, cômodos e aberturas.
+- [`plans/examples/portas-janelas-vaos.json5`](plans/examples/portas-janelas-vaos.json5): coleções de portas, janelas e vãos.
+- [`plans/examples/itens-por-comodo.json5`](plans/examples/itens-por-comodo.json5): itens locais em cômodos.
+- [`plans/examples/copiar-geometria.json5`](plans/examples/copiar-geometria.json5): referências e cópia geométrica.
+- [`plans/examples/escadas-percurso.json5`](plans/examples/escadas-percurso.json5): escadas definidas por percurso.
