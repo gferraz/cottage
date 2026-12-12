@@ -161,7 +161,7 @@
           type: "storage",
           top: "main-stairs",
           from: ["foyer.xc", "office.y1"],
-          to: ["foyer.x1 + 0.9", "y0 + 2.8"],
+          to: ["foyer.x1 + 1", "y0 + 2.8"],
           walls: ["front", "rear", "left", "right"],
           items: [
             { type: "closet-hangers", pos: ["x0", "y0"], size: [1, 0.6, 1.8], rotation: 90 },
@@ -489,8 +489,8 @@
           type: "circulation",
           parts: [
             { rectangle: ["stair-well.x0 - 1.1", "stair-well.y0", "stair-well.x0", "stair-well.y1"] },
-            { rectangle: ["stair-well.x0 - 1.1", "stair-well.y1", "stair-well.x1 + 1.1", "stair-well.y1 + 0.7"] },
-            { rectangle: ["stair-well.x1", "transverse-axis.yc", "stair-well.x1 + 1.1", "stair-well.y1"] }
+            { rectangle: ["stair-well.x0 - 1.1", "stair-well.y1", "stair-well.x1 + 1", "stair-well.y1 + 0.7"] },
+            { rectangle: ["stair-well.x1", "transverse-axis.yc", "stair-well.x1 + 1", "stair-well.y1"] }
           ],
           items: [
             { type: "stair-railing", pos: ["stair-well.x0 - 0.08", "stair-well.y0"], size: [0.08, "stair-well.l", 1.1] },
@@ -514,7 +514,7 @@
           id: "west-room",
           type: "bedroom",
           label: "Quarto W",
-          from: ["stair-well.x1", "circulation.y0"],
+          from: ["office.x0", "circulation.y0"],
           to:   ["main.x1", "transverse-axis.yc"],
           top: "transversal-roof",
           walls: ["front", "rear", "left", "right"],
@@ -530,7 +530,7 @@
           id: "north-bathroom",
           type: "bathroom",
           label: "Banheiro N",
-          from: ["stair-well.x1 + 1.1", "transversal-roof.yc"],
+          from: ["master-bathroom.x0", "transversal-roof.yc"],
           to:   ["knee-front-right.x1", "master-bathroom.y0"],
           top: "transversal-roof",
           walls: ["front", "rear", "left", "right"],
