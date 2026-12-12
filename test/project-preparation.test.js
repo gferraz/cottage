@@ -9,10 +9,10 @@ for (const name of ["models/terrain", "config/catalog", "config/coordinates", "m
   "exports/html", "main"]) require(`../src/${name}.js`);
 
 const source = () => ({ floors: [
-  { id: "ground", z0: 0, ceiling_height: 3, rooms: [
+  { id: "ground", z0: 0, h: 3, rooms: [
     { id: "room", pos: [0, 0], size: [4, 4], walls: [] },
   ] },
-  { id: "upper", z0: 3, ceiling_height: 3, rooms: [
+  { id: "upper", z0: 3, h: 3, rooms: [
     { id: "upstairs", pos: [0, 0], size: [4, 4], walls: [] },
   ] },
 ], roofs: [{ id: "roof", type: "gable", orientation: "longitudinal", base: "room", pitch: 45, z0: 6 }] });

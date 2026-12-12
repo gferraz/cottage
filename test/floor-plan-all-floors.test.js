@@ -4,11 +4,13 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 globalThis.window = globalThis;
 require('../src/config/coordinates.js');
+require('../src/models/geometry.js');
 require('../src/models/opening-definitions.js');
 require('../src/models/openings.js');
 require('../src/views/openings.js');
 const FloorPlan = vm.runInNewContext(fs.readFileSync('src/main.js', 'utf8') + '\nFloorPlan;', {
-  window: {}, FloorPlanOpenings: globalThis.FloorPlanOpenings, FloorPlanItems: { items: (_plan, floor) => floor.items ?? [] },
+  window: {}, FloorPlanGeometry: globalThis.FloorPlanGeometry,
+  FloorPlanOpenings: globalThis.FloorPlanOpenings, FloorPlanItems: { items: (_plan, floor) => floor.items ?? [] },
   FloorPlanWalls: { renderIndependentWalls(plan) { plan.independentRendered = true; } },
 });
 function fixture(showAllFloors) {

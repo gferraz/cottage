@@ -280,10 +280,10 @@ test('wall path aliases use the previous resolved point for each segment', () =>
     [[4, 2], [4, 5], [8, 5], [7, 7]]);
 
   const invalid = normalizeRoofWall(true, undefined, {
-    ...geometry, path: { points: [['x0', 2], [4, 5]] },
+    ...geometry, path: { points: [['x1', 2], [4, 5]] },
   }, resolver.resolve.bind(resolver));
   assert.equal(invalid.independentWalls.size, 0);
-  assert.match(invalid.errors[0].message, /Invalid geometric reference: x0/);
+  assert.match(invalid.errors[0].message, /Invalid geometric reference: x1/);
 });
 
 test('elevation projects the full wall thickness at an overlapping roof boundary', () => {
