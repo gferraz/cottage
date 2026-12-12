@@ -46,7 +46,9 @@ const FloorPlanValidation = {
       const label = floor.id || `piso ${index + 1}`;
       const z0 = Number(floor.z0);
       for (const axis of ["x0", "y0"]) {
-        if (floor[axis] !== undefined && !Number.isFinite(Number(floor[axis]))) {
+        const value = floor[axis];
+        if (value !== undefined && !(typeof value === "string" && value.trim()) &&
+            !Number.isFinite(Number(value))) {
           errors.push({ category: "floor", id: floor.id, opening: floor,
             message: `${label}: ${axis} precisa ser numérico` });
         }

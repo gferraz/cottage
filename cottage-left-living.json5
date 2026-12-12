@@ -261,7 +261,7 @@
       visible: false,
       storey: "ground",
       label: "1. Frente",
-      z0: 0.45,
+      x0: "front-wing.x0", y0: "front-wing.y0", z0: 0.45,
       slab: { visible: true },
       rooms: [
         {
@@ -278,7 +278,7 @@
           type: "social",
           label: "Estar",
           top: "living-roof",
-          pos: ["front-wing.x0", "front-wing.y0"],
+          pos: ["x0", "y0"],
           size: [3.7, 5.1],
           doors: [{ wall: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
           items: [
