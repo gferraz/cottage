@@ -488,7 +488,7 @@
           items: [
             { type: "twin-bed", pos: ["x0", "y0 + 0.2"], rotation: 270, nightstand: { side: "left" } },
 
-            { type: "twin-bed", pos: ["x1 - 1.9", "y0 + 0.2"], rotation: 90},
+            { type: "twin-bed", pos: ["x1 - 1.9", "y0 + 0.2"], rotation: 90, nightstand: { side: "none" } },
             { type: "twin-bed", pos: ["x1 - 1.9", "y0 + 1.7"], rotation: 90, nightstand: { side: "left" } },
           ]
         },
