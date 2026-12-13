@@ -671,34 +671,11 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   text-align: left;
 }
 
-.technical-category .room-list-header {
-  grid-template-columns: minmax(150px, 1fr) repeat(4, 68px) 120px 100px;
-  gap: 5px;
-  font-size: 9px;
-}
-
-.technical-category .room-list-item {
-  grid-template-columns: minmax(150px, 1fr) repeat(4, 68px) 120px 100px;
-  gap: 5px;
-  font-size: 11px;
-}
-
 .technical-category .room-list-total {
   margin-top: 4px;
   border-top: 2px solid var(--theme-border);
   color: var(--theme-text, #292722);
   font-weight: 700;
-}
-
-.technical-category .room-list-item span:nth-child(n + 2),
-.technical-category .room-list-header span:nth-child(n + 2) {
-  white-space: normal;
-}
-
-.technical-category .opening-list-item,
-.technical-category .natural-list-item {
-  padding: 7px 0;
-  border-top: 1px solid var(--theme-border-light);
 }
 
 .technical-global-errors {
@@ -746,6 +723,23 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .room-list-item span:nth-child(n + 2) {
   color: var(--theme-muted);
   font-size: 11px;
+}
+
+.technical-category .room-list-header {
+  grid-template-columns: minmax(150px, 1fr) repeat(4, 68px) 120px 100px;
+  gap: 5px;
+  font-size: 9px;
+}
+
+.technical-category .room-list-item {
+  grid-template-columns: minmax(150px, 1fr) repeat(4, 68px) 120px 100px;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.technical-category .room-list-item span:nth-child(n + 2),
+.technical-category .room-list-header span:nth-child(n + 2) {
+  white-space: normal;
 }
 
 .room-summary {
@@ -1262,6 +1256,11 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .natural-list-item { display: flex; flex-wrap: wrap; gap: 8px; padding: 5px 0; border-top: 1px solid var(--theme-border-light); }
 .natural-list-item strong { color: #234837; }
 .natural-list-item span { color: var(--theme-muted); }
+.technical-category .opening-list-item,
+.technical-category .natural-list-item {
+  padding: 7px 0;
+  border-top: 1px solid var(--theme-border-light);
+}
 .error-legend h2 { color: var(--theme-danger); }
 .error-list-item { padding: 5px 0; border-top: 1px solid var(--theme-border-light); color: var(--theme-danger); }
 .error-list-item code { color: var(--theme-danger-dark); }
