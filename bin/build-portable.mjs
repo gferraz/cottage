@@ -50,7 +50,7 @@ const scripts = await Promise.all(moduleManifest.map(async ({ src }) => {
   }
   return readAsset(src);
 }));
-const bundledScript = `<script data-bundled-scripts>\n${scripts.join("\n\n")}\n</script>`;
+const bundledScript = `<script data-bundled-scripts>\n${scripts.join("\n\n")}\nsetTimeout(() => window.FloorPlanBootstrap?.ready(), 0);\n</script>`;
 const loaderTag = '<script src="config/module-loader.js" defer></script>';
 if (!withStyles.includes(loaderTag)) throw new Error("Source HTML must include the module loader");
 const portableHtml = withStyles.replace(loaderTag, bundledScript);

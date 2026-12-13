@@ -7,6 +7,34 @@
     <link rel="stylesheet" href="config/theme.css?v=roof-color-20261119" />
   <link rel="stylesheet" href="floor-plan.css?v=item-visibility-20261205" />
 <link rel="stylesheet" href="fonts.css?v=architects-daughter-dimensions-roofs-20261119" />
+    <script data-bootstrap-handler>
+      (() => {
+        let failure = null;
+        let ready = false;
+        const show = () => {
+          const message = document.querySelector("#application-load-error");
+          if (!message) return;
+          message.hidden = false;
+          message.focus();
+        };
+        window.FloorPlanBootstrap = {
+          get error() { return failure; },
+          ready() { ready = true; },
+          fail(error) {
+            if (ready || failure) return;
+            failure = error instanceof Error ? error : new Error(String(error ?? "Application bootstrap failed"));
+            console.error("Não foi possível iniciar a aplicação.", failure);
+            show();
+          },
+        };
+        window.addEventListener("error", (event) => {
+          window.FloorPlanBootstrap.fail(event.error ?? event.message);
+        });
+        window.addEventListener("unhandledrejection", (event) => {
+          window.FloorPlanBootstrap.fail(event.reason);
+        });
+      })();
+    </script>
   </head>
   <body class="page-empty">
 

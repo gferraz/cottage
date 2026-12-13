@@ -11,17 +11,19 @@ window.FloorPlanModulesReady = (async () => {
     script.src = new URL(entry.src, sourceRoot).href;
     script.async = false;
     await new Promise((resolve, reject) => {
-      script.onload = resolve;
+      script.onload = () => window.FloorPlanBootstrap?.error
+        ? reject(window.FloorPlanBootstrap.error)
+        : resolve();
       script.onerror = () => reject(new Error(`Application module failed to load: ${entry.src}`));
       document.head.append(script);
     });
   }
+  if (window.FloorPlanBootstrap?.error) throw window.FloorPlanBootstrap.error;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  if (window.FloorPlanBootstrap?.error) throw window.FloorPlanBootstrap.error;
+  window.FloorPlanBootstrap?.ready();
 })();
 
 window.FloorPlanModulesReady.catch((error) => {
-  console.error("Não foi possível iniciar a aplicação.", error);
-  const message = document.querySelector("#application-load-error");
-  if (!message) return;
-  message.hidden = false;
-  message.focus();
+  window.FloorPlanBootstrap?.fail(error);
 });
