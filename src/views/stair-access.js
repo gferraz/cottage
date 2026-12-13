@@ -20,7 +20,7 @@ const FloorPlanStairAccessView = {
   updateVisibility(plan) {
     plan.root.querySelectorAll(".stair-access-zone").forEach((element) => {
       const ownerId = element.dataset.stairAccessOwner;
-      const rooms = [...plan.roomElements, ...plan.stairElements]
+      const rooms = [...plan.roomElements, ...(plan.stairElements ?? [])]
         .filter((room) => room.dataset.id === ownerId);
       const visible = rooms.some((room) => !room.classList.contains("layer-hidden")
         && !room.classList.contains("plan-hidden") && !room.classList.contains("stair-occluded") && room.geometryParts.some((part) => {

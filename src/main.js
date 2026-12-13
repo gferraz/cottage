@@ -783,20 +783,11 @@ class FloorPlan {
   }
 
   selectFloor(id) {
-    const floors = this.currentConfig?.floors;
-    if (!Array.isArray(floors)) return this;
-    const all = id === "__all_floors__";
-    const index = floors.findIndex((floor) => String(floor.id) === String(all ? this.currentFloorId : id));
-    if (!all && index < 0) return this;
-    return this.renderView({ activeFloor: Math.max(0, index), showAllFloors: all });
+    return FloorPlanSession.selectFloor(this, id);
   }
 
   selectFloors(ids) {
-    const floors = this.currentConfig?.floors;
-    if (!Array.isArray(floors)) return this;
-    const selected = floors.filter((floor) => ids.includes(floor.id));
-    const index = selected.length ? floors.indexOf(selected[0]) : 0;
-    return this.renderView({ activeFloor: index, selectedFloorIds: selected.map((floor) => floor.id) });
+    return FloorPlanSession.selectFloors(this, ids);
   }
 
   /**
@@ -807,17 +798,7 @@ class FloorPlan {
    * @returns {FloorPlan} A própria instância, para encadeamento.
    */
   load(config, { preservePresentation = false, sourceFilename = "" } = {}) {
-    this.prepareProject(config);
-    if (!preservePresentation) this.resetVisibility();
-    this.configureViewport(this.model.viewport);
-    this.centerTerrainFrontOnNextRender = !preservePresentation;
-    const result = this.renderView({ preservePresentation });
-    const sourceElement = document.querySelector("#project-source");
-    if (sourceElement) {
-      sourceElement.textContent = sourceFilename ? `Arquivo: ${sourceFilename}` : "";
-      sourceElement.hidden = !sourceFilename;
-    }
-    return result;
+    return FloorPlanSession.load(this, config, { preservePresentation, sourceFilename });
   }
 
   resetVisibility() {
@@ -825,105 +806,7 @@ class FloorPlan {
   }
 
   renderView({ activeFloor = null, showAllFloors = this.showAllFloors, selectedFloorIds = activeFloor === null && showAllFloors === this.showAllFloors ? this.selectedFloorIds : null, preservePresentation = true } = {}) {
-    if (!this.preparedProject) throw new Error("Prepare um projeto antes de construir a vista");
-    const config = this.currentConfig;
-    this.showAllFloors = showAllFloors;
-    document.querySelector("#empty-state")?.setAttribute("hidden", "");
-    document.querySelector("#plan-workspace")?.removeAttribute("hidden");
-    document.body?.classList.remove("page-empty");
-    document.body?.classList.add("page-has-plan");
-    if (!preservePresentation) {
-      this.resetVisibility();
-      selectedFloorIds = this.selectedFloorIds;
-      this.facade3dCamera = { azimuthStep: 0, elevation: 30, zoom: 1 };
-      this.solarSeason = config.solar?.season ?? "equinox";
-      this.solarTime = config.solar?.time ?? "12:00";
-    }
-    if (this.solarSeasonSelect) {
-      const availableSeason = [...this.solarSeasonSelect.options].some(
-        (option) => option.value === this.solarSeason,
-      );
-      this.solarSeasonSelect.value = availableSeason ? this.solarSeason : "equinox";
-      this.solarSeason = this.solarSeasonSelect.value;
-    }
-    this.updateSolarTimeControls();
-    this.theme = {
-      ...this.theme,
-      ...(config.theme || {}),
-      colors: { ...this.theme.colors, ...(this.catalog.colors || {}), ...(config.theme?.colors || {}) }
-    };
-    const requestedFloor = activeFloor ?? config.activeFloor;
-    const configuredFloorIndex = Number.isInteger(requestedFloor)
-      ? requestedFloor
-      : config.floors?.findIndex((floorConfig) => floorConfig.id === this.currentFloorId);
-    const floorIndex = Math.max(configuredFloorIndex, 0);
-    const floorConfig = config.floors?.[floorIndex] || config;
-    this.selectedFloorIds = selectedFloorIds ? new Set(selectedFloorIds)
-      : new Set((this.showAllFloors ? (config.floors ?? [config]) : [floorConfig]).map(floor => String(floor.id)));
-    this.showAllFloors = this.selectedFloorIds.size !== 1;
-    this.currentFloorId = floorConfig.id || null;
-    this.currentFloorHeight = Number(floorConfig.z0 ?? 0);
-    this.currentFloorX = this.resolve(floorConfig.x0 ?? 0);
-    this.currentFloorY = this.resolve(floorConfig.y0 ?? 0);
-    if (!Number.isFinite(this.currentFloorHeight)) {
-      throw new Error("floor.z0 precisa ser numérico");
-    }
-    this.renderVisibilityOptions();
-    const title = config.title || "Estudo da planta";
-    if (this.titleElement) this.titleElement.textContent = title;
-    if (typeof document !== "undefined") document.title = title;
-    document.querySelector("#project-overview")?.removeAttribute("hidden");
-    this.clearView();
-    FloorPlanProject.restoreReferences(this);
-    this.errors = [...this.preparedProject.errors, ...this.visibleFloors().filter(floor => floor !== floorConfig)
-      .flatMap(floor => this.preparedProject.floorErrors.get(floor) ?? [])];
-    this.warnings = this.preparedProject.warnings;
-    this.hiddenSlabs ??= new Set();
-    FloorPlanSlabs.updateList(this);
-    try {
-      this.renderTerrain(config.terrain);
-    } catch (error) {
-      this.errors.push({ category: "presentation", message: error.message });
-    }
-    this.renderPlanFloors(config, floorConfig);
-    FloorPlanStairHeadroomView.render(this);
-    FloorPlanStairAccessView.render(this);
-    this.updateLayerVisibility();
-    this.renderMultiFloorUnderlay(floorConfig);
-    try {
-      this.applyBuildingPlacement(config.building);
-    } catch (error) {
-      this.errors.push({ category: "presentation", message: error.message });
-    }
-    FloorPlanPathView.render(this);
-    const visibleRoofs = this.allRoofs;
-    this.renderRoofs(visibleRoofs);
-    FloorPlanHeadroomView.render(this);
-    FloorPlanStairHeadroomView.renderOutlines(this);
-    if (this.roofSwitch) {
-      const hasRoofs = this.allRoofs.length > 0;
-      this.roofSwitch.hidden = !hasRoofs;
-      this.roofSwitch.checked = this.showRoofs;
-      this.roofSwitch.indeterminate = this.showRoofs && this.allRoofs.some(roof => this.hiddenRoofs?.has(roof.id));
-      this.roofSwitch.closest(".visibility-switch")?.toggleAttribute("hidden", !hasRoofs);
-    }
-    this.updateRoofVisibility();
-    this.renderGuides(this.showAllFloors && config.floors
-      ? [...(config.guides ?? []), ...this.visibleFloors().flatMap((floor) => floor.guides ?? [])]
-      : this.visibleGuides(config, floorConfig));
-    const defaultFacades = [
-      { id: "front", label: "Fachada frontal", direction: "front" },
-      { id: "rear", label: "Fachada posterior", direction: "rear" },
-      { id: "left", label: "Fachada lateral esquerda", direction: "left" },
-      { id: "right", label: "Fachada lateral direita", direction: "right" },
-    ];
-    const facades = config.facades ?? defaultFacades;
-    this.renderFacades(facades);
-    this.observeFacade3D();
-    this.updateSummary();
-    this.updateErrorList();
-    FloorPlanExportControls.setVisible(this, true);
-    return this;
+    return FloorPlanSession.renderView(this, { activeFloor, showAllFloors, selectedFloorIds, preservePresentation });
   }
 
   /**

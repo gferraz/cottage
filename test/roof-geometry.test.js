@@ -47,12 +47,18 @@ for (const orientation of ["longitudinal", "transverse"]) {
 }
 
 test("roof geometry and headroom run without loading a roof renderer", () => {
-  assert.equal(globalThis.FloorPlanRoofs, undefined);
-  const roof = definition("longitudinal");
-  const surfaces = geometry.intersectingSurfaces(plan, [roof]);
-  const result = FloorPlanHeadroom.calculate([{ x: -4, y: 2, w: 4, l: 6 }], surfaces, 3, [], [2.5]);
-  close(result[0].area, 24);
-  assert.ok(geometry.solidSurface(surfaces[0].polygons, 0.12).faces.length > 2);
+  const renderer = globalThis.FloorPlanRoofs;
+  globalThis.FloorPlanRoofs = undefined;
+  try {
+    assert.equal(globalThis.FloorPlanRoofs, undefined);
+    const roof = definition("longitudinal");
+    const surfaces = geometry.intersectingSurfaces(plan, [roof]);
+    const result = FloorPlanHeadroom.calculate([{ x: -4, y: 2, w: 4, l: 6 }], surfaces, 3, [], [2.5]);
+    close(result[0].area, 24);
+    assert.ok(geometry.solidSurface(surfaces[0].polygons, 0.12).faces.length > 2);
+  } finally {
+    globalThis.FloorPlanRoofs = renderer;
+  }
 });
 
 test("render geometry and exports preserve their distinct inherited elevation policies", () => {

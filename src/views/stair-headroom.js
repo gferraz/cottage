@@ -135,7 +135,7 @@ const FloorPlanStairHeadroomView = {
     plan.root.querySelectorAll(".stair-headroom-zone").forEach((element) => {
       const ownerId = element.dataset.stairHeadroomOwner;
       const sourceNodes = nodes.filter((node) => node.ownerId === ownerId);
-      const rooms = [...plan.roomElements, ...plan.stairElements]
+      const rooms = [...plan.roomElements, ...(plan.stairElements ?? [])]
         .filter((room) => room.dataset.id === ownerId);
       const layers = sourceNodes.map((node) => {
         const renderedParts = rooms.flatMap((room) => room.geometryParts

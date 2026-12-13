@@ -20,7 +20,9 @@ test('layer visibility applies the owning room layer to openings', () => {
   const upper = element('upper', { layer: '2' });
   const opening = element('opening', { layer: '0', openingRoomId: 'room' });
   const plan = { layerCutoff: 'above-zero', roomElements: [{ dataset: { id: 'room', layer: '2' } }],
-    root: { querySelectorAll: () => [base, upper, opening] } };
+    stairElements: [],
+    root: { querySelectorAll: (selector) => selector === ".plan-generated, [data-layer]"
+      ? [base, upper, opening] : [] } };
   FloorPlanLayerView.updateLayerVisibility(plan);
   assert.equal(states.get('base:layer-hidden'), true);
   assert.equal(states.get('upper:layer-hidden'), false);
