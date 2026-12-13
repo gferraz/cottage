@@ -27,12 +27,12 @@ test("Markdown includes current project and headroom data in presentation floor 
     markdownText: (value) => FloorPlanTextExport.markdownText(null, value),
   };
   const originalRendered = FloorPlanOpenings.rendered;
-  const originalAscii = FloorPlanTextExport.asciiLayout;
+  const originalAscii = FloorPlanAsciiExport.layout;
   const originalExport = globalThis.FloorPlanExport;
   let output;
   try {
     FloorPlanOpenings.rendered = () => [];
-    FloorPlanTextExport.asciiLayout = (_plan, options) => {
+    FloorPlanAsciiExport.layout = (_plan, options) => {
       asciiFilters.push(options.floorIds);
       return "planta";
     };
@@ -50,7 +50,7 @@ test("Markdown includes current project and headroom data in presentation floor 
     assert.equal(plan.multiFloorMode, true);
   } finally {
     FloorPlanOpenings.rendered = originalRendered;
-    FloorPlanTextExport.asciiLayout = originalAscii;
+    FloorPlanAsciiExport.layout = originalAscii;
     globalThis.FloorPlanExport = originalExport;
   }
 });
@@ -69,11 +69,11 @@ test("ASCII combines split levels of one storey and excludes other storeys", () 
     allOpenings: [], allWindows: [], openings: [], windows: [],
     independentWalls: new Map(),
   };
-  const output = FloorPlanTextExport.asciiLayout(plan, { floorIds: ["front", "rear"] });
+  const output = FloorPlanAsciiExport.layout(plan, { floorIds: ["front", "rear"] });
   // ASCII uses two character columns per cell.
   assert.match(output, /F R E N T E/);
   assert.match(output, /F U N D O S/);
   assert.doesNotMatch(output, /S U P E R I O R/);
   assert.ok(Math.max(...output.split("\n").map((line) => line.length)) < 70);
-  assert.equal(FloorPlanTextExport.asciiLayout(plan, { floorIds: ["empty"] }), "(nenhum cômodo carregado)");
+  assert.equal(FloorPlanAsciiExport.layout(plan, { floorIds: ["empty"] }), "(nenhum cômodo carregado)");
 });

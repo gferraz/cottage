@@ -204,6 +204,10 @@
     "test": false
   },
   {
+    "src": "exports/ascii.js",
+    "test": true
+  },
+  {
     "src": "exports/text.js?v=merge-20261119",
     "test": false
   },

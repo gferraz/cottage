@@ -4315,6 +4315,39 @@ const FloorPlanModel = {
     return [...groups.values()];
   },
 
+  independentWallFloorIndex(wall, floors) {
+    if (wall.base === "level") {
+      const basedFloor = floors.findIndex(
+        (floor) => Math.abs(Number(floor.z0 ?? 0) - wall.baseZ) <= 1e-7,
+      );
+      if (basedFloor >= 0) return basedFloor;
+    }
+
+    const roomFloorIndexes = new Map();
+    floors.forEach((floor, floorIndex) => {
+      (floor.rooms ?? []).forEach((room) => {
+        roomFloorIndexes.set(room.id, floorIndex);
+      });
+    });
+    const touchedFloorIndexes = [...new Set(
+      (wall.touchedRoomIds ?? [])
+        .map((roomId) => roomFloorIndexes.get(roomId))
+        .filter((index) => index !== undefined),
+    )];
+    if (touchedFloorIndexes.length) return Math.min(...touchedFloorIndexes);
+
+    const intersectingFloor = floors.findIndex((floor, index) => {
+      const floorZ0 = Number(floor.z0 ?? 0);
+      const nextZ0 = Number(floors[index + 1]?.z0);
+      const floorTop = Number.isFinite(nextZ0)
+        ? nextZ0
+        : floorZ0 + Number(floor.h ?? 0);
+      return wall.baseZ < floorTop && wall.topZ > floorZ0;
+    });
+    return intersectingFloor >= 0 ? intersectingFloor : null;
+  },
+
+
   roomEntries(plan) {
     if (plan.allRooms?.length) return plan.allRooms;
 
@@ -15820,87 +15853,8 @@ const FloorPlanLists = {
 window.FloorPlanLists = FloorPlanLists;
 
 
-const FloorPlanTextExport = {
-  appendErrorSection(plan, lines) {
-    if (!plan.errors.length) return;
-    lines.push("", "## Elementos com erro", "");
-    for (const error of plan.errors) {
-      const { label, message, source, location } = FloorPlanDiagnostics.present(error, plan.currentConfig);
-      const details = source ? ` \`${plan.markdownText(source)}\`` : "";
-      const where = location ? ` (${plan.markdownText(location)})` : "";
-      lines.push(`- **${label}:**${details} ${plan.markdownText(message)}${where}`);
-    }
-  },
-
-  appendOpeningTables(plan, lines, features, level) {
-    for (const [type, title, empty] of [
-      ["door", "Portas", "Nenhuma porta definida"],
-      ["window", "Janelas", "Nenhuma janela definida"],
-      ["opening", "Vãos", "Nenhum vão definido"],
-    ]) {
-      lines.push("", `${level} ${title}`, "",
-        "| ID | De | Para | Parede | Posição | Largura | z0 | Altura |",
-        "|---|---|---|---|---:|---:|---:|---:|");
-      const entries = features.filter((entry) => entry.type === type);
-      if (!entries.length) lines.push(`| — | ${empty} |  |  |  |  |  |  |`);
-      entries.forEach((entry) => {
-        lines.push(
-          `| ${plan.markdownText(entry.id)} | ${plan.markdownText(entry.roomId)} | ${plan.markdownText(entry.to)} | ${entry.wall} | ${plan.formatMeters(entry.position)} | ${plan.formatMeters(entry.w)} | ${plan.formatMeters(entry.z0)} | ${plan.formatMeters(entry.h)} |`,
-        );
-      });
-    }
-  },
-
-  appendStairTable(plan, lines, entries, level = "###") {
-    if (!entries.length) return;
-    lines.push("", `${level} Escadas`, "",
-      "| ID | Nome | Lances | Espelhos | Patamares | Cota inferior | Cota superior |",
-      "|---|---|---:|---:|---:|---:|---:|");
-    entries.forEach((entry) => {
-      try {
-        const geometry = plan.getRoomGeometry(entry.id);
-        const flights = geometry.normalizedParts.filter(part => String(part.classes ?? "").split(/\s+/).includes("stair-flight"));
-        const risers = flights.reduce((total, part) => total + FloorPlanGeometry.stairSteps(part).risers, 0);
-        lines.push(`| ${plan.markdownText(entry.id)} | ${plan.markdownText(entry.label || entry.id)} | ${flights.length} | ${risers} | ${geometry.normalizedParts.length - flights.length} | ${plan.formatMeters(geometry.nominalGeometry.z0)} | ${plan.formatMeters(geometry.nominalGeometry.z1)} |`);
-      } catch {
-        lines.push(`| ${plan.markdownText(entry.id)} | Geometria inválida | | | | | |`);
-      }
-    });
-  },
-
-  independentWallFloorIndex(_plan, wall, floors) {
-    if (wall.base === "level") {
-      const basedFloor = floors.findIndex(
-        (floor) => Math.abs(Number(floor.z0 ?? 0) - wall.baseZ) <= 1e-7,
-      );
-      if (basedFloor >= 0) return basedFloor;
-    }
-
-    const roomFloorIndexes = new Map();
-    floors.forEach((floor, floorIndex) => {
-      (floor.rooms ?? []).forEach((room) => {
-        roomFloorIndexes.set(room.id, floorIndex);
-      });
-    });
-    const touchedFloorIndexes = [...new Set(
-      (wall.touchedRoomIds ?? [])
-        .map((roomId) => roomFloorIndexes.get(roomId))
-        .filter((index) => index !== undefined),
-    )];
-    if (touchedFloorIndexes.length) return Math.min(...touchedFloorIndexes);
-
-    const intersectingFloor = floors.findIndex((floor, index) => {
-      const floorZ0 = Number(floor.z0 ?? 0);
-      const nextZ0 = Number(floors[index + 1]?.z0);
-      const floorTop = Number.isFinite(nextZ0)
-        ? nextZ0
-        : floorZ0 + Number(floor.h ?? 0);
-      return wall.baseZ < floorTop && wall.topZ > floorZ0;
-    });
-    return intersectingFloor >= 0 ? intersectingFloor : null;
-  },
-
-  asciiLayout(plan, { floorIds = null } = {}) {
+const FloorPlanAsciiExport = {
+  layout(plan, { floorIds = null } = {}) {
     const selectedFloors = floorIds && new Set(floorIds.map((id) => id ?? null));
     const rooms = FloorPlanModel.roomEntries(plan)
       .filter((entry) => !selectedFloors || selectedFloors.has(entry.floorId ?? null))
@@ -16010,7 +15964,7 @@ const FloorPlanTextExport = {
       floors.findIndex((floor) => floor.id === plan.currentFloorId),
     );
     (plan.independentWalls?.values?.() ?? []).forEach((wall) => {
-      const wallFloorIndex = this.independentWallFloorIndex(plan, wall, floors);
+      const wallFloorIndex = FloorPlanModel.independentWallFloorIndex(wall, floors);
       if (selectedFloors
         ? wallFloorIndex === null || !selectedFloors.has(floors[wallFloorIndex]?.id ?? null)
         : wallFloorIndex !== activeFloorIndex) return;
@@ -16122,6 +16076,59 @@ const FloorPlanTextExport = {
       .join("\n");
   },
 
+};
+
+window.FloorPlanAsciiExport = FloorPlanAsciiExport;
+
+
+const FloorPlanTextExport = {
+  appendErrorSection(plan, lines) {
+    if (!plan.errors.length) return;
+    lines.push("", "## Elementos com erro", "");
+    for (const error of plan.errors) {
+      const { label, message, source, location } = FloorPlanDiagnostics.present(error, plan.currentConfig);
+      const details = source ? ` \`${plan.markdownText(source)}\`` : "";
+      const where = location ? ` (${plan.markdownText(location)})` : "";
+      lines.push(`- **${label}:**${details} ${plan.markdownText(message)}${where}`);
+    }
+  },
+
+  appendOpeningTables(plan, lines, features, level) {
+    for (const [type, title, empty] of [
+      ["door", "Portas", "Nenhuma porta definida"],
+      ["window", "Janelas", "Nenhuma janela definida"],
+      ["opening", "Vãos", "Nenhum vão definido"],
+    ]) {
+      lines.push("", `${level} ${title}`, "",
+        "| ID | De | Para | Parede | Posição | Largura | z0 | Altura |",
+        "|---|---|---|---|---:|---:|---:|---:|");
+      const entries = features.filter((entry) => entry.type === type);
+      if (!entries.length) lines.push(`| — | ${empty} |  |  |  |  |  |  |`);
+      entries.forEach((entry) => {
+        lines.push(
+          `| ${plan.markdownText(entry.id)} | ${plan.markdownText(entry.roomId)} | ${plan.markdownText(entry.to)} | ${entry.wall} | ${plan.formatMeters(entry.position)} | ${plan.formatMeters(entry.w)} | ${plan.formatMeters(entry.z0)} | ${plan.formatMeters(entry.h)} |`,
+        );
+      });
+    }
+  },
+
+  appendStairTable(plan, lines, entries, level = "###") {
+    if (!entries.length) return;
+    lines.push("", `${level} Escadas`, "",
+      "| ID | Nome | Lances | Espelhos | Patamares | Cota inferior | Cota superior |",
+      "|---|---|---:|---:|---:|---:|---:|");
+    entries.forEach((entry) => {
+      try {
+        const geometry = plan.getRoomGeometry(entry.id);
+        const flights = geometry.normalizedParts.filter(part => String(part.classes ?? "").split(/\s+/).includes("stair-flight"));
+        const risers = flights.reduce((total, part) => total + FloorPlanGeometry.stairSteps(part).risers, 0);
+        lines.push(`| ${plan.markdownText(entry.id)} | ${plan.markdownText(entry.label || entry.id)} | ${flights.length} | ${risers} | ${geometry.normalizedParts.length - flights.length} | ${plan.formatMeters(geometry.nominalGeometry.z0)} | ${plan.formatMeters(geometry.nominalGeometry.z1)} |`);
+      } catch {
+        lines.push(`| ${plan.markdownText(entry.id)} | Geometria inválida | | | | | |`);
+      }
+    });
+  },
+
   markdownText(_plan, value) {
     return String(value ?? "")
       .replaceAll("|", "\\|")
@@ -16229,7 +16236,7 @@ const FloorPlanTextExport = {
     });
     const asciiByStorey = [...storeys.entries()].map(([key, levels], index) => ({
       label: typeof key === "string" ? key : levels[0].label || levels[0].id || `Pavimento ${index + 1}`,
-      layout: FloorPlanTextExport.asciiLayout(plan, { floorIds: levels.map((floor) => floor.id) }),
+      layout: FloorPlanAsciiExport.layout(plan, { floorIds: levels.map((floor) => floor.id) }),
     }));
     const independentWalls = [...(plan.independentWalls?.values() ?? [])];
     const appendIndependentWalls = (floorWallEntries) => {
@@ -16303,7 +16310,7 @@ const FloorPlanTextExport = {
         (roof) => (roof.floorId ?? null) === floorId,
       );
       const floorWalls = independentWalls.filter(
-        (wall) => this.independentWallFloorIndex(plan, wall, floors) === floorIndex,
+        (wall) => FloorPlanModel.independentWallFloorIndex(wall, floors) === floorIndex,
       );
 
       lines.push("", `## 05.${floorIndex + 1} — ${plan.markdownText(floorName)}`);
@@ -20339,7 +20346,7 @@ class FloorPlan {
    * @returns {string} Layout textual da planta.
    */
   asciiLayout() {
-    return FloorPlanTextExport.asciiLayout(this);
+    return FloorPlanAsciiExport.layout(this);
   }
 
   markdownText(value) {

@@ -47,7 +47,7 @@ test("error list and both Markdown exports retain the original source location",
   let output = "";
   globalThis.FloorPlanExport = { downloadText: value => { output = value; } };
   t.mock.method(FloorPlanOpenings, "rendered", () => []);
-  t.mock.method(FloorPlanTextExport, "asciiLayout", () => "planta");
+  t.mock.method(FloorPlanAsciiExport, "layout", () => "planta");
   for (const method of ["downloadMarkdownLegacy", "downloadMarkdown"]) {
     FloorPlanTextExport[method](plan);
     assert.match(output, /Janela 1/);

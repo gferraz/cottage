@@ -505,6 +505,39 @@ const FloorPlanModel = {
     return [...groups.values()];
   },
 
+  independentWallFloorIndex(wall, floors) {
+    if (wall.base === "level") {
+      const basedFloor = floors.findIndex(
+        (floor) => Math.abs(Number(floor.z0 ?? 0) - wall.baseZ) <= 1e-7,
+      );
+      if (basedFloor >= 0) return basedFloor;
+    }
+
+    const roomFloorIndexes = new Map();
+    floors.forEach((floor, floorIndex) => {
+      (floor.rooms ?? []).forEach((room) => {
+        roomFloorIndexes.set(room.id, floorIndex);
+      });
+    });
+    const touchedFloorIndexes = [...new Set(
+      (wall.touchedRoomIds ?? [])
+        .map((roomId) => roomFloorIndexes.get(roomId))
+        .filter((index) => index !== undefined),
+    )];
+    if (touchedFloorIndexes.length) return Math.min(...touchedFloorIndexes);
+
+    const intersectingFloor = floors.findIndex((floor, index) => {
+      const floorZ0 = Number(floor.z0 ?? 0);
+      const nextZ0 = Number(floors[index + 1]?.z0);
+      const floorTop = Number.isFinite(nextZ0)
+        ? nextZ0
+        : floorZ0 + Number(floor.h ?? 0);
+      return wall.baseZ < floorTop && wall.topZ > floorZ0;
+    });
+    return intersectingFloor >= 0 ? intersectingFloor : null;
+  },
+
+
   roomEntries(plan) {
     if (plan.allRooms?.length) return plan.allRooms;
 

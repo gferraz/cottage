@@ -1007,7 +1007,7 @@ class FloorPlan {
    * @returns {string} Layout textual da planta.
    */
   asciiLayout() {
-    return FloorPlanTextExport.asciiLayout(this);
+    return FloorPlanAsciiExport.layout(this);
   }
 
   markdownText(value) {
