@@ -115,7 +115,7 @@ const FloorPlanFacades3D = {
         "A vista 3D alternativa não está disponível neste momento.";
       if (!container.dataset.threeWaiting) {
         container.dataset.threeWaiting = "true";
-        window.addEventListener("three-ready", () => this.render(plan), {
+        window.addEventListener("three-ready", () => plan.activateFacade3D(), {
           once: true,
         });
       }

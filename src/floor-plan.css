@@ -683,19 +683,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   border-color: #d9c9c0;
 }
 
-.room-list {
-  width: auto;
-  border: 1px solid var(--theme-border);
-  background: var(--theme-surface);
-  padding: 12px;
-  font-size: 13px;
-}
-
-.room-list h2 {
-  margin: 0 0 10px;
-  font-size: 16px;
-}
-
 .room-list-item,
 .room-list-header {
   display: grid;
@@ -742,30 +729,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .technical-category .room-list-header span:nth-child(n + 2) {
   white-space: normal;
 }
-
-.room-summary {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 2px solid var(--theme-border);
-}
-.floor-summary-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 10px;
-}
-.floor-summary-table th,
-.floor-summary-table td {
-  padding: 4px 2px;
-  border-top: 1px solid var(--theme-border-light);
-  text-align: right;
-  white-space: nowrap;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-.floor-summary-table th:first-child,
-.floor-summary-table td:first-child { text-align: left; font-family: inherit; }
-.floor-summary-table thead th { color: var(--theme-subtle); font-size: 9px; }
-.floor-summary-table .floor-summary-total th,
-.floor-summary-table .floor-summary-total td { border-top: 2px solid var(--theme-border); font-weight: 700; }
 
 .direction {
   position: absolute;
@@ -1265,9 +1228,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .error-legend h2 { color: var(--theme-danger); }
 .error-list-item { padding: 5px 0; border-top: 1px solid var(--theme-border-light); color: var(--theme-danger); }
 .error-list-item code { color: var(--theme-danger-dark); }
-.area-summary { margin-bottom: 8px; font-weight: 650; color: #222; }
-#plan-bounds { margin-bottom: 8px; font-weight: 650; color: #222; }
-
 /* Empty state: independent entry screen, before any plan is loaded. */
 .page-empty {
   min-height: 100vh;
@@ -1535,7 +1495,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   .facade-section > h2,
   .plan-layout > h2,
   .plan-details > h2,
-  .room-list h2,
   .legend section h2 {
     color: #292722;
     font-family: Georgia, "Times New Roman", serif;
@@ -1821,18 +1780,12 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     break-before: page;
     page-break-before: always;
   }
-  .room-list {
-    width: 100%;
-    margin: 0;
-    border: 0;
-  }
   .legend {
     display: block;
     width: 100%;
     margin-top: 8mm;
   }
 }
-#terrain-summary { margin-bottom: 8px; font-weight: 650; color: #55724d; }
 .project-terrain-sides {
   grid-column: span 2;
 }

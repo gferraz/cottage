@@ -16,7 +16,7 @@ class FloorPlan {
     this.bindFileInput();
   }
 
-  initState({ root, catalog = null, terrainLayer = null, guidesLayer = null, facadeLayer = null, secondaryFacadeLayer = null, facade3dLayer = null, facade3dCameraControls = null, solarSeasonSelect = null, solarTimeDisplay = null, solarTimePrevious = null, solarTimeNext = null, viewportSummary = null, titleElement = null, floorOptions = null, roomList = null, itemList = null, roofList = null, floorSummary = null, roomCountSummary = null, summary = null, usefulAreaSummary = null, boundsSummary = null, terrainSummary = null, openingList = null, windowList = null, naturalList = null, errorList = null, downloadButton = null, markdownButton = null, dxfButton = null, multiFloorSwitch = null, roofSwitch = null, headroomSwitch = null, itemsSwitch = null, visibilityHeading = null, jsonInput = null, layerOptions = null, scale = 56 }) {
+  initState({ root, catalog = null, terrainLayer = null, guidesLayer = null, facadeLayer = null, secondaryFacadeLayer = null, facade3dLayer = null, facade3dCameraControls = null, solarSeasonSelect = null, solarTimeDisplay = null, solarTimePrevious = null, solarTimeNext = null, viewportSummary = null, titleElement = null, floorOptions = null, downloadButton = null, markdownButton = null, dxfButton = null, multiFloorSwitch = null, roofSwitch = null, headroomSwitch = null, itemsSwitch = null, visibilityHeading = null, jsonInput = null, layerOptions = null, scale = 56 }) {
     this.root = root;
     this.catalog = catalog || window.FloorPlanCatalog || { colors: {}, items: {}, openings: {} };
     this.terrainLayer = terrainLayer;
@@ -35,19 +35,6 @@ class FloorPlan {
     this.viewportSummary = viewportSummary;
     this.titleElement = titleElement;
     this.floorOptions = floorOptions;
-    this.roomList = roomList;
-    this.itemList = itemList;
-    this.roofList = roofList;
-    this.floorSummary = floorSummary;
-    this.roomCountSummary = roomCountSummary;
-    this.summary = summary;
-    this.usefulAreaSummary = usefulAreaSummary;
-    this.boundsSummary = boundsSummary;
-    this.terrainSummary = terrainSummary;
-    this.openingList = openingList;
-    this.windowList = windowList;
-    this.naturalList = naturalList;
-    this.errorList = errorList;
     this.downloadButton = downloadButton;
     this.markdownButton = markdownButton;
     this.dxfButton = dxfButton;
@@ -517,7 +504,7 @@ class FloorPlan {
     if (!this.facade3dActivated) return;
     this.errors = this.errors.filter((error) => error.source !== "facade-3d");
     const result = window.FloorPlanFacades3D?.render(this, { direction: "front" });
-    this.updateErrorList();
+    this.updateSummary();
     return result;
   }
 
@@ -535,7 +522,7 @@ class FloorPlan {
       message.className = "facade-3d-error";
       message.textContent = `Falha ao renderizar a fachada 3D:\n${detail}`;
       this.facade3dLayer.append(message);
-      this.updateErrorList();
+      this.updateSummary();
     }
   }
 
@@ -850,40 +837,8 @@ class FloorPlan {
     return FloorPlanLists.updateSummary(this);
   }
 
-  updateRoomList() {
-    return FloorPlanLists.updateRoomList(this);
-  }
-
-  updateFloorSummary() {
-    return FloorPlanLists.updateFloorSummary(this);
-  }
-
-  updateItemList() {
-    return FloorPlanLists.updateItemList(this);
-  }
-
-  updateRoofList() {
-    return FloorPlanLists.updateRoofList(this);
-  }
-
-  updateOpeningList() {
-    return FloorPlanLists.updateOpeningList(this);
-  }
-
-  updateWindowList() {
-    return FloorPlanLists.updateWindowList(this);
-  }
-
   findNaturalCommunications() {
     return FloorPlanLists.findNaturalCommunications(this);
-  }
-
-  updateNaturalList() {
-    return FloorPlanLists.updateNaturalList(this);
-  }
-
-  updateErrorList() {
-    return FloorPlanLists.updateErrorList(this);
   }
   /**
    * Gera a representação ASCII do piso corrente.

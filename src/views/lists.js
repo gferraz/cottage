@@ -11,24 +11,6 @@ const FloorPlanLists = {
       (total, room) => total + room.netArea,
       0,
     );
-    if (plan.roomCountSummary) {
-      plan.roomCountSummary.textContent = `Total de cômodos: ${plan.roomCount}`;
-    }
-    if (plan.summary) {
-      plan.summary.textContent = `Área usada: ${plan.formatMeters(plan.roomArea)}m²`;
-    }
-    if (plan.boundsSummary) {
-      const bounds = plan.bounds();
-      plan.boundsSummary.textContent = bounds
-        ? `Dimensões máximas: ${plan.formatMeters(bounds.width)}m × ${plan.formatMeters(bounds.height)}m`
-        : "Dimensões máximas: —";
-    }
-    if (plan.terrainSummary) {
-      plan.terrainSummary.textContent =
-        plan.terrainArea > 0
-          ? `Área calculada do terreno: ${plan.formatMeters(plan.terrainArea)}m²`
-          : "Área calculada do terreno: —";
-    }
     this.updateProjectOverview(plan);
     this.updateTechnicalSections(plan);
   },
@@ -309,7 +291,7 @@ const FloorPlanLists = {
     }
   },
 
-  updateRoomList(plan, target = plan.roomList, floor = null) {
+  updateRoomList(plan, target, floor = null) {
     if (!target) return;
 
     target.replaceChildren();
@@ -380,79 +362,7 @@ const FloorPlanLists = {
     }
   },
 
-  updateFloorSummary(plan) {
-    if (!plan.floorSummary) return;
-    const floors = FloorPlanModel.presentationFloors(plan);
-    const rows = FloorPlanModel.floorRows(
-      floors,
-      plan.roomDefinitions,
-      plan.roomReferences,
-    );
-    const total = {
-      label: "Total geral",
-      count: rows.reduce((sum, row) => sum + row.count, 0),
-      width: rows.length ? Math.max(...rows.map((row) => row.width)) : 0,
-      height: rows.length ? Math.max(...rows.map((row) => row.height)) : 0,
-      area: rows.reduce((sum, row) => sum + row.area, 0),
-    };
-    const terrain = plan.terrainDimensions
-      ? {
-          label: "Terreno",
-          count: "—",
-          width: plan.terrainDimensions.width,
-          height: plan.terrainDimensions.height,
-          area: plan.terrainArea,
-        }
-      : null;
-    const table = document.createElement("table");
-    table.className = "floor-summary-table";
-    table.innerHTML =
-      "<thead><tr><th>Local</th><th>Cômodos</th><th>Largura máx.</th><th>Comprimento máx.</th><th>Área</th></tr></thead>";
-    const body = document.createElement("tbody");
-    [...rows, total, ...(terrain ? [terrain] : [])].forEach((row) => {
-      const tr = document.createElement("tr");
-      if (row === total) tr.className = "floor-summary-total";
-      [
-        row.label,
-        row.count,
-        plan.formatFixed(row.width),
-        plan.formatFixed(row.height),
-        plan.formatFixed(row.area),
-      ].forEach((value, index) => {
-        const cell = document.createElement(index === 0 ? "th" : "td");
-        cell.textContent =
-          index > 1 ? `${value} ${index === 4 ? "m²" : "m"}` : value;
-        tr.append(cell);
-      });
-      body.append(tr);
-    });
-    table.append(body);
-    plan.floorSummary.replaceChildren(table);
-  },
-
-  updateItemList(plan, target = plan.itemList, floor = null) {
-    if (!target) return;
-
-    target.replaceChildren();
-    const items = plan.allItems.filter((item) => this.matchesFloor(item, floor));
-    if (items.length === 0) {
-      target.textContent = "Nenhum item carregado.";
-      return;
-    }
-    items.forEach((item, index) => {
-      const entry = document.createElement("div");
-      entry.className = "opening-list-item";
-      const title = document.createElement("strong");
-      title.textContent = `${index + 1}. ${item.label || item.title || "Item"}`;
-      const details = document.createElement("span");
-      const rotation = Number(item.rotation ?? 0);
-      details.textContent = `${plan.formatMeters(item.w)}m × ${plan.formatMeters(item.l)}m${rotation ? ` · Rotação: ${plan.formatMeters(rotation)}°` : ""}`;
-      entry.append(title, details);
-      target.append(entry);
-    });
-  },
-
-  updateRoofList(plan, target = plan.roofList, floor = null) {
+  updateRoofList(plan, target, floor = null) {
     if (!target) return;
 
     target.replaceChildren();
@@ -579,7 +489,7 @@ const FloorPlanLists = {
     target.append(scroll);
   },
 
-  updateOpeningList(plan, target = plan.openingList, floor = null, type = "opening") {
+  updateOpeningList(plan, target, floor = null, type = "opening") {
     if (!target) return;
 
     target.replaceChildren();
@@ -610,7 +520,7 @@ const FloorPlanLists = {
     });
   },
 
-  updateWindowList(plan, target = plan.windowList, floor = null) {
+  updateWindowList(plan, target, floor = null) {
     if (!target) return;
 
     target.replaceChildren();
@@ -650,7 +560,7 @@ const FloorPlanLists = {
     return FloorPlanCommunications.fromReferences(plan, references);
   },
 
-  updateNaturalList(plan, target = plan.naturalList, floor = null) {
+  updateNaturalList(plan, target, floor = null) {
     if (!target) return;
 
     const communications = plan.communicationResults
@@ -683,7 +593,7 @@ const FloorPlanLists = {
     });
   },
 
-  updateErrorList(plan, target = plan.errorList) {
+  updateErrorList(plan, target) {
     if (!target) return;
 
     target.replaceChildren();

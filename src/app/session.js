@@ -153,7 +153,6 @@ const FloorPlanSession = {
     plan.renderFacades(facades);
     plan.observeFacade3D();
     plan.updateSummary();
-    plan.updateErrorList();
     FloorPlanExportControls.setVisible(plan, true);
     return plan;
   },

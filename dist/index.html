@@ -774,19 +774,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   border-color: #d9c9c0;
 }
 
-.room-list {
-  width: auto;
-  border: 1px solid var(--theme-border);
-  background: var(--theme-surface);
-  padding: 12px;
-  font-size: 13px;
-}
-
-.room-list h2 {
-  margin: 0 0 10px;
-  font-size: 16px;
-}
-
 .room-list-item,
 .room-list-header {
   display: grid;
@@ -833,30 +820,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .technical-category .room-list-header span:nth-child(n + 2) {
   white-space: normal;
 }
-
-.room-summary {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 2px solid var(--theme-border);
-}
-.floor-summary-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 10px;
-}
-.floor-summary-table th,
-.floor-summary-table td {
-  padding: 4px 2px;
-  border-top: 1px solid var(--theme-border-light);
-  text-align: right;
-  white-space: nowrap;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-.floor-summary-table th:first-child,
-.floor-summary-table td:first-child { text-align: left; font-family: inherit; }
-.floor-summary-table thead th { color: var(--theme-subtle); font-size: 9px; }
-.floor-summary-table .floor-summary-total th,
-.floor-summary-table .floor-summary-total td { border-top: 2px solid var(--theme-border); font-weight: 700; }
 
 .direction {
   position: absolute;
@@ -1356,9 +1319,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .error-legend h2 { color: var(--theme-danger); }
 .error-list-item { padding: 5px 0; border-top: 1px solid var(--theme-border-light); color: var(--theme-danger); }
 .error-list-item code { color: var(--theme-danger-dark); }
-.area-summary { margin-bottom: 8px; font-weight: 650; color: #222; }
-#plan-bounds { margin-bottom: 8px; font-weight: 650; color: #222; }
-
 /* Empty state: independent entry screen, before any plan is loaded. */
 .page-empty {
   min-height: 100vh;
@@ -1626,7 +1586,6 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   .facade-section > h2,
   .plan-layout > h2,
   .plan-details > h2,
-  .room-list h2,
   .legend section h2 {
     color: #292722;
     font-family: Georgia, "Times New Roman", serif;
@@ -1912,18 +1871,12 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     break-before: page;
     page-break-before: always;
   }
-  .room-list {
-    width: 100%;
-    margin: 0;
-    border: 0;
-  }
   .legend {
     display: block;
     width: 100%;
     margin-top: 8mm;
   }
 }
-#terrain-summary { margin-bottom: 8px; font-weight: 650; color: #55724d; }
 .project-terrain-sides {
   grid-column: span 2;
 }
@@ -10107,7 +10060,7 @@ const FloorPlanFacades3D = {
         "A vista 3D alternativa não está disponível neste momento.";
       if (!container.dataset.threeWaiting) {
         container.dataset.threeWaiting = "true";
-        window.addEventListener("three-ready", () => this.render(plan), {
+        window.addEventListener("three-ready", () => plan.activateFacade3D(), {
           once: true,
         });
       }
@@ -14834,24 +14787,6 @@ const FloorPlanLists = {
       (total, room) => total + room.netArea,
       0,
     );
-    if (plan.roomCountSummary) {
-      plan.roomCountSummary.textContent = `Total de cômodos: ${plan.roomCount}`;
-    }
-    if (plan.summary) {
-      plan.summary.textContent = `Área usada: ${plan.formatMeters(plan.roomArea)}m²`;
-    }
-    if (plan.boundsSummary) {
-      const bounds = plan.bounds();
-      plan.boundsSummary.textContent = bounds
-        ? `Dimensões máximas: ${plan.formatMeters(bounds.width)}m × ${plan.formatMeters(bounds.height)}m`
-        : "Dimensões máximas: —";
-    }
-    if (plan.terrainSummary) {
-      plan.terrainSummary.textContent =
-        plan.terrainArea > 0
-          ? `Área calculada do terreno: ${plan.formatMeters(plan.terrainArea)}m²`
-          : "Área calculada do terreno: —";
-    }
     this.updateProjectOverview(plan);
     this.updateTechnicalSections(plan);
   },
@@ -15132,7 +15067,7 @@ const FloorPlanLists = {
     }
   },
 
-  updateRoomList(plan, target = plan.roomList, floor = null) {
+  updateRoomList(plan, target, floor = null) {
     if (!target) return;
 
     target.replaceChildren();
@@ -15203,79 +15138,7 @@ const FloorPlanLists = {
     }
   },
 
-  updateFloorSummary(plan) {
-    if (!plan.floorSummary) return;
-    const floors = FloorPlanModel.presentationFloors(plan);
-    const rows = FloorPlanModel.floorRows(
-      floors,
-      plan.roomDefinitions,
-      plan.roomReferences,
-    );
-    const total = {
-      label: "Total geral",
-      count: rows.reduce((sum, row) => sum + row.count, 0),
-      width: rows.length ? Math.max(...rows.map((row) => row.width)) : 0,
-      height: rows.length ? Math.max(...rows.map((row) => row.height)) : 0,
-      area: rows.reduce((sum, row) => sum + row.area, 0),
-    };
-    const terrain = plan.terrainDimensions
-      ? {
-          label: "Terreno",
-          count: "—",
-          width: plan.terrainDimensions.width,
-          height: plan.terrainDimensions.height,
-          area: plan.terrainArea,
-        }
-      : null;
-    const table = document.createElement("table");
-    table.className = "floor-summary-table";
-    table.innerHTML =
-      "<thead><tr><th>Local</th><th>Cômodos</th><th>Largura máx.</th><th>Comprimento máx.</th><th>Área</th></tr></thead>";
-    const body = document.createElement("tbody");
-    [...rows, total, ...(terrain ? [terrain] : [])].forEach((row) => {
-      const tr = document.createElement("tr");
-      if (row === total) tr.className = "floor-summary-total";
-      [
-        row.label,
-        row.count,
-        plan.formatFixed(row.width),
-        plan.formatFixed(row.height),
-        plan.formatFixed(row.area),
-      ].forEach((value, index) => {
-        const cell = document.createElement(index === 0 ? "th" : "td");
-        cell.textContent =
-          index > 1 ? `${value} ${index === 4 ? "m²" : "m"}` : value;
-        tr.append(cell);
-      });
-      body.append(tr);
-    });
-    table.append(body);
-    plan.floorSummary.replaceChildren(table);
-  },
-
-  updateItemList(plan, target = plan.itemList, floor = null) {
-    if (!target) return;
-
-    target.replaceChildren();
-    const items = plan.allItems.filter((item) => this.matchesFloor(item, floor));
-    if (items.length === 0) {
-      target.textContent = "Nenhum item carregado.";
-      return;
-    }
-    items.forEach((item, index) => {
-      const entry = document.createElement("div");
-      entry.className = "opening-list-item";
-      const title = document.createElement("strong");
-      title.textContent = `${index + 1}. ${item.label || item.title || "Item"}`;
-      const details = document.createElement("span");
-      const rotation = Number(item.rotation ?? 0);
-      details.textContent = `${plan.formatMeters(item.w)}m × ${plan.formatMeters(item.l)}m${rotation ? ` · Rotação: ${plan.formatMeters(rotation)}°` : ""}`;
-      entry.append(title, details);
-      target.append(entry);
-    });
-  },
-
-  updateRoofList(plan, target = plan.roofList, floor = null) {
+  updateRoofList(plan, target, floor = null) {
     if (!target) return;
 
     target.replaceChildren();
@@ -15402,7 +15265,7 @@ const FloorPlanLists = {
     target.append(scroll);
   },
 
-  updateOpeningList(plan, target = plan.openingList, floor = null, type = "opening") {
+  updateOpeningList(plan, target, floor = null, type = "opening") {
     if (!target) return;
 
     target.replaceChildren();
@@ -15433,7 +15296,7 @@ const FloorPlanLists = {
     });
   },
 
-  updateWindowList(plan, target = plan.windowList, floor = null) {
+  updateWindowList(plan, target, floor = null) {
     if (!target) return;
 
     target.replaceChildren();
@@ -15473,7 +15336,7 @@ const FloorPlanLists = {
     return FloorPlanCommunications.fromReferences(plan, references);
   },
 
-  updateNaturalList(plan, target = plan.naturalList, floor = null) {
+  updateNaturalList(plan, target, floor = null) {
     if (!target) return;
 
     const communications = plan.communicationResults
@@ -15506,7 +15369,7 @@ const FloorPlanLists = {
     });
   },
 
-  updateErrorList(plan, target = plan.errorList) {
+  updateErrorList(plan, target) {
     if (!target) return;
 
     target.replaceChildren();
@@ -19487,7 +19350,6 @@ const FloorPlanSession = {
     plan.renderFacades(facades);
     plan.observeFacade3D();
     plan.updateSummary();
-    plan.updateErrorList();
     FloorPlanExportControls.setVisible(plan, true);
     return plan;
   },
@@ -19514,7 +19376,7 @@ class FloorPlan {
     this.bindFileInput();
   }
 
-  initState({ root, catalog = null, terrainLayer = null, guidesLayer = null, facadeLayer = null, secondaryFacadeLayer = null, facade3dLayer = null, facade3dCameraControls = null, solarSeasonSelect = null, solarTimeDisplay = null, solarTimePrevious = null, solarTimeNext = null, viewportSummary = null, titleElement = null, floorOptions = null, roomList = null, itemList = null, roofList = null, floorSummary = null, roomCountSummary = null, summary = null, usefulAreaSummary = null, boundsSummary = null, terrainSummary = null, openingList = null, windowList = null, naturalList = null, errorList = null, downloadButton = null, markdownButton = null, dxfButton = null, multiFloorSwitch = null, roofSwitch = null, headroomSwitch = null, itemsSwitch = null, visibilityHeading = null, jsonInput = null, layerOptions = null, scale = 56 }) {
+  initState({ root, catalog = null, terrainLayer = null, guidesLayer = null, facadeLayer = null, secondaryFacadeLayer = null, facade3dLayer = null, facade3dCameraControls = null, solarSeasonSelect = null, solarTimeDisplay = null, solarTimePrevious = null, solarTimeNext = null, viewportSummary = null, titleElement = null, floorOptions = null, downloadButton = null, markdownButton = null, dxfButton = null, multiFloorSwitch = null, roofSwitch = null, headroomSwitch = null, itemsSwitch = null, visibilityHeading = null, jsonInput = null, layerOptions = null, scale = 56 }) {
     this.root = root;
     this.catalog = catalog || window.FloorPlanCatalog || { colors: {}, items: {}, openings: {} };
     this.terrainLayer = terrainLayer;
@@ -19533,19 +19395,6 @@ class FloorPlan {
     this.viewportSummary = viewportSummary;
     this.titleElement = titleElement;
     this.floorOptions = floorOptions;
-    this.roomList = roomList;
-    this.itemList = itemList;
-    this.roofList = roofList;
-    this.floorSummary = floorSummary;
-    this.roomCountSummary = roomCountSummary;
-    this.summary = summary;
-    this.usefulAreaSummary = usefulAreaSummary;
-    this.boundsSummary = boundsSummary;
-    this.terrainSummary = terrainSummary;
-    this.openingList = openingList;
-    this.windowList = windowList;
-    this.naturalList = naturalList;
-    this.errorList = errorList;
     this.downloadButton = downloadButton;
     this.markdownButton = markdownButton;
     this.dxfButton = dxfButton;
@@ -20015,7 +19864,7 @@ class FloorPlan {
     if (!this.facade3dActivated) return;
     this.errors = this.errors.filter((error) => error.source !== "facade-3d");
     const result = window.FloorPlanFacades3D?.render(this, { direction: "front" });
-    this.updateErrorList();
+    this.updateSummary();
     return result;
   }
 
@@ -20033,7 +19882,7 @@ class FloorPlan {
       message.className = "facade-3d-error";
       message.textContent = `Falha ao renderizar a fachada 3D:\n${detail}`;
       this.facade3dLayer.append(message);
-      this.updateErrorList();
+      this.updateSummary();
     }
   }
 
@@ -20348,40 +20197,8 @@ class FloorPlan {
     return FloorPlanLists.updateSummary(this);
   }
 
-  updateRoomList() {
-    return FloorPlanLists.updateRoomList(this);
-  }
-
-  updateFloorSummary() {
-    return FloorPlanLists.updateFloorSummary(this);
-  }
-
-  updateItemList() {
-    return FloorPlanLists.updateItemList(this);
-  }
-
-  updateRoofList() {
-    return FloorPlanLists.updateRoofList(this);
-  }
-
-  updateOpeningList() {
-    return FloorPlanLists.updateOpeningList(this);
-  }
-
-  updateWindowList() {
-    return FloorPlanLists.updateWindowList(this);
-  }
-
   findNaturalCommunications() {
     return FloorPlanLists.findNaturalCommunications(this);
-  }
-
-  updateNaturalList() {
-    return FloorPlanLists.updateNaturalList(this);
-  }
-
-  updateErrorList() {
-    return FloorPlanLists.updateErrorList(this);
   }
   /**
    * Gera a representação ASCII do piso corrente.
@@ -20437,18 +20254,6 @@ const floor = new FloorPlan({
   viewportSummary: document.querySelector("#viewport-summary"),
   titleElement: document.querySelector("#project-title"),
   floorOptions: document.querySelector("#floor-options"),
-  roomList: document.querySelector("#room-list"),
-  itemList: document.querySelector("#item-list"),
-  roofList: document.querySelector("#roof-list"),
-  floorSummary: document.querySelector("#floor-summary"),
-  roomCountSummary: document.querySelector("#room-count-summary"),
-  summary: document.querySelector("#area-summary"),
-  boundsSummary: document.querySelector("#plan-bounds"),
-  terrainSummary: document.querySelector("#terrain-summary"),
-  openingList: document.querySelector("#opening-list"),
-  windowList: document.querySelector("#window-list"),
-  naturalList: document.querySelector("#natural-list"),
-  errorList: document.querySelector("#item-errors"),
   downloadButton: document.querySelector("#download-html"),
   markdownButton: document.querySelector("#download-markdown"),
   dxfButton: document.querySelector("#download-dxf"),
