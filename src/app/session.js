@@ -1,0 +1,138 @@
+const FloorPlanSession = {
+  selectFloor(plan, id) {
+    const floors = plan.currentConfig?.floors;
+    if (!Array.isArray(floors)) return plan;
+    const all = id === "__all_floors__";
+    const index = floors.findIndex((floor) => String(floor.id) === String(all ? plan.currentFloorId : id));
+    if (!all && index < 0) return plan;
+    return plan.renderView({ activeFloor: Math.max(0, index), showAllFloors: all });
+  },
+
+  selectFloors(plan, ids) {
+    const floors = plan.currentConfig?.floors;
+    if (!Array.isArray(floors)) return plan;
+    const selected = floors.filter((floor) => ids.includes(floor.id));
+    const index = selected.length ? floors.indexOf(selected[0]) : 0;
+    return plan.renderView({ activeFloor: index, selectedFloorIds: selected.map((floor) => floor.id) });
+  },
+
+  load(plan, config, { preservePresentation = false, sourceFilename = "" } = {}) {
+    plan.prepareProject(config);
+    if (!preservePresentation) plan.resetVisibility();
+    plan.configureViewport(plan.model.viewport);
+    plan.centerTerrainFrontOnNextRender = !preservePresentation;
+    const result = plan.renderView({ preservePresentation });
+    const sourceElement = document.querySelector("#project-source");
+    if (sourceElement) {
+      sourceElement.textContent = sourceFilename ? `Arquivo: ${sourceFilename}` : "";
+      sourceElement.hidden = !sourceFilename;
+    }
+    return result;
+  },
+
+  renderView(plan, { activeFloor = null, showAllFloors = plan.showAllFloors,
+    selectedFloorIds = activeFloor === null && showAllFloors === plan.showAllFloors ? plan.selectedFloorIds : null,
+    preservePresentation = true } = {}) {
+    if (!plan.preparedProject) throw new Error("Prepare um projeto antes de construir a vista");
+    const config = plan.currentConfig;
+    plan.showAllFloors = showAllFloors;
+    document.querySelector("#empty-state")?.setAttribute("hidden", "");
+    document.querySelector("#plan-workspace")?.removeAttribute("hidden");
+    document.body?.classList.remove("page-empty");
+    document.body?.classList.add("page-has-plan");
+    if (!preservePresentation) {
+      plan.resetVisibility();
+      selectedFloorIds = plan.selectedFloorIds;
+      plan.facade3dCamera = { azimuthStep: 0, elevation: 30, zoom: 1 };
+      plan.solarSeason = config.solar?.season ?? "equinox";
+      plan.solarTime = config.solar?.time ?? "12:00";
+    }
+    if (plan.solarSeasonSelect) {
+      const availableSeason = [...plan.solarSeasonSelect.options].some(
+        (option) => option.value === plan.solarSeason,
+      );
+      plan.solarSeasonSelect.value = availableSeason ? plan.solarSeason : "equinox";
+      plan.solarSeason = plan.solarSeasonSelect.value;
+    }
+    plan.updateSolarTimeControls();
+    plan.theme = {
+      ...plan.theme,
+      ...(config.theme || {}),
+      colors: { ...plan.theme.colors, ...(plan.catalog.colors || {}), ...(config.theme?.colors || {}) }
+    };
+    const requestedFloor = activeFloor ?? config.activeFloor;
+    const configuredFloorIndex = Number.isInteger(requestedFloor)
+      ? requestedFloor
+      : config.floors?.findIndex((floorConfig) => floorConfig.id === plan.currentFloorId);
+    const floorIndex = Math.max(configuredFloorIndex, 0);
+    const floorConfig = config.floors?.[floorIndex] || config;
+    plan.selectedFloorIds = selectedFloorIds ? new Set(selectedFloorIds)
+      : new Set((plan.showAllFloors ? (config.floors ?? [config]) : [floorConfig]).map(floor => String(floor.id)));
+    plan.showAllFloors = plan.selectedFloorIds.size !== 1;
+    plan.currentFloorId = floorConfig.id || null;
+    plan.currentFloorHeight = Number(floorConfig.z0 ?? 0);
+    plan.currentFloorX = plan.resolve(floorConfig.x0 ?? 0);
+    plan.currentFloorY = plan.resolve(floorConfig.y0 ?? 0);
+    if (!Number.isFinite(plan.currentFloorHeight)) {
+      throw new Error("floor.z0 precisa ser numérico");
+    }
+    plan.renderVisibilityOptions();
+    const title = config.title || "Estudo da planta";
+    if (plan.titleElement) plan.titleElement.textContent = title;
+    if (typeof document !== "undefined") document.title = title;
+    document.querySelector("#project-overview")?.removeAttribute("hidden");
+    plan.clearView();
+    FloorPlanProject.restoreReferences(plan);
+    plan.errors = [...plan.preparedProject.errors, ...plan.visibleFloors().filter(floor => floor !== floorConfig)
+      .flatMap(floor => plan.preparedProject.floorErrors.get(floor) ?? [])];
+    plan.warnings = plan.preparedProject.warnings;
+    plan.hiddenSlabs ??= new Set();
+    FloorPlanSlabs.updateList(plan);
+    try {
+      plan.renderTerrain(config.terrain);
+    } catch (error) {
+      plan.errors.push({ category: "presentation", message: error.message });
+    }
+    plan.renderPlanFloors(config, floorConfig);
+    FloorPlanStairHeadroomView.render(plan);
+    FloorPlanStairAccessView.render(plan);
+    plan.updateLayerVisibility();
+    plan.renderMultiFloorUnderlay(floorConfig);
+    try {
+      plan.applyBuildingPlacement(config.building);
+    } catch (error) {
+      plan.errors.push({ category: "presentation", message: error.message });
+    }
+    FloorPlanPathView.render(plan);
+    const visibleRoofs = plan.allRoofs;
+    plan.renderRoofs(visibleRoofs);
+    FloorPlanHeadroomView.render(plan);
+    FloorPlanStairHeadroomView.renderOutlines(plan);
+    if (plan.roofSwitch) {
+      const hasRoofs = plan.allRoofs.length > 0;
+      plan.roofSwitch.hidden = !hasRoofs;
+      plan.roofSwitch.checked = plan.showRoofs;
+      plan.roofSwitch.indeterminate = plan.showRoofs && plan.allRoofs.some(roof => plan.hiddenRoofs?.has(roof.id));
+      plan.roofSwitch.closest(".visibility-switch")?.toggleAttribute("hidden", !hasRoofs);
+    }
+    plan.updateRoofVisibility();
+    plan.renderGuides(plan.showAllFloors && config.floors
+      ? [...(config.guides ?? []), ...plan.visibleFloors().flatMap((floor) => floor.guides ?? [])]
+      : plan.visibleGuides(config, floorConfig));
+    const defaultFacades = [
+      { id: "front", label: "Fachada frontal", direction: "front" },
+      { id: "rear", label: "Fachada posterior", direction: "rear" },
+      { id: "left", label: "Fachada lateral esquerda", direction: "left" },
+      { id: "right", label: "Fachada lateral direita", direction: "right" },
+    ];
+    const facades = config.facades ?? defaultFacades;
+    plan.renderFacades(facades);
+    plan.observeFacade3D();
+    plan.updateSummary();
+    plan.updateErrorList();
+    FloorPlanExportControls.setVisible(plan, true);
+    return plan;
+  },
+};
+
+window.FloorPlanSession = FloorPlanSession;
