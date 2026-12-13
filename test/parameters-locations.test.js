@@ -28,7 +28,7 @@ test('metadata copying preserves nested locations and symbol descriptors without
 });
 
 test('parameters resolve arithmetic and dependent values before defaults and keep input intact', () => {
-const config = { parameters: { thickness: 0.12, height: 3, double: 'params.height * 2' },
+  const config = { parameters: { thickness: 0.12, height: 3, double: 'params.height * 2' },
     config: { walls: { thickness: 'params.thickness' }, floors: { h: 'params.height' } },
     floors: [{ id: 'upper', z0: 'params.double', rooms: [{ id: 'office', from: [0, 0], to: ['x0 + params.height', 4] }] }],
   };

@@ -5,7 +5,7 @@ for (const name of ['models/terrain', 'models/metrics', 'config/catalog', 'confi
   'models/geometry-domain', 'models/walls', 'config/parser', 'models/model', 'models/validation',
   'models/openings', 'models/references', 'views/elements', 'models/headroom', 'views/3d/slabs', 'main']) require(`../src/${name}.js`);
 // Bay roof heights now depend on the installed window models.
-window.FloorPlanWindowLibrary = FloorPlanParser.parse(require('node:fs').readFileSync('test/fixtures/lib/windows.json5', 'utf8'));
+window.FloorPlanWindowLibrary = FloorPlanParser.parse(require('node:fs').readFileSync('lib/windows.json5', 'utf8'));
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
 const room = (id, x = 0, walls = []) => ({ id, pos: [x, 0], size: [4, 4], walls });
 const stair = anchor => ({ id: 'stairs', anchor, parts: [{ direction: '+y', to: 'z0 + 1.02' }] });
@@ -142,6 +142,7 @@ test('Cartesian cottage stairs preserve their separation from the office wall', 
   const legacy = FloorPlanParser.parse(require('node:fs').readFileSync('plans/migration/legacy-site/cottage-left-living.json5', 'utf8'));
   const migrated = FloorPlanParser.parse(require('node:fs').readFileSync('plans/cottage-left-living.json5', 'utf8'));
   const old = prepare(legacy, historicalAdapter), direct = prepare(migrated, FloorPlanCoordinateAdapters.cartesianDirect);
+  assert.ok(!old.errors.some(error => /Modelo de janela desconhecido: cottage-casement/.test(error.message)));
   assert.ok(!direct.errors.some(e => e.category === 'stair' || e.category === 'wall'));
   const first = old.getRoomGeometry('main-stairs').normalizedParts[0];
   const second = direct.getRoomGeometry('main-stairs').normalizedParts[0];

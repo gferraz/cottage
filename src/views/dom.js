@@ -2,9 +2,19 @@ const FloorPlanDom = {
   configureWallTooltip(plan) {
     let tooltip;
     let activeWalls = [];
+    const observer = new MutationObserver((records) => {
+      records.forEach(({ target }) => {
+        if (target.matches?.(".plan-wall")) {
+          const title = target.getAttribute("title");
+          if (title) target.dataset.wallTooltipTitle = title;
+          else if (!activeWalls.includes(target)) delete target.dataset.wallTooltipTitle;
+        }
+      });
+    });
+    observer.observe(plan.root, { subtree: true, attributes: true, attributeFilter: ["title"] });
     const hide = () => {
       activeWalls.forEach((wall) => {
-        wall.title = wall.dataset.wallTooltipTitle;
+        wall.setAttribute("title", wall.dataset.wallTooltipTitle ?? "");
       });
       activeWalls = [];
       if (tooltip) tooltip.hidden = true;
@@ -19,10 +29,7 @@ const FloorPlanDom = {
         return;
       }
       const namedWalls = walls.filter((wall) => wall.dataset.wallTooltipTitle || wall.title);
-      const names = [...new Set(namedWalls.map((wall) => {
-        wall.dataset.wallTooltipTitle ||= wall.title;
-        return wall.dataset.wallTooltipTitle;
-      }).filter(Boolean))];
+      const names = [...new Set(namedWalls.map((wall) => wall.dataset.wallTooltipTitle ??= wall.title).filter(Boolean))];
       if (!names.length) {
         hide();
         return;
@@ -31,7 +38,9 @@ const FloorPlanDom = {
           activeWalls.some((wall) => !namedWalls.includes(wall))) {
         hide();
         activeWalls = namedWalls;
-        activeWalls.forEach((wall) => wall.removeAttribute("title"));
+        activeWalls.forEach((wall) => {
+          wall.removeAttribute("title");
+        });
         if (!tooltip) {
           tooltip = document.createElement("div");
           tooltip.className = "wall-tooltip";
@@ -379,7 +388,9 @@ const FloorPlanDom = {
     if (displayedArea) displayedArea.textContent = roomArea;
     if (firstClassStair && container === plan.root) {
       element.dataset.kind = "stair";
-      element.querySelectorAll(":scope > .area").forEach((area) => area.remove());
+      element.querySelectorAll(":scope > .area").forEach((area) => {
+        area.remove();
+      });
       element.title = `${room.label || room.id || "Escada"} — ${roomDimensions}`;
       plan.stairElements.push(element);
     } else if (!derived) plan.roomElements.push(element);

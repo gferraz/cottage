@@ -61,7 +61,8 @@ const FloorPlanStairHeadroom = {
     if (minimum < 2.1 - 1e-8) return "#e8c77c";
     if (minimum < 2.3 - 1e-8) return "#d6d9a2";
     if (minimum < 3.1 - 1e-8) return "#f7f5ef";
-    return "#b9d2eb";
+    if (minimum < 4 - 1e-8) return "#b9d2eb";
+    return "#734bbe";
   },
 
   floorRegions(rooms) {

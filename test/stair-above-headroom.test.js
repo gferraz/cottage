@@ -80,6 +80,7 @@ test('a vertical opening removes the slab obstruction and preserves the source f
 });
 
 test('headroom appearance replaces the gradient in 2D and 3D with the same discrete colors', () => {
+  assert.notEqual(FloorPlanStairHeadroom.aboveColor(3.5), FloorPlanStairHeadroom.aboveColor(4));
   const part = flight();
   const plan = { stairAboveHeadroom: new Map([['stairs', analyze([part], [surface(2)])]]) };
   const properties = {};

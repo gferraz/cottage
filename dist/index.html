@@ -1954,7 +1954,7 @@ code { background: var(--theme-button); padding: 2px 5px; border-radius: 4px; }
 
 /* Nested solid tiers have their own front and side edges in plan. */
 .stair-flight[data-stair-type="solid-flared"]::after { content: none; }
-.comfort-legend .comfort-blue { background: rgba(45, 125, 220, 0.28); }
+.comfort-legend .comfort-blue { background: rgba(45, 125, 220, 0.22); }
 .comfort-legend .comfort-vhigh { background: rgba(115, 75, 190, 0.28); }
 
 .hide-headroom .headroom-zone,
@@ -17292,8 +17292,9 @@ const FloorPlanGeometryDomain = {
       }
       const z0 = Math.min(authoredZ0, authoredZ1);
       const z1 = Math.max(authoredZ0, authoredZ1);
-      const h = z1 - z0;
-      if (data.h !== undefined && plan.resolve(data.h) !== h) {
+      const resolvedHeight = data.h === undefined ? undefined : plan.resolve(data.h);
+      const h = resolvedHeight === undefined ? z1 - z0 : Math.abs(resolvedHeight);
+      if (data.h !== undefined && Math.abs(Math.abs(resolvedHeight) - (z1 - z0)) > 1e-9) {
         throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
       }
       const stairAxis = stairAxisFor(data, w, l);
@@ -17535,10 +17536,10 @@ const FloorPlanGeometryDomain = {
     const z0 = Math.min(authoredZ0, authoredZ1);
     const z1 = Math.max(authoredZ0, authoredZ1);
     const resolvedHeight = hValue === undefined ? undefined : plan.resolve(hValue);
-    const h = resolvedHeight ?? z1 - z0;
+    const h = resolvedHeight === undefined ? z1 - z0 : Math.abs(resolvedHeight);
     if (![authoredZ0, authoredZ1].every(Number.isFinite) ||
         (data.z1 !== undefined && resolvedHeight !== undefined &&
-          Math.abs(resolvedHeight - Math.abs(authoredZ1 - authoredZ0)) > 1e-9)) {
+          Math.abs(Math.abs(resolvedHeight) - Math.abs(authoredZ1 - authoredZ0)) > 1e-9)) {
       throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
     }
 
@@ -17906,9 +17907,19 @@ const FloorPlanDom = {
   configureWallTooltip(plan) {
     let tooltip;
     let activeWalls = [];
+    const observer = new MutationObserver((records) => {
+      records.forEach(({ target }) => {
+        if (target.matches?.(".plan-wall")) {
+          const title = target.getAttribute("title");
+          if (title) target.dataset.wallTooltipTitle = title;
+          else if (!activeWalls.includes(target)) delete target.dataset.wallTooltipTitle;
+        }
+      });
+    });
+    observer.observe(plan.root, { subtree: true, attributes: true, attributeFilter: ["title"] });
     const hide = () => {
       activeWalls.forEach((wall) => {
-        wall.title = wall.dataset.wallTooltipTitle;
+        wall.setAttribute("title", wall.dataset.wallTooltipTitle ?? "");
       });
       activeWalls = [];
       if (tooltip) tooltip.hidden = true;
@@ -17923,10 +17934,7 @@ const FloorPlanDom = {
         return;
       }
       const namedWalls = walls.filter((wall) => wall.dataset.wallTooltipTitle || wall.title);
-      const names = [...new Set(namedWalls.map((wall) => {
-        wall.dataset.wallTooltipTitle ||= wall.title;
-        return wall.dataset.wallTooltipTitle;
-      }).filter(Boolean))];
+      const names = [...new Set(namedWalls.map((wall) => wall.dataset.wallTooltipTitle ??= wall.title).filter(Boolean))];
       if (!names.length) {
         hide();
         return;
@@ -17935,7 +17943,9 @@ const FloorPlanDom = {
           activeWalls.some((wall) => !namedWalls.includes(wall))) {
         hide();
         activeWalls = namedWalls;
-        activeWalls.forEach((wall) => wall.removeAttribute("title"));
+        activeWalls.forEach((wall) => {
+          wall.removeAttribute("title");
+        });
         if (!tooltip) {
           tooltip = document.createElement("div");
           tooltip.className = "wall-tooltip";
@@ -18283,7 +18293,9 @@ const FloorPlanDom = {
     if (displayedArea) displayedArea.textContent = roomArea;
     if (firstClassStair && container === plan.root) {
       element.dataset.kind = "stair";
-      element.querySelectorAll(":scope > .area").forEach((area) => area.remove());
+      element.querySelectorAll(":scope > .area").forEach((area) => {
+        area.remove();
+      });
       element.title = `${room.label || room.id || "Escada"} — ${roomDimensions}`;
       plan.stairElements.push(element);
     } else if (!derived) plan.roomElements.push(element);
@@ -18805,7 +18817,8 @@ const FloorPlanStairHeadroom = {
     if (minimum < 2.1 - 1e-8) return "#e8c77c";
     if (minimum < 2.3 - 1e-8) return "#d6d9a2";
     if (minimum < 3.1 - 1e-8) return "#f7f5ef";
-    return "#b9d2eb";
+    if (minimum < 4 - 1e-8) return "#b9d2eb";
+    return "#734bbe";
   },
 
   floorRegions(rooms) {
