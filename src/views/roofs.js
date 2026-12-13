@@ -19,9 +19,16 @@ const FloorPlanRoofs = {
 
   axisLabel(plan, roof, length) {
     if (roof.type === "bay-hip") return "Três águas · encostado à casa";
-    if (roof.type !== "shed") return `${plan.roofOrientationLabel(roof.orientation)} · ${plan.formatMeters(length)} m`;
-    const slope = roof.slope ?? (roof.orientation === "longitudinal" ? "right" : "bottom");
-    const direction = { top: "frente", bottom: "fundos", left: "esquerda", right: "direita" }[slope];
+    if (roof.type !== "shed")
+      return `${plan.roofOrientationLabel(roof.orientation)} · ${plan.formatMeters(length)} m`;
+    const slope =
+      roof.slope ?? (roof.orientation === "longitudinal" ? "right" : "bottom");
+    const direction = {
+      top: "frente",
+      bottom: "fundos",
+      left: "esquerda",
+      right: "direita",
+    }[slope];
     return `Caimento: ${direction} · borda alta: ${plan.formatMeters(length)} m`;
   },
 
@@ -56,7 +63,12 @@ const FloorPlanRoofs = {
   },
 
   baseCeilingZ(plan, base, fallback = 0, floorConfig) {
-    return FloorPlanRoofGeometry.baseCeilingZ(plan, base, fallback, floorConfig);
+    return FloorPlanRoofGeometry.baseCeilingZ(
+      plan,
+      base,
+      fallback,
+      floorConfig,
+    );
   },
 
   resolveBase(plan, baseDefinition, floorConfig) {
@@ -70,7 +82,9 @@ const FloorPlanRoofs = {
   formatOverhang(plan, value) {
     const [first, second] = FloorPlanRoofs.overhangPair(value);
     const formatted = [plan.formatMeters(first), plan.formatMeters(second)];
-    return first === second ? formatted[0] : `${formatted[0]} / ${formatted[1]}`;
+    return first === second
+      ? formatted[0]
+      : `${formatted[0]} / ${formatted[1]}`;
   },
 
   render(plan, roofs = []) {
@@ -84,14 +98,22 @@ const FloorPlanRoofs = {
       return element;
     };
 
-    const clippedRoofs = this.intersectingSurfaces(plan, plan.allRoofs?.length ? plan.allRoofs : roofs);
+    const clippedRoofs = this.intersectingSurfaces(
+      plan,
+      plan.allRoofs?.length ? plan.allRoofs : roofs,
+    );
     roofs.forEach((roof, index) => {
       try {
         this.eavePitch(roof);
         if (!["gable", "shed", "bay-hip"].includes(roof.type))
           throw new Error(`Unsupported roof type: ${roof.type || "undefined"}`);
         const baseDefinition = roof.base ?? roof;
-        if (!roof.base && !["from", "to", "rectangle", "pos", "size", "inset", "outset"].some((key) => roof[key] !== undefined)) {
+        if (
+          !roof.base &&
+          !["from", "to", "rectangle", "pos", "size", "inset", "outset"].some(
+            (key) => roof[key] !== undefined,
+          )
+        ) {
           throw new Error("O telhado precisa de uma base");
         }
         if (!["longitudinal", "transverse"].includes(roof.orientation)) {
@@ -100,9 +122,16 @@ const FloorPlanRoofs = {
           );
         }
 
-        const hip = roof.type === "bay-hip" ? FloorPlanBayWindow.roofGeometry(plan, roof) : null;
-        const shed = roof.type === "shed" ? this.shedGeometry(plan, roof) : null;
-        const base = hip?.base ?? shed?.base ?? FloorPlanRoofs.resolveBase(plan, baseDefinition);
+        const hip =
+          roof.type === "bay-hip"
+            ? FloorPlanBayWindow.roofGeometry(plan, roof)
+            : null;
+        const shed =
+          roof.type === "shed" ? this.shedGeometry(plan, roof) : null;
+        const base =
+          hip?.base ??
+          shed?.base ??
+          FloorPlanRoofs.resolveBase(plan, baseDefinition);
         const pitch = Number(roof.pitch);
         if (!(pitch > 0 && pitch < 90))
           throw new Error(
@@ -116,15 +145,26 @@ const FloorPlanRoofs = {
         ) {
           throw new Error("A roof eave and rake must be non-negative numbers");
         }
-        const z0 = hip ? hip.z0 : shed ? shed.z0 :
-          roof.z0 !== undefined
-            ? plan.resolve(roof.z0)
-            : FloorPlanRoofs.baseCeilingZ(plan, base);
+        const z0 = hip
+          ? hip.z0
+          : shed
+            ? shed.z0
+            : roof.z0 !== undefined
+              ? plan.resolve(roof.z0)
+              : FloorPlanRoofs.baseCeilingZ(plan, base);
         if (!Number.isFinite(z0))
           throw new Error("A cota z0 do telhado precisa ser numérica");
-        const geometry = hip ?? shed ?? FloorPlanRoofGeometry.gableGeometry(plan, roof, { base, z0 });
+        const geometry =
+          hip ??
+          shed ??
+          FloorPlanRoofGeometry.gableGeometry(plan, roof, { base, z0 });
         const { longitudinal, x0, x1, y0, y1, rise, ridgeLength } = geometry;
-        const { ridgeX0: ridgeX, ridgeY0: ridgeY, ridgeX1: ridgeEndX, ridgeY1: ridgeEndY } = geometry;
+        const {
+          ridgeX0: ridgeX,
+          ridgeY0: ridgeY,
+          ridgeX1: ridgeEndX,
+          ridgeY1: ridgeEndY,
+        } = geometry;
         roof.bounds = () =>
           FloorPlanGeometryBox.fromValues({
             x: x0,
@@ -132,7 +172,11 @@ const FloorPlanRoofs = {
             w: x1 - x0,
             l: y1 - y0,
             z0: hip ? hip.minZ : shed ? shed.minZ : z0,
-            h: hip ? hip.peakZ - hip.minZ : shed ? shed.peakZ - shed.minZ : rise,
+            h: hip
+              ? hip.peakZ - hip.minZ
+              : shed
+                ? shed.peakZ - shed.minZ
+                : rise,
           });
         roof.geometry = () => {
           throw new Error(
@@ -156,24 +200,45 @@ const FloorPlanRoofs = {
         const pridgex2 = ridgeEndX + offsetX;
         const ridgey2 = ridgeEndY + offsetY;
 
-        const surfaces = clippedRoofs.find((entry) => entry.roof === roof || (roof.id && entry.roof.id === roof.id))
-          ?? this.intersectingSurfaces(plan, [roof])[0];
+        const surfaces =
+          clippedRoofs.find(
+            (entry) =>
+              entry.roof === roof || (roof.id && entry.roof.id === roof.id),
+          ) ?? this.intersectingSurfaces(plan, [roof])[0];
         if (!surfaces?.polygons.length) return;
         const point = ([x, y]) => `${x + offsetX},${y + offsetY}`;
         const polygon = create("path", {
-          d: surfaces.polygons.map((vertices) => vertices.map((vertex, i) => `${i ? "L" : "M"}${point(vertex)}`).join(" ") + " Z").join(" "),
+          d: surfaces.polygons
+            .map(
+              (vertices) =>
+                `${vertices
+                  .map((vertex, i) => `${i ? "L" : "M"}${point(vertex)}`)
+                  .join(" ")} Z`,
+            )
+            .join(" "),
           class: "roof-surface",
         });
         polygon.style.stroke = "none";
         const edges = this.surfaceEdges(surfaces.polygons);
-        const boundarySegments = [], ridgeSegments = [];
+        const boundarySegments = [],
+          ridgeSegments = [];
         for (let edge = 0; edge < edges.length; edge += 2) {
-          const a = edges[edge], b = edges[edge + 1];
+          const a = edges[edge],
+            b = edges[edge + 1];
           const segment = `M${point(a)} L${point(b)}`;
-          if (!shed && Math.abs(a[2] - z0 - rise) < 1e-7 && Math.abs(b[2] - z0 - rise) < 1e-7) ridgeSegments.push(segment);
+          if (
+            !shed &&
+            Math.abs(a[2] - z0 - rise) < 1e-7 &&
+            Math.abs(b[2] - z0 - rise) < 1e-7
+          )
+            ridgeSegments.push(segment);
           else boundarySegments.push(segment);
         }
-        const boundary = create("path", { d: boundarySegments.join(" "), class: "roof-surface", fill: "none" });
+        const boundary = create("path", {
+          d: boundarySegments.join(" "),
+          class: "roof-surface",
+          fill: "none",
+        });
         boundary.style.fill = "none";
         const gradientId = `roof-gradient-${index + 1}`;
         const roofStyle = getComputedStyle(plan.root);
@@ -208,13 +273,19 @@ const FloorPlanRoofs = {
         defs.append(gradient);
         polygon.style.setProperty("fill", `url(#${gradientId})`);
 
-        const ridge = create("path", { d: ridgeSegments.join(" "), class: "roof-ridge", fill: "none" });
+        const ridge = create("path", {
+          d: ridgeSegments.join(" "),
+          class: "roof-ridge",
+          fill: "none",
+        });
         const group = create("g", {
           class: "roof-plan",
           "data-id": roof.id || `roof-${index + 1}`,
         });
         group.dataset.base =
-          typeof baseDefinition === "string" ? baseDefinition : "inline-geometry";
+          typeof baseDefinition === "string"
+            ? baseDefinition
+            : "inline-geometry";
         group.dataset.orientation = roof.orientation;
         if (shed) group.dataset.slope = shed.slope;
         group.dataset.pitch = String(pitch);
@@ -225,9 +296,11 @@ const FloorPlanRoofs = {
         group.dataset.ridgeZ = String(z0 + rise);
         group.append(defs, polygon, boundary, ridge);
         if (shed) {
-          const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+          const cx = (x0 + x1) / 2,
+            cy = (y0 + y1) / 2;
           const sign = ["top", "left"].includes(shed.slope) ? -1 : 1;
-          const dx = longitudinal ? sign : 0, dy = longitudinal ? 0 : sign;
+          const dx = longitudinal ? sign : 0,
+            dy = longitudinal ? 0 : sign;
           const tip = [cx + dx * 0.4, cy + dy * 0.4];
           const arrow = create("path", {
             d: `M${point([cx - dx * 0.4, cy - dy * 0.4])} L${point(tip)} M${point([tip[0] - dx * 0.18 - dy * 0.12, tip[1] - dy * 0.18 + dx * 0.12])} L${point(tip)} L${point([tip[0] - dx * 0.18 + dy * 0.12, tip[1] - dy * 0.18 - dx * 0.12])}`,
@@ -259,7 +332,8 @@ const FloorPlanRoofs = {
             class: "roof-label-details",
           });
           details.textContent = `${hip ? "Encontro alto" : shed ? "Borda alta" : "Cumeeira"}: ${plan.formatMeters(ridgeLength)} m — Altura: ${plan.formatMeters(rise)} m — Inclinação: ${plan.formatMeters(pitch)}°`;
-          if (roof.eaves?.pitch !== undefined) details.textContent += ` — Beiral: ${plan.formatMeters(this.eavePitch(roof))}°`;
+          if (roof.eaves?.pitch !== undefined)
+            details.textContent += ` — Beiral: ${plan.formatMeters(this.eavePitch(roof))}°`;
           label.append(title, details);
           group.append(label);
         }
