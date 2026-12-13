@@ -151,6 +151,8 @@ test("authored heights survive normalization and matching elevations tolerate fl
   assert.equal(height.z1, 3.55);
   const decimal = plan.normalizeGeometry({ x: 0, y: 0, w: 1, l: 1, z0: 1.1, z1: 3.2, h: 2.1 });
   assert.equal(decimal.h, 2.1);
+  const negative = plan.normalizeGeometry({ pos: [0, 0, 0], size: [1, 1, -2] });
+  assert.deepEqual([negative.z0, negative.z1, negative.h], [-2, 0, 2]);
   assert.throws(() => plan.normalizeGeometry({ x: 0, y: 0, w: 1, l: 1, z0: 1.1, z1: 3.2, h: 2.11 }),
     /h deve corresponder/);
 });

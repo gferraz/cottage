@@ -213,8 +213,9 @@ const FloorPlanGeometryDomain = {
       }
       const z0 = Math.min(authoredZ0, authoredZ1);
       const z1 = Math.max(authoredZ0, authoredZ1);
-      const h = z1 - z0;
-      if (data.h !== undefined && plan.resolve(data.h) !== h) {
+      const resolvedHeight = data.h === undefined ? undefined : plan.resolve(data.h);
+      const h = resolvedHeight === undefined ? z1 - z0 : Math.abs(resolvedHeight);
+      if (data.h !== undefined && Math.abs(Math.abs(resolvedHeight) - (z1 - z0)) > 1e-9) {
         throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
       }
       const stairAxis = stairAxisFor(data, w, l);
@@ -456,10 +457,10 @@ const FloorPlanGeometryDomain = {
     const z0 = Math.min(authoredZ0, authoredZ1);
     const z1 = Math.max(authoredZ0, authoredZ1);
     const resolvedHeight = hValue === undefined ? undefined : plan.resolve(hValue);
-    const h = resolvedHeight ?? z1 - z0;
+    const h = resolvedHeight === undefined ? z1 - z0 : Math.abs(resolvedHeight);
     if (![authoredZ0, authoredZ1].every(Number.isFinite) ||
         (data.z1 !== undefined && resolvedHeight !== undefined &&
-          Math.abs(resolvedHeight - Math.abs(authoredZ1 - authoredZ0)) > 1e-9)) {
+          Math.abs(Math.abs(resolvedHeight) - Math.abs(authoredZ1 - authoredZ0)) > 1e-9)) {
       throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
     }
 
