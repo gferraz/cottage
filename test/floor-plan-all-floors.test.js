@@ -8,8 +8,12 @@ require('../src/models/geometry.js');
 require('../src/models/opening-definitions.js');
 require('../src/models/openings.js');
 require('../src/views/openings.js');
+require('../src/views/visibility-controls.js');
+require('../src/views/solar-camera-controls.js');
 const FloorPlan = vm.runInNewContext(fs.readFileSync('src/main.js', 'utf8') + '\nFloorPlan;', {
   window: {}, FloorPlanGeometry: globalThis.FloorPlanGeometry,
+  FloorPlanVisibilityControls: globalThis.FloorPlanVisibilityControls,
+  FloorPlanSolarCameraControls: globalThis.FloorPlanSolarCameraControls,
   FloorPlanOpenings: globalThis.FloorPlanOpenings, FloorPlanItems: { items: (_plan, floor) => floor.items ?? [] },
   FloorPlanWalls: { renderIndependentWalls(plan) { plan.independentRendered = true; } },
 });

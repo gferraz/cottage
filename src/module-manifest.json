@@ -193,11 +193,11 @@
   },
   {
     "src": "views/visibility-controls.js?v=visibility-controls-20261207",
-    "test": false
+    "test": true
   },
   {
     "src": "views/solar-camera-controls.js?v=solar-camera-controls-20261207",
-    "test": false
+    "test": true
   },
   {
     "src": "views/lists.js?v=building-envelope-20261205",

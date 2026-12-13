@@ -136,21 +136,19 @@ class FloorPlan {
   }
 
   hideControl(control, selector, { hideInput = false } = {}) {
-    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.hideControl(control, selector, { hideInput });
-    if (hideInput) control.hidden = true;
-    control.closest(selector)?.toggleAttribute("hidden", true);
+    return FloorPlanVisibilityControls.hideControl(control, selector, { hideInput });
   }
 
   bindExports() {
-    if (typeof FloorPlanExportControls !== "undefined") return FloorPlanExportControls.bind(this);
+    return FloorPlanExportControls.bind(this);
   }
 
   bindVisibilityControls() {
-    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.bind(this);
+    return FloorPlanVisibilityControls.bind(this);
   }
 
   bindSolarAndCameraControls() {
-    if (typeof FloorPlanSolarCameraControls !== "undefined") return FloorPlanSolarCameraControls.bind(this);
+    return FloorPlanSolarCameraControls.bind(this);
   }
 
   bindFileInput() {
@@ -561,20 +559,19 @@ class FloorPlan {
   }
 
   availableSolarHours() {
-    if (typeof FloorPlanSolarCameraControls !== "undefined") return FloorPlanSolarCameraControls.availableSolarHours(this);
-    return Array.from({ length: 25 }, (_, index) => index / 2 + 6);
+    return FloorPlanSolarCameraControls.availableSolarHours(this);
   }
 
   updateSolarTimeControls() {
-    if (typeof FloorPlanSolarCameraControls !== "undefined") return FloorPlanSolarCameraControls.updateSolarTimeControls(this);
+    return FloorPlanSolarCameraControls.updateSolarTimeControls(this);
   }
 
   adjustSolarTime(direction) {
-    if (typeof FloorPlanSolarCameraControls !== "undefined") return FloorPlanSolarCameraControls.adjustSolarTime(this, direction);
+    return FloorPlanSolarCameraControls.adjustSolarTime(this, direction);
   }
 
   adjustFacade3DCamera(action) {
-    if (typeof FloorPlanSolarCameraControls !== "undefined") return FloorPlanSolarCameraControls.adjustFacade3DCamera(this, action);
+    return FloorPlanSolarCameraControls.adjustFacade3DCamera(this, action);
   }
 
   renderRoofs(roofs = []) {
@@ -582,16 +579,11 @@ class FloorPlan {
   }
 
   updateRoofVisibility() {
-    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.updateRoofVisibility(this);
-    (this.allRoofs ?? []).forEach((roof) => {
-      roof.classList.toggle("roof-hidden", !this.showRoofs || this.hiddenRoofs?.has(roof.dataset.id));
-    });
-    if (typeof FloorPlanFacades !== "undefined") FloorPlanFacades.updateRoofVisibility(this);
-    this.updateVisibilityHeading();
+    return FloorPlanVisibilityControls.updateRoofVisibility(this);
   }
 
   updateVisibilityHeading() {
-    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.updateVisibilityHeading(this);
+    return FloorPlanVisibilityControls.updateVisibilityHeading(this);
   }
   resolveExpression(expression, localOrigin = null) {
     return FloorPlanGeometry.resolveExpression.call(this, expression, localOrigin);
@@ -769,44 +761,23 @@ class FloorPlan {
   }
 
   visibleFloors(config = this.currentConfig) {
-    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.visibleFloors(this, config);
-    const floors = config?.floors ?? [config];
-    return floors.filter(floor => this.selectedFloorIds
-      ? this.selectedFloorIds.has(String(floor.id))
-      : this.showAllFloors || floor.id === this.currentFloorId);
+    return FloorPlanVisibilityControls.visibleFloors(this, config);
   }
 
   visibleStairs() {
-    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.visibleStairs(this);
-    return (this.allStairs ?? []).filter(entry => !this.hiddenStairs?.has(entry.id)
-      && !this.invalidRoomIds?.has(entry.id));
+    return FloorPlanVisibilityControls.visibleStairs(this);
   }
 
   toggleStairs(ids, checked) {
-    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.toggleStairs(this, ids, checked);
-    this.hiddenStairs ??= new Set();
-    ids.forEach(id => checked ? this.hiddenStairs.delete(id) : this.hiddenStairs.add(id));
-    return this.renderView();
+    return FloorPlanVisibilityControls.toggleStairs(this, ids, checked);
   }
 
   renderVisibilityOptions() {
-    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.renderVisibilityOptions(this);
+    return FloorPlanVisibilityControls.renderVisibilityOptions(this);
   }
 
   toggleFloor(id, checked) {
-    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.toggleFloor(this, id, checked);
-    const floors = this.currentConfig?.floors ?? [this.currentConfig];
-    const selected = new Set(this.visibleFloors().map(floor => String(floor.id)));
-    if (id === "__all_floors__") {
-      this.showRoofs = checked;
-      this.hiddenRoofs = new Set(checked ? [] : (this.allRoofs ?? []).map(roof => roof.id));
-      this.hiddenStairs = new Set(checked ? [] : (this.allStairs ?? []).map(stair => stair.id));
-      selected.clear();
-      (checked ? floors : []).forEach(floor => selected.add(String(floor.id)));
-    } else if (checked) selected.add(String(id));
-    else selected.delete(String(id));
-    const activeFloor = Math.max(0, floors.findIndex(floor => selected.has(String(floor.id))));
-    return this.renderView({ activeFloor, selectedFloorIds: selected, showAllFloors: selected.size !== 1 });
+    return FloorPlanVisibilityControls.toggleFloor(this, id, checked);
   }
 
   selectFloor(id) {
@@ -848,14 +819,7 @@ class FloorPlan {
   }
 
   resetVisibility() {
-    if (typeof FloorPlanVisibilityControls !== "undefined") return FloorPlanVisibilityControls.resetVisibility(this);
-    const floors = this.currentConfig.floors ?? [this.currentConfig];
-    this.selectedFloorIds = new Set(floors.filter(floor => floor.visible !== false).map(floor => String(floor.id)));
-    this.showAllFloors = this.selectedFloorIds.size !== 1;
-    this.hiddenRoofs = new Set(this.allRoofs.filter(roof => roof.visible === false).map(roof => roof.id));
-    this.showRoofs = this.allRoofs.some(roof => !this.hiddenRoofs.has(roof.id));
-    this.hiddenStairs = new Set((this.allStairs ?? []).filter(entry => entry.stair.visible === false).map(entry => entry.id));
-    this.hiddenSlabs = new Set(this.allSlabs.filter(slab => slab.visible === false).map(slab => slab.key));
+    return FloorPlanVisibilityControls.resetVisibility(this);
   }
 
   renderView({ activeFloor = null, showAllFloors = this.showAllFloors, selectedFloorIds = activeFloor === null && showAllFloors === this.showAllFloors ? this.selectedFloorIds : null, preservePresentation = true } = {}) {
