@@ -992,7 +992,7 @@ class FloorPlan {
   }
 
   findNaturalCommunications() {
-    return FloorPlanCommunications.fromReferences(this, this.roomElements);
+    return FloorPlanLists.findNaturalCommunications(this);
   }
 
   updateNaturalList() {

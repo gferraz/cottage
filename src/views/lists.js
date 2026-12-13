@@ -643,10 +643,7 @@ const FloorPlanLists = {
     });
   },
 
-  findNaturalCommunications(
-    plan,
-    rooms = FloorPlanModel.roomEntries(plan).map((entry) => entry.reference || entry),
-  ) {
+  findNaturalCommunications(plan, rooms = plan.roomElements) {
     const references = rooms.map((room) => room.id
       ? room
       : plan.roomReferences?.get(room.dataset?.id)).filter(Boolean);
