@@ -95,7 +95,7 @@
         </div>
         <div class="project-fact project-fact-location" id="project-coordinates-fact" hidden>
           <dt>Coordenadas geográficas</dt>
-          <dd><a id="project-coordinates" target="_blank" rel="noopener noreferrer">—</a></dd>
+          <dd><a id="project-coordinates" href="#project-coordinates-fact" rel="noopener noreferrer">—</a></dd>
           <small>Latitude · Longitude</small>
         </div>
       </dl>
@@ -110,13 +110,13 @@
       <a class="navigation-elevations" href="#secondary-facade-section">Elevações</a>
       <a class="navigation-perspective" href="#facade-3d-section">Perspectiva</a>
       <a href="#technical-section-title">Quadro técnico</a>
-      <div class="project-actions" role="group" aria-label="Arquivos da planta">
+      <fieldset class="project-actions" aria-label="Arquivos da planta">
         <button id="load-json" type="button" title="Carregar planta (⌘/ / Ctrl+/)" aria-keyshortcuts="Meta+/ Control+/" onclick="document.querySelector('#json-file').click()">↑ Planta (⌘/ / Ctrl+/)</button>
         <button id="load-example" type="button" data-load-example>Carregar exemplo</button>
         <button id="download-html" type="button">↓ HTML</button>
         <button id="download-markdown" type="button">↓ Markdown</button>
         <button id="download-dxf" type="button">↓ DXF</button>
-      </div>
+      </fieldset>
     </nav>
     <div class="plan-controls">
       <fieldset class="floor-selector" id="floor-selector" hidden>
@@ -187,19 +187,19 @@
             <option value="winter-solstice">Solstício de inverno</option>
           </select>
         </label>
-        <div class="solar-control" aria-label="Hora do sol">
-          <span>Hora do sol</span>
-          <div class="solar-time-control" role="group" aria-label="Ajustar hora do sol">
+        <fieldset class="solar-control">
+          <legend>Hora do sol</legend>
+          <div class="solar-time-control">
             <button type="button" id="solar-time-previous" aria-label="Hora anterior">←</button>
             <output id="solar-time" aria-live="polite">12:00</output>
             <button type="button" id="solar-time-next" aria-label="Próxima hora">→</button>
           </div>
-        </div>
+        </fieldset>
       </div>
       <div class="facade-3d-controls">
-        <div class="camera-control-group" id="facade-3d-camera-controls" role="group" aria-label="Controles da câmera">
-          <span class="camera-control-label">Câmera</span>
-          <div class="camera-direction-controls" role="group" aria-label="Direção da câmera">
+        <fieldset class="camera-control-group" id="facade-3d-camera-controls">
+          <legend class="camera-control-label">Câmera</legend>
+          <div class="camera-direction-controls">
             <span aria-hidden="true"></span>
             <button type="button" data-camera-action="elevation-up" aria-label="Elevar câmera">↑</button>
             <span aria-hidden="true"></span>
@@ -207,11 +207,11 @@
             <button type="button" data-camera-action="elevation-down" aria-label="Baixar câmera">↓</button>
             <button type="button" data-camera-action="azimuth-right" aria-label="Girar câmera para a direita">→</button>
           </div>
-          <div class="camera-zoom-controls" role="group" aria-label="Zoom">
+          <div class="camera-zoom-controls">
             <button type="button" data-camera-action="zoom-out" aria-label="Afastar">−</button>
             <button type="button" data-camera-action="zoom-in" aria-label="Aproximar">+</button>
           </div>
-        </div>
+        </fieldset>
       </div>
       <div id="facade-3d-list"></div>
     </section>

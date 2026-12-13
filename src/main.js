@@ -856,7 +856,7 @@ class FloorPlan {
     const configuredFloorIndex = Number.isInteger(requestedFloor)
       ? requestedFloor
       : config.floors?.findIndex((floorConfig) => floorConfig.id === this.currentFloorId);
-    const floorIndex = configuredFloorIndex >= 0 ? configuredFloorIndex : 0;
+    const floorIndex = Math.max(configuredFloorIndex, 0);
     const floorConfig = config.floors?.[floorIndex] || config;
     this.selectedFloorIds = selectedFloorIds ? new Set(selectedFloorIds)
       : new Set((this.showAllFloors ? (config.floors ?? [config]) : [floorConfig]).map(floor => String(floor.id)));

@@ -332,8 +332,13 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .solar-control {
   display: grid;
   gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   font-size: 0.9rem;
 }
+.solar-control legend { padding: 0; }
 .solar-control select,
 .solar-time-control button {
   padding: 4px 8px;
@@ -367,7 +372,12 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
+.camera-control-group legend { padding: 0; }
 .camera-control-label {
   color: var(--theme-muted);
   font-size: 0.9rem;
@@ -1634,6 +1644,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     flex: 0 0 auto;
     gap: 6px;
     margin-left: auto;
+    padding: 0;
+    border: 0;
   }
 
   #plan-workspace .project-navigation .project-actions > button {

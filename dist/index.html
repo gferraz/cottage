@@ -395,8 +395,13 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
 .solar-control {
   display: grid;
   gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   font-size: 0.9rem;
 }
+.solar-control legend { padding: 0; }
 .solar-control select,
 .solar-time-control button {
   padding: 4px 8px;
@@ -430,7 +435,12 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
+.camera-control-group legend { padding: 0; }
 .camera-control-label {
   color: var(--theme-muted);
   font-size: 0.9rem;
@@ -1697,6 +1707,8 @@ p { margin: 0 0 14px; color: var(--theme-muted); font-size: 13px; }
     flex: 0 0 auto;
     gap: 6px;
     margin-left: auto;
+    padding: 0;
+    border: 0;
   }
 
   #plan-workspace .project-navigation .project-actions > button {
@@ -2105,7 +2117,7 @@ body:has(.hide-headroom) #comfort-legend {
         </div>
         <div class="project-fact project-fact-location" id="project-coordinates-fact" hidden>
           <dt>Coordenadas geográficas</dt>
-          <dd><a id="project-coordinates" target="_blank" rel="noopener noreferrer">—</a></dd>
+          <dd><a id="project-coordinates" href="#project-coordinates-fact" rel="noopener noreferrer">—</a></dd>
           <small>Latitude · Longitude</small>
         </div>
       </dl>
@@ -2120,13 +2132,13 @@ body:has(.hide-headroom) #comfort-legend {
       <a class="navigation-elevations" href="#secondary-facade-section">Elevações</a>
       <a class="navigation-perspective" href="#facade-3d-section">Perspectiva</a>
       <a href="#technical-section-title">Quadro técnico</a>
-      <div class="project-actions" role="group" aria-label="Arquivos da planta">
+      <fieldset class="project-actions" aria-label="Arquivos da planta">
         <button id="load-json" type="button" title="Carregar planta (⌘/ / Ctrl+/)" aria-keyshortcuts="Meta+/ Control+/" onclick="document.querySelector('#json-file').click()">↑ Planta (⌘/ / Ctrl+/)</button>
         <button id="load-example" type="button" data-load-example>Carregar exemplo</button>
         <button id="download-html" type="button">↓ HTML</button>
         <button id="download-markdown" type="button">↓ Markdown</button>
         <button id="download-dxf" type="button">↓ DXF</button>
-      </div>
+      </fieldset>
     </nav>
     <div class="plan-controls">
       <fieldset class="floor-selector" id="floor-selector" hidden>
@@ -2197,19 +2209,19 @@ body:has(.hide-headroom) #comfort-legend {
             <option value="winter-solstice">Solstício de inverno</option>
           </select>
         </label>
-        <div class="solar-control" aria-label="Hora do sol">
-          <span>Hora do sol</span>
-          <div class="solar-time-control" role="group" aria-label="Ajustar hora do sol">
+        <fieldset class="solar-control">
+          <legend>Hora do sol</legend>
+          <div class="solar-time-control">
             <button type="button" id="solar-time-previous" aria-label="Hora anterior">←</button>
             <output id="solar-time" aria-live="polite">12:00</output>
             <button type="button" id="solar-time-next" aria-label="Próxima hora">→</button>
           </div>
-        </div>
+        </fieldset>
       </div>
       <div class="facade-3d-controls">
-        <div class="camera-control-group" id="facade-3d-camera-controls" role="group" aria-label="Controles da câmera">
-          <span class="camera-control-label">Câmera</span>
-          <div class="camera-direction-controls" role="group" aria-label="Direção da câmera">
+        <fieldset class="camera-control-group" id="facade-3d-camera-controls">
+          <legend class="camera-control-label">Câmera</legend>
+          <div class="camera-direction-controls">
             <span aria-hidden="true"></span>
             <button type="button" data-camera-action="elevation-up" aria-label="Elevar câmera">↑</button>
             <span aria-hidden="true"></span>
@@ -2217,11 +2229,11 @@ body:has(.hide-headroom) #comfort-legend {
             <button type="button" data-camera-action="elevation-down" aria-label="Baixar câmera">↓</button>
             <button type="button" data-camera-action="azimuth-right" aria-label="Girar câmera para a direita">→</button>
           </div>
-          <div class="camera-zoom-controls" role="group" aria-label="Zoom">
+          <div class="camera-zoom-controls">
             <button type="button" data-camera-action="zoom-out" aria-label="Afastar">−</button>
             <button type="button" data-camera-action="zoom-in" aria-label="Aproximar">+</button>
           </div>
-        </div>
+        </fieldset>
       </div>
       <div id="facade-3d-list"></div>
     </section>
@@ -3670,7 +3682,7 @@ const FloorPlanGeometryOperations = {
   },
 
   intersection(first, second) {
-    let pieces = [this.footprint(first)];
+    const pieces = [this.footprint(first)];
     const cutter = this.footprint(second);
     // Clip to each edge of a convex cutter.
     const signed = cutter.reduce((sum, p, i) => { const q = cutter[(i + 1) % cutter.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0);
@@ -16855,7 +16867,11 @@ const FloorPlanOpeningView = {
 
   clipProjection(_plan, element, geometry, opening) {
     if (opening.slabOpening) {
-      const clips = element.slabOpeningClips ??= [];
+      let clips = element.slabOpeningClips;
+      if (!clips) {
+        clips = [];
+        element.slabOpeningClips = clips;
+      }
       const x = Math.max(geometry.x, opening.x), y = Math.max(geometry.y, opening.y);
       const w = Math.min(geometry.x + geometry.w, opening.x + opening.w) - x;
       const l = Math.min(geometry.y + geometry.l, opening.y + opening.l) - y;
@@ -19252,7 +19268,7 @@ class FloorPlan {
     const configuredFloorIndex = Number.isInteger(requestedFloor)
       ? requestedFloor
       : config.floors?.findIndex((floorConfig) => floorConfig.id === this.currentFloorId);
-    const floorIndex = configuredFloorIndex >= 0 ? configuredFloorIndex : 0;
+    const floorIndex = Math.max(configuredFloorIndex, 0);
     const floorConfig = config.floors?.[floorIndex] || config;
     this.selectedFloorIds = selectedFloorIds ? new Set(selectedFloorIds)
       : new Set((this.showAllFloors ? (config.floors ?? [config]) : [floorConfig]).map(floor => String(floor.id)));

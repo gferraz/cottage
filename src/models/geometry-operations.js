@@ -88,7 +88,7 @@ const FloorPlanGeometryOperations = {
   },
 
   intersection(first, second) {
-    let pieces = [this.footprint(first)];
+    const pieces = [this.footprint(first)];
     const cutter = this.footprint(second);
     // Clip to each edge of a convex cutter.
     const signed = cutter.reduce((sum, p, i) => { const q = cutter[(i + 1) % cutter.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0);

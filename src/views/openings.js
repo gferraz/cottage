@@ -86,7 +86,11 @@ const FloorPlanOpeningView = {
 
   clipProjection(_plan, element, geometry, opening) {
     if (opening.slabOpening) {
-      const clips = element.slabOpeningClips ??= [];
+      let clips = element.slabOpeningClips;
+      if (!clips) {
+        clips = [];
+        element.slabOpeningClips = clips;
+      }
       const x = Math.max(geometry.x, opening.x), y = Math.max(geometry.y, opening.y);
       const w = Math.min(geometry.x + geometry.w, opening.x + opening.w) - x;
       const l = Math.min(geometry.y + geometry.l, opening.y + opening.l) - y;
