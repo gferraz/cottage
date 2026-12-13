@@ -97,7 +97,7 @@ test('plan view excludes the green plinth below the floor without changing its 3
   for (const showAllFloors of [false, true]) {
     drawn.length = 0;
     plan.showAllFloors = showAllFloors;
-    FloorPlanWalls.renderIndependentWalls(plan);
+    FloorPlanWallView.renderIndependentWalls(plan);
     assert.ok(drawn.length > 0);
     assert.ok(drawn.every((wall) => !wall.id.startsWith('perimeter-plinth-')));
   }

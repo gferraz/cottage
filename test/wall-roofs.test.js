@@ -464,10 +464,10 @@ test('floor plan hides walls belonging to another scope while keeping unscoped w
   const elements = [];
   plan.add = () => { const element = { style: {}, dataset: {} }; elements.push(element); return element; };
   plan.currentFloorId = 'ground';
-  walls.renderIndependentWalls(plan);
+  FloorPlanWallView.renderIndependentWalls(plan);
   assert.equal(elements.length, 0);
   plan.currentFloorId = 'upper';
-  walls.renderIndependentWalls(plan);
+  FloorPlanWallView.renderIndependentWalls(plan);
   assert.equal(elements.length, 1);
 });
 

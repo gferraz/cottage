@@ -1,0 +1,45 @@
+const FloorPlanWallView = {
+  renderIndependentWalls(plan) {
+    plan.wallElements = [];
+    if (plan.selectedFloorIds?.size === 0) return;
+    plan.independentWalls.forEach((wall) => {
+      if (wall.scopeFloorId && (plan.selectedFloorIds ? !plan.selectedFloorIds.has(String(wall.scopeFloorId))
+        : !plan.showAllFloors && wall.scopeFloorId !== plan.currentFloorId)) return;
+      const floors = plan.currentConfig?.floors ?? (plan.currentConfig ? [plan.currentConfig] : []);
+      const visibleFloors = floors.filter((floor) => wall.scopeFloorId
+        ? floor.id === wall.scopeFloorId
+        : plan.selectedFloorIds ? plan.selectedFloorIds.has(String(floor.id))
+          : plan.showAllFloors || floor.id === plan.currentFloorId);
+      // Walls ending at the floor (such as the terrain plinth) are below
+      // the plan cut and must not paint over the walls above that floor.
+      if (visibleFloors.length && visibleFloors.every((floor) =>
+        wall.z1 <= plan.resolve(floor.z0 ?? 0) + 1e-9)) return;
+      const points = wall.path.points;
+      points.slice(0, -1).forEach((point, index) => {
+        const [[x0, y0], [x1, y1]] = FloorPlanWalls.wallSegment(wall, point, points[index + 1]);
+        const length = Math.hypot(x1 - x0, y1 - y0);
+        if (length <= 1e-9) return;
+        const element = plan.add({
+          id: `${wall.id}-segment-${index + 1}`,
+          title: `Muro: ${wall.id}`,
+          label: "",
+          color: wall.color,
+          pos: [
+            (x0 + x1) / 2 - length / 2,
+            (y0 + y1) / 2 - wall.thickness / 2,
+            wall.z0,
+          ],
+          size: [length, wall.thickness, wall.h],
+          classes: `plan-wall independent-wall${wall.stairFootprints?.length ? " wall-under-stair" : ""}`,
+          showLabel: false,
+        });
+        element.style.transform = `rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
+        element.style.transformOrigin = "center";
+        element.dataset.wallId = wall.id;
+        plan.wallElements.push(element);
+      });
+    });
+  },
+};
+
+window.FloorPlanWallView = FloorPlanWallView;

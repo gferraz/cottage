@@ -160,6 +160,10 @@
     "test": false
   },
   {
+    "src": "views/walls.js",
+    "test": true
+  },
+  {
     "src": "models/items.js?v=dxf-equivalence-20261206",
     "test": true
   },

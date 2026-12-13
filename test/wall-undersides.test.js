@@ -383,7 +383,7 @@ test('stair wall alignment and inset resolve to the expected face positions', ()
       elements.push(options);
       return { style: {}, dataset: {} };
     };
-    walls.renderIndependentWalls(plan);
+    FloorPlanWallView.renderIndependentWalls(plan);
     assert.equal(elements.length, 1);
     assert.match(elements[0].classes, /wall-under-stair/);
   }

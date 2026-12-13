@@ -15,7 +15,7 @@ const FloorPlan = vm.runInNewContext(fs.readFileSync('src/main.js', 'utf8') + '\
   FloorPlanVisibilityControls: globalThis.FloorPlanVisibilityControls,
   FloorPlanSolarCameraControls: globalThis.FloorPlanSolarCameraControls,
   FloorPlanOpenings: globalThis.FloorPlanOpenings, FloorPlanItems: { items: (_plan, floor) => floor.items ?? [] },
-  FloorPlanWalls: { renderIndependentWalls(plan) { plan.independentRendered = true; } },
+  FloorPlanWallView: { renderIndependentWalls(plan) { plan.independentRendered = true; } },
 });
 function fixture(showAllFloors) {
   const config = { floors: [

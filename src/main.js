@@ -366,7 +366,7 @@ class FloorPlan {
       delete this.projectedStairIds;
       delete this.visibleStairOwnerIds;
     }
-    FloorPlanWalls.renderIndependentWalls(this);
+    FloorPlanWallView.renderIndependentWalls(this);
   }
 
   renderWallsForFloor(floorConfig, { stairsOnly = false } = {}) {
