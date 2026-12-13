@@ -1,11 +1,7 @@
+require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/geometry-box.js');
-require('../src/models/geometry.js');
-require('../src/models/geometry-domain.js');
-require('../src/models/room-geometry.js');
-require('../src/models/references.js');
 const domain = globalThis.FloorPlanGeometryDomain;
 const planFor = (box) => ({
   references: new Map([['source', box]]), partReferenceStack: [], currentFloorHeight: 0,

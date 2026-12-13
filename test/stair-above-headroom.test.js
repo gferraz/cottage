@@ -1,10 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('./helpers/load-modules');
-for (const name of ['models/terrain', 'config/catalog', 'config/coordinates', 'models/geometry',
-  'models/geometry-domain', 'models/walls', 'config/parser', 'models/model', 'models/validation',
-  'models/openings', 'models/references', 'views/elements', 'views/3d/slabs', 'models/headroom',
-  'exports/html', 'main', 'views/dom', 'views/3d/elements']) require(`../src/${name}.js`);
+
 
 const flight = (values = {}) => ({ ownerId: 'stairs', id: 'flight', classes: 'stair-flight',
   x: 0, y: 0, w: 2, l: 1, z0: 0, z1: 1, h: 1, risers: 3,

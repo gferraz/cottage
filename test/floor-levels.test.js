@@ -1,9 +1,6 @@
 require('./helpers/load-modules');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-require('../src/config/parser.js');
-require('../src/models/geometry.js');
-require('../src/models/model.js');
 
 test('floor levels resolve arithmetic, parameters and forward references without mutating input', () => {
   const source = {
@@ -46,7 +43,6 @@ test('floor level errors retain the source file, line and property path', () => 
   });
 });
 
-require('../src/models/validation.js');
 test('floor z1 overrides inherited height and follows level changes without mutating input', () => {
   const source = { config: { floors: { h: 3.06 } }, floors: [
     { id: 'center', z0: 0.11, z1: 'upper.z0' },

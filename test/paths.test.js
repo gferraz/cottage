@@ -35,10 +35,7 @@ test("terrain triangles retain a ridge crossing the middle of the path", () => {
 
 test("the cottage paths reach the garage and the porch stairs in the Cartesian project", () => {
   const fs = require("node:fs");
-  for (const name of ["models/terrain", "models/metrics", "config/catalog", "models/geometry",
-    "models/geometry-domain", "models/walls", "models/model", "models/validation",
-    "models/references", "views/elements", "views/3d/slabs", "models/headroom",
-    "views/roofs", "main"]) require(`../src/${name}.js`);
+
   window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync("lib/windows.json5", "utf8"));
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject(FloorPlanParser.parse(fs.readFileSync("plans/cottage-left-living.json5", "utf8")));

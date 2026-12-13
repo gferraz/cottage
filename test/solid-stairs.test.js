@@ -1,11 +1,7 @@
+require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/geometry.js');
-require('../src/models/geometry-operations.js');
-require('../src/models/wall-geometry.js');
-require('../src/models/walls.js');
-require('../src/views/dom.js');
 const stair = { type: 'solid-flared', steps: { widths: [3, 2.6, 2.2, 1.8] }, stairAxis: 'vertical', w: 3, l: 1.36, h: .6, z0: -.6 };
 test('solid flared stairs include four full treads and uniform 15 cm rises', () => {
   const steps = FloorPlanGeometry.stairSteps(stair);

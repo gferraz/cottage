@@ -1,9 +1,7 @@
+require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/views/facade-geometry.js');
-require('../src/views/facades.js');
-require('../src/models/walls.js');
 
 test('front and rear SVG projections reflect geometry and keep labels readable', () => {
   assert.equal(FloorPlanFacadeGeometry.reflectsFront('front', 'legacy'), true);

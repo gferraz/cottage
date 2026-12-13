@@ -2,9 +2,7 @@ require("./helpers/load-modules");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-for (const name of ["models/terrain", "config/catalog", "models/geometry", "models/geometry-domain",
-  "models/walls", "models/model", "models/validation", "models/references", "views/elements",
-  "views/3d/slabs", "models/headroom", "exports/dxf", "main"]) require(`../src/${name}.js`);
+
 window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync("test/fixtures/lib/windows.json5", "utf8"));
 
 const round = value => Math.round(value * 1e6) / 1e6 || 0;

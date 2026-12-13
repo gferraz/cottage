@@ -1,8 +1,7 @@
+require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/layers.js');
-require('../src/views/layers.js');
 
 test('above-zero hides the base while keeping all upper layers', () => {
   const layers = [0, 1, 2, 3];
@@ -28,7 +27,6 @@ test('layer visibility applies the owning room layer to openings', () => {
   assert.equal(states.get('opening:layer-hidden'), false);
 });
 
-require('../src/models/overlap-analysis.js');
 test('independent stairs do not collide with rooms or validate legacy overlay targets', () => {
   const element = (id, kind) => ({ dataset: { id, kind },
     geometryParts: [{ id, x: 0, y: 0, w: 2, l: 2 }],

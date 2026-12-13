@@ -2,8 +2,7 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require("../src/models/terrain.js");
-for (const name of ['geometry-box', 'geometry', 'geometry-domain', 'walls']) require(`../src/models/${name}.js`);
+
 const walls = FloorPlanWalls;
 const fixture = (definitions) => ({
   currentConfig: { floors: [{ id: 'ground', z0: 0, rooms: definitions }] },
@@ -124,8 +123,7 @@ test('stair meshes leave the inclined underside clear instead of filling down to
   }
 });
 
-for (const name of ['../src/config/catalog', '../src/config/parser', '../src/config/coordinates', '../src/models/model', '../src/models/validation',
-  '../src/views/roofs', '../src/models/openings', '../src/models/references', '../src/main']) require(name + '.js');
+
 const prepare = (source) => {
   const model = FloorPlanModel.fromConfig(source);
   const plan = Object.assign(Object.create(FloorPlan.prototype), {

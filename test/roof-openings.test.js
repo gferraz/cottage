@@ -2,8 +2,6 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/openings.js');
-require('../src/models/validation.js');
 const validation = globalThis.FloorPlanValidation;
 const roof = { id: 'roof', label: 'Escritório', type: 'gable', orientation: 'longitudinal' };
 

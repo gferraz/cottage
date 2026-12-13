@@ -1,9 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 require("./helpers/load-modules");
-require("../src/models/walls.js");
-require("../src/models/headroom.js");
-require("../src/exports/dxf.js");
 
 const geometry = FloorPlanRoofGeometry;
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8,

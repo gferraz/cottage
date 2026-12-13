@@ -1,10 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('./helpers/load-modules');
-for (const name of ['models/terrain', 'config/catalog', 'config/coordinates', 'models/geometry',
-  'models/geometry-domain', 'models/walls', 'config/parser', 'models/model', 'models/validation',
-  'models/openings', 'models/references', 'views/elements', 'views/3d/slabs', 'models/headroom',
-  'exports/html', 'main']) require(`../src/${name}.js`);
+
 const prepare = (config) => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
   plan.prepareProject(config);

@@ -1,8 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 require("./helpers/load-modules");
-require("../src/models/model.js");
-require("../src/views/lists.js");
 
 test("technical storeys combine split levels, room counts and their complete envelope without changing floors", () => {
   const a = { id: "a" }, b = { id: "b" }, c = { id: "c" };

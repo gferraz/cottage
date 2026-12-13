@@ -3,10 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 require("./helpers/load-modules");
-for (const name of ["models/terrain", "config/catalog", "config/coordinates", "models/geometry",
-  "models/geometry-domain", "models/walls", "config/parser", "models/model", "models/validation",
-  "models/openings", "models/references", "views/elements", "views/3d/slabs", "models/headroom",
-  "exports/html", "main"]) require(`../src/${name}.js`);
+
 
 const source = () => ({ floors: [
   { id: "ground", z0: 0, h: 3, rooms: [
@@ -447,7 +444,6 @@ test("prepared project exposes domain analyses for consumers independently of th
 });
 
 test("terrain grid formulas resolve building references in terrain coordinates", () => {
-  require('../src/models/metrics');
   const config = source();
   config.parameters = { rise: 0.25 };
   config.building = { reference: 'room', position: { x: 4, y: 3 } };
@@ -468,7 +464,6 @@ test("terrain grid formulas resolve building references in terrain coordinates",
 });
 
 test("Cartesian terrain grid references use the building minimum X edge", () => {
-  require('../src/models/metrics');
   const config = source();
   config.building = { reference: 'room', position: { x: -8, y: 3 } };
   config.terrain = { grading: { grid: { x: [-10, 'room.x0', 'room.x1', 0],
@@ -483,7 +478,6 @@ test("Cartesian terrain grid references use the building minimum X edge", () => 
 });
 
 test("migrated site plans preserve the physical position of each building reference", () => {
-  require('../src/models/metrics');
   const plans = [
     "cottage-ferraz-cesar-2-level-floors.json5",
     "cottage-ferraz-cesar-v1.0.json5",
@@ -512,7 +506,6 @@ test("migrated site plans preserve the physical position of each building refere
 });
 
 test("migrated terrain grid preserves elevations at the same physical points", () => {
-  require('../src/models/metrics');
   const read = name => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
   const source = read("plans/migration/legacy-site/cottage-left-living.json5"), migrated = read("plans/cottage-left-living.json5");
   const a = newPlan(), b = newPlan();
@@ -532,7 +525,6 @@ test("migrated terrain grid preserves elevations at the same physical points", (
 
 
 test("active site plans prepare in Cartesian coordinates without changing their placement", () => {
-  require('../src/models/metrics');
   for (const file of ["plans/archive/cottage-ferraz-cesar-2-level-floors.json5", "plans/cottage-ferraz-cesar-v1.0.json5",
     "plans/archive/cottage-ferraz-cesar-pisos-livres.json5", "plans/cottage-left-living.json5", "plans/archive/kitnets-balneario-camboriu.json5"]) {
     const source = FloorPlanParser.parse(fs.readFileSync(file, "utf8"));
@@ -580,7 +572,6 @@ test("the default model uses the Cartesian frame without reflecting input geomet
 
 
 test("legacy terrain placement is converted once while preserving the source", () => {
-  require('../src/models/metrics');
   const input = FloorPlanParser.parse(fs.readFileSync('plans/archive/cottage-ferraz-cesar-front-gables.json5', 'utf8'));
   const before = structuredClone(input.building.position);
   const plan = newPlan();

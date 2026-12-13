@@ -1,298 +1,298 @@
 [
   {
     "src": "config/parser.js?v=metadata-20261206",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/opening-definitions.js",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/opening-geometry.js?v=dxf-equivalence-20261206",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/openings.js?v=bay-window-20261204",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/diagnostics.js",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "legacy/coordinate-reflection.js?v=legacy-site-20261206",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "config/coordinates.js?v=cartesian-default-20261206",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/expressions.js?v=merge-20261119",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/geometry-operations.js?v=bay-window-20261204",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/room-area.js?v=bay-window-20261204",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/model.js?v=cartesian-default-20261206",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/validation.js?v=floor-z1-20261201",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/renderer.js?v=merge-20261119",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "exports/dxf.js?v=cartesian-only-20261206",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/geometry.js?v=merge-20261119",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/geometry-box.js?v=merge-20261119",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/metrics.js?v=envelope-floor-base-20261205",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/viewport.js?v=front-viewport-center-20261207",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/paths.js",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/paths.js",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/terrain.js?v=grid-x-20261206",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/terrain.js?v=front-viewport-center-20261207",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/guides.js?v=merge-20261119",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/facade-geometry.js",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/facades.js?v=front-viewport-center-20261207",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/3d/slabs.js?v=bay-window-20261204",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/3d/site.js?v=paths-20261206",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/3d/walls.js?v=bay-facades-parent-wall-20261204",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/3d/elements.js?v=fridge-doors-20261203",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/3d/roofs.js?v=merge-20261119",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/3d/sun.js?v=merge-20261119",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/3d/renderer.js?v=paths-20261206",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/roof-geometry.js?v=merge-20261119",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/roofs.js?v=merge-20261119",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/headroom-analysis.js?v=spatial-filter-20261206",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/headroom.js?v=height-intervals-20261201",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/headroom.js?v=physical-stair-order-20261130",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/wall-geometry.js?v=terrain-grid-20261206",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/walls.js?v=terrain-grid-20261206",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/walls.js",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/items.js?v=dxf-equivalence-20261206",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/elements.js?v=item-visibility-20261205",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/floor-features.js",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/room-geometry.js",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/references.js?v=terrain-corner-references-20261207",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/communications.js?v=merge-20261119",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/overlap-analysis.js?v=bay-window-20261204",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/layers.js?v=physical-stair-order-20261130",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/layers.js",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/visibility-controls.js?v=visibility-controls-20261207",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/solar-camera-controls.js?v=solar-camera-controls-20261207",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/lists.js?v=building-envelope-20261205",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "exports/ascii.js",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "exports/text.js?v=merge-20261119",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/stair-path.js?v=anchor-dependencies-20261201",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/bay-window.js?v=bay-roof-preserve-20261204",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/geometry-domain.js?v=bay-window-20261204",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "views/openings.js",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/dom.js?v=bay-window-20261204",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "exports/html.js?v=lazy-perspective-20261205",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "exports/controls.js?v=export-controls-20261207",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/stair-connectivity.js?v=merge-20261119",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/derived-zones.js?v=merge-20261119",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/stair-projection.js?v=physical-stair-order-20261130",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/stair-projection.js?v=physical-stair-order-20261130",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "models/stair-headroom.js?v=physical-stair-order-20261130",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/stair-headroom.js?v=physical-stair-order-20261130",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/stair-access.js?v=merge-20261119",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "views/stair-access.js?v=physical-stair-order-20261130",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "models/project.js?v=terrain-corner-references-20261207",
-    "test": true
+    "nodeSafe": true
   },
   {
     "src": "main.js?v=front-viewport-center-20261207",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "config/window-library.js?v=window-library-20261119",
-    "test": false
+    "nodeSafe": false
   },
   {
     "src": "config/catalog.js?v=range-burners-20261203",
-    "test": false
+    "nodeSafe": true
   },
   {
     "src": "config/app.js?v=item-visibility-20261205",
-    "test": false
+    "nodeSafe": false
   }
 ]

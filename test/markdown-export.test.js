@@ -1,10 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 require("./helpers/load-modules");
-require("../src/models/model.js");
-require("../src/models/metrics.js");
-require("../src/models/openings.js");
-require("../src/exports/text.js");
 
 test("Markdown includes current project and headroom data in presentation floor order", () => {
   const upper = { id: "upper", label: "Superior", storey: "upper", z0: 3, rooms: [] };

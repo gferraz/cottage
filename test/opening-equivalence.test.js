@@ -3,9 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 globalThis.window = globalThis;
-for (const name of ['config/catalog', 'models/openings', 'config/coordinates', 'models/terrain',
-  'models/geometry-box', 'models/geometry', 'models/geometry-domain', 'models/walls', 'config/parser',
-  'models/model', 'models/validation', 'views/roofs', 'models/references', 'views/elements', 'exports/text', 'main']) require(`../src/${name}.js`);
+
 
 function prepare(config) {
   const model = FloorPlanModel.fromConfig(config);

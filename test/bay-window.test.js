@@ -2,10 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 require('./helpers/load-modules');
-for (const name of ['models/terrain', 'config/catalog', 'config/coordinates', 'models/geometry',
-  'models/geometry-domain', 'models/walls', 'config/parser', 'models/model', 'models/validation',
-  'models/openings', 'models/references', 'views/elements', 'views/3d/slabs', 'models/headroom',
-  'exports/dxf', 'views/roofs', 'exports/html', 'main']) require(`../src/${name}.js`);
+
 window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync('test/fixtures/lib/windows.json5', 'utf8'));
 const create = (bay = {}) => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });

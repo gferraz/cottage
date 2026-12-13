@@ -1,8 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 require("./helpers/load-modules");
-require("../src/models/geometry");
-require("../src/models/walls");
 const flight = (extra = {}) => ({ ownerId: "future-stair", id: "run", floorId: "ground",
   classes: "stair-flight", x: 0, y: 0, w: 4, l: 1, z0: 0, z1: 4, h: 4,
   stairAxis: "horizontal", stairRise: "up", stairDirection: "forward", ...extra });
@@ -47,7 +45,6 @@ test("painted stair zones are disjoint across owners and selected heights withou
 });
 
 test("room shading excludes active stair zones and restores its original bands outside layer zero", () => {
-  require("../src/views/headroom");
   const [result] = analyze([flight()]);
   const original = structuredClone(result);
   const plan = { activeStairHeadroomRegions: [result] };
@@ -132,7 +129,6 @@ test("visibility requires Camada 0 and every source part hidden; analysis identi
   assert.equal(plan.stairHeadroomResults, results);
 });
 test("stair and roof presentation share interval labels, colors and collision suppression", () => {
-  require("../src/views/headroom");
   const previous = globalThis.document;
   const element = (tag) => ({ tag, attributes: {}, children: [], namespaceURI: "svg",
     setAttribute(name, value) { this.attributes[name] = value; },

@@ -2,10 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 require("./helpers/load-modules");
-for (const name of ["models/terrain", "config/catalog", "config/coordinates", "models/geometry",
-  "models/geometry-domain", "models/walls", "config/parser", "models/model", "models/validation",
-  "models/openings", "models/references", "views/elements", "views/3d/slabs", "models/headroom",
-  "main"]) require(`../src/${name}.js`);
+
 
 const source = () => FloorPlanParser.parse(fs.readFileSync("test/fixtures/cottage-left-living.json5", "utf8"));
 const prepare = (config) => {

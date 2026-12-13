@@ -2,8 +2,6 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/geometry-box.js');
-require('../src/views/roofs.js');
 const base = FloorPlanGeometryBox.fromValues({ x: 0, y: 0, w: 4, l: 6, h: 3 });
 const plan = { references: new Map([['base', base]]), currentConfig: {}, resolve: Number };
 for (const type of ['gable', 'shed']) for (const orientation of ['longitudinal', 'transverse']) {

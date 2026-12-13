@@ -8,12 +8,13 @@ const fs = require("node:fs");
 // unchanged in tests.
 globalThis.window = globalThis;
 
-// The shared manifest marks a DOM-free baseline; individual tests can import
-// extra modules when they need a narrower or more focused module graph.
+// The manifest marks scripts that are safe to evaluate in Node. Their methods
+// may still use DOM APIs when called; tests that call those methods provide
+// the needed DOM fixture.
 const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/module-manifest.json"), "utf8"));
-const loadedModules = manifest.filter((entry) => entry.test).map(({ src }) => src.split("?")[0]);
+const loadedModules = manifest.filter((entry) => entry.nodeSafe).map(({ src }) => src.split("?")[0]);
 
-// Run the manifest's test-safe classic scripts in browser order; the browser
+// Run the manifest's Node-safe classic scripts in browser order; the browser
 // loader and portable build consume the same manifest.
 loadedModules.forEach((module) => {
   require(path.resolve(__dirname, "../../src", module));

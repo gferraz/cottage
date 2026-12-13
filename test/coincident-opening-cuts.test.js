@@ -1,7 +1,6 @@
 require('./helpers/load-modules');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-require('../src/models/walls.js');
 
 test('a door cuts all coincident wall volumes without duplicating its panel', () => {
   const wall = { id: 'garage-left', from: [10, 9.7], to: [10, 16.2], z0: -0.34, z1: 7 };

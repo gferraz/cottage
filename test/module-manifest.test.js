@@ -9,7 +9,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, "src/module-manifest
 test("the shared module manifest drives the page and the Node test harness", () => {
   const html = fs.readFileSync(path.join(root, "src/floor-plan.html"), "utf8");
   const harnessModules = require("./helpers/load-modules");
-  assert.deepEqual(harnessModules, manifest.filter((entry) => entry.test).map((entry) => entry.src.split("?")[0]));
+  assert.deepEqual(harnessModules, manifest.filter((entry) => entry.nodeSafe).map((entry) => entry.src.split("?")[0]));
   assert.match(html, /<script src="config\/module-loader\.js" defer><\/script>/);
   assert.equal([...html.matchAll(/<script\s+src="/g)].length, 1);
   assert.equal(new Set(manifest.map((entry) => entry.src)).size, manifest.length);

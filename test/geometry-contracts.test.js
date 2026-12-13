@@ -5,13 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 globalThis.window = globalThis;
-for (const name of ["models/terrain", "config/catalog", "config/coordinates",
-  "models/geometry-box", "models/geometry", "models/geometry-domain", "models/walls",
-  "config/parser", "models/model", "models/validation", "views/roofs",
-  "models/openings", "models/references", "views/elements", "models/headroom", "main"]) {
-  require(`../src/${name}.js`);
-}
-require("../src/models/overlap-analysis.js");
+
 
 // Use the real domain facade without constructing the browser interface.
 function prepare(config, adapter) {

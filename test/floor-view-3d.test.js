@@ -4,7 +4,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-require('../src/models/metrics.js');
 const renderer = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/views/3d/renderer.js'), 'utf8') + '\nFloorPlanFacades3D;', { window: {}, FloorPlanMetrics });
 
 test('3D scene mirror preserves the center and leaves the other axes unchanged', () => {

@@ -1,7 +1,6 @@
 require('./helpers/load-modules');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-require('../src/models/metrics');
 
 test('building envelope includes all rooms, stairs, slabs and roof extents', () => {
   const originalRoofs = global.FloorPlanRoofGeometry;

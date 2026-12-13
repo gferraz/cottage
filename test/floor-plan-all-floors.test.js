@@ -1,15 +1,9 @@
+require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 globalThis.window = globalThis;
-require('../src/config/coordinates.js');
-require('../src/models/geometry.js');
-require('../src/models/opening-definitions.js');
-require('../src/models/openings.js');
-require('../src/views/openings.js');
-require('../src/views/visibility-controls.js');
-require('../src/views/solar-camera-controls.js');
 const FloorPlan = vm.runInNewContext(fs.readFileSync('src/main.js', 'utf8') + '\nFloorPlan;', {
   window: {}, FloorPlanGeometry: globalThis.FloorPlanGeometry,
   FloorPlanVisibilityControls: globalThis.FloorPlanVisibilityControls,

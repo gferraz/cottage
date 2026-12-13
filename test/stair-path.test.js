@@ -1,9 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('./helpers/load-modules');
-for (const name of ['models/terrain', 'config/catalog', 'config/coordinates', 'models/geometry',
-  'models/geometry-domain', 'models/walls', 'config/parser', 'models/model', 'models/validation',
-  'models/openings', 'models/references', 'views/elements', 'models/headroom', 'views/3d/slabs', 'main']) require(`../src/${name}.js`);
+
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
 const generate = (parts, extra = {}) => FloorPlanStairPath.generate({ resolve: Number, currentFloorHeight: 0 }, {
   id: 'stairs', pos: [4, 6, 0], parts, ...extra,

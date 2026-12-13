@@ -1,8 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('./helpers/load-modules');
-require('../src/models/geometry');
-require('../src/models/walls');
 const fs = require('node:fs');
 const path = require('node:path');
 const FloorPlan3DElements = require('node:vm').runInNewContext(

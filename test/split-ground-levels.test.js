@@ -3,10 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 require("./helpers/load-modules");
-for (const name of ["models/terrain", "config/catalog", "config/coordinates", "models/geometry",
-  "models/geometry-domain", "models/walls", "config/parser", "models/model", "models/validation",
-  "models/openings", "models/references", "views/elements", "views/3d/slabs", "models/headroom",
-  "exports/html", "models/metrics", "views/terrain", "main"]) require(`../src/${name}.js`);
+
 
 test("front plan excludes rear room walls while retaining walls spanning overlapping stories", () => {
   const config = FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "../test/fixtures/cottage-ferraz-cesar-2-level-floors.json5"), "utf8"));

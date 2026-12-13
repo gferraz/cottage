@@ -3,8 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 globalThis.window = globalThis;
-require('../src/models/openings.js');
-for (const name of ['config/parser', 'config/catalog', 'config/coordinates', 'models/model', 'models/openings', 'models/validation']) require(`../src/${name}.js`);
+
 
 test('coordinates default to cartesian and remain stable on reload', () => {
   const source = { rooms: [{ id: 'room', pos: [2, 0], size: [3, 2] }] };

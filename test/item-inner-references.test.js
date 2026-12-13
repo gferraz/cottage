@@ -2,11 +2,7 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-for (const name of ['models/terrain', 'config/catalog', 'config/coordinates', 'models/geometry-box',
-  'models/geometry', 'models/geometry-domain', 'models/walls', 'config/parser', 'models/model',
-  'models/validation', 'views/roofs', 'models/openings', 'models/references', 'views/elements', 'main']) {
-  require(`../src/${name}.js`);
-}
+
 
 function prepare(config, adapter) {
   const model = FloorPlanModel.fromConfig(config, adapter);

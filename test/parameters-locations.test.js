@@ -3,12 +3,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 globalThis.window = globalThis;
-require('../src/config/parser.js');
-require('../src/models/geometry.js');
-require('../src/models/model.js');
-require('../src/models/openings.js');
-require('../src/config/coordinates.js');
-require('../src/models/terrain.js');
 const parser = globalThis.FloorPlanParser;
 const model = globalThis.FloorPlanModel;
 

@@ -1,7 +1,6 @@
 require('./helpers/load-modules');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-require('../src/models/geometry.js');
 
 test('shared interpreter handles precedence, unary signs, decimals and context references', () => {
   const lookup = token => {

@@ -1,7 +1,7 @@
+require("./helpers/load-modules");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 globalThis.window = globalThis;
-require("../src/models/validation.js");
 
 test("floor validation accepts descending and equal elevations regardless of storey or declaration order", () => {
   const floors = [

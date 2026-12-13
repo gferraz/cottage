@@ -2,8 +2,6 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/views/lists.js');
-require('../src/models/openings.js');
 
 function fixture(orientation = 'vertical') {
   const room = (id, x, y) => ({

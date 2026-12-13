@@ -2,11 +2,6 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/geometry-box.js');
-require('../src/models/geometry.js');
-require('../src/models/geometry-domain.js');
-require('../src/models/room-geometry.js');
-require('../src/models/references.js');
 const createPlan = () => ({
   partReferenceStack: [], references: new Map(), currentFloorHeight: 0,
   resolve: globalThis.FloorPlanGeometry.resolve,
@@ -42,7 +37,6 @@ test('compound part cycles produce a useful error and clean the reference stack'
   assert.equal(plan.partReferenceStack.length, 0);
 });
 
-require('../src/views/lists.js');
 test('natural connections do not depend on the room array order', () => {
   const room = (id, x, y) => ({ id, x, y, wallState: () => 'open' });
   const rooms = [room('left', 0, 0), room('right', 2, 0), room('below', 0, 2)];

@@ -1,7 +1,7 @@
+require("./helpers/load-modules");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 globalThis.window = globalThis;
-require("../src/models/communications.js");
 const communications = FloorPlanCommunications;
 const room = (id, x, y = 0, extra = {}) => ({
   id, label: id.toUpperCase(), floor: { id: "upper", z0: 3 }, z0: 3,

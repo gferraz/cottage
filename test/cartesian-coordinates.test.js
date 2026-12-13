@@ -2,8 +2,6 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/openings.js');
-require('../src/config/coordinates.js');
 
 test('wall aliases preserve qualified IDs and do not change lateral or unrelated names', () => {
   for (const [external, internal] of [['front', 'top'], ['rear', 'bottom'],

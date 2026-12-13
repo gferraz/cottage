@@ -2,7 +2,6 @@ require("./helpers/load-modules");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 globalThis.window = globalThis;
-require("../src/models/terrain.js");
 const terrain = FloorPlanTerrainGeometry;
 const reference = (profile) => ({
   frontStart: { x: 10, y: 20 },
@@ -69,7 +68,6 @@ test("terrain mesh retains every interior break after building translation on ei
   }
 });
 
-require("../src/models/model.js");
 test("model loading validates grading without changing cadastral elevations", () => {
   const source = { terrain: { corners: { A: { z: 0 }, B: { z: -6 } },
     grading: { profile: [{ y: 0, z: -0.45 }, { y: 20, z: -1 }] } }, floors: [] };
@@ -90,7 +88,6 @@ test("optional IDs survive normalization without changing interpolation", () => 
   }
 });
 
-require("../src/config/parser.js");
 test("cottage study profile has editable IDs and preserves the declared study levels", () => {
   const fs = require("node:fs");
   const config = FloorPlanParser.parse(fs.readFileSync(require("node:path").resolve(__dirname, "../test/fixtures/archive/cottage-ferraz-cesar.json5"), "utf8"));
@@ -236,7 +233,6 @@ test("current site plans start at the Cartesian front-right cadastral corner", (
 });
 
 test("terrain rendering projects the cadastral front into the selected model frame", (t) => {
-  require("../src/views/terrain.js");
   const previous = globalThis.document;
   t.after(() => { globalThis.document = previous; });
   globalThis.document = { createElementNS: () => ({ attrs: {}, setAttribute(key, value) { this.attrs[key] = value; } }),

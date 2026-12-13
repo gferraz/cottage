@@ -1,8 +1,8 @@
 const fs = require('fs'); const root = process.cwd();
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-require(root+'/test/helpers/load-modules');
-for (const n of ['models/terrain','models/metrics','config/catalog','models/geometry','models/geometry-domain','models/walls','models/model','models/validation','models/references','views/elements','views/3d/slabs','models/headroom','exports/dxf','main']) require(root+'/src/'+n+'.js');
+require("./helpers/load-modules");
+
 window.FloorPlanWindowLibrary=FloorPlanParser.parse(fs.readFileSync('lib/windows.json5','utf8'));
 // Compare physical DXF entities independent of ordering, line direction and
 // insignificant floating point differences; retain duplicates and layer names.

@@ -1,10 +1,9 @@
+require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 globalThis.window = globalThis;
-require('../src/models/geometry.js');
-require('../src/views/dom.js');
 const geometry = FloorPlanGeometry;
 const range = { base: 0, top: 3 };
 const element = () => ({ dataset: {}, properties: {}, style: { setProperty(key, value, priority) {

@@ -1,8 +1,6 @@
 require('./helpers/load-modules');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-require('../src/models/terrain.js');
-require('../src/models/walls.js');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');

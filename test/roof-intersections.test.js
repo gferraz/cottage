@@ -2,8 +2,6 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/geometry-box.js');
-require('../src/views/roofs.js');
 const roofs = globalThis.FloorPlanRoofs;
 const base = globalThis.FloorPlanGeometryBox.fromValues({ x: 0, y: 0, w: 4, l: 4, z0: 0, h: 3 });
 const fixture = (definitions) => ({ allRoofs: definitions, currentConfig: { wall_max_height: 3 },

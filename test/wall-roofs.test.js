@@ -2,7 +2,6 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/walls.js');
 const walls = globalThis.FloorPlanWalls;
 test('opening finds a shared wall declared only by the neighboring room', () => {
   const sharedWall = {
@@ -150,10 +149,6 @@ test('roof coverage is the union of footprints, with the highest overlapping slo
   assert.ok(Math.abs(volume(walls.roofSolids(box(), [second, roof], true)) - 31) < 1e-8);
 });
 
-require('../src/models/geometry-box.js');
-require('../src/models/geometry.js');
-require('../src/models/validation.js');
-require('../src/views/roofs.js');
 const normalizeRoofWall = (withRoof = true, points = [[0, 0], [4, 0]], geometry = { path: { points } }, resolve = Number, defaults = undefined) => {
   const base = globalThis.FloorPlanGeometryBox.fromValues({ x: 0, y: 0, w: 4, l: 4, z0: 0, h: 3 });
   const config = {

@@ -2,7 +2,6 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/views/3d/slabs.js');
 
 test('3D slabs follow independent floor selections', () => {
   const groups = [];
@@ -34,7 +33,6 @@ test('slabs preserve concave footprints, union overlaps and exclude stairs at ea
   assert.ok(!slabs[0].parts.some((p) => p.x >= 2 && p.y >= 2));
 });
 
-require('../src/models/openings.js');
 
 test('slab openings preserve L-shaped parts and only cut their owning slab', () => {
   const floor = { id: 'upper', label: 'Dormitórios', z0: 3, rooms: [{ id: 'room' }], slabs: [

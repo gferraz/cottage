@@ -1,7 +1,7 @@
+require("./helpers/load-modules");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 globalThis.window = globalThis;
-require("../src/models/overlap-analysis.js");
 const analysis = FloorPlanOverlapAnalysis;
 const room = (id, x = 0, extra = {}) => ({ id, floorId: "ground",
   parts: [{ x, y: 0, w: 2, l: 2 }], ...extra });

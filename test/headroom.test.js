@@ -2,9 +2,6 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/geometry-box.js');
-require('../src/views/roofs.js');
-require('../src/models/headroom.js');
 const comfort = globalThis.FloorPlanHeadroom;
 const room = { x: 0, y: 0, w: 4, l: 4 };
 const roof = (id, orientation = 'longitudinal', extra = {}) => ({ id, orientation, type: 'gable', base: 'base', pitch: 45, z0: 1, ...extra });
@@ -151,7 +148,6 @@ test('height range reports the lowest overhead surface and the area above 2.10 m
 });
 
 test('band ranges use actual extrema, distinguish flat ceilings and follow clipped presentation', () => {
-  require('../src/views/headroom');
   const part = { x: 0, y: 0, w: 4, l: 2 };
   const inclined = [{ polygons: [[[0, 0, 1], [4, 0, 3], [4, 2, 3], [0, 2, 1]]] }];
   const result = FloorPlanHeadroomAnalysis.analyzeRoom({ parts: [part], z0: 0 }, inclined, []);

@@ -1,12 +1,6 @@
 require("./helpers/load-modules");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-require("../src/config/parser.js");
-require("../src/config/catalog.js");
-require("../src/models/model.js");
-require("../src/models/metrics.js");
-require("../src/views/lists.js");
-require("../src/exports/text.js");
 
 test("warning presentation handles deprecations, other warnings and source fallback", () => {
   const deprecation = { code: "legacy-coordinate-system", message: "Use cartesian", path: "coordinate_system" };

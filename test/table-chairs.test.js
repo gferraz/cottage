@@ -1,8 +1,8 @@
+require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-for (const name of ['config/catalog', 'models/geometry-box', 'models/geometry',
-  'models/geometry-domain', 'models/references', 'models/opening-definitions', 'models/openings', 'models/items', 'models/floor-features', 'views/elements', 'main']) require(`../src/${name}.js`);
+
 function prepare(table, z0 = 0) {
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     itemTypes: FloorPlanCatalog.items, currentFloorHeight: 0, references: new Map(), partReferenceStack: [],
@@ -91,9 +91,6 @@ test('static references and global lists include chairs even when the table refe
 });
 
 test('pos anchors the rotated table footprint, including oblique and reflected coordinates', () => {
-  require('./helpers/load-modules');
-  require('../src/config/coordinates.js');
-  require('../src/models/model.js');
   for (const rotation of [0, 90, 180, 270, 37, -15]) {
     const table = { type: 'table', pos: [0.3, 0.3], size: [2.7, 1.1], rotation };
     for (const reflected of [false, true]) {

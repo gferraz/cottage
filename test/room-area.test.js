@@ -16,7 +16,6 @@ test("unused rooms have zero net area while false and omitted keep the usual ded
 });
 
 test("net area model accepts plain room descriptors", () => {
-  require("../src/models/model.js");
   const room = { id: "room", floorId: "ground", parts: target().parts, overlapTargets: [], unused: true };
   assert.equal(FloorPlanModel.calculateNetRoomArea(room, [room], []), 0);
   room.unused = false;
@@ -75,7 +74,6 @@ test("area analysis works on frozen domain data without adding state to the inpu
 });
 
 test("prepared net areas include stair deductions and unused rooms independently of rendered floors", () => {
-  require("../src/models/metrics.js");
   const definitions = new Map([
     ["room", { overlaps: undefined }],
     ["unused", { unused: true }],

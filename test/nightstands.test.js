@@ -1,8 +1,8 @@
+require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-for (const name of ['config/catalog', 'models/geometry-box', 'models/geometry',
-  'models/geometry-domain', 'models/opening-definitions', 'models/items', 'models/floor-features', 'views/elements', 'main']) require(`../src/${name}.js`);
+
 
 function setup(item, z0 = 0) {
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
@@ -70,8 +70,6 @@ test('invalid widths and unsupported options produce actionable errors', () => {
 });
 
 test('generated nightstands have lazy references and appear in global 3D lists', () => {
-  require('../src/models/references.js');
-  require('../src/models/openings.js');
   const bed = { id: 'bed', type: 'queen-bed', pos: [2, 3], nightstand: { w: 0.5 } };
   const { plan } = setup(bed);
   const config = { floors: [{ id: 'upper', z0: 3, items: [bed] }] };

@@ -1,7 +1,7 @@
+require("./helpers/load-modules");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 globalThis.window = globalThis;
-require("../src/models/geometry-operations.js");
 const geometry = FloorPlanGeometryOperations;
 const area = (parts) => parts.reduce((sum, part) => sum + part.w * part.l, 0);
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8,

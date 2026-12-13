@@ -3,9 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-for (const name of ['config/catalog', 'config/coordinates', 'config/parser', 'models/terrain',
-  'models/geometry', 'models/geometry-domain', 'models/model', 'models/validation', 'models/metrics',
-  'models/walls', 'views/roofs', 'models/openings', 'models/references', 'main']) require(`../src/${name}.js`);
+
 const prepare = (config) => {
   const model = FloorPlanModel.fromConfig(config);
   const plan = Object.assign(Object.create(FloorPlan.prototype), {

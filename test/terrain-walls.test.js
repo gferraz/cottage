@@ -2,8 +2,6 @@ require("./helpers/load-modules");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 globalThis.window = globalThis;
-require("../src/models/terrain.js");
-require("../src/models/walls.js");
 const walls = FloorPlanWalls;
 const volume = (solids) => solids.reduce((total, solid) => total + Math.abs(solid.reduce((sum, face) => {
   const a = face[0];
@@ -50,9 +48,7 @@ test("facade base includes intermediate terrain breaks rather than a straight en
   assert.ok(polygons.flat().some(([y, z]) => Math.abs(y - 4) < 1e-8 && Math.abs(z + 0.9) < 1e-8));
 });
 
-for (const name of ['config/catalog', 'config/coordinates', 'config/parser', 'models/geometry-box',
-  'models/geometry', 'models/geometry-domain', 'models/model', 'models/validation', 'models/metrics',
-  'views/roofs', 'models/openings', 'models/references', 'main']) require(`../src/${name}.js`);
+
 
 test("project plinth closes the ground outline at floor level and follows the current terrain", () => {
   const fs = require("node:fs");

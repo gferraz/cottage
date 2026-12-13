@@ -1,7 +1,6 @@
 require('./helpers/load-modules');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-require('../src/views/viewport.js');
 
 test('drag translates the rotated viewport in metres without mutating its starting origin', () => {
   const origin = [-7, 3];

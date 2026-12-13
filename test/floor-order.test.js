@@ -1,7 +1,6 @@
 require('./helpers/load-modules');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-require('../src/models/model.js');
 
 test('presentation sorts by Z, front Y and authored X without changing the model order', () => {
   const floors = [

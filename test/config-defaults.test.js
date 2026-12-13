@@ -2,8 +2,6 @@ require("./helpers/load-modules");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-require('../src/models/model.js');
-require('../src/models/openings.js');
 const model = globalThis.FloorPlanModel;
 
 test('roof and floor defaults cover global and floor roofs without mutating input', () => {
@@ -68,7 +66,6 @@ test('h takes precedence over the legacy name, with local settings before defaul
 });
 
 test('invalid h is reported instead of falling back to a valid legacy value', () => {
-  require('../src/models/validation.js');
   for (const h of [0, -1, 'invalid']) {
     const errors = globalThis.FloorPlanValidation.validateFloors({ z0: 0, z1: 3, h, wall_max_height: 3 });
     assert.equal(errors.length, 1);
@@ -110,7 +107,6 @@ test('house wall sides preserve the named side for rooms and parts', () => {
 });
 
 test('front and rear aliases preserve legacy walls and openings in both coordinate systems', () => {
-  require('../src/config/coordinates.js');
   const legacy = {
     rooms: [{ id: 'room', pos: [0, 0], size: [5, 4],
       walls: ['top', 'bottom', 'left'],

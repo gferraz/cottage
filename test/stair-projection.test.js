@@ -1,7 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 require("./helpers/load-modules");
-require("../src/models/geometry.js");
 
 const flight = (extra = {}) => ({ id: "flight", classes: "stair-flight", x: 0, y: 0,
   w: 1, l: 4, z0: 0, z1: 2, h: 2, risers: 4, stairAxis: "vertical",
@@ -55,7 +54,6 @@ test("landings use their physical elevation and inferred layers follow rooms ben
 });
 
 test("a selected upper floor also hides clearance annotations from the floor beneath it", () => {
-  require("../src/models/walls.js");
   const [result] = FloorPlanStairHeadroom.analyze([flight()], [{ id: "ground", z0: 0 }]);
   const regions = FloorPlanStairHeadroom.presentationRegions([result], [{ x: 0, y: 0, w: 1, l: 4, z0: 3 }]);
   assert.deepEqual(regions, []);
