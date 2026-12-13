@@ -157,6 +157,18 @@ test("authored heights survive normalization and matching elevations tolerate fl
     /h deve corresponder/);
 });
 
+test("limit and center geometries normalize their documented bounds and elevations", () => {
+  const plan = prepare({ floors: [{ id: "ground", z0: 0, h: 2.7, rooms: [] }] });
+  const limits = plan.normalizeGeometry({ x0: -2, y0: -3, z0: 0, x1: 2, y1: 3, z1: 2.7 });
+  assert.deepEqual([limits.x, limits.y, limits.w, limits.l, limits.z0, limits.z1, limits.h],
+    [-2, -3, 4, 6, 0, 2.7, 2.7]);
+  const centered = plan.normalizeGeometry({ xc: 2, yc: 1.5, z0: 0, zc: 1, w: 4, l: 3, h: 2 });
+  assert.deepEqual([centered.x, centered.y, centered.w, centered.l, centered.z0, centered.z1, centered.h],
+    [0, 0, 4, 3, 0, 2, 2]);
+  const decimal = plan.normalizeGeometry({ x0: 0, y0: 0, z0: 1.1, x1: 1, y1: 1, z1: 3.2, h: 2.1 });
+  assert.equal(decimal.h, 2.1);
+});
+
 test("floor-scoped normalization restores its caller elevation after success and failure", () => {
   const plan = prepare(fixture());
   plan.currentFloorHeight = 17;

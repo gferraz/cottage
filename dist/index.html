@@ -17251,7 +17251,7 @@ const FloorPlanGeometryDomain = {
     }
     const planarLimitKeys = ["x0", "y0", "x1", "y1", "xc", "yc"];
     if (planarLimitKeys.some((key) => data[key] !== undefined)) {
-      const conflictingKeys = ["from", "to", "pos", "size", "rectangle", "inset", "outset", "x", "y", "w", "l", "parts"];
+      const conflictingKeys = ["from", "to", "pos", "size", "rectangle", "inset", "outset", "x", "y", "parts"];
       if (conflictingKeys.some((key) => data[key] !== undefined)) {
         throw new Error("Limites x0/y0/x1/y1 não podem ser combinados com outra definição geométrica");
       }
@@ -17297,7 +17297,7 @@ const FloorPlanGeometryDomain = {
       if (data.h !== undefined && Math.abs(Math.abs(resolvedHeight) - (z1 - z0)) > 1e-9) {
         throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
       }
-      const stairAxis = stairAxisFor(data, w, l);
+      const stairAxis = stairAxisFor(data, x1 - x0, y1 - y0);
       return {
         ...data,
         x: x0, y: y0, w: x1 - x0, l: y1 - y0,
