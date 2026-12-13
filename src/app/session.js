@@ -37,7 +37,7 @@ const FloorPlanSession = {
       });
     } else if (checked) selected.add(String(id));
     else selected.delete(String(id));
-    return this.setFloorSelection(plan, selected);
+    return FloorPlanSession.setFloorSelection(plan, selected);
   },
 
   load(plan, config, { preservePresentation = false, sourceFilename = "" } = {}) {

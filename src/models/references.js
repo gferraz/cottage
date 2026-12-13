@@ -190,24 +190,9 @@ const FloorPlanReferences = {
     return [...globalZones, ...(floorConfig.zones ?? [])];
   },
 
-  visibleRoofs(_plan, config, floorConfig) {
-    const globalRoofs = config.floors ? (config.roofs ?? []) : [];
-    return [...globalRoofs, ...(floorConfig.roofs ?? [])];
-  },
-
   visibleGuides(_plan, config, floorConfig) {
     const globalGuides = config.floors ? (config.guides ?? []) : [];
     return [...globalGuides, ...(floorConfig.guides ?? [])];
-  },
-
-  collectFloorFeatureErrors(plan, floorConfig) {
-    return FloorPlanFloorFeatures.prepareFloorFeatures(plan, floorConfig).errors;
-  },
-
-  validateInactiveFloorFeatures(plan, config, activeFloorIndex) {
-    (config.floors ?? []).forEach((floor, index) => {
-      if (index !== activeFloorIndex) plan.errors.push(...this.collectFloorFeatureErrors(plan, floor));
-    });
   },
 
   prepareGlobalLists(...args) {

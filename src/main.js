@@ -445,16 +445,8 @@ class FloorPlan {
     return FloorPlanReferences.visibleZones(this, config, floorConfig);
   }
 
-  visibleRoofs(config, floorConfig) {
-    return FloorPlanReferences.visibleRoofs(this, config, floorConfig);
-  }
-
   visibleGuides(config, floorConfig) {
     return FloorPlanReferences.visibleGuides(this, config, floorConfig);
-  }
-
-  validateInactiveFloorFeatures(config, activeFloorIndex) {
-    return FloorPlanReferences.validateInactiveFloorFeatures(this, config, activeFloorIndex);
   }
 
   prepareGlobalLists(config, floorFeatures) {

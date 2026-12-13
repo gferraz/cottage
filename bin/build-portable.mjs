@@ -33,11 +33,11 @@ const withStyles = source
 const scripts = await Promise.all(moduleManifest.map(async ({ src }) => {
   if (assetPath(src) === resolve(projectRoot, "src/config/window-library.js")) {
     const librarySource = await readFile(resolve(projectRoot, "lib/windows.json5"), "utf8");
-    const library = vm.runInNewContext("(" + librarySource + ")", Object.create(null));
+    const library = vm.runInNewContext(`(${librarySource})`, Object.create(null));
     if (!library || typeof library !== "object" || Array.isArray(library)) {
       throw new Error("lib/windows.json5 must contain a model object");
     }
-    return "window.FloorPlanWindowLibrary = " + JSON.stringify(library) + ";";
+    return `window.FloorPlanWindowLibrary = ${JSON.stringify(library)};\nwindow.FloorPlanWindowLibraryReady = Promise.resolve();`;
   }
   if (assetPath(src) === resolve(projectRoot, "src/config/catalog.js")) {
     const items = JSON.parse(await readFile(resolve(projectRoot, "lib/items.json"), "utf8"));
@@ -46,7 +46,7 @@ const scripts = await Promise.all(moduleManifest.map(async ({ src }) => {
     }
     const context = { window: {}, module: { exports: {} }, require: () => items };
     vm.runInNewContext(await readAsset(src), context);
-    return "window.FloorPlanCatalog = " + JSON.stringify(context.window.FloorPlanCatalog) + ";";
+    return `window.FloorPlanCatalog = ${JSON.stringify(context.window.FloorPlanCatalog)};\nwindow.FloorPlanItemLibraryReady = Promise.resolve();`;
   }
   return readAsset(src);
 }));
