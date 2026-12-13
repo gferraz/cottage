@@ -79,7 +79,7 @@ const FloorPlanTextExport = {
     const rooms = selectedFloors
       ? plan.allRooms.filter((entry) => selectedFloors.has(entry.floorId ?? null))
         .map((entry) => entry.reference || entry)
-      : plan.roomElements;
+      : plan.roomElements.map((element) => plan.roomReferences?.get(element.dataset.id)).filter(Boolean);
     const bounds = rooms.length ? {
       x0: Math.min(...rooms.map((room) => room.x0())),
       y0: Math.min(...rooms.map((room) => room.y0())),
@@ -162,11 +162,7 @@ const FloorPlanTextExport = {
       vertical(left, walls.left);
       vertical(right, walls.right);
 
-      const label = (
-        room.dataset.label ||
-        room.dataset.id ||
-        "Cômodo"
-      ).toUpperCase();
+      const label = (room.label || room.id || "Cômodo").toUpperCase();
       const labelRow = Math.min(
         bottom - 1,
         Math.max(top + 1, Math.round((top + bottom) / 2)),
@@ -221,7 +217,7 @@ const FloorPlanTextExport = {
       });
     });
 
-    const roomById = new Map(rooms.map((room) => [room.dataset.id, room]));
+    const roomById = new Map(rooms.map((room) => [room.id, room]));
     FloorPlanOpenings.rendered(plan, { active: !selectedFloors })
       .filter((entry) => entry.type !== "window" &&
         (!selectedFloors || selectedFloors.has(entry.floorId ?? null))).forEach((opening) => {
@@ -323,18 +319,18 @@ const FloorPlanTextExport = {
     ];
     const rooms = plan.allRooms.length
       ? plan.allRooms
-      : plan.roomElements.map((reference) => ({ reference }));
+      : plan.roomElements.map((element) => {
+          const reference = plan.roomReferences?.get(element.dataset.id);
+          return reference ? { id: reference.id, label: reference.label, reference } : null;
+        }).filter(Boolean);
     rooms.forEach((roomEntry, index) => {
       const room = roomEntry.reference || roomEntry;
       const walls =
         ["top", "right", "bottom", "left"]
           .filter((side) => room.wallState?.(side) === "solid")
           .join(", ") || "—";
-      const activeRoom = plan.roomElements.find(
-        (candidate) => candidate.dataset.id === roomEntry.id,
-      );
       lines.push(
-        `| ${index + 1} | ${plan.markdownText(roomEntry.id || room.dataset?.id || "—")} | ${plan.markdownText(roomEntry.label || room.dataset?.label || "Cômodo")}${roomEntry.floorLabel ? ` (${plan.markdownText(roomEntry.floorLabel)})` : ""} | ${plan.formatMeters(room.x0())} | ${plan.formatMeters(room.y0())} | ${plan.formatMeters(room.w())} | ${plan.formatMeters(room.l())} | ${plan.formatMeters(room.area())} | ${plan.formatMeters(FloorPlanMetrics.netRoomArea(plan, roomEntry.id, activeRoom ?? room))} | ${walls} |`,
+        `| ${index + 1} | ${plan.markdownText(roomEntry.id || room.id || "—")} | ${plan.markdownText(roomEntry.label || room.label || "Cômodo")}${roomEntry.floorLabel ? ` (${plan.markdownText(roomEntry.floorLabel)})` : ""} | ${plan.formatMeters(room.x0())} | ${plan.formatMeters(room.y0())} | ${plan.formatMeters(room.w())} | ${plan.formatMeters(room.l())} | ${plan.formatMeters(room.area())} | ${plan.formatMeters(FloorPlanMetrics.netRoomArea(plan, roomEntry.id))} | ${walls} |`,
       );
     });
 
@@ -406,7 +402,7 @@ const FloorPlanTextExport = {
     if (plan.terrainArea > 0) lines.push(`- **Área do terreno:** ${plan.formatMeters(plan.terrainArea)} m²`);
     lines.push(
       `- **Área bruta somada:** ${plan.formatMeters(floorRows.reduce((total, row) => total + row.area, 0))} m²`,
-      `- **Área usada:** ${plan.formatMeters(rooms.reduce((total, entry) => total + FloorPlanMetrics.netRoomArea(plan, entry.id, entry.reference ?? entry), 0))} m²`,
+      `- **Área usada:** ${plan.formatMeters(rooms.reduce((total, entry) => total + FloorPlanMetrics.netRoomArea(plan, entry.id), 0))} m²`,
       `- **Pavimentos:** ${new Set(floors.map((floor) => floor.storey || floor)).size}`,
       `- **Pisos:** ${floors.map((floor) => plan.markdownText(floor.label || floor.id)).join(" · ")}`,
     );
@@ -525,11 +521,8 @@ const FloorPlanTextExport = {
             ["top", "right", "bottom", "left"]
               .filter((side) => room.wallState?.(side) === "solid")
               .join(", ") || "—";
-          const activeRoom = plan.roomElements.find(
-            (candidate) => candidate.dataset.id === entry.id,
-          );
           const grossArea = room.area();
-          const netArea = FloorPlanMetrics.netRoomArea(plan, entry.id, activeRoom ?? room);
+          const netArea = FloorPlanMetrics.netRoomArea(plan, entry.id);
           const analysis = plan.headroomResults?.get(entry.id);
           const heightRange = analysis?.heightRange
             ? `${plan.formatMeters(analysis.heightRange.min)} → ${plan.formatMeters(analysis.heightRange.max)}` : "—";
@@ -538,7 +531,7 @@ const FloorPlanTextExport = {
           grossTotal += grossArea;
           netTotal += netArea;
           lines.push(
-            `| ${index + 1} | ${plan.markdownText(entry.id || room.dataset?.id || "—")} | ${plan.markdownText(entry.label || room.dataset?.label || "Cômodo")} | ${plan.formatMeters(room.x0())} | ${plan.formatMeters(room.y0())} | ${plan.formatMeters(room.w())} | ${plan.formatMeters(room.l())} | ${plan.formatMeters(grossArea)} | ${plan.formatMeters(netArea)} | ${heightRange} | ${usableHeight === undefined ? "—" : plan.formatMeters(usableHeight)} | ${walls} |`,
+            `| ${index + 1} | ${plan.markdownText(entry.id || room.id || "—")} | ${plan.markdownText(entry.label || room.label || "Cômodo")} | ${plan.formatMeters(room.x0())} | ${plan.formatMeters(room.y0())} | ${plan.formatMeters(room.w())} | ${plan.formatMeters(room.l())} | ${plan.formatMeters(grossArea)} | ${plan.formatMeters(netArea)} | ${heightRange} | ${usableHeight === undefined ? "—" : plan.formatMeters(usableHeight)} | ${walls} |`,
           );
         });
         lines.push(

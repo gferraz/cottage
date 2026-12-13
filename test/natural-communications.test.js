@@ -7,7 +7,7 @@ require('../src/models/openings.js');
 
 function fixture(orientation = 'vertical') {
   const room = (id, x, y) => ({
-    dataset: { id }, wallState: () => 'none', z0: () => 3,
+    id, label: id, wallState: () => 'none', z0: () => 3,
     x0: () => x, x1: () => x + 4, y0: () => y, y1: () => y + 4,
   });
   return {

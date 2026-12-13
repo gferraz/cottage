@@ -15,13 +15,15 @@ test("unused rooms have zero net area while false and omitted keep the usual ded
   assert.equal(room.parts.reduce((sum, part) => sum + part.w * part.l, 0), 16);
 });
 
-test("the room reference adapter carries unused into net area calculations", () => {
+test("net area model accepts plain room descriptors", () => {
   require("../src/models/model.js");
-  const room = { dataset: { id: "room", floorId: "ground" },
-    geometryParts: target().parts, allowedOverlaps: [], unused: true };
+  const room = { id: "room", floorId: "ground", parts: target().parts, overlapTargets: [], unused: true };
   assert.equal(FloorPlanModel.calculateNetRoomArea(room, [room], []), 0);
   room.unused = false;
   assert.equal(FloorPlanModel.calculateNetRoomArea(room, [room], []), 16);
+  assert.equal(FloorPlanModel.calculateNetRoomArea(room, [room], [
+    { x: 1, y: 1, w: 1, l: 1, overlapTargets: ["room"] },
+  ]), 15);
 });
 
 test("deductions match room and part IDs, respect overrides and exclude the target itself", () => {
@@ -91,7 +93,7 @@ test("prepared net areas include stair deductions and unused rooms independently
     allItems: [{ x: 1, y: 1, w: 2, l: 2, overlaps: ["room"] }],
   };
   FloorPlanRoomArea.prepareNetAreas(plan);
-  assert.equal(FloorPlanMetrics.netRoomArea(plan, "room", { area: () => 16 }), 9);
-  assert.equal(FloorPlanMetrics.netRoomArea(plan, "unused", { area: () => 9 }), 0);
-  assert.equal(FloorPlanMetrics.calculateNetRoomArea(plan, { dataset: { id: "room" } }), 9);
+  assert.equal(FloorPlanMetrics.netRoomArea(plan, "room"), 9);
+  assert.equal(FloorPlanMetrics.netRoomArea(plan, "unused"), 0);
+  assert.equal(FloorPlanMetrics.calculateNetRoomArea(plan, "room"), 9);
 });

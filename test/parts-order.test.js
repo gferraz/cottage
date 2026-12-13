@@ -43,7 +43,7 @@ test('compound part cycles produce a useful error and clean the reference stack'
 
 require('../src/views/lists.js');
 test('natural connections do not depend on the room array order', () => {
-  const room = (id, x, y) => ({ dataset: { id }, x, y, wallState: () => 'open' });
+  const room = (id, x, y) => ({ id, x, y, wallState: () => 'open' });
   const rooms = [room('left', 0, 0), room('right', 2, 0), room('below', 0, 2)];
   const plan = { wallSegment(room, side) {
     const horizontal = side === 'top' || side === 'bottom';

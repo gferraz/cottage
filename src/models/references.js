@@ -80,17 +80,18 @@ const FloorPlanReferences = {
       plan.roomFloorConfigs.set(stair.id, floor);
     }
 
-    plan.roomDefinitions.forEach((_room, id) => {
-      const reference = plan.createRoomReference(id);
-      plan.rooms.set(id, reference);
-      plan.roomReferences.set(id, reference);
-      plan.references.set(id, reference);
-    });
     const floors = config.floors ?? [config];
     floors.forEach((floor) => {
       (floor.rooms ?? []).forEach((room) => {
         plan.roomFloorConfigs.set(room.id, floor);
       });
+    });
+
+    plan.roomDefinitions.forEach((_room, id) => {
+      const reference = plan.createRoomReference(id);
+      plan.rooms.set(id, reference);
+      plan.roomReferences.set(id, reference);
+      plan.references.set(id, reference);
     });
     plan.registerGlobalPartReferences();
     plan.registerFloorReferences(config);
@@ -575,8 +576,12 @@ const FloorPlanReferences = {
   },
 
   createRoomReference(plan, id) {
+    const floor = plan.roomFloorConfigs?.get(id);
     const reference = {
-      dataset: { id, label: plan.roomDefinitions.get(id)?.label || id },
+      id,
+      label: plan.roomDefinitions.get(id)?.label || id,
+      floorId: floor?.id ?? null,
+      floorLabel: floor?.label ?? null,
       x0: () => plan.getRoomGeometry(id).x0(),
       x1: () => plan.getRoomGeometry(id).x1(),
       xc: () => plan.getRoomGeometry(id).xc(),

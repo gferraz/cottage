@@ -47,9 +47,12 @@ const FloorPlanMetrics = {
     return { ...bounds, width: bounds.x1 - bounds.x0, length: bounds.y1 - bounds.y0, height: bounds.z1 - bounds.z0 };
   },
 
-  netRoomArea(plan, id, reference) {
-    return plan.netRoomAreas?.get(id) ?? reference.netArea
-      ?? (reference.unused === true ? 0 : reference.area());
+  netRoomArea(plan, id) {
+    const prepared = plan.netRoomAreas?.get(id);
+    if (prepared !== undefined) return prepared;
+    const definition = plan.roomDefinitions?.get(id);
+    if (definition?.unused === true) return 0;
+    return plan.roomReferences?.get(id)?.area() ?? 0;
   },
 
   floorsOverlap(plan, firstId, secondId) {
@@ -121,13 +124,35 @@ const FloorPlanMetrics = {
     return FloorPlanModel.calculateUnionArea(rectangles);
   },
 
-  calculateNetRoomArea(plan, room) {
-    const prepared = plan.netRoomAreas?.get(room.dataset.id);
+  calculateNetRoomArea(plan, id) {
+    const prepared = plan.netRoomAreas?.get(id);
     if (prepared !== undefined) return prepared;
+    const describeRoom = (roomId) => {
+      const definition = plan.roomDefinitions.get(roomId);
+      const geometry = plan.getRoomGeometry(roomId);
+      return {
+        id: roomId,
+        unused: definition.unused === true,
+        overlapTargets: plan.normalizeOverlapTargets(definition.overlaps),
+        parts: geometry.normalizedParts.map((part) => ({
+          ...part,
+          overlapTargets: plan.normalizeOverlapTargets(part.overlaps ?? definition.overlaps),
+        })),
+      };
+    };
+    const rooms = [...plan.roomDefinitions.entries()]
+      .filter(([roomId]) => !plan.invalidRoomIds?.has(roomId) && !plan.stairDefinitions?.has(roomId))
+      .map(([roomId]) => describeRoom(roomId));
+    const room = rooms.find((entry) => entry.id === id);
+    if (!room) return 0;
+    const items = (plan.allItems ?? []).map((item) => ({
+      x: item.x, y: item.y, w: item.w, l: item.l,
+      overlapTargets: plan.normalizeOverlapTargets(item.overlaps),
+    }));
     return FloorPlanModel.calculateNetRoomArea(
       room,
-      plan.roomElements,
-      plan.itemElements,
+      rooms,
+      items,
     );
   },
 

@@ -11,8 +11,8 @@ const FloorPlanLayers = {
     return FloorPlanMetrics.calculateUnionArea(rectangles);
   },
 
-  calculateNetRoomArea(plan, room) {
-    return FloorPlanMetrics.calculateNetRoomArea(plan, room);
+  calculateNetRoomArea(plan, id) {
+    return FloorPlanMetrics.calculateNetRoomArea(plan, id);
   },
 
   subtractRectangles(plan, rectangle, cutters) {

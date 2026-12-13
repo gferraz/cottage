@@ -5,7 +5,7 @@ const FloorPlanLists = {
 
   updateSummary(plan) {
     plan.roomElements.forEach((room) => {
-      room.netArea = plan.calculateNetRoomArea(room);
+      room.netArea = plan.calculateNetRoomArea(room.dataset.id);
     });
     plan.roomArea = plan.roomElements.reduce(
       (total, room) => total + room.netArea,
@@ -241,7 +241,7 @@ const FloorPlanLists = {
     document.querySelector("#project-area").textContent =
       `${plan.formatMeters(area)} m²`;
     const usedArea = (plan.allRooms ?? []).reduce((total, entry) =>
-      total + FloorPlanMetrics.netRoomArea(plan, entry.id, entry.reference ?? entry), 0);
+      total + FloorPlanMetrics.netRoomArea(plan, entry.id), 0);
     document.querySelector("#project-used-area").textContent =
       `${plan.formatMeters(usedArea)} m²`;
     const envelope = FloorPlanMetrics.buildingEnvelope(plan);
@@ -331,29 +331,27 @@ const FloorPlanLists = {
     target.append(header);
     const rooms = (plan.allRooms.length
       ? plan.allRooms
-      : plan.roomElements.map((reference) => ({
-          id: reference.dataset.id,
-          label: reference.dataset.label,
-          reference,
-        }))).filter((entry) => this.matchesFloor(entry, floor));
+      : plan.roomElements.map((element) => {
+          const reference = plan.roomReferences?.get(element.dataset.id);
+          return reference ? {
+            id: reference.id, label: reference.label, floorId: reference.floorId, reference,
+          } : null;
+        }).filter(Boolean)).filter((entry) => this.matchesFloor(entry, floor));
     let grossTotal = 0;
     let netTotal = 0;
     let usableHeightTotal = 0;
     rooms.forEach((roomEntry, index) => {
       const room = roomEntry.reference || roomEntry;
-      const activeRoom = plan.roomElements.find(
-        (candidate) => candidate.dataset.id === roomEntry.id,
-      );
       const item = document.createElement("div");
       item.className = "room-list-item";
 
       const label = document.createElement("span");
-      label.textContent = `${index + 1}. ${roomEntry.label || room.dataset.label || "Cômodo"}`;
+      label.textContent = `${index + 1}. ${roomEntry.label || room.label || "Cômodo"}`;
 
       const grossArea = document.createElement("span");
       const netArea = document.createElement("span");
       const roomGrossArea = room.area();
-      const roomNetArea = FloorPlanMetrics.netRoomArea(plan, roomEntry.id, activeRoom ?? room);
+      const roomNetArea = FloorPlanMetrics.netRoomArea(plan, roomEntry.id);
       grossTotal += roomGrossArea;
       netTotal += roomNetArea;
       grossArea.textContent = plan.formatFixed(roomGrossArea);
@@ -652,7 +650,10 @@ const FloorPlanLists = {
   },
 
   findNaturalCommunications(plan, rooms = plan.roomElements) {
-    return FloorPlanCommunications.fromReferences(plan, rooms);
+    const references = rooms.map((room) => room.id
+      ? room
+      : plan.roomReferences?.get(room.dataset?.id)).filter(Boolean);
+    return FloorPlanCommunications.fromReferences(plan, references);
   },
 
   updateNaturalList(plan, target = plan.naturalList, floor = null) {
@@ -662,7 +663,7 @@ const FloorPlanLists = {
       ? plan.communicationResults.filter((entry) => this.matchesFloor(entry, floor))
       : this.findNaturalCommunications(plan, floor
           ? plan.allRooms.filter((room) => this.matchesFloor(room, floor)).map((room) => room.reference)
-          : plan.roomElements);
+          : plan.roomElements.map((element) => plan.roomReferences?.get(element.dataset.id)).filter(Boolean));
     if (!floor) plan.naturalCommunications = communications;
     target.replaceChildren();
     if (communications.length === 0) {

@@ -28,6 +28,12 @@ test("project preparation resolves model data and analyses without constructing 
   assert.equal(prepared.model, plan.model);
   assert.deepEqual(prepared.errors, []);
   assert.equal(prepared.references.get("room"), plan.roomReferences.get("room"));
+  assert.deepEqual(
+    [plan.roomReferences.get("room").id, plan.roomReferences.get("room").label,
+      plan.roomReferences.get("room").floorId],
+    ["room", "room", "ground"],
+  );
+  assert.equal(plan.roomReferences.get("room").dataset, undefined);
   assert.equal(plan.headroomResults.size, 2);
   assert.equal(plan.allSlabs.length, 2);
   assert.deepEqual(config, original);

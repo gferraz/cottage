@@ -694,8 +694,8 @@ class FloorPlan {
     return FloorPlanMetrics.calculateRoomArea(this);
   }
 
-  calculateNetRoomArea(room) {
-    return FloorPlanMetrics.calculateNetRoomArea(this, room);
+  calculateNetRoomArea(roomId) {
+    return FloorPlanMetrics.calculateNetRoomArea(this, roomId);
   }
 
   subtractRectangles(rectangle, cutters) {

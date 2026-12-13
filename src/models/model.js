@@ -450,24 +450,8 @@ const FloorPlanModel = {
   },
 
   calculateNetRoomArea(room, rooms, items) {
-    // Compatibility adapter for existing element/reference callers. The pure
-    // rule retains the legacy caller-selected scope for net area.
-    const describe = (value) => ({
-      id: value.dataset.id,
-      floorId: value.dataset.floorId,
-      parts: value.geometryParts,
-      unused: value.unused === true,
-      overlapTargets: value.allowedOverlaps,
-    });
-    const target = describe(room);
-    const roomData = rooms.map((other) => other === room ? target : describe(other));
-    const itemData = items.map((item) => ({
-      x: item.x0(), y: item.y0(), w: item.w(), l: item.l(),
-      floorId: item.dataset?.floorId,
-      overlapTargets: item.allowedOverlaps,
-    }));
-    return FloorPlanRoomArea.netArea(target,
-      FloorPlanRoomArea.deductionsFor(target, roomData, itemData));
+    return FloorPlanRoomArea.netArea(room,
+      FloorPlanRoomArea.deductionsFor(room, rooms, items));
   },
 
   presentationFloors(plan) {

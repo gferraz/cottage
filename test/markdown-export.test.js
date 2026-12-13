@@ -58,7 +58,7 @@ test("Markdown includes current project and headroom data in presentation floor 
 
 test("ASCII combines split levels of one storey and excludes other storeys", () => {
   const room = (id, floorId, x) => ({ id, floorId, reference: {
-    dataset: { id, label: id },
+    id, label: id,
     x0: () => x, x1: () => x + 4, y0: () => 0, y1: () => 3,
     wallState: () => "solid",
   } });

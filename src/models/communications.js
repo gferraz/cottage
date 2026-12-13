@@ -96,10 +96,10 @@ const FloorPlanCommunications = {
   fromReferences(plan, references) {
     const sides = ["top", "right", "bottom", "left"];
     const rooms = references.map((reference) => {
-      const floor = plan.roomFloorConfigs?.get(reference.dataset.id);
+      const floor = plan.roomFloorConfigs?.get(reference.id);
       return {
-        id: reference.dataset.id,
-        label: reference.dataset.label,
+        id: reference.id,
+        label: reference.label,
         floor: floor ? { id: floor.id, z0: floor.z0 } : null,
         z0: reference.z0?.() ?? 0,
         boundaries: Object.fromEntries(sides.map((side) => [side, {
