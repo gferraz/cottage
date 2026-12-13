@@ -69,6 +69,42 @@ test('syntax and parameter errors report their source location', () => {
   assert.throws(() => model.fromConfig(config), /cycle.json5:3:.*parameters.height/);
 });
 
+test('the shared schema has no duplicate JSON keys and keeps room types open', () => {
+  const assertUniqueKeys = source => {
+    const objects = [];
+    for (let index = 0; index < source.length; index += 1) {
+      if (source[index] === "{") {
+        objects.push(new Set());
+      } else if (source[index] === "}") {
+        objects.pop();
+      } else if (source[index] === '"') {
+        let end = index + 1;
+        for (; end < source.length; end += 1) {
+          if (source[end] === "\\") end += 1;
+          else if (source[end] === '"') break;
+        }
+        const token = source.slice(index, end + 1);
+        let next = end + 1;
+        while (/\s/.test(source[next] ?? "")) next += 1;
+        if (source[next] === ":" && objects.length) {
+          const key = JSON.parse(token);
+          assert.ok(!objects.at(-1).has(key), `Duplicate JSON object key: ${JSON.stringify(key)}`);
+          objects.at(-1).add(key);
+        }
+        index = end;
+      }
+    }
+  };
+  assert.throws(() => assertUniqueKeys('{"type":"room","type":"stair"}'), /Duplicate JSON object key/);
+  const schemaSource = fs.readFileSync('src/floor-plan.schema.json', 'utf8');
+  assertUniqueKeys(schemaSource);
+  const schema = JSON.parse(schemaSource);
+  const roomType = schema.definitions.room.properties.type;
+  assert.equal(roomType.type, 'string');
+  assert.equal(Object.hasOwn(roomType, 'enum'), false);
+  assert.match(roomType.description, /outdoor/);
+});
+
 test('editor example and active file parse and all schema references exist', () => {
   const schema = JSON.parse(fs.readFileSync('src/floor-plan.schema.json', 'utf8'));
   const visit = (value) => {

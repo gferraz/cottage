@@ -1702,7 +1702,7 @@
         },
         "type": {
           "type": "string",
-          "description": "Categoria/função do cômodo; use outdoor para espaços externos."
+          "description": "Categoria funcional do cômodo, como bedroom, bathroom, circulation, storage ou outdoor. Valores especiais incluem bay-window para a geometria trapezoidal de bay window e solid-flared em partes de escada."
         },
         "comfort_zones": {
           "type": "boolean",
@@ -2046,14 +2046,6 @@
           "items": {
             "$ref": "#/definitions/window"
           }
-        },
-        "type": {
-          "type": "string",
-          "enum": [
-            "solid-flared",
-            "bay-window"
-          ],
-          "description": "solid-flared: blocos sólidos sobrepostos até a varanda. bay-window: cômodo trapezoidal, três paredes com janelas e vão na base."
         },
         "steps": {
           "type": "object",
