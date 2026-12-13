@@ -96,6 +96,7 @@ body {
 }
 .site.hide-items .plan-item.plan-furniture { display: none; }
 
+
 .visibility-switch {
   display: flex;
   align-items: center;
@@ -1999,6 +2000,19 @@ body:has(.hide-headroom) #comfort-legend {
 [data-item-type="vanity"]::after { content: ""; position: absolute; inset: 18% 22%; border: 1px solid #71808a; border-radius: 45%; background: #eef4f6; }
 [data-item-type="shower"] { border: 2px solid #71808a; background-image: linear-gradient(45deg, transparent 49%, #71808a 50%, transparent 51%); }
 
+.application-load-error {
+  width: min(100%, 680px);
+  margin: 10vh auto 0;
+  padding: 24px;
+  border: 1px solid #b42318;
+  border-left-width: 5px;
+  border-radius: 4px;
+  background: #fff8f6;
+  color: #3f1b17;
+}
+.application-load-error h1 { margin: 0 0 8px; font-size: 20px; }
+.application-load-error p { color: inherit; }
+
 
 /* Architects Daughter by Kimberly Geswein; SIL OFL 1.1.
    License: fonts/architects-daughter-OFL.txt. Embedded for offline exports. */
@@ -2078,6 +2092,11 @@ body:has(.hide-headroom) #comfort-legend {
         </svg>
         <span class="illustration-note">Fragmento de planta · esquema ilustrativo</span>
       </div>
+    </section>
+    <section class="application-load-error" id="application-load-error" role="alert" aria-live="assertive" tabindex="-1" hidden>
+      <h1>Não foi possível iniciar a aplicação</h1>
+      <p>Recarregue a página. Se o problema continuar, consulte o console para ver os detalhes.</p>
+      <button type="button" onclick="window.location.reload()">Recarregar página</button>
     </section>
     <main class="plan-workspace" id="plan-workspace" hidden>
     <header class="project-overview" id="project-overview" hidden>
@@ -13518,32 +13537,32 @@ const FloorPlanRoomGeometry = {
       label: plan.roomDefinitions.get(id)?.label || id,
       floorId: floor?.id ?? null,
       floorLabel: floor?.label ?? null,
-      x0: () => plan.getRoomGeometry(id).x0(),
-      x1: () => plan.getRoomGeometry(id).x1(),
-      xc: () => plan.getRoomGeometry(id).xc(),
-      y0: () => plan.getRoomGeometry(id).y0(),
-      y1: () => plan.getRoomGeometry(id).y1(),
-      yc: () => plan.getRoomGeometry(id).yc(),
-      z0: () => plan.getRoomGeometry(id).z0(),
-      z1: () => plan.getRoomGeometry(id).z1(),
-      zc: () => plan.getRoomGeometry(id).zc(),
-      h: () => plan.getRoomGeometry(id).h(),
-      w: () => plan.getRoomGeometry(id).w(),
-      l: () => plan.getRoomGeometry(id).l(),
-      area: () => plan.getRoomGeometry(id).area(),
-      wallState: (side) => plan.getRoomGeometry(id).wallState(side),
-      hasWall: (side) => plan.getRoomGeometry(id).hasWall(side),
+      x0: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).x0(),
+      x1: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).x1(),
+      xc: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).xc(),
+      y0: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).y0(),
+      y1: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).y1(),
+      yc: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).yc(),
+      z0: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).z0(),
+      z1: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).z1(),
+      zc: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).zc(),
+      h: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).h(),
+      w: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).w(),
+      l: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).l(),
+      area: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).area(),
+      wallState: (side) => FloorPlanRoomGeometry.getRoomGeometry(plan, id).wallState(side),
+      hasWall: (side) => FloorPlanRoomGeometry.getRoomGeometry(plan, id).hasWall(side),
       get normalizedParts() {
-        return plan.getRoomGeometry(id).normalizedParts;
+        return FloorPlanRoomGeometry.getRoomGeometry(plan, id).normalizedParts;
       },
       get nominalGeometry() {
-        return plan.getRoomGeometry(id).nominalGeometry;
+        return FloorPlanRoomGeometry.getRoomGeometry(plan, id).nominalGeometry;
       },
       get geometryParts() {
-        return plan.getRoomGeometry(id).geometryParts;
+        return FloorPlanRoomGeometry.getRoomGeometry(plan, id).geometryParts;
       },
       get partReferences() {
-        return plan.getRoomGeometry(id).partReferences;
+        return FloorPlanRoomGeometry.getRoomGeometry(plan, id).partReferences;
       },
     };
     FloorPlanGeometryBox.attach(reference, {
@@ -13556,7 +13575,7 @@ const FloorPlanRoomGeometry = {
   normalizeParts(plan, parts) {
     const owner = parts[0]?.id && plan.partOwners?.get(parts[0].id);
     const parent = owner && plan.roomDefinitions?.get(owner);
-    if (parent && FloorPlanStairPath.isPath(parent)) return plan.getRoomGeometry(owner).normalizedParts;
+    if (parent && FloorPlanStairPath.isPath(parent)) return FloorPlanRoomGeometry.getRoomGeometry(plan, owner).normalizedParts;
     const localReferences = new Map();
     const scoped = FloorPlanGeometry.inContext(plan, {
       partScopes: [...FloorPlanGeometry.context(plan).partScopes, localReferences],
@@ -15774,61 +15793,6 @@ const FloorPlanTextExport = {
     return String(value ?? "")
       .replaceAll("|", "\\|")
       .replaceAll("\n", " ");
-  },
-
-  downloadMarkdownLegacy(plan, filename = "planta-terrea-layout.md") {
-    if (!plan.currentConfig) {
-      alert("Carregue uma planta antes de exportar o layout.");
-      return;
-    }
-
-    const lines = [
-      `# ${plan.currentConfig.title || "Layout da planta térrea"}`,
-      "",
-      "## Cômodos",
-      "",
-      "| # | ID | Nome | x | y | Largura | Altura | Área bruta | Área usada | Paredes |",
-      "|---:|---|---|---:|---:|---:|---:|---:|---:|---|",
-    ];
-    const rooms = FloorPlanModel.roomEntries(plan);
-    rooms.forEach((roomEntry, index) => {
-      const room = roomEntry.reference || roomEntry;
-      const walls =
-        ["top", "right", "bottom", "left"]
-          .filter((side) => room.wallState?.(side) === "solid")
-          .join(", ") || "—";
-      lines.push(
-        `| ${index + 1} | ${plan.markdownText(roomEntry.id || room.id || "—")} | ${plan.markdownText(roomEntry.label || room.label || "Cômodo")}${roomEntry.floorLabel ? ` (${plan.markdownText(roomEntry.floorLabel)})` : ""} | ${plan.formatMeters(room.x0())} | ${plan.formatMeters(room.y0())} | ${plan.formatMeters(room.w())} | ${plan.formatMeters(room.l())} | ${plan.formatMeters(room.area())} | ${plan.formatMeters(FloorPlanMetrics.netRoomArea(plan, roomEntry.id))} | ${walls} |`,
-      );
-    });
-
-    lines.push(
-      "",
-      `**Total:** ${plan.roomCount} cômodos · ${plan.formatMeters(plan.roomArea)} m² (área usada, com descontos de sobreposição)`,
-    );
-    this.appendStairTable(plan, lines, plan.allStairs ?? [], "##");
-    this.appendOpeningTables(plan, lines, FloorPlanOpenings.rendered(plan), "##");
-
-    lines.push("", "## Comunicações naturais", "");
-    if (plan.naturalCommunications.length === 0) {
-      lines.push("Nenhuma comunicação natural detectada.");
-    } else {
-      plan.naturalCommunications.forEach((communication) => {
-        lines.push(
-          `- **${plan.markdownText(communication.id)}:** ${plan.markdownText(communication.firstId)} → ${plan.markdownText(communication.secondId)} (${plan.formatMeters(communication.length)} m, orientação ${communication.orientation})`,
-        );
-      });
-    }
-
-    this.appendErrorSection(plan, lines);
-
-    lines.push("", "## ASCII art", "", "```text", plan.asciiLayout(), "```");
-
-    FloorPlanExport.downloadText(
-      `${lines.join("\n")}\n`,
-      filename,
-      "text/markdown;charset=utf-8",
-    );
   },
 
   downloadMarkdown(plan, filename = "planta-layout.md") {
@@ -20401,10 +20365,6 @@ class FloorPlan {
 
   markdownText(value) {
     return FloorPlanTextExport.markdownText(this, value);
-  }
-
-  downloadMarkdownLegacy(filename = "planta-terrea-layout.md") {
-    return FloorPlanTextExport.downloadMarkdownLegacy(this, filename);
   }
 
   /**

@@ -6,32 +6,32 @@ const FloorPlanRoomGeometry = {
       label: plan.roomDefinitions.get(id)?.label || id,
       floorId: floor?.id ?? null,
       floorLabel: floor?.label ?? null,
-      x0: () => plan.getRoomGeometry(id).x0(),
-      x1: () => plan.getRoomGeometry(id).x1(),
-      xc: () => plan.getRoomGeometry(id).xc(),
-      y0: () => plan.getRoomGeometry(id).y0(),
-      y1: () => plan.getRoomGeometry(id).y1(),
-      yc: () => plan.getRoomGeometry(id).yc(),
-      z0: () => plan.getRoomGeometry(id).z0(),
-      z1: () => plan.getRoomGeometry(id).z1(),
-      zc: () => plan.getRoomGeometry(id).zc(),
-      h: () => plan.getRoomGeometry(id).h(),
-      w: () => plan.getRoomGeometry(id).w(),
-      l: () => plan.getRoomGeometry(id).l(),
-      area: () => plan.getRoomGeometry(id).area(),
-      wallState: (side) => plan.getRoomGeometry(id).wallState(side),
-      hasWall: (side) => plan.getRoomGeometry(id).hasWall(side),
+      x0: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).x0(),
+      x1: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).x1(),
+      xc: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).xc(),
+      y0: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).y0(),
+      y1: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).y1(),
+      yc: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).yc(),
+      z0: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).z0(),
+      z1: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).z1(),
+      zc: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).zc(),
+      h: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).h(),
+      w: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).w(),
+      l: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).l(),
+      area: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).area(),
+      wallState: (side) => FloorPlanRoomGeometry.getRoomGeometry(plan, id).wallState(side),
+      hasWall: (side) => FloorPlanRoomGeometry.getRoomGeometry(plan, id).hasWall(side),
       get normalizedParts() {
-        return plan.getRoomGeometry(id).normalizedParts;
+        return FloorPlanRoomGeometry.getRoomGeometry(plan, id).normalizedParts;
       },
       get nominalGeometry() {
-        return plan.getRoomGeometry(id).nominalGeometry;
+        return FloorPlanRoomGeometry.getRoomGeometry(plan, id).nominalGeometry;
       },
       get geometryParts() {
-        return plan.getRoomGeometry(id).geometryParts;
+        return FloorPlanRoomGeometry.getRoomGeometry(plan, id).geometryParts;
       },
       get partReferences() {
-        return plan.getRoomGeometry(id).partReferences;
+        return FloorPlanRoomGeometry.getRoomGeometry(plan, id).partReferences;
       },
     };
     FloorPlanGeometryBox.attach(reference, {
@@ -44,7 +44,7 @@ const FloorPlanRoomGeometry = {
   normalizeParts(plan, parts) {
     const owner = parts[0]?.id && plan.partOwners?.get(parts[0].id);
     const parent = owner && plan.roomDefinitions?.get(owner);
-    if (parent && FloorPlanStairPath.isPath(parent)) return plan.getRoomGeometry(owner).normalizedParts;
+    if (parent && FloorPlanStairPath.isPath(parent)) return FloorPlanRoomGeometry.getRoomGeometry(plan, owner).normalizedParts;
     const localReferences = new Map();
     const scoped = FloorPlanGeometry.inContext(plan, {
       partScopes: [...FloorPlanGeometry.context(plan).partScopes, localReferences],

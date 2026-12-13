@@ -52,61 +52,6 @@ const FloorPlanTextExport = {
       .replaceAll("\n", " ");
   },
 
-  downloadMarkdownLegacy(plan, filename = "planta-terrea-layout.md") {
-    if (!plan.currentConfig) {
-      alert("Carregue uma planta antes de exportar o layout.");
-      return;
-    }
-
-    const lines = [
-      `# ${plan.currentConfig.title || "Layout da planta térrea"}`,
-      "",
-      "## Cômodos",
-      "",
-      "| # | ID | Nome | x | y | Largura | Altura | Área bruta | Área usada | Paredes |",
-      "|---:|---|---|---:|---:|---:|---:|---:|---:|---|",
-    ];
-    const rooms = FloorPlanModel.roomEntries(plan);
-    rooms.forEach((roomEntry, index) => {
-      const room = roomEntry.reference || roomEntry;
-      const walls =
-        ["top", "right", "bottom", "left"]
-          .filter((side) => room.wallState?.(side) === "solid")
-          .join(", ") || "—";
-      lines.push(
-        `| ${index + 1} | ${plan.markdownText(roomEntry.id || room.id || "—")} | ${plan.markdownText(roomEntry.label || room.label || "Cômodo")}${roomEntry.floorLabel ? ` (${plan.markdownText(roomEntry.floorLabel)})` : ""} | ${plan.formatMeters(room.x0())} | ${plan.formatMeters(room.y0())} | ${plan.formatMeters(room.w())} | ${plan.formatMeters(room.l())} | ${plan.formatMeters(room.area())} | ${plan.formatMeters(FloorPlanMetrics.netRoomArea(plan, roomEntry.id))} | ${walls} |`,
-      );
-    });
-
-    lines.push(
-      "",
-      `**Total:** ${plan.roomCount} cômodos · ${plan.formatMeters(plan.roomArea)} m² (área usada, com descontos de sobreposição)`,
-    );
-    this.appendStairTable(plan, lines, plan.allStairs ?? [], "##");
-    this.appendOpeningTables(plan, lines, FloorPlanOpenings.rendered(plan), "##");
-
-    lines.push("", "## Comunicações naturais", "");
-    if (plan.naturalCommunications.length === 0) {
-      lines.push("Nenhuma comunicação natural detectada.");
-    } else {
-      plan.naturalCommunications.forEach((communication) => {
-        lines.push(
-          `- **${plan.markdownText(communication.id)}:** ${plan.markdownText(communication.firstId)} → ${plan.markdownText(communication.secondId)} (${plan.formatMeters(communication.length)} m, orientação ${communication.orientation})`,
-        );
-      });
-    }
-
-    this.appendErrorSection(plan, lines);
-
-    lines.push("", "## ASCII art", "", "```text", plan.asciiLayout(), "```");
-
-    FloorPlanExport.downloadText(
-      `${lines.join("\n")}\n`,
-      filename,
-      "text/markdown;charset=utf-8",
-    );
-  },
-
   downloadMarkdown(plan, filename = "planta-layout.md") {
     if (!plan.currentConfig) {
       alert("Carregue uma planta antes de exportar o layout.");

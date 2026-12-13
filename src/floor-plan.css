@@ -33,6 +33,7 @@ body {
 }
 .site.hide-items .plan-item.plan-furniture { display: none; }
 
+
 .visibility-switch {
   display: flex;
   align-items: center;
@@ -1935,3 +1936,16 @@ body:has(.hide-headroom) #comfort-legend {
 [data-item-type="vanity"] { border: 2px solid #71808a; }
 [data-item-type="vanity"]::after { content: ""; position: absolute; inset: 18% 22%; border: 1px solid #71808a; border-radius: 45%; background: #eef4f6; }
 [data-item-type="shower"] { border: 2px solid #71808a; background-image: linear-gradient(45deg, transparent 49%, #71808a 50%, transparent 51%); }
+
+.application-load-error {
+  width: min(100%, 680px);
+  margin: 10vh auto 0;
+  padding: 24px;
+  border: 1px solid #b42318;
+  border-left-width: 5px;
+  border-radius: 4px;
+  background: #fff8f6;
+  color: #3f1b17;
+}
+.application-load-error h1 { margin: 0 0 8px; font-size: 20px; }
+.application-load-error p { color: inherit; }

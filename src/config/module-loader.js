@@ -2,7 +2,7 @@ window.FloorPlanModulesReady = (async () => {
   const loaderUrl = document.currentScript.src;
   const sourceRoot = new URL("../", loaderUrl);
   const manifestUrl = new URL("../module-manifest.json", loaderUrl);
-  const response = await fetch(manifestUrl);
+  const response = await fetch(manifestUrl, { cache: "no-cache" });
   if (!response.ok) throw new Error(`Module manifest: HTTP ${response.status}`);
   const modules = await response.json();
 
@@ -17,3 +17,11 @@ window.FloorPlanModulesReady = (async () => {
     });
   }
 })();
+
+window.FloorPlanModulesReady.catch((error) => {
+  console.error("Não foi possível iniciar a aplicação.", error);
+  const message = document.querySelector("#application-load-error");
+  if (!message) return;
+  message.hidden = false;
+  message.focus();
+});

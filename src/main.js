@@ -897,10 +897,6 @@ class FloorPlan {
     return FloorPlanTextExport.markdownText(this, value);
   }
 
-  downloadMarkdownLegacy(filename = "planta-terrea-layout.md") {
-    return FloorPlanTextExport.downloadMarkdownLegacy(this, filename);
-  }
-
   /**
    * Gera e baixa o layout textual em Markdown.
    * @param {string} [filename="planta-layout.md"] Nome do arquivo baixado.

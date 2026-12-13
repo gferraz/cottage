@@ -12,7 +12,7 @@ test("warning presentation handles deprecations, other warnings and source fallb
   assert.deepEqual(FloorPlanDiagnostics.presentWarning(stairs), { message: "Ajuste a escada", source: "casa.json5:4:5 · stairs[0]" });
 });
 
-test("error list and both Markdown exports retain the original source location", (t) => {
+test("error list and Markdown export retain the original source location", (t) => {
   const config = FloorPlanParser.parse('{\n rooms: [{ id: "r", windows: [{ from: "front" }] }]\n}', { filename: "casa.json5" });
   const original = config.rooms[0].windows[0];
   const opening = FloorPlanParser.copyLocation(original, { ...original, from: "r.top" });
@@ -42,10 +42,8 @@ test("error list and both Markdown exports retain the original source location",
   globalThis.FloorPlanExport = { downloadText: value => { output = value; } };
   t.mock.method(FloorPlanOpenings, "rendered", () => []);
   t.mock.method(FloorPlanAsciiExport, "layout", () => "planta");
-  for (const method of ["downloadMarkdownLegacy", "downloadMarkdown"]) {
-    FloorPlanTextExport[method](plan);
-    assert.match(output, /Janela 1/);
-    assert.match(output, /r\.front/);
-    assert.match(output, /casa\.json5:2:.*rooms\[0\]\.windows\[0\]/);
-  }
+  FloorPlanTextExport.downloadMarkdown(plan);
+  assert.match(output, /Janela 1/);
+  assert.match(output, /r\.front/);
+  assert.match(output, /casa\.json5:2:.*rooms\[0\]\.windows\[0\]/);
 });

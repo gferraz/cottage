@@ -1701,8 +1701,20 @@
           "description": "Quando true, exclui o cômodo da área usada, preservando sua área bruta e geometria."
         },
         "type": {
-          "type": "string",
-          "description": "Categoria funcional do cômodo, como bedroom, bathroom, circulation, storage ou outdoor. Valores especiais incluem bay-window para a geometria trapezoidal de bay window e solid-flared em partes de escada."
+          "enum": [
+            "bedroom",
+            "bathroom",
+            "circulation",
+            "storage",
+            "social",
+            "intimate",
+            "service",
+            "work",
+            "other",
+            "outdoor",
+            "bay-window"
+          ],
+          "description": "Categoria funcional do cômodo. bay-window é o valor especial para a geometria trapezoidal de bay window."
         },
         "comfort_zones": {
           "type": "boolean",

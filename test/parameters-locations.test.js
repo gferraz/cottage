@@ -63,7 +63,7 @@ test('syntax and parameter errors report their source location', () => {
   assert.throws(() => model.fromConfig(config), /cycle.json5:3:.*parameters.height/);
 });
 
-test('the shared schema has no duplicate JSON keys and keeps room types open', () => {
+test('the shared schema has no duplicate JSON keys and validates supported room types', () => {
   const assertUniqueKeys = source => {
     const objects = [];
     for (let index = 0; index < source.length; index += 1) {
@@ -94,9 +94,14 @@ test('the shared schema has no duplicate JSON keys and keeps room types open', (
   assertUniqueKeys(schemaSource);
   const schema = JSON.parse(schemaSource);
   const roomType = schema.definitions.room.properties.type;
-  assert.equal(roomType.type, 'string');
-  assert.equal(Object.hasOwn(roomType, 'enum'), false);
-  assert.match(roomType.description, /outdoor/);
+  assert.deepEqual(roomType.enum, [
+    'bedroom', 'bathroom', 'circulation', 'storage', 'social', 'intimate',
+    'service', 'work', 'other', 'outdoor', 'bay-window',
+  ]);
+  assert.equal(roomType.enum.includes('unknown-category'), false);
+  assert.match(roomType.description, /bay-window/);
+  const stairPartType = schema.definitions['stair-part'].properties.type;
+  assert.deepEqual(stairPartType.enum, ['solid-flared']);
 });
 
 test('editor example and active file parse and all schema references exist', () => {
