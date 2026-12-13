@@ -165,6 +165,9 @@ test("limit and center geometries normalize their documented bounds and elevatio
   const centered = plan.normalizeGeometry({ xc: 2, yc: 1.5, z0: 0, zc: 1, w: 4, l: 3, h: 2 });
   assert.deepEqual([centered.x, centered.y, centered.w, centered.l, centered.z0, centered.z1, centered.h],
     [0, 0, 4, 3, 0, 2, 2]);
+  const centerAndBound = plan.normalizeGeometry({ xc: 2, x0: 0, yc: 1.5, y1: 3, z0: 0, w: 4, l: 3, h: 2 });
+  assert.deepEqual([centerAndBound.x, centerAndBound.y, centerAndBound.w, centerAndBound.l], [0, 0, 4, 3]);
+  assert.throws(() => plan.normalizeGeometry({ xc: 2, yc: 1.5, z0: 0, h: 2 }), /Informe/);
   const decimal = plan.normalizeGeometry({ x0: 0, y0: 0, z0: 1.1, x1: 1, y1: 1, z1: 3.2, h: 2.1 });
   assert.equal(decimal.h, 2.1);
 });

@@ -2,13 +2,13 @@
 
 [Abrir a aplicação](https://gferraz.github.io/cottage/)
 
-Aplicação estática para desenhar plantas baixas com HTML, CSS e JSON. Não exige banco de dados, servidor, Python ou processo de build.
+Aplicação estática para desenhar plantas baixas com HTML, CSS e JSON. O distribuível em `dist/` pode ser aberto diretamente, sem servidor ou processo de build em tempo de uso.
 
 Os nomes dos cômodos, as medidas da planta e as legendas dos telhados usam Architects Daughter, de Kimberly Geswein, em negrito. Os nomes dos cômodos e os títulos dos telhados aparecem em maiúsculas. A fonte está incorporada em `src/fonts.css` para funcionar offline e nas exportações, sob a licença SIL OFL 1.1 disponível em `src/fonts/architects-daughter-OFL.txt`. Fonte original: [Google Fonts](https://github.com/google/fonts/tree/main/ofl/architectsdaughter).
 
 ## Abrir e carregar uma planta
 
-Abra [`src/floor-plan.html`](src/floor-plan.html) no navegador e clique em **Carregar JSON**. A página inicia vazia; o projeto só é carregado quando um arquivo é escolhido. Para trocar a planta, selecione outro arquivo JSON.
+Para abrir a versão-fonte, sirva a raiz do repositório por HTTP (por exemplo, `python3 -m http.server 8000`) e acesse `http://localhost:8000/src/floor-plan.html`; ela busca as bibliotecas compartilhadas em `lib/`. Para usar um arquivo autônomo, execute `bin/build` e abra [`dist/index.html`](dist/index.html). A página inicia vazia; carregue a planta pelo botão **Carregar JSON**.
 
 O botão **Carregar exemplo**, na tela inicial e na barra lateral, busca `plans/archive/cottage-ferraz-cesar-2-level-floors.json5` diretamente do arquivo raw da branch `main` no GitHub (`gferraz/cottage`). Esse carregamento requer internet; arquivos locais continuam disponíveis pelo botão **Carregar planta**.
 

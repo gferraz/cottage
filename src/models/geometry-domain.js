@@ -183,14 +183,16 @@ const FloorPlanGeometryDomain = {
         const high = data[highKey] === undefined ? undefined : plan.resolve(data[highKey], origin);
         const center = data[centerKey] === undefined ? undefined : plan.resolve(data[centerKey], origin);
         const size = data[sizeKey] === undefined ? undefined : plan.resolve(data[sizeKey], origin);
+        const enoughValues = (low !== undefined && high !== undefined) ||
+          (center !== undefined && size !== undefined) ||
+          (center !== undefined && (low !== undefined || high !== undefined)) ||
+          (size !== undefined && (low !== undefined || high !== undefined));
         if ([low, high, center, size].some(value => value !== undefined && !Number.isFinite(value)) ||
-            (size !== undefined && size <= 0) || (low === undefined && high === undefined && center === undefined) ||
+            (size !== undefined && size <= 0) || !enoughValues ||
             (low !== undefined && high !== undefined && center !== undefined && Math.abs((low + high) / 2 - center) > 1e-9) ||
             (low !== undefined && high !== undefined && size !== undefined && Math.abs(Math.abs(high - low) - size) > 1e-9) ||
             (center !== undefined && size !== undefined && low !== undefined && Math.abs((low + (low + size)) / 2 - center) > 1e-9) ||
-            (center !== undefined && size !== undefined && high !== undefined && Math.abs((high - size + high) / 2 - center) > 1e-9) ||
-            (center !== undefined && low !== undefined && high === undefined && size === undefined) ||
-            (center !== undefined && high !== undefined && low === undefined && size === undefined)) {
+            (center !== undefined && size !== undefined && high !== undefined && Math.abs((high - size + high) / 2 - center) > 1e-9)) {
           throw new Error(`Informe ${lowKey}/${highKey}, ou ${centerKey} com ${sizeKey} ou um limite`);
         }
         let a = low, b = high;
