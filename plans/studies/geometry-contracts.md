@@ -2,6 +2,8 @@
 
 Este documento registra convenções existentes e o contrato pretendido para as próximas extrações. Não altera o formato dos projetos nem autoriza mudanças de medidas. Deve ser lido junto à [auditoria](geometry-architecture-audit.md).
 
+**Registro histórico:** os relatos, contagens de testes e capturas abaixo descrevem as etapas em que foram escritos. Para o comportamento vigente, consulte o código em `src/`, o [README](../../README.md) e o [guia de referência](../../REFERENCE-GUIDE.md). O distribuível atual é `dist/index.html`.
+
 ## Conceitos e limites
 
 | Conceito | Significado | Cuidados |
@@ -262,7 +264,7 @@ O usuário esclareceu que “zonas das escadas” significa as mesmas faixas de 
 
 `src/models/stair-headroom.js` prepara `stairHeadroomResults` para todas as escadarias suportadas e pavimentos abaixo de suas faces inferiores. Reutiliza `FloorPlanWalls.stairUndersidePlane()`, inclusive seu ajuste para espelhos explícitos, exatamente como o recorte do 3D. Patamares seguem a superfície horizontal de espessura zero já modelada. Não se inventa espessura estrutural. A análise reutiliza `FloorPlanHeadroomAnalysis` e considera a face limitante mais baixa em sobreposições, incluindo as coberturas existentes. Os resultados são preparados uma vez por revisão, independentemente da vista ou dos filtros.
 
-`src/views/stair-headroom.js` desenha exclusivamente a projeção sob os lances e patamares. O desenho de polígonos foi consolidado em `FloorPlanHeadroomView.appendBands()`, compartilhado com os telhados. Cores e limites são os mesmos: abaixo de 1,30 m, 1,30–2,10 m, 2,10–3,00 m e a partir de 3,00 m; rótulos sob escadas: `1,3−`, `1,3+`, `2,1+`, `3+`. Faixas sem área não recebem rótulo. O seletor Camada 0 mostra essas projeções somente quando todas as partes suportadas da origem estão ocultas pelo filtro; Todas e Acima da camada 0 mantêm-nas ocultas. Não há faixas de acesso no pavimento superior apenas por ser o destino da escada.
+`src/views/stair-headroom.js` desenha exclusivamente a projeção sob os lances e patamares. O desenho de polígonos é compartilhado com os telhados por `FloorPlanHeadroomView.appendBands()`, usando as faixas atuais da legenda geral: `< 1,30 m`, `1,30–1,80 m`, `1,80–2,10 m`, `2,10–2,30 m`, `2,30–3,10 m`, `3,10–4,00 m` e `≥ 4,00 m`. Faixas sem área não recebem rótulo. O seletor Camada 0 mostra essas projeções somente quando todas as partes suportadas da origem estão ocultas pelo filtro; Todas e Acima da camada 0 mantêm-nas ocultas. Não há faixas de acesso no pavimento superior apenas por ser o destino da escada.
 
 O cálculo é genérico por proprietário, partes e cotas, sem IDs ou posições específicos do estudo. Continua limitado às partes ortogonais e à face inferior idealizada existente; rotação/estrutura não suportadas não recebem geometria inventada. A análise considera superfícies superiores, não circulação nem ocupação de móveis. Não redefine as áreas úteis declarativas ou as tabelas existentes de altura sob os telhados. Interferências de lajes intermediárias, estrutura física adicional e alertas de altura requerem etapas próprias. A espessura futura deverá alterar a face inferior de domínio compartilhada.
 
@@ -275,7 +277,7 @@ Validação: 293 testes aprovados. Cobertura inclui as quatro faixas e sua parti
 Esclarecimento posterior do usuário: **os acessos também são desejados**, como regiões distintas das faixas de altura livre. A remoção dos acessos descrita na seção anterior foi revertida. Esta é a regra vigente:
 
 - Acessos de aproximação/saída: aparecem quando a escadaria de origem está renderizada e visível. A seleção Camada 0 não os oculta por si só: se a origem pertencer à camada 0 e continuar visível, seus acessos continuam visíveis.
-- Altura livre sob a escada: mantém a regra Camada 0 com a origem oculta, usando 1,3−, 1,3+, 2,1+ e 3+.
+- Altura livre sob a escada: mantém a regra Camada 0 com a origem oculta e usa as mesmas faixas da legenda geral: `< 1,30 m`, `1,30–1,80 m`, `1,80–2,10 m`, `2,10–2,30 m`, `2,30–3,10 m`, `3,10–4,00 m` e `≥ 4,00 m`.
 - As duas análises são preparadas independentemente da exibição. Não há mudança nas faixas sob telhados.
 
 Restaurados `src/models/stair-access.js`, `src/views/stair-access.js`, as regiões em `derivedZones` e o parâmetro raiz `stair_access_depth` (padrão 1.2 m). A geração continua genérica por partes/extremidades/pavimentos, sem IDs específicos. Os acessos são requeridos, com `available: null`; não foram recortados por paredes/obstáculos. Permanecem as limitações anteriormente registradas para patamares terminais, contatos parciais e rotações. A visualização exige uma origem presente na vista: não presume que uma escada definida em outro piso esteja desenhada no piso selecionado.

@@ -471,7 +471,6 @@ O endereço padrão é https://gferraz.github.io/cottage/.
 - `src/views/`: desenho da planta, terreno, fachadas, telhados, cômodos, controles e listas.
 - `src/exports/`: exportadores DXF, HTML e Markdown/ASCII.
 - `src/config/`: catálogo de tipos e cores, tema, parser JSON5 e inicialização da aplicação.
-- `src/floor-plan.css`: estilos gerais da página.
 - `plans/`: plantas JSON5 atuais, exemplos e estudos históricos. O schema compartilhado fica em `src/` e é copiado para `dist/` durante o build.
 
 No 3D, as superfícies dos telhados têm espessura vertical padrão de 0,12 m, com topo, face inferior e bordas fechadas. Use `thickness` no telhado (ou em `config.roofs`) para ajustar em metros; `0` mantém uma superfície sem volume. A espessura cresce acima da superfície de referência, preservando o contato das paredes. A planta, as elevações e as cotas de referência continuam representando a superfície original.
@@ -593,9 +592,7 @@ A migração foi comparada com a geometria anterior da planta principal e dos tr
 
 ### Faixas automáticas de altura livre
 
-As faixas são geradas automaticamente, inclusive em arquivos antigos, com regiões ≥ 1,30 m,
-≥ 2,10 m e ≥ 3 m individualmente em seus cômodos. As áreas em m² aparecem
-na lista de cômodos do pavimento selecionado. Não é necessário declarar
+As faixas são geradas automaticamente, inclusive em arquivos antigos. A planta distingue `< 1,30 m`, `1,30–1,80 m`, `1,80–2,10 m`, `2,10–2,30 m`, `2,30–3,10 m`, `3,10–4,00 m` e `≥ 4,00 m`, conforme a legenda. A lista de cômodos mostra a área com altura livre `≥ 2,10 m` em m². Não é necessário declarar
 `zones` nem recuos por telhado para essas faixas. A propriedade também pode
 ser definida em um cômodo ou pavimento: use `comfort_zones: false` para
 desativar suas faixas individualmente.

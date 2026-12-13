@@ -109,7 +109,7 @@ Depois disso, implementar conectividade das escadas, regiões de acesso e confli
 - Resultado das análises independente do piso selecionado e de controles de visibilidade.
 - Projeto ativo e exemplos carregam sem referências quebradas; alterações numéricas intencionais são identificadas separadamente da refatoração.
 - Testes atuais e novos testes de contrato passam; cada mudança visual é verificada no navegador.
-- Cada entrega que alterar HTML/CSS/JS executa `bin/build` e inclui `dist/floor-plan.html` verificado.
+- Cada entrega que alterar HTML/CSS/JS executa `bin/build` e inclui o distribuível atual `dist/index.html` verificado.
 
 ## Limites e itens adiáveis
 

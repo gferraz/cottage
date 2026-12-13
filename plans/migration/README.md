@@ -16,17 +16,17 @@ O contrato é X crescente para a direita de quem olha para a fachada, Y crescent
 
 Esses arquivos permanecem identificados como históricos durante a transição. Antes da retirada definitiva do suporte legado, decidir quais devem ser convertidos e quais devem continuar apenas como registros ou ser substituídos nos testes.
 
-## Verificações pendentes
+## Estado atual e pendências
 
-- A revisão visual das cinco plantas ativas no modelo cartesiano experimental foi concluída; a comparação das exportações pertence à próxima etapa.
-- A planta e a fachada frontal das kitnets foram verificadas no navegador após o ajuste da margem do terreno; a edificação não aparece mais cortada lateralmente.
-- Tratar os arquivos históricos, mantendo a entrada legada durante sua adaptação.
+As cinco plantas ativas usam o referencial cartesiano por padrão. A revisão visual e a comparação das exportações HTML e DXF descritas abaixo foram concluídas. A margem do terreno das kitnets também foi ajustada e conferida.
+
+O suporte de carregamento legado permanece para abrir os arquivos históricos. A adaptação ou remoção desses arquivos é uma decisão futura; não é uma migração pendente das plantas ativas. A conversão de malhas de relevo de arquivos legados declarados como `legacy` continua sem validação nesta etapa.
 
 A primeira troca experimental do modelo interno para o adaptador cartesiano direto apresentou 60 falhas. Após ajustar as verificações para cada referencial e preservar testes explícitos da reflexão histórica, as duas suítes passam: a padrão e a experimental cartesiana. O modelo cartesiano passou a ser o padrão da aplicação após a revisão visual e os testes de exportação descritos abaixo.
 
 ## Diagnóstico da troca experimental
 
-Na primeira execução experimental com os adaptadores padrão invertidos, 60 testes falharam. A tabela registra o diagnóstico inicial por arquivo; após os ajustes, a suíte experimental completa passa. Isso não substitui a revisão visual nem a comparação das exportações no modelo cartesiano.
+Na primeira execução experimental com os adaptadores padrão invertidos, 60 testes falharam. A tabela é um registro histórico daquele diagnóstico inicial, não uma lista de falhas ou pendências atuais. Após os ajustes, a suíte experimental completa passou; a revisão visual e a comparação das exportações estão registradas nas seções seguintes.
 
 | Área | Arquivos com falhas (quantidade) | Situação |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ No navegador, com o modelo cartesiano experimental e a seleção de visibilidade
 | `cottage-left-living.json5` | Vistas e terreno carregados; sem erros de console. |
 | `kitnets-balneario-camboriu.json5` | Vistas carregadas; a fachada lateral maior que a área da planta foi reenquadrada e verificada novamente. |
 
-A conferência cobre as vistas apresentadas e as seleções iniciais, não todas as combinações de filtros, dimensões e câmera. A próxima etapa é comparar as exportações HTML e DXF.
+A conferência cobre as vistas apresentadas e as seleções iniciais, não todas as combinações de filtros, dimensões e câmera. A comparação das exportações HTML e DXF está registrada na seção seguinte.
 
 ### Comparação das exportações
 

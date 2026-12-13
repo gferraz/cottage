@@ -20,7 +20,7 @@ Os valores básicos são objetos `{}`, arrays `[]`, strings, números, `true`, `
 
 ## 2. Esqueleto de um projeto
 
-Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID global, uma cota `z0`, ambientes e, opcionalmente, itens, aberturas e outras entidades.
+Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID global, uma cota `z0`, ambientes e, opcionalmente, itens, aberturas e outras entidades. O exemplo pressupõe que o arquivo seja salvo em `plans/`; ajuste o caminho de `$schema` se salvá-lo em outra pasta.
 
 ```json5
 {
