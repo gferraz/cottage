@@ -490,7 +490,7 @@ class FloorPlan {
   }
 
   normalizeWalls(walls) {
-    return FloorPlanGeometryDomain.normalizeWalls(this, walls);
+    return FloorPlanGeometryDomain.normalizeWalls(walls);
   }
   clearTerrain() {
     return FloorPlanTerrain.clear(this);

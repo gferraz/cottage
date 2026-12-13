@@ -17564,7 +17564,7 @@ const FloorPlanGeometryDomain = {
     };
   },
 
-  normalizeWalls(plan, walls) {
+  normalizeWalls(walls) {
     const sides = ["top", "right", "bottom", "left"];
     const normalized = Object.fromEntries(sides.map((side) => [side, "open"]));
 
@@ -19729,7 +19729,7 @@ class FloorPlan {
   }
 
   normalizeWalls(walls) {
-    return FloorPlanGeometryDomain.normalizeWalls(this, walls);
+    return FloorPlanGeometryDomain.normalizeWalls(walls);
   }
   clearTerrain() {
     return FloorPlanTerrain.clear(this);
