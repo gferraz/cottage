@@ -4,6 +4,7 @@ globalThis.window = globalThis;
 require('../src/models/geometry-box.js');
 require('../src/models/geometry.js');
 require('../src/models/geometry-domain.js');
+require('../src/models/room-geometry.js');
 require('../src/models/references.js');
 const domain = globalThis.FloorPlanGeometryDomain;
 const planFor = (box) => ({
@@ -29,12 +30,12 @@ test('copy reuses live rectangular bounds and vertical extent without inheriting
 
 test('copy resolves forward local part references and rejects cycles', () => {
   const plan = planFor({});
-  const parts = globalThis.FloorPlanReferences.normalizeParts(plan, [
+  const parts = globalThis.FloorPlanRoomGeometry.normalizeParts(plan, [
     { id: 'a-copy', copy: 'z-source' },
     { id: 'z-source', from: [1, 2, 3], to: [5, 7, 6] },
   ]);
   assert.deepEqual([parts[0].x, parts[0].y, parts[0].w, parts[0].h], [1, 2, 4, 3]);
-  assert.throws(() => globalThis.FloorPlanReferences.normalizeParts(plan, [
+  assert.throws(() => globalThis.FloorPlanRoomGeometry.normalizeParts(plan, [
     { id: 'a', copy: 'b' }, { id: 'b', copy: 'a' },
   ]), /circular/);
 });

@@ -172,6 +172,10 @@
     "test": true
   },
   {
+    "src": "models/room-geometry.js",
+    "test": true
+  },
+  {
     "src": "models/references.js?v=terrain-corner-references-20261207",
     "test": false
   },

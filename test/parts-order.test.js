@@ -5,6 +5,7 @@ globalThis.window = globalThis;
 require('../src/models/geometry-box.js');
 require('../src/models/geometry.js');
 require('../src/models/geometry-domain.js');
+require('../src/models/room-geometry.js');
 require('../src/models/references.js');
 const createPlan = () => ({
   partReferenceStack: [], references: new Map(), currentFloorHeight: 0,
@@ -20,10 +21,10 @@ test('compound parts resolve forward references while preserving requested outpu
     { id: 'lower-landing', from: ['upper-landing.x0', 1, 'upper-landing.z0'], to: ['x0 + 1', 2, 'z0'] },
     { id: 'flight-down', from: ['lower-landing.x0', 1, 'lower-landing.z0'], to: [0, 2, 0] },
   ];
-  const original = globalThis.FloorPlanReferences.normalizeParts(createPlan(), parts);
+  const original = globalThis.FloorPlanRoomGeometry.normalizeParts(createPlan(), parts);
   const sorted = [...parts].sort((a,b) => a.id.localeCompare(b.id));
   const plan = createPlan();
-  const result = globalThis.FloorPlanReferences.normalizeParts(plan, sorted);
+  const result = globalThis.FloorPlanRoomGeometry.normalizeParts(plan, sorted);
   assert.deepEqual(result.map(part => part.id), sorted.map(part => part.id));
   const dimensions = values => Object.fromEntries(values.map(part => [part.id,
     [part.x, part.y, part.w, part.l, part.z0, part.z1],
@@ -34,7 +35,7 @@ test('compound parts resolve forward references while preserving requested outpu
 
 test('compound part cycles produce a useful error and clean the reference stack', () => {
   const plan = createPlan();
-  assert.throws(() => globalThis.FloorPlanReferences.normalizeParts(plan, [
+  assert.throws(() => globalThis.FloorPlanRoomGeometry.normalizeParts(plan, [
     { id: 'a', from: ['b.x0', 0], to: [2, 2] },
     { id: 'b', from: ['a.x0', 0], to: [3, 3] },
   ]), /Referência circular entre partes/);

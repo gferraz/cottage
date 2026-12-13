@@ -475,15 +475,15 @@ class FloorPlan {
   }
 
   createRoomReference(id) {
-    return FloorPlanReferences.createRoomReference(this, id);
+    return FloorPlanRoomGeometry.createRoomReference(this, id);
   }
 
   normalizeParts(parts) {
-    return FloorPlanReferences.normalizeParts(this, parts);
+    return FloorPlanRoomGeometry.normalizeParts(this, parts);
   }
 
   getRoomGeometry(id) {
-    return FloorPlanReferences.getRoomGeometry(this, id);
+    return FloorPlanRoomGeometry.getRoomGeometry(this, id);
   }
   normalizeGeometry(data) {
     return FloorPlanGeometryDomain.normalizeGeometry(this, data);
