@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository is a self-contained static floor-plan study. The main deliverable is [`src/floor-plan.html`](src/floor-plan.html), which contains the page shell, embedded export CSS template, controls, and legend. Application modules and the shared floor-plan schema live in [`src/`](src/); current floor plans live in [`plans/`](plans/). Build and test scripts live in [`bin/`](bin/).
+This repository is a self-contained static floor-plan study. The application source is [`src/floor-plan.html`](src/floor-plan.html), which contains the page shell, controls, and legend. The build bundles the loaded stylesheets into [`dist/index.html`](dist/index.html). Application modules and the shared floor-plan schema live in [`src/`](src/); current floor plans live in [`plans/`](plans/). Build and test scripts live in [`bin/`](bin/).
 
 ## Coding Style & Naming Conventions
 

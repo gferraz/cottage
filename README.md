@@ -464,7 +464,7 @@ O endereço padrão é https://gferraz.github.io/cottage/.
 
 ## Arquivos principais
 
-- `src/floor-plan.html`: shell, interface e template de CSS portátil.
+- `src/floor-plan.html`: shell e interface da aplicação; o build incorpora as folhas de estilo carregadas em `dist/index.html`.
 - `src/floor-plan.css`: estilos da aplicação.
 - `src/main.js`: fachada pública `FloorPlan` e orquestração no navegador.
 - `src/models/`: modelo, validação, geometria, métricas, aberturas, paredes, referências e camadas.

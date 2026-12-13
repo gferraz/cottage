@@ -158,7 +158,6 @@ const FloorPlanHtmlExport = {
         }
       }
     }
-    exportedDocument.querySelector("#portable-export-css")?.remove();
     exportedDocument
       .querySelectorAll('link[rel="stylesheet"]')
       .forEach((link) => {
