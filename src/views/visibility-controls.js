@@ -183,9 +183,7 @@ const FloorPlanVisibilityControls = {
           if (checked) next.add(String(floor.id));
           else next.delete(String(floor.id));
         });
-        plan.renderView({ selectedFloorIds: next,
-          activeFloor: Math.max(0, (plan.currentConfig.floors ?? []).findIndex(floor => next.has(String(floor.id)))),
-          showAllFloors: next.size !== 1 });
+        FloorPlanSession.setFloorSelection(plan, next);
       }, floor => option(floor.label || floor.id || "Piso", selected.has(String(floor.id)),
         checked => this.toggleFloor(plan, floor.id, checked)));
     });
@@ -210,20 +208,7 @@ const FloorPlanVisibilityControls = {
   },
 
   toggleFloor(plan, id, checked) {
-    const floors = plan.currentConfig?.floors ?? [plan.currentConfig];
-    const selected = new Set(this.visibleFloors(plan).map(floor => String(floor.id)));
-    if (id === "__all_floors__") {
-      plan.showRoofs = checked;
-      plan.hiddenRoofs = new Set(checked ? [] : (plan.allRoofs ?? []).map(roof => roof.id));
-      plan.hiddenStairs = new Set(checked ? [] : (plan.allStairs ?? []).map(stair => stair.id));
-      selected.clear();
-      (checked ? floors : []).forEach((floor) => {
-        selected.add(String(floor.id));
-      });
-    } else if (checked) selected.add(String(id));
-    else selected.delete(String(id));
-    const activeFloor = Math.max(0, floors.findIndex(floor => selected.has(String(floor.id))));
-    return plan.renderView({ activeFloor, selectedFloorIds: selected, showAllFloors: selected.size !== 1 });
+    return FloorPlanSession.toggleFloor(plan, id, checked);
   },
 
   resetVisibility(plan) {

@@ -16,6 +16,28 @@ const FloorPlanSession = {
     return plan.renderView({ activeFloor: index, selectedFloorIds: selected.map((floor) => floor.id) });
   },
 
+  setFloorSelection(plan, selectedFloorIds, activeFloor = null) {
+    const floors = plan.currentConfig?.floors ?? [plan.currentConfig];
+    const selected = new Set(selectedFloorIds);
+    const index = Number.isInteger(activeFloor) ? activeFloor
+      : Math.max(0, floors.findIndex((floor) => selected.has(String(floor.id))));
+    return plan.renderView({ activeFloor: index, selectedFloorIds: selected, showAllFloors: selected.size !== 1 });
+  },
+
+  toggleFloor(plan, id, checked) {
+    const floors = plan.currentConfig?.floors ?? [plan.currentConfig];
+    const selected = new Set(plan.visibleFloors().map((floor) => String(floor.id)));
+    if (id === "__all_floors__") {
+      plan.showRoofs = checked;
+      plan.hiddenRoofs = new Set(checked ? [] : (plan.allRoofs ?? []).map((roof) => roof.id));
+      plan.hiddenStairs = new Set(checked ? [] : (plan.allStairs ?? []).map((stair) => stair.id));
+      selected.clear();
+      (checked ? floors : []).forEach((floor) => selected.add(String(floor.id)));
+    } else if (checked) selected.add(String(id));
+    else selected.delete(String(id));
+    return this.setFloorSelection(plan, selected);
+  },
+
   load(plan, config, { preservePresentation = false, sourceFilename = "" } = {}) {
     plan.prepareProject(config);
     if (!preservePresentation) plan.resetVisibility();
