@@ -192,11 +192,8 @@
           from: ["master-bedroom.x0", "master-bedroom.y1"],
           to: ["main.x1", "main.y1"],
           walls: ["front", "rear", "left", "right"],
-          windows: [
-            // Janelas laterais com venezianas externas de abrir previstas.
-            { leaves: ["casement"], wall: "right", dy: 0.2, w: 0.8 },
-            { leaves: ["casement"], wall: "right", dy: 1.1, w: 0.8 }
-          ],
+          // Janelas laterais com venezianas externas de abrir previstas.
+          windows: [{ leaves: ["casement"], wall: "right", dy: 0.2, w: 0.8 }, { leaves: ["casement"], wall: "right", dy: 1.1, w: 0.8 }],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
             { type: "toilet", pos: ["xc - 0.2", "y1 - 0.76"], rotation: 180 },
@@ -212,11 +209,7 @@
           size: [0.6, 2.4],
           facing: "right",
           angle: 45,
-          windows: [
-            { wall: "front", leaves: ["fixed"] },
-            { wall: "left", leaves: ["casement"] },
-            { wall: "right", leaves: ["casement"] }
-          ]
+          windows: [{wall: "front", leaves: ["fixed"] }, {wall: "left", leaves: ["casement"] }, {wall: "right", leaves: ["casement"] } ]
         },
         {
           id: "master-bedroom",
@@ -228,9 +221,7 @@
           //   { wall: "left", w: 1, dy: 2.4 }
           // ],
           walls: ["front", "left", "right"],
-          items: [
-            { type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 }, recamier: true }
-          ]
+          items: [{type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: {side: "both", w: 0.5 }, recamier: true } ]
         },
         {
           id: "under-stairs",
@@ -246,11 +237,7 @@
           label: "Vest.",
           from: ["closet.x0", "closet.y1"],
           to: ["master-bedroom.x0", "y0 + 2"],
-          doors: [
-            { wall: "left", dy: 1 },
-            { wall: "right", to: "master-bathroom", opens: "outside" },
-            { wall: "right", to: "master-bedroom", opens: "outside" }
-          ],
+          doors: [{wall: "left", dy: 1 }, {wall: "right", to: "master-bathroom", opens: "outside" }, {wall: "right", to: "master-bedroom", opens: "outside" } ],
           openings: [{ wall: "front", to: "closet" }],
           walls: ["front", "rear", "left"]
         }
@@ -353,9 +340,7 @@
             { wall: "rear",  dx: 2,   w: 1.6, hinge: "end",   opens: "outside" },
             { wall: "right", to: "terrace"}
           ],
-          items: [
-            { title: "Carro", pos: ["garage.x1 - 2.8", "garage.y0 + 1"], size: [1.8, 4], type: "car", classes: "car" }
-          ],
+          items: [{title: "Carro", pos: ["garage.x1 - 2.8", "garage.y0 + 1"], size: [1.8, 4], type: "car", classes: "car" } ],
           classes: "service garage"
         },
         {
@@ -440,9 +425,7 @@
           from: ["main.x0", "dining.y1"],
           to: ["dining.x1", "y0 + 1.2"],
           walls: ["rear", "left", "right"],
-          doors: [
-            { wall: "right", opens: "outside" }
-          ],
+          doors: [{wall: "right", opens: "outside" } ],
           items: [
             { type: "toilet", pos: ["x0 + 0.1", "y1 - 0.76"], rotation: 180 },
             { type: "vanity", pos: ["x0 + 1.05", "y1 - 0.46"], size: [0.8, 0.4, 0.85], rotation: 180 }
@@ -481,10 +464,7 @@
           top: "main-roof",
           walls: ["front", "rear"],
           doors: [{ wall: "rear", to: "circulation.part-1"}],
-          windows: [
-            { wall: "front", leaves: ["casement"], dx: 3.3, dz: 0.8 },
-            { wall: "front", leaves: ["casement"], dx: 2.3, dz: 0.8 }
-          ],
+          windows: [{ wall: "front", leaves: ["casement"], dx: 3.3, dz: 0.8 }, { wall: "front", leaves: ["casement"], dx: 2.3, dz: 0.8 }],
           items: [
             { type: "twin-bed", pos: ["x0", "y0 + 0.2"], rotation: 270, nightstand: { side: "left" } },
 
@@ -527,12 +507,8 @@
           top: "transversal-roof",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "rear", to: "circulation"}],
-          windows: [
-            { wall: "right", leaves: ["casement"], dy: "transversal-roof.yc - circulation.y0 - 1.2", dz: 0.8 }
-          ],
-          items: [
-            { type: "queen-bed", pos: ["x0 + 1.7", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 } }
-          ]
+          windows: [{ wall: "right", leaves: ["casement"], dy: "transversal-roof.yc - circulation.y0 - 1.2", dz: 0.8 }],
+          items: [{type: "queen-bed", pos: ["x0 + 1.7", "y0 + 0.1"], nightstand: {side: "both", w: 0.5 } } ]
         },
         {
           id: "north-bathroom",
@@ -543,9 +519,7 @@
           top: "transversal-roof",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left"}],
-          windows: [
-            { wall: "right", leaves: ["casement"], dy: 0.6, dz: 0.8 }
-          ],
+          windows: [{ wall: "right", leaves: ["casement"], dy: 0.6, dz: 0.8 }],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
             { type: "toilet", pos: ["x0 + 1.15", "y1 - 0.76"], rotation: 180 },
@@ -561,14 +535,11 @@
           top: "transversal-roof",
           walls: ["rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: "east-room.l - 0.95" }],
-          windows: [
-            // Janela vertical com peitoril a 0,90 m do piso.
-            { wall: "left", leaves: ["casement"], dy: "2 * transversal-roof.yc - south-bathroom.y0 - 0.75 - east-room.y0", dz: 0.8 },
+          // Janela vertical com peitoril a 0,90 m do piso.
+          windows: [{ wall: "left", leaves: ["casement"], dy: "2 * transversal-roof.yc - south-bathroom.y0 - 0.75 - east-room.y0", dz: 0.8 },
             { wall: "left", leaves: ["casement"], dy: "transversal-roof.yc - east-room.y0 - 0.3", dz: 0.8 }
           ],
-          items: [
-            { type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: { side: "both", w: 0.5 }, recamier: true }
-          ]
+          items: [{type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: {side: "both", w: 0.5 }, recamier: true } ]
         },
         {
           id: "south-bathroom",
@@ -579,9 +550,7 @@
           top: "transversal-roof",
           walls: ["front", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: 0.05, w: 0.8 }],
-          windows: [
-            { wall: "left", leaves: ["casement"], dy: 0.15, dz: 0.8 }
-          ],
+          windows: [{ wall: "left", leaves: ["casement"], dy: 0.15, dz: 0.8 }],
           items: [
             { type: "shower", pos: ["x0", "y1 - 1.6"], l: 1.6 },
             { type: "toilet", pos: ["x0 + 1.5", "y1 - 0.7"], rotation: 180 },
@@ -666,9 +635,7 @@
       visible: false
     }
   ],
-  guides: [
-    { id: "transverse-axis", label: "Eixo transversal", from: [-2, "transversal-roof.yc"], to: [16, "transversal-roof.yc"], color: "blue" }
-  ],
+  guides: [{id: "transverse-axis", label: "Eixo transversal", from: [-2, "transversal-roof.yc"], to: [16, "transversal-roof.yc"], color: "blue" } ],
   walls: [
     // 1,30 / tan(51°): contorno das águas no nível de 1,30 m acima do piso.
     {
