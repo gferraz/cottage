@@ -11,7 +11,7 @@ const FloorPlan3DWalls = {
         const ownedOpenings = wall.pathSegment === undefined
           ? wallOpenings
           : wallOpenings.filter((opening) => opening.wallSegment === wall.pathSegment);
-        const openings = [...ownedOpenings, ...FloorPlanWalls.coincidentOpeningCuts(wall,
+        const openings = [...ownedOpenings, ...FloorPlanWallGeometry.coincidentOpeningCuts(wall,
           renderedOpenings)];
         const material = wall.color
           ? new context.THREE.MeshLambertMaterial({
@@ -49,7 +49,7 @@ const FloorPlan3DWalls = {
   },
 
   renderWindowGrid({ THREE, scene, opening, part, wall, alongX }) {
-    const { glazing: { columns, rows }, framing } = FloorPlanOpenings.windowAppearance(opening);
+    const { glazing: { columns, rows }, framing } = FloorPlanOpeningDefinitions.windowAppearance(opening);
     if (columns === 1 && rows === 1) return;
     const material = new THREE.MeshLambertMaterial({ color: framing.color });
     const thickness = Math.min(framing.mullion, part.w / columns / 5, part.h / rows / 5);
@@ -90,7 +90,7 @@ const FloorPlan3DWalls = {
     terrainProfile, buildingOffsetX, buildingOffsetY,
     windowMaterial, doorMaterial, finite, reportInvalid, roofLimits,
   }) {
-    roofLimits = FloorPlanWalls.roofLimitsForWall(roofLimits, wall);
+    roofLimits = FloorPlanWallGeometry.roofLimitsForWall(roofLimits, wall);
     const diagonal = wall.axis === "path";
     const angle = diagonal ? Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0]) : 0;
     const [x0, y0, z0] = diagonal ? [0, -wall.thickness / 2, wall.z0] : wall.pos;
@@ -162,7 +162,7 @@ const FloorPlan3DWalls = {
       });
       if (bottom < height) bands.push([bottom, height]);
       bands.forEach(([low, high]) => {
-        const faces = FloorPlanWalls.boxFaces(
+        const faces = FloorPlanWallGeometry.boxFaces(
           alongX ? x0 + start : x0, alongX ? y0 : y0 + start, z0 + low,
           alongX ? x0 + end : x0 + width, alongX ? y0 + depth : y0 + end, z0 + high,
         );
@@ -170,11 +170,11 @@ const FloorPlan3DWalls = {
           wall.from[0] + x * Math.cos(angle) - y * Math.sin(angle),
           wall.from[1] + x * Math.sin(angle) + y * Math.cos(angle), z,
         ])) : faces;
-        const solids = FloorPlanWalls.wallSolids(worldFaces, roofLimits, wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane);
+        const solids = FloorPlanWallGeometry.wallSolids(worldFaces, roofLimits, wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane);
         const visibleSolids = wall.base === "terrain" ? solids.flatMap((solid) =>
-          FloorPlanWalls.terrainSolids(solid, terrainProfile, { x: buildingOffsetX, y: buildingOffsetY })) : solids;
+          FloorPlanWallGeometry.terrainSolids(solid, terrainProfile, { x: buildingOffsetX, y: buildingOffsetY })) : solids;
         // Visibility toggles hide concrete without restoring intersecting walls.
-        const junction = FloorPlanWalls.slabWallJunction(visibleSolids, plan.allSlabs, wall.thickness);
+        const junction = FloorPlanWallGeometry.slabWallJunction(visibleSolids, plan.allSlabs, wall.thickness);
         for (const { slab, solids: extensions } of junction.extensions) {
           if (plan.hiddenSlabs?.has(slab.key)
             || (plan.selectedFloorIds && !plan.selectedFloorIds.has(String(slab.floorId)))
@@ -218,7 +218,7 @@ const FloorPlan3DWalls = {
     }
     const outlineGeometry = new THREE.BufferGeometry();
     outlineGeometry.setAttribute("position", new THREE.Float32BufferAttribute(
-      FloorPlanWalls.outlineSegments(wallSolids).flat(), 3,
+      FloorPlanWallGeometry.outlineSegments(wallSolids).flat(), 3,
     ));
     const outline = new THREE.LineSegments(
       outlineGeometry,
@@ -262,7 +262,7 @@ const FloorPlan3DWalls = {
           this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
           const frame = new THREE.Mesh(
             new THREE.BoxGeometry(alongX ? 0.025 : 0.04, alongX ? 0.04 : 0.025, part.h),
-            new THREE.MeshLambertMaterial({ color: FloorPlanOpenings.windowAppearance(opening).framing.color }),
+            new THREE.MeshLambertMaterial({ color: FloorPlanOpeningDefinitions.windowAppearance(opening).framing.color }),
           );
           frame.position.set(alongX ? part.x : wall.from[0], alongX ? wall.from[1] : part.y, part.z0 + part.h / 2);
           scene.add(frame);

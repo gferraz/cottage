@@ -87,8 +87,8 @@ test('compound stair part walls generate 3D wall volumes at the part elevation a
   for (const wall of walls) {
     assert.equal(wall.z0, 1.5);
     assert.equal(wall.z1, 3);
-    const solids = FloorPlanWalls.wallSolids(
-      FloorPlanWalls.boxFaces(wall.x, wall.y, wall.z0, wall.x + wall.w, wall.y + wall.l, wall.z1),
+    const solids = FloorPlanWallGeometry.wallSolids(
+      FloorPlanWallGeometry.boxFaces(wall.x, wall.y, wall.z0, wall.x + wall.w, wall.y + wall.l, wall.z1),
       [], false, wall.undersideLimits, wall.thickness, wall.basePlane,
     );
     assert.ok(wall.basePlane);

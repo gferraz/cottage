@@ -169,7 +169,7 @@ test("automatic wall tops follow only slabs above each wall portion", () => {
   const tops = ordered => {
     const limits = FloorPlanWalls.overheadSlabLimits(plan, ordered, 0);
     return [0.5, 2.5, 4.5].map(x => {
-      const solids = FloorPlanWalls.wallSolids(FloorPlanWalls.boxFaces(x, 0.2, 0, x + 0.1, 0.3, 3), [], false, limits);
+      const solids = FloorPlanWallGeometry.wallSolids(FloorPlanWallGeometry.boxFaces(x, 0.2, 0, x + 0.1, 0.3, 3), [], false, limits);
       return Math.max(...solids.flat(2).map(point => point[2]));
     });
   };

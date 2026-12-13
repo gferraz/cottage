@@ -44,7 +44,7 @@ test('asymmetric overhangs extend the same slope while wall clipping ignores eav
   close(limit.bounds[2][3], 2); close(-limit.bounds[3][3], 4);
   close(limit.peakZ, 5);
   assert.deepEqual(limit.slopes, g.slopes);
-  const section = FloorPlanWalls.roofSection([[0, 0], [1, 0], [1, 8], [0, 8]], [3, 2], [3, 4], [limit], true);
+  const section = FloorPlanWallGeometry.roofSection([[0, 0], [1, 0], [1, 8], [0, 8]], [3, 2], [3, 4], [limit], true);
   assert.ok(section.length);
   for (const polygon of section) for (const [t, z] of polygon) assert.ok(z <= at(g, 3, 2 + 2 * t) + 1e-8);
 });

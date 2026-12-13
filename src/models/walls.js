@@ -1,8 +1,4 @@
 const FloorPlanWalls = {
-  coincidentOpeningCuts(...args) {
-    return FloorPlanWallGeometry.coincidentOpeningCuts(...args);
-  },
-
   itemRoomBounds(plan, roomId, { ignoreStairId } = {}) {
     const room = plan.getRoomGeometry(roomId);
     const floor = plan.roomFloorConfigs.get(roomId);
@@ -198,18 +194,6 @@ const FloorPlanWalls = {
     return limits;
   },
 
-  wallSolids(...args) {
-    return FloorPlanWallGeometry.wallSolids(...args);
-  },
-
-  subtractSlabs(...args) {
-    return FloorPlanWallGeometry.subtractSlabs(...args);
-  },
-
-  slabWallJunction(...args) {
-    return FloorPlanWallGeometry.slabWallJunction(...args);
-  },
-
   overlappingStairLimits(plan, roomId, definition, part, padding = 0) {
     const targets = new Set([roomId]);
     const floorZ = part?.z0 ?? plan.getRoomGeometry(roomId).z0();
@@ -243,40 +227,6 @@ const FloorPlanWalls = {
       .map(limit => ({ ...limit, stairWallContact: true })) : [];
   },
 
-  // Trim the lower surface in strips at every terrain-profile break.
-  terrainSolids(...args) {
-    return FloorPlanWallGeometry.terrainSolids(...args);
-  },
-
-  // Clip a convex solid, closing the cut with a face ordered around its normal.
-  clipSolid(...args) {
-    return FloorPlanWallGeometry.clipSolid(...args);
-  },
-
-  outlineSegments(...args) {
-    return FloorPlanWallGeometry.outlineSegments(...args);
-  },
-
-  roofSolids(...args) {
-    return FloorPlanWallGeometry.roofSolids(...args);
-  },
-
-  elevationOutline(...args) {
-    return FloorPlanWallGeometry.elevationOutline(...args);
-  },
-
-  wallElevation(...args) {
-    return FloorPlanWallGeometry.wallElevation(...args);
-  },
-
-  roofSection(...args) {
-    return FloorPlanWallGeometry.roofSection(...args);
-  },
-
-  roofLimitsForWall(...args) {
-    return FloorPlanWallGeometry.roofLimitsForWall(...args);
-  },
-
   roofLimits(plan, config = null) {
     const roofs = config
       ? [...(config.roofs ?? []), ...(config.floors ?? []).flatMap((floor) =>
@@ -305,10 +255,6 @@ const FloorPlanWalls = {
         return [];
       }
     });
-  },
-
-  boxFaces(...args) {
-    return FloorPlanWallGeometry.boxFaces(...args);
   },
 
   insetStairWallPath(points, footprints, thickness, alignment = "inside", inset = 0) {
@@ -536,9 +482,9 @@ const FloorPlanWalls = {
     if (wall.z0 >= floorZ - 1e-9 || wall.z1 <= floorZ + 1e-9) return [];
     const [x, y] = wall.pos;
     const [w, l] = wall.size;
-    const solids = this.wallSolids(
-      this.boxFaces(x, y, floorZ, x + w, y + l, wall.z1),
-      this.roofLimitsForWall(roofs, wall), wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane,
+    const solids = FloorPlanWallGeometry.wallSolids(
+      FloorPlanWallGeometry.boxFaces(x, y, floorZ, x + w, y + l, wall.z1),
+      FloorPlanWallGeometry.roofLimitsForWall(roofs, wall), wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane,
     );
     const axis = wall.axis === "x" ? 0 : 1;
     const intervals = solids.filter((solid) => solid.flat().some((point) => point[2] > floorZ + 1e-9))
@@ -959,7 +905,7 @@ const FloorPlanWalls = {
         wall.geometryParts = this.geometryParts(wall).map((part) => ({ ...part, ...scopeFields, roofOnly, undersideLimits }));
         if (roofOnly) {
           const covered = resolvedPoints.slice(0, -1).some((from, i) =>
-            this.roofSection([[0, baseZ], [1, baseZ], [1, topZ], [0, topZ]],
+            FloorPlanWallGeometry.roofSection([[0, baseZ], [1, baseZ], [1, topZ], [0, topZ]],
               from, resolvedPoints[i + 1], roofLimits, true).length > 0);
           if (!covered) throw new Error('A parede com top: "roofs" não encontra nenhum telhado acima da base ao longo do seu caminho');
         }

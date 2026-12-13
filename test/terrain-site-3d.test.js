@@ -34,7 +34,7 @@ test('rendered terrain and the front plinth share the same ground elevation', ()
     assert.equal(vertices[i + 2] + mesh.position.z,
       FloorPlanTerrainGeometry.elevationAt(terrainProfile, vertices[i] + 4, vertices[i + 1] + 3));
   }
-  const polygons = FloorPlanWalls.wallElevation({
+  const polygons = FloorPlanWallGeometry.wallElevation({
     from: [0, 0], to: [10, 0], thickness: 0.12, baseStart: -6, baseEnd: -6,
     top: 0.45, terrainReference: terrainProfile, terrainOffset: { x: 4, y: 3 },
   }, [], false);

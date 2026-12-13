@@ -1,17 +1,9 @@
 const FloorPlanOpenings = {
   types: FloorPlanOpeningDefinitions.types,
 
-  windowAppearance(...args) {
-    return FloorPlanOpeningDefinitions.windowAppearance(...args);
-  },
-
-  windowDefaults(...args) {
-    return FloorPlanOpeningDefinitions.windowDefaults(...args);
-  },
-
   // Normalized coordinates keep facade symbols independent of scale and orientation.
   windowLines(opening) {
-    const { windowType, glazing: { columns, rows } } = this.windowAppearance(opening);
+    const { windowType, glazing: { columns, rows } } = FloorPlanOpeningDefinitions.windowAppearance(opening);
     const lines = [];
     for (let i = 1; i < columns; i += 1) lines.push({ points: [i / columns, 0, i / columns, 1], kind: "grid" });
     for (let i = 1; i < rows; i += 1) lines.push({ points: [0, i / rows, 1, i / rows], kind: "grid" });
@@ -20,7 +12,7 @@ const FloorPlanOpenings = {
     if (windowType === "awning") { symbol([0.1, 0.1, 0.5, 0.9]); symbol([0.5, 0.9, 0.9, 0.1]); }
     if (windowType === "tilt") { symbol([0.1, 0.9, 0.5, 0.1]); symbol([0.5, 0.1, 0.9, 0.9]); }
     if (windowType === "sliding") {
-      const direction = this.windowAppearance(opening).direction;
+      const direction = FloorPlanOpeningDefinitions.windowAppearance(opening).direction;
       if (direction === "up") {
         symbol([0.5, 0.85, 0.5, 0.15]);
         symbol([0.4, 0.3, 0.5, 0.15]);
@@ -36,10 +28,6 @@ const FloorPlanOpenings = {
       }
     }
     return lines;
-  },
-
-  doorAppearance(...args) {
-    return FloorPlanOpeningDefinitions.doorAppearance(...args);
   },
 
   transomForDoor(plan, door) {
@@ -71,7 +59,7 @@ const FloorPlanOpenings = {
       h: window.h + frame,
       z1: window.z1 + frame,
     };
-    window.components = this.doorComponents(window).map(component => ({
+    window.components = FloorPlanOpeningDefinitions.doorComponents(window).map(component => ({
       ...component, kind: component.kind === "leaf" ? "glass" : "frame",
     }));
     const glass = window.components.pop();
@@ -83,10 +71,6 @@ const FloorPlanOpenings = {
       { ...glass, [along]: glass[along] + paneWidth + mullion, w: paneWidth },
     );
     return window;
-  },
-
-  doorComponents(...args) {
-    return FloorPlanOpeningDefinitions.doorComponents(...args);
   },
 
   doorHandle(door) {
@@ -103,7 +87,7 @@ const FloorPlanOpenings = {
   },
 
   doorSymbol(opening) {
-    const { hinge, opens, angle } = this.doorAppearance(opening);
+    const { hinge, opens, angle } = FloorPlanOpeningDefinitions.doorAppearance(opening);
     const horizontal = ["top", "bottom"].includes(opening.wall);
     const width = opening.w;
     const end = hinge === "end";
@@ -207,10 +191,6 @@ const FloorPlanOpenings = {
     const windows = !active && plan.allWindows?.length ? plan.allWindows : plan.windows ?? [];
     return [...openings, ...windows].filter((entry) =>
       (!type || entry.type === type) && (!floor || entry.floorId === floor.id));
-  },
-
-  verticalDefaults(...args) {
-    return FloorPlanOpeningDefinitions.verticalDefaults(...args);
   },
 
   roomOpenings(plan, floorConfig) {

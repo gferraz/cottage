@@ -47,7 +47,7 @@ test('separate defaults override legacy values per property, leaving input intac
     doors: { w: 0.95 }, windows: { h: 0.8 },
   } } };
   const before = JSON.stringify(plan);
-  const defaults = FloorPlanOpenings.verticalDefaults(plan);
+  const defaults = FloorPlanOpeningDefinitions.verticalDefaults(plan);
   assert.deepEqual(defaults.door, { w: 0.95, h: 2, z0: 0 });
   assert.deepEqual(defaults.window, { w: 0.9, h: 0.8, z0: 1 });
   assert.deepEqual(defaults.opening, { w: 3, h: 2.1, z0: 0 });
@@ -95,7 +95,7 @@ test('schema exposes the collections in each supported context and separate defa
 
 test('window types and glazing generate distinct facade symbols and validate subdivisions', () => {
   assert.equal(FloorPlanOpenings.windowLines({}).filter(l => l.kind === 'grid').length, 6);
-  assert.deepEqual(FloorPlanOpenings.windowAppearance({ type: 'casement', framing: { frame: 0.05, mullion: 0.025, color: '#454545' } }).framing, { frame: 0.05, mullion: 0.025, color: '#454545' });
+  assert.deepEqual(FloorPlanOpeningDefinitions.windowAppearance({ type: 'casement', framing: { frame: 0.05, mullion: 0.025, color: '#454545' } }).framing, { frame: 0.05, mullion: 0.025, color: '#454545' });
   assert.deepEqual(FloorPlanOpenings.windowLines({ type: 'fixed', glazing: { columns: 1, rows: 1 } }), []);
   const grid = { columns: 3, rows: 2 };
   for (const type of Object.keys(FloorPlanOpenings.types)) {
@@ -104,8 +104,8 @@ test('window types and glazing generate distinct facade symbols and validate sub
     assert.equal(lines.some(l => l.kind === 'opening'), type !== 'fixed');
     assert.ok(lines.every(l => l.points.every(n => n >= 0 && n <= 1)));
   }
-  for (const columns of [0, -1, 1.5, 33, '2']) assert.throws(() => FloorPlanOpenings.windowAppearance({ glazing: { columns } }), /grade de vidros/);
-  assert.throws(() => FloorPlanOpenings.windowAppearance({ type: 'unknown' }), /Tipo de abertura de janela/);
+  for (const columns of [0, -1, 1.5, 33, '2']) assert.throws(() => FloorPlanOpeningDefinitions.windowAppearance({ glazing: { columns } }), /grade de vidros/);
+  assert.throws(() => FloorPlanOpeningDefinitions.windowAppearance({ type: 'unknown' }), /Tipo de abertura de janela/);
 });
 
 test('composite windows validate equal fixed and sliding leaves', () => {
@@ -125,7 +125,7 @@ test('wall accepts local and qualified references without changing the source', 
 });
 
 test('door symbols put the hinge and leaf on the correct side for every wall', () => {
-  assert.deepEqual(FloorPlanOpenings.doorAppearance({}), { hinge: 'start', opens: 'inside', angle: 90 });
+  assert.deepEqual(FloorPlanOpeningDefinitions.doorAppearance({}), { hinge: 'start', opens: 'inside', angle: 90 });
   for (const wall of ['top', 'bottom', 'left', 'right']) {
     for (const hinge of ['start', 'end']) {
       for (const opens of ['inside', 'outside']) {
@@ -142,7 +142,7 @@ test('door symbols put the hinge and leaf on the correct side for every wall', (
     }
   }
   for (const value of [{ hinge: 'left' }, { opens: 'from' }, { angle: 0 }, { angle: 181 }, { angle: '90' }]) {
-    assert.throws(() => FloorPlanOpenings.doorAppearance(value));
+    assert.throws(() => FloorPlanOpeningDefinitions.doorAppearance(value));
   }
 });
 

@@ -214,11 +214,11 @@ const FloorPlan3DElements = {
         // Keep the space below the flight open. The underside follows the
         // same ideal inclined plane used to limit walls, without a guessed
         // structural thickness.
-        const faces = FloorPlanWalls.boxFaces(
+        const faces = FloorPlanWallGeometry.boxFaces(
           center[0] - dimensions[0] / 2, center[1] - dimensions[1] / 2, z0,
           center[0] + dimensions[0] / 2, center[1] + dimensions[1] / 2, z0 + stepHeight,
         );
-        const solid = solidStair ? faces : FloorPlanWalls.clipSolid(faces,
+        const solid = solidStair ? faces : FloorPlanWallGeometry.clipSolid(faces,
           FloorPlanWalls.stairUndersidePlane(stair).map((value) => -value));
         const vertices = [];
         solid.forEach((face) => {

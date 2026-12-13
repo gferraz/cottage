@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const FloorPlan3DElements = require('node:vm').runInNewContext(
   fs.readFileSync(path.join(__dirname, '../src/views/3d/elements.js'), 'utf8') + '\nFloorPlan3DElements;',
-  { FloorPlanGeometry, FloorPlanWalls },
+  { FloorPlanGeometry, FloorPlanWalls, FloorPlanWallGeometry },
 );
 
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-7, `${actual} != ${expected}`);

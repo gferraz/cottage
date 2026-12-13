@@ -77,7 +77,7 @@ test('generated nightstands have lazy references and appear in global 3D lists',
   FloorPlanReferenceGeometry.registerStaticItemReferences(plan, config);
   close(plan.references.get('bed-nightstand-left').x0(), 1.45);
   close(plan.references.get('bed-nightstand-right').z1(), 3.55);
-  FloorPlanReferences.prepareGlobalLists(plan, config);
+  FloorPlanFloorFeatures.prepareGlobalLists(plan, config);
   assert.equal(plan.allItems.length, 3);
   assert.deepEqual(plan.allItems.map((item) => item.z0), [3, 3, 3]);
   assert.deepEqual(plan.allItems.map((item) => item.floorId), ['upper', 'upper', 'upper']);

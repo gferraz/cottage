@@ -46,7 +46,7 @@ test('landing and generic overhead volumes use their bottom elevation', () => {
   const plan = fixture([{ id: 'slab', pos: [0, 0, 2], size: [3, 2, 0.2] }]);
   const [limit] = walls.undersideLimits(plan, { under: 'slab' });
   assert.equal(height(limit, 1, 1), 2);
-  const solids = walls.wallSolids(walls.boxFaces(0, 0, 0, 3, 1, 4), [], false, [limit]);
+  const solids = FloorPlanWallGeometry.wallSolids(FloorPlanWallGeometry.boxFaces(0, 0, 0, 3, 1, 4), [], false, [limit]);
   assert.ok(Math.abs(volume(solids) - 6) < 1e-8);
 });
 
@@ -55,22 +55,22 @@ test('partial footprints preserve uncovered wall and overlapping objects use the
     { id: 'a', pos: [0, 0, 2], size: [2, 1, 0] },
     { id: 'b', pos: [1, 0, 1], size: [2, 1, 0] },
   ]);
-  const face = walls.boxFaces(0, 0, 0, 4, 1, 4);
+  const face = FloorPlanWallGeometry.boxFaces(0, 0, 0, 4, 1, 4);
   const limits = walls.undersideLimits(plan, { under: ['a', 'b'] });
   for (const values of [limits, [...limits].reverse()]) {
-    assert.ok(Math.abs(volume(walls.wallSolids(face, [], false, values)) - 8) < 1e-8);
+    assert.ok(Math.abs(volume(FloorPlanWallGeometry.wallSolids(face, [], false, values)) - 8) < 1e-8);
   }
 });
 
 test('roof and underside limits both apply and elevations share the same sloping cut', () => {
   const plan = fixture([stair([0, 0, 1], [2, 1, 3], 'transverse')]);
   const limits = walls.undersideLimits(plan, { under: 'flight' }, 0.1);
-  const polygons = walls.wallElevation({ from: [0, 0.5], to: [2, 0.5], thickness: 0.1,
+  const polygons = FloorPlanWallGeometry.wallElevation({ from: [0, 0.5], to: [2, 0.5], thickness: 0.1,
     baseStart: 0, baseEnd: 0, top: 4, undersideLimits: limits }, [], false);
   assert.ok(polygons.flat().some(([x, z]) => x === 0 && z === 1));
   assert.ok(polygons.flat().some(([x, z]) => x === 2 && z === 3));
   const roof = { bounds: limits[0].bounds, slopes: [[0, 0, 1, -2]] };
-  const solids = walls.wallSolids(walls.boxFaces(0, 0, 0, 2, 1, 4), [roof], false, limits);
+  const solids = FloorPlanWallGeometry.wallSolids(FloorPlanWallGeometry.boxFaces(0, 0, 0, 2, 1, 4), [roof], false, limits);
   assert.ok(Math.abs(volume(solids) - 3.5) < 1e-8);
 });
 
@@ -85,7 +85,7 @@ test('unknown references, invalid offsets and rotated volumes report errors', ()
 test('stair meshes leave the inclined underside clear instead of filling down to the landing', () => {
   const vm = require('node:vm');
   const fs = require('node:fs');
-  const elements = vm.runInNewContext(fs.readFileSync('src/views/3d/elements.js', 'utf8') + '\nFloorPlan3DElements;', { FloorPlanWalls: walls, FloorPlanGeometry });
+  const elements = vm.runInNewContext(fs.readFileSync('src/views/3d/elements.js', 'utf8') + '\nFloorPlan3DElements;', { FloorPlanWalls: walls, FloorPlanWallGeometry, FloorPlanGeometry });
   class BufferGeometry {
     setAttribute(name, value) { this.vertices = value.values; }
     computeVertexNormals() {}
@@ -171,8 +171,8 @@ test('padding covers perimeter wall thickness without extending slopes into adja
   const [flight, landing] = walls.undersideLimits(plan, { under: ['flight', 'landing'] }, 0.06);
   assert.equal(flight.bounds[3][3], -2);
   assert.equal(landing.bounds[2][3], 2);
-  const faces = walls.boxFaces(0, 2, 0, 1, 3.06, 4);
-  assert.ok(Math.abs(volume(walls.wallSolids(faces, [], false, [flight, landing])) - 3.18) < 1e-8);
+  const faces = FloorPlanWallGeometry.boxFaces(0, 2, 0, 1, 3.06, 4);
+  assert.ok(Math.abs(volume(FloorPlanWallGeometry.wallSolids(faces, [], false, [flight, landing])) - 3.18) < 1e-8);
 });
 
 test('room top accepts the same level and roof forms as independent walls', () => {
@@ -216,8 +216,8 @@ test('a named roof caps the full thickness of a wall at its lateral edge', () =>
     rooms: [{ id: 'garage', pos: [0, 0], size: [4, 6.5], top: 'garage-roof', walls: ['right'] }],
   });
   const wall = plan.walls.get(sideId(plan, 'garage-left'));
-  const faces = walls.boxFaces(...wall.pos, ...wall.pos.map((value, index) => value + wall.size[index]));
-  const solids = walls.wallSolids(faces, [], false, wall.undersideLimits);
+  const faces = FloorPlanWallGeometry.boxFaces(...wall.pos, ...wall.pos.map((value, index) => value + wall.size[index]));
+  const solids = FloorPlanWallGeometry.wallSolids(faces, [], false, wall.undersideLimits);
   assert.ok(solids.length > 0);
   for (const point of solids.flat(2)) {
     assert.ok(point[2] <= 3 + (plan.model.coordinateFrame === 'cartesian' ? Math.min(point[0], 4 - point[0]) : Math.min(-point[0], 4 + point[0])) + 1e-8,
@@ -282,8 +282,8 @@ test('declared stair overlaps cap room walls while roofs still govern uncovered 
     const wall = plan.walls.get('office-bottom');
     assert.equal(wall.undersideLimits.length, relation === 'none' ? 0 : 1);
     if (relation === 'none') continue;
-    const faces = walls.boxFaces(...wall.pos, ...wall.pos.map((value, index) => value + wall.size[index]));
-    const solids = walls.wallSolids(faces, walls.roofLimits(plan, plan.currentConfig), wall.roofOnly, wall.undersideLimits);
+    const faces = FloorPlanWallGeometry.boxFaces(...wall.pos, ...wall.pos.map((value, index) => value + wall.size[index]));
+    const solids = FloorPlanWallGeometry.wallSolids(faces, walls.roofLimits(plan, plan.currentConfig), wall.roofOnly, wall.undersideLimits);
     const vertices = solids.flat(2);
     const physical = vertices.map(([x, y, z]) => [plan.model.coordinateFrame === 'cartesian' ? -x : x, y, z]);
     assert.ok(physical.some(([x, , z]) => x < -2.1 && z > 3));
@@ -294,8 +294,8 @@ test('declared stair overlaps cap room walls while roofs still govern uncovered 
 
 test('slab removes only its concrete volume and preserves walls above, below and in openings', () => {
   const slab = { z: 3, thickness: 0.2, parts: [{ x: 0, y: 0, w: 2, l: 1 }] };
-  const source = walls.boxFaces(0, 0, 0, 2, 1, 5);
-  const result = walls.subtractSlabs([source], [slab]);
+  const source = FloorPlanWallGeometry.boxFaces(0, 0, 0, 2, 1, 5);
+  const result = FloorPlanWallGeometry.subtractSlabs([source], [slab]);
   assert.ok(Math.abs(volume(result) - 9.6) < 1e-8);
   assert.equal(result.length, 2);
   const levels = result.map(solid => {
@@ -304,20 +304,20 @@ test('slab removes only its concrete volume and preserves walls above, below and
   }).sort((a, b) => a[0] - b[0]);
   assert.deepEqual(levels, [[0, 2.8], [3, 5]]);
   const cutSlab = { ...slab, parts: [{ x: 0, y: 0, w: 0.5, l: 1 }, { x: 1.5, y: 0, w: 0.5, l: 1 }] };
-  assert.ok(Math.abs(volume(walls.subtractSlabs([source], [cutSlab])) - 9.8) < 1e-8);
-  assert.ok(Math.abs(volume(walls.subtractSlabs([source], [slab, slab])) - 9.6) < 1e-8);
-  const beside = walls.boxFaces(3, 0, 0, 4, 1, 5);
-  assert.deepEqual(walls.subtractSlabs([beside], [slab]), [beside]);
+  assert.ok(Math.abs(volume(FloorPlanWallGeometry.subtractSlabs([source], [cutSlab])) - 9.8) < 1e-8);
+  assert.ok(Math.abs(volume(FloorPlanWallGeometry.subtractSlabs([source], [slab, slab])) - 9.6) < 1e-8);
+  const beside = FloorPlanWallGeometry.boxFaces(3, 0, 0, 4, 1, 5);
+  assert.deepEqual(FloorPlanWallGeometry.subtractSlabs([beside], [slab]), [beside]);
 });
 
 test('roof-height living walls expose the slab through the full wall thickness', () => {
   const slab = { key: 'upper', z: 3.55, thickness: 0.15,
     parts: [{ x: 0, y: 0, w: 3.7, l: 2.5 }, { x: 0, y: 2.5, w: 3.7, l: 2.6 }] };
   for (const source of [
-    walls.boxFaces(-0.06, 0, 0.45, 0.06, 5.1, 6),
-    walls.boxFaces(0, -0.06, 0.45, 3.7, 0.06, 6),
+    FloorPlanWallGeometry.boxFaces(-0.06, 0, 0.45, 0.06, 5.1, 6),
+    FloorPlanWallGeometry.boxFaces(0, -0.06, 0.45, 3.7, 0.06, 6),
   ]) {
-    const result = walls.slabWallJunction([source], [slab], 0.12);
+    const result = FloorPlanWallGeometry.slabWallJunction([source], [slab], 0.12);
     const originalVolume = volume([source]);
     const length = source.flat().some(v => v[1] === 5.1) ? 5.1 : 3.7;
     assert.ok(Math.abs(volume(result.walls) - (originalVolume - length * 0.12 * 0.15)) < 1e-8);
@@ -332,8 +332,8 @@ test('roof-height living walls expose the slab through the full wall thickness',
 test('stair contact caps the full wall thickness even when its edge is offset', () => {
   for (const axis of [0, 1]) {
     const source = axis === 0
-      ? walls.boxFaces(-0.06, 0, 0, 0.06, 4, 3)
-      : walls.boxFaces(0, -0.06, 0, 4, 0.06, 3);
+      ? FloorPlanWallGeometry.boxFaces(-0.06, 0, 0, 0.06, 4, 3)
+      : FloorPlanWallGeometry.boxFaces(0, -0.06, 0, 4, 0.06, 3);
     const limit = {
       stairWallContact: true,
       bounds: axis === 0
@@ -342,7 +342,7 @@ test('stair contact caps the full wall thickness even when its edge is offset', 
       slopes: [[0, 0, 1, -2]],
     };
     const before = JSON.stringify(limit);
-    const result = walls.wallSolids(source, [], false, [limit], 0.12);
+    const result = FloorPlanWallGeometry.wallSolids(source, [], false, [limit], 0.12);
     assert.ok(Math.abs(volume(result) - 1.2) < 1e-8);
     for (const point of result.flat(2)) {
       const along = point[1 - axis];
@@ -439,7 +439,7 @@ test('central floor z1 raises room walls to the upper slab underside', () => {
   const wall = plan.walls.get('master-bedroom-right');
   assert.ok(Math.abs(wall.z1 - 3.51) < 1e-8);
   const [x, y, z] = wall.pos, [w, l, h] = wall.size;
-  const solids = walls.wallSolids(walls.boxFaces(x, y, z, x + w, y + l, z + h),
+  const solids = FloorPlanWallGeometry.wallSolids(FloorPlanWallGeometry.boxFaces(x, y, z, x + w, y + l, z + h),
     [], false, wall.undersideLimits, wall.thickness, wall.basePlane);
   assert.ok(Math.abs(Math.max(...solids.flat(2).map(p => p[2])) - 3.36) < 1e-8);
 });
@@ -453,10 +453,10 @@ test('adjacent split-level slabs do not create a second divider inside the bedro
   for (const side of ['left', 'right']) {
     const wall = plan.walls.get(`master-bedroom-${side}`);
     if (!wall) continue;
-    const polygons = walls.wallElevation({ from: wall.from.slice(0, 2), to: wall.to.slice(0, 2),
+    const polygons = FloorPlanWallGeometry.wallElevation({ from: wall.from.slice(0, 2), to: wall.to.slice(0, 2),
       thickness: wall.thickness, baseStart: wall.z0, baseEnd: wall.z0, top: wall.z1,
       undersideLimits: wall.undersideLimits }, [], true);
-    const edges = walls.elevationOutline(polygons);
+    const edges = FloorPlanWallGeometry.elevationOutline(polygons);
     const divider = bedroom.y0();
     for (let i = 0; i < edges.length; i += 2) {
       const [a, b] = [edges[i], edges[i + 1]];

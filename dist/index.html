@@ -2846,17 +2846,9 @@ window.FloorPlanOpeningGeometry = FloorPlanOpeningGeometry;
 const FloorPlanOpenings = {
   types: FloorPlanOpeningDefinitions.types,
 
-  windowAppearance(...args) {
-    return FloorPlanOpeningDefinitions.windowAppearance(...args);
-  },
-
-  windowDefaults(...args) {
-    return FloorPlanOpeningDefinitions.windowDefaults(...args);
-  },
-
   // Normalized coordinates keep facade symbols independent of scale and orientation.
   windowLines(opening) {
-    const { windowType, glazing: { columns, rows } } = this.windowAppearance(opening);
+    const { windowType, glazing: { columns, rows } } = FloorPlanOpeningDefinitions.windowAppearance(opening);
     const lines = [];
     for (let i = 1; i < columns; i += 1) lines.push({ points: [i / columns, 0, i / columns, 1], kind: "grid" });
     for (let i = 1; i < rows; i += 1) lines.push({ points: [0, i / rows, 1, i / rows], kind: "grid" });
@@ -2865,7 +2857,7 @@ const FloorPlanOpenings = {
     if (windowType === "awning") { symbol([0.1, 0.1, 0.5, 0.9]); symbol([0.5, 0.9, 0.9, 0.1]); }
     if (windowType === "tilt") { symbol([0.1, 0.9, 0.5, 0.1]); symbol([0.5, 0.1, 0.9, 0.9]); }
     if (windowType === "sliding") {
-      const direction = this.windowAppearance(opening).direction;
+      const direction = FloorPlanOpeningDefinitions.windowAppearance(opening).direction;
       if (direction === "up") {
         symbol([0.5, 0.85, 0.5, 0.15]);
         symbol([0.4, 0.3, 0.5, 0.15]);
@@ -2881,10 +2873,6 @@ const FloorPlanOpenings = {
       }
     }
     return lines;
-  },
-
-  doorAppearance(...args) {
-    return FloorPlanOpeningDefinitions.doorAppearance(...args);
   },
 
   transomForDoor(plan, door) {
@@ -2916,7 +2904,7 @@ const FloorPlanOpenings = {
       h: window.h + frame,
       z1: window.z1 + frame,
     };
-    window.components = this.doorComponents(window).map(component => ({
+    window.components = FloorPlanOpeningDefinitions.doorComponents(window).map(component => ({
       ...component, kind: component.kind === "leaf" ? "glass" : "frame",
     }));
     const glass = window.components.pop();
@@ -2928,10 +2916,6 @@ const FloorPlanOpenings = {
       { ...glass, [along]: glass[along] + paneWidth + mullion, w: paneWidth },
     );
     return window;
-  },
-
-  doorComponents(...args) {
-    return FloorPlanOpeningDefinitions.doorComponents(...args);
   },
 
   doorHandle(door) {
@@ -2948,7 +2932,7 @@ const FloorPlanOpenings = {
   },
 
   doorSymbol(opening) {
-    const { hinge, opens, angle } = this.doorAppearance(opening);
+    const { hinge, opens, angle } = FloorPlanOpeningDefinitions.doorAppearance(opening);
     const horizontal = ["top", "bottom"].includes(opening.wall);
     const width = opening.w;
     const end = hinge === "end";
@@ -3052,10 +3036,6 @@ const FloorPlanOpenings = {
     const windows = !active && plan.allWindows?.length ? plan.allWindows : plan.windows ?? [];
     return [...openings, ...windows].filter((entry) =>
       (!type || entry.type === type) && (!floor || entry.floorId === floor.id));
-  },
-
-  verticalDefaults(...args) {
-    return FloorPlanOpeningDefinitions.verticalDefaults(...args);
   },
 
   roomOpenings(plan, floorConfig) {
@@ -7815,7 +7795,7 @@ const FloorPlanFacadeElevation = {
       });
 
     const appendWallOutline = (polygons, className, id) => {
-      const edges = FloorPlanWalls.elevationOutline(polygons);
+      const edges = FloorPlanWallGeometry.elevationOutline(polygons);
       const outline = document.createElementNS(svgNamespace, "path");
       outline.setAttribute(
         "d",
@@ -7847,7 +7827,7 @@ const FloorPlanFacadeElevation = {
       top,
       roofOnly = false,
     ) => {
-      const polygons = FloorPlanWalls.roofSection(
+      const polygons = FloorPlanWallGeometry.roofSection(
         [
           [0, baseStart],
           [1, baseEnd],
@@ -7904,7 +7884,7 @@ const FloorPlanFacadeElevation = {
           (source) => source.roomId === roomId && source.side === facadeWall,
         ),
       );
-      const polygons = FloorPlanWalls.wallElevation(
+      const polygons = FloorPlanWallGeometry.wallElevation(
         {
           sourceRoomIds: wall?.sourceRoomIds ?? [roomId],
           from: side ? [depth, start] : [start, depth],
@@ -8165,7 +8145,7 @@ const FloorPlanFacadeElevation = {
       )
       .forEach(
         ({ wall, depth, startBase, endBase, startPoint, endPoint }) => {
-          const polygons = FloorPlanWalls.wallElevation(
+          const polygons = FloorPlanWallGeometry.wallElevation(
             {
               sourceRoomIds: wall.sourceRoomIds,
               from: startPoint,
@@ -8323,7 +8303,7 @@ const FloorPlanFacadeElevation = {
             component.kind === "glass"
           ) {
             const { glazing, framing } =
-              FloorPlanOpenings.windowAppearance(opening);
+              FloorPlanOpeningDefinitions.windowAppearance(opening);
             const leafStart = side ? component.y : component.x;
             const x0 = (leafStart - min + padding) * scale;
             const yTop = (floorHeight - component.z1 + padding) * scale;
@@ -8354,7 +8334,7 @@ const FloorPlanFacadeElevation = {
           }
         }
         if (opening.type === "window" && opening.leaves) {
-          const framing = FloorPlanOpenings.windowAppearance(opening).framing;
+          const framing = FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
           opening.components.forEach((component, leafIndex) => {
             const leafX = side ? component.y : component.x;
             const normalizedX = (leafX - start) / featureWidth;
@@ -8498,7 +8478,7 @@ const FloorPlanFacadeElevation = {
         const windowHeight = height * scale;
         featureGroup.dataset.windowType =
           opening.leaves?.length === 1 ? opening.leaves[0] : "composite";
-        const framing = FloorPlanOpenings.windowAppearance(opening).framing;
+        const framing = FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
         rect.style.stroke = framing.color;
         rect.style.strokeWidth = `${Math.max(1, framing.frame * scale)}`;
         rect.style.vectorEffect = "non-scaling-stroke";
@@ -9063,7 +9043,7 @@ const FloorPlan3DWalls = {
         const ownedOpenings = wall.pathSegment === undefined
           ? wallOpenings
           : wallOpenings.filter((opening) => opening.wallSegment === wall.pathSegment);
-        const openings = [...ownedOpenings, ...FloorPlanWalls.coincidentOpeningCuts(wall,
+        const openings = [...ownedOpenings, ...FloorPlanWallGeometry.coincidentOpeningCuts(wall,
           renderedOpenings)];
         const material = wall.color
           ? new context.THREE.MeshLambertMaterial({
@@ -9101,7 +9081,7 @@ const FloorPlan3DWalls = {
   },
 
   renderWindowGrid({ THREE, scene, opening, part, wall, alongX }) {
-    const { glazing: { columns, rows }, framing } = FloorPlanOpenings.windowAppearance(opening);
+    const { glazing: { columns, rows }, framing } = FloorPlanOpeningDefinitions.windowAppearance(opening);
     if (columns === 1 && rows === 1) return;
     const material = new THREE.MeshLambertMaterial({ color: framing.color });
     const thickness = Math.min(framing.mullion, part.w / columns / 5, part.h / rows / 5);
@@ -9142,7 +9122,7 @@ const FloorPlan3DWalls = {
     terrainProfile, buildingOffsetX, buildingOffsetY,
     windowMaterial, doorMaterial, finite, reportInvalid, roofLimits,
   }) {
-    roofLimits = FloorPlanWalls.roofLimitsForWall(roofLimits, wall);
+    roofLimits = FloorPlanWallGeometry.roofLimitsForWall(roofLimits, wall);
     const diagonal = wall.axis === "path";
     const angle = diagonal ? Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0]) : 0;
     const [x0, y0, z0] = diagonal ? [0, -wall.thickness / 2, wall.z0] : wall.pos;
@@ -9214,7 +9194,7 @@ const FloorPlan3DWalls = {
       });
       if (bottom < height) bands.push([bottom, height]);
       bands.forEach(([low, high]) => {
-        const faces = FloorPlanWalls.boxFaces(
+        const faces = FloorPlanWallGeometry.boxFaces(
           alongX ? x0 + start : x0, alongX ? y0 : y0 + start, z0 + low,
           alongX ? x0 + end : x0 + width, alongX ? y0 + depth : y0 + end, z0 + high,
         );
@@ -9222,11 +9202,11 @@ const FloorPlan3DWalls = {
           wall.from[0] + x * Math.cos(angle) - y * Math.sin(angle),
           wall.from[1] + x * Math.sin(angle) + y * Math.cos(angle), z,
         ])) : faces;
-        const solids = FloorPlanWalls.wallSolids(worldFaces, roofLimits, wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane);
+        const solids = FloorPlanWallGeometry.wallSolids(worldFaces, roofLimits, wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane);
         const visibleSolids = wall.base === "terrain" ? solids.flatMap((solid) =>
-          FloorPlanWalls.terrainSolids(solid, terrainProfile, { x: buildingOffsetX, y: buildingOffsetY })) : solids;
+          FloorPlanWallGeometry.terrainSolids(solid, terrainProfile, { x: buildingOffsetX, y: buildingOffsetY })) : solids;
         // Visibility toggles hide concrete without restoring intersecting walls.
-        const junction = FloorPlanWalls.slabWallJunction(visibleSolids, plan.allSlabs, wall.thickness);
+        const junction = FloorPlanWallGeometry.slabWallJunction(visibleSolids, plan.allSlabs, wall.thickness);
         for (const { slab, solids: extensions } of junction.extensions) {
           if (plan.hiddenSlabs?.has(slab.key)
             || (plan.selectedFloorIds && !plan.selectedFloorIds.has(String(slab.floorId)))
@@ -9270,7 +9250,7 @@ const FloorPlan3DWalls = {
     }
     const outlineGeometry = new THREE.BufferGeometry();
     outlineGeometry.setAttribute("position", new THREE.Float32BufferAttribute(
-      FloorPlanWalls.outlineSegments(wallSolids).flat(), 3,
+      FloorPlanWallGeometry.outlineSegments(wallSolids).flat(), 3,
     ));
     const outline = new THREE.LineSegments(
       outlineGeometry,
@@ -9314,7 +9294,7 @@ const FloorPlan3DWalls = {
           this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
           const frame = new THREE.Mesh(
             new THREE.BoxGeometry(alongX ? 0.025 : 0.04, alongX ? 0.04 : 0.025, part.h),
-            new THREE.MeshLambertMaterial({ color: FloorPlanOpenings.windowAppearance(opening).framing.color }),
+            new THREE.MeshLambertMaterial({ color: FloorPlanOpeningDefinitions.windowAppearance(opening).framing.color }),
           );
           frame.position.set(alongX ? part.x : wall.from[0], alongX ? wall.from[1] : part.y, part.z0 + part.h / 2);
           scene.add(frame);
@@ -9542,11 +9522,11 @@ const FloorPlan3DElements = {
         // Keep the space below the flight open. The underside follows the
         // same ideal inclined plane used to limit walls, without a guessed
         // structural thickness.
-        const faces = FloorPlanWalls.boxFaces(
+        const faces = FloorPlanWallGeometry.boxFaces(
           center[0] - dimensions[0] / 2, center[1] - dimensions[1] / 2, z0,
           center[0] + dimensions[0] / 2, center[1] + dimensions[1] / 2, z0 + stepHeight,
         );
-        const solid = solidStair ? faces : FloorPlanWalls.clipSolid(faces,
+        const solid = solidStair ? faces : FloorPlanWallGeometry.clipSolid(faces,
           FloorPlanWalls.stairUndersidePlane(stair).map((value) => -value));
         const vertices = [];
         solid.forEach((face) => {
@@ -12004,10 +11984,6 @@ window.FloorPlanWallGeometry = FloorPlanWallGeometry;
 
 
 const FloorPlanWalls = {
-  coincidentOpeningCuts(...args) {
-    return FloorPlanWallGeometry.coincidentOpeningCuts(...args);
-  },
-
   itemRoomBounds(plan, roomId, { ignoreStairId } = {}) {
     const room = plan.getRoomGeometry(roomId);
     const floor = plan.roomFloorConfigs.get(roomId);
@@ -12203,18 +12179,6 @@ const FloorPlanWalls = {
     return limits;
   },
 
-  wallSolids(...args) {
-    return FloorPlanWallGeometry.wallSolids(...args);
-  },
-
-  subtractSlabs(...args) {
-    return FloorPlanWallGeometry.subtractSlabs(...args);
-  },
-
-  slabWallJunction(...args) {
-    return FloorPlanWallGeometry.slabWallJunction(...args);
-  },
-
   overlappingStairLimits(plan, roomId, definition, part, padding = 0) {
     const targets = new Set([roomId]);
     const floorZ = part?.z0 ?? plan.getRoomGeometry(roomId).z0();
@@ -12248,40 +12212,6 @@ const FloorPlanWalls = {
       .map(limit => ({ ...limit, stairWallContact: true })) : [];
   },
 
-  // Trim the lower surface in strips at every terrain-profile break.
-  terrainSolids(...args) {
-    return FloorPlanWallGeometry.terrainSolids(...args);
-  },
-
-  // Clip a convex solid, closing the cut with a face ordered around its normal.
-  clipSolid(...args) {
-    return FloorPlanWallGeometry.clipSolid(...args);
-  },
-
-  outlineSegments(...args) {
-    return FloorPlanWallGeometry.outlineSegments(...args);
-  },
-
-  roofSolids(...args) {
-    return FloorPlanWallGeometry.roofSolids(...args);
-  },
-
-  elevationOutline(...args) {
-    return FloorPlanWallGeometry.elevationOutline(...args);
-  },
-
-  wallElevation(...args) {
-    return FloorPlanWallGeometry.wallElevation(...args);
-  },
-
-  roofSection(...args) {
-    return FloorPlanWallGeometry.roofSection(...args);
-  },
-
-  roofLimitsForWall(...args) {
-    return FloorPlanWallGeometry.roofLimitsForWall(...args);
-  },
-
   roofLimits(plan, config = null) {
     const roofs = config
       ? [...(config.roofs ?? []), ...(config.floors ?? []).flatMap((floor) =>
@@ -12310,10 +12240,6 @@ const FloorPlanWalls = {
         return [];
       }
     });
-  },
-
-  boxFaces(...args) {
-    return FloorPlanWallGeometry.boxFaces(...args);
   },
 
   insetStairWallPath(points, footprints, thickness, alignment = "inside", inset = 0) {
@@ -12541,9 +12467,9 @@ const FloorPlanWalls = {
     if (wall.z0 >= floorZ - 1e-9 || wall.z1 <= floorZ + 1e-9) return [];
     const [x, y] = wall.pos;
     const [w, l] = wall.size;
-    const solids = this.wallSolids(
-      this.boxFaces(x, y, floorZ, x + w, y + l, wall.z1),
-      this.roofLimitsForWall(roofs, wall), wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane,
+    const solids = FloorPlanWallGeometry.wallSolids(
+      FloorPlanWallGeometry.boxFaces(x, y, floorZ, x + w, y + l, wall.z1),
+      FloorPlanWallGeometry.roofLimitsForWall(roofs, wall), wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane,
     );
     const axis = wall.axis === "x" ? 0 : 1;
     const intervals = solids.filter((solid) => solid.flat().some((point) => point[2] > floorZ + 1e-9))
@@ -12964,7 +12890,7 @@ const FloorPlanWalls = {
         wall.geometryParts = this.geometryParts(wall).map((part) => ({ ...part, ...scopeFields, roofOnly, undersideLimits }));
         if (roofOnly) {
           const covered = resolvedPoints.slice(0, -1).some((from, i) =>
-            this.roofSection([[0, baseZ], [1, baseZ], [1, topZ], [0, topZ]],
+            FloorPlanWallGeometry.roofSection([[0, baseZ], [1, baseZ], [1, topZ], [0, topZ]],
               from, resolvedPoints[i + 1], roofLimits, true).length > 0);
           if (!covered) throw new Error('A parede com top: "roofs" não encontra nenhum telhado acima da base ao longo do seu caminho');
         }
@@ -13847,11 +13773,6 @@ const FloorPlanReferences = {
     const globalGuides = config.floors ? (config.guides ?? []) : [];
     return [...globalGuides, ...(floorConfig.guides ?? [])];
   },
-
-  prepareGlobalLists(...args) {
-    return FloorPlanFloorFeatures.prepareGlobalLists(...args);
-  },
-
 
 };
 
@@ -15303,7 +15224,7 @@ const FloorPlanLists = {
         window.to === "exterior"
           ? "EXTERIOR"
           : plan.roomDefinitions.get(window.to)?.label || window.to;
-      const appearance = FloorPlanOpenings.windowAppearance(window);
+      const appearance = FloorPlanOpeningDefinitions.windowAppearance(window);
       const movements = (window.leaves ?? [appearance.windowType])
         .map((leaf) => FloorPlanOpenings.types[leaf] ?? leaf)
         .join(", ");
@@ -19792,10 +19713,6 @@ class FloorPlan {
 
   visibleGuides(config, floorConfig) {
     return FloorPlanReferences.visibleGuides(this, config, floorConfig);
-  }
-
-  prepareGlobalLists(config, floorFeatures) {
-    return FloorPlanReferences.prepareGlobalLists(this, config, floorFeatures);
   }
 
   createRoomReference(id) {

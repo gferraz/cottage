@@ -9,7 +9,8 @@ test("3D walls reuse rendered openings and report a failed wall while continuing
   const reports = [], rendered = [];
   const walls = vm.runInNewContext(fs.readFileSync("src/views/3d/walls.js", "utf8") + "\nFloorPlan3DWalls;", {
     window: {},
-    FloorPlanWalls: { roofLimits: () => [], coincidentOpeningCuts: () => [] },
+    FloorPlanWalls: { roofLimits: () => [] },
+    FloorPlanWallGeometry: { coincidentOpeningCuts: () => [] },
     FloorPlanOpenings: { rendered: () => { openingReads++; return []; } },
   });
   walls.renderRoomWall = ({ wall }) => {

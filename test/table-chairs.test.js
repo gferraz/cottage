@@ -86,7 +86,7 @@ test('static references and global lists include chairs even when the table refe
   assert.ok(plan.references.has('table-chair-8'));
   close(plan.references.get('table-chair-1').z0(), 3);
   Object.assign(plan, { roomDefinitions: new Map(), roomReferences: new Map() });
-  FloorPlanReferences.prepareGlobalLists(plan, { floors: [floor] });
+  FloorPlanFloorFeatures.prepareGlobalLists(plan, { floors: [floor] });
   assert.equal(plan.allItems.filter(item => item.classes?.includes('chair')).length, 8);
 });
 

@@ -195,11 +195,6 @@ const FloorPlanReferences = {
     return [...globalGuides, ...(floorConfig.guides ?? [])];
   },
 
-  prepareGlobalLists(...args) {
-    return FloorPlanFloorFeatures.prepareGlobalLists(...args);
-  },
-
-
 };
 
 window.FloorPlanReferences = FloorPlanReferences;

@@ -266,7 +266,7 @@ test("global list preparation cannot leak a floor context when item collection t
   const broken = Object.defineProperty({ id: "upper", z0: 9 }, "items", {
     get() { throw new Error("broken item collection"); },
   });
-  assert.throws(() => plan.prepareGlobalLists({ floors: [
+  assert.throws(() => FloorPlanFloorFeatures.prepareGlobalLists(plan, { floors: [
     { id: "ground", z0: 2, items: [] }, broken,
   ] }), /broken item collection/);
   assert.equal(plan.currentFloorHeight, 17);
@@ -395,7 +395,7 @@ test("headroom results are prepared for every floor regardless of selected floor
   config.roofs = [{ id: "roof", type: "gable", orientation: "longitudinal",
     base: "room", pitch: 45, z0: 9 }];
   const plan = prepare(config);
-  plan.prepareGlobalLists(plan.currentConfig);
+  FloorPlanFloorFeatures.prepareGlobalLists(plan, plan.currentConfig);
   plan.currentFloorId = "ground";
   const hidden = FloorPlanHeadroom.prepare(plan);
   assert.equal(hidden.size, 3);
@@ -416,7 +416,7 @@ test("global communications are prepared without drawing and remain independent 
     ["test/fixtures/archive/cottage-ferraz-cesar-garage-transverse.json5", 14, 8],
   ]) {
     const plan = prepare(FloorPlanParser.parse(fs.readFileSync(path.join(__dirname, "..", file), "utf8")));
-    plan.prepareGlobalLists(plan.currentConfig);
+    FloorPlanFloorFeatures.prepareGlobalLists(plan, plan.currentConfig);
     plan.currentFloorId = "ground";
     const first = FloorPlanCommunications.prepare(plan);
     assert.equal(first.filter((entry) => entry.floorId === "ground").length, groundCount);

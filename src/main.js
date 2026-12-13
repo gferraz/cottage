@@ -449,10 +449,6 @@ class FloorPlan {
     return FloorPlanReferences.visibleGuides(this, config, floorConfig);
   }
 
-  prepareGlobalLists(config, floorFeatures) {
-    return FloorPlanReferences.prepareGlobalLists(this, config, floorFeatures);
-  }
-
   createRoomReference(id) {
     return FloorPlanRoomGeometry.createRoomReference(this, id);
   }

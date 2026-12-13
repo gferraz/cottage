@@ -30,7 +30,7 @@ test('bay window generates exact floor area, three windows and a full-height sha
   assert.equal(opening.z0, 0.45);
   assert.equal(opening.h, 3);
   assert.ok(Math.abs(opening.w - 2.4) < 1e-8);
-  const cuts = FloorPlanWalls.coincidentOpeningCuts(plan.walls.get('living-top'), [opening]);
+  const cuts = FloorPlanWallGeometry.coincidentOpeningCuts(plan.walls.get('living-top'), [opening]);
   assert.equal(cuts.length, 1);
   assert.equal(cuts[0].element, null);
   const slabArea = plan.allSlabs[0].parts.reduce((sum, part) => sum + FloorPlanGeometryOperations.area(FloorPlanGeometryOperations.footprint(part)), 0);
@@ -151,11 +151,11 @@ test('bay roof exports exact metrics and diagonal roof edges to DXF', () => {
     let faces;
     if (wall.axis === 'path') {
       const dx = wall.to[0] - wall.from[0], dy = wall.to[1] - wall.from[1], length = Math.hypot(dx, dy);
-      faces = FloorPlanWalls.boxFaces(0, -wall.thickness / 2, wall.z0, length, wall.thickness / 2, wall.z1)
+      faces = FloorPlanWallGeometry.boxFaces(0, -wall.thickness / 2, wall.z0, length, wall.thickness / 2, wall.z1)
         .map(face => face.map(([x, y, z]) => [wall.from[0] + x * dx / length - y * dy / length,
           wall.from[1] + x * dy / length + y * dx / length, z]));
-    } else faces = FloorPlanWalls.boxFaces(wall.x, wall.y, wall.z0, wall.x + wall.w, wall.y + wall.l, wall.z1);
-    const solids = FloorPlanWalls.wallSolids(faces, [], false, wall.undersideLimits);
+    } else faces = FloorPlanWallGeometry.boxFaces(wall.x, wall.y, wall.z0, wall.x + wall.w, wall.y + wall.l, wall.z1);
+    const solids = FloorPlanWallGeometry.wallSolids(faces, [], false, wall.undersideLimits);
     assert.ok(solids.length);
     for (const vertex of solids.flat(2)) {
       for (const [a, b, c, d] of g.slopes) assert.ok(a * vertex[0] + b * vertex[1] + c * vertex[2] + d < 1e-7);
@@ -189,15 +189,15 @@ test('low bay roof leaves the parent wall above the connecting opening at full h
   assert.ok(opening.z1 < wall.z1);
   const roofs = FloorPlanWalls.roofLimits(plan);
   assert.equal(roofs[0].bayRoomId, 'bay');
-  const parentLimits = FloorPlanWalls.roofLimitsForWall(roofs, wall);
+  const parentLimits = FloorPlanWallGeometry.roofLimitsForWall(roofs, wall);
   assert.deepEqual(parentLimits, []);
-  const faces = FloorPlanWalls.boxFaces(wall.x, wall.y, opening.z1,
+  const faces = FloorPlanWallGeometry.boxFaces(wall.x, wall.y, opening.z1,
     wall.x + wall.w, wall.y + wall.l, wall.z1);
-  assert.deepEqual(FloorPlanWalls.wallSolids(faces, parentLimits, false, wall.undersideLimits), [faces]);
-  const elevation = FloorPlanWalls.wallElevation({ from: wall.from, to: wall.to, thickness: wall.thickness,
+  assert.deepEqual(FloorPlanWallGeometry.wallSolids(faces, parentLimits, false, wall.undersideLimits), [faces]);
+  const elevation = FloorPlanWallGeometry.wallElevation({ from: wall.from, to: wall.to, thickness: wall.thickness,
     baseStart: opening.z1, baseEnd: opening.z1, top: wall.z1, sourceRoomIds: wall.sourceRoomIds }, roofs, false);
   const area = elevation.reduce((sum, polygon) => sum + FloorPlanGeometryOperations.area(polygon), 0);
   assert.ok(Math.abs(area - wall.w * (wall.z1 - opening.z1)) < 1e-7);
   for (const own of [...plan.walls.values()].filter(wall => wall.bayFace))
-    assert.equal(FloorPlanWalls.roofLimitsForWall(roofs, own).length, 1);
+    assert.equal(FloorPlanWallGeometry.roofLimitsForWall(roofs, own).length, 1);
 });

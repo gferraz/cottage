@@ -466,6 +466,7 @@ O endereço padrão é https://gferraz.github.io/cottage/.
 
 - `src/floor-plan.html`: shell e interface da aplicação; o build incorpora as folhas de estilo carregadas em `dist/index.html`.
 - `src/module-manifest.json`: ordem única dos módulos da aplicação, usada pelo loader, build e helper de testes.
+- A marca `nodeSafe` nesse manifesto significa que o script pode ser avaliado em Node; métodos ainda podem usar APIs do DOM quando chamados.
 - `src/config/module-loader.js`: carrega a lista do manifesto na versão-fonte servida por HTTP.
 - `src/floor-plan.css`: estilos da aplicação.
 - `src/main.js`: fachada pública `FloorPlan` e orquestração no navegador.

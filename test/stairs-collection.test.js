@@ -11,7 +11,7 @@ const prepare = (config) => {
     currentFloorHeight: 0, catalog: FloorPlanCatalog, walls: new Map(), independentWalls: new Map(),
   });
   plan.prepareRoomReferences(model.config);
-  plan.prepareGlobalLists(model.config);
+  FloorPlanFloorFeatures.prepareGlobalLists(plan, model.config);
   return plan;
 };
 

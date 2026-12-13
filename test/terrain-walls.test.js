@@ -19,7 +19,7 @@ test("terrain-based walls follow plateaus and slopes in both axes after building
   for (const axis of ["x", "y"]) {
     const bounds = axis === "x" ? [0, 0, -6, 4, 0.12, 0] : [0, 0, -6, 0.12, 4, 0];
     const site = reference(axis);
-    const solids = walls.terrainSolids(walls.boxFaces(...bounds), site, { x: 10, y: 20 });
+    const solids = FloorPlanWallGeometry.terrainSolids(FloorPlanWallGeometry.boxFaces(...bounds), site, { x: 10, y: 20 });
     assert.equal(solids.length, 2);
     assert.ok(Math.abs(volume(solids) - (2 * 0.45 + 2 * (0.45 + 0.9) / 2) * 0.12) < 1e-8);
     for (const [x, y, z] of solids.flat(2)) {
@@ -31,18 +31,18 @@ test("terrain-based walls follow plateaus and slopes in both axes after building
 
 test("terrain at or above the wall top leaves no visible wall", () => {
   const site = { frontY: 0, rearY: 4, frontZ: 0.1, rearZ: 0.1 };
-  assert.deepEqual(walls.terrainSolids(walls.boxFaces(0, 0, -6, 4, 0.12, 0), site), []);
+  assert.deepEqual(FloorPlanWallGeometry.terrainSolids(FloorPlanWallGeometry.boxFaces(0, 0, -6, 4, 0.12, 0), site), []);
 });
 
 test("terrain clipping retains clamped ends and legacy cadastral slopes", () => {
   const site = { frontY: 1, rearY: 3, frontZ: -1, rearZ: -3 };
-  const solids = walls.terrainSolids(walls.boxFaces(0, 0, -6, 0.12, 4, 0), site);
+  const solids = FloorPlanWallGeometry.terrainSolids(FloorPlanWallGeometry.boxFaces(0, 0, -6, 0.12, 4, 0), site);
   assert.equal(solids.length, 3);
   assert.ok(Math.abs(volume(solids) - 0.12 * (1 + 4 + 3)) < 1e-8);
 });
 
 test("facade base includes intermediate terrain breaks rather than a straight endpoint ramp", () => {
-  const polygons = walls.wallElevation({ from: [0, 0], to: [0, 4], thickness: 0.12,
+  const polygons = FloorPlanWallGeometry.wallElevation({ from: [0, 0], to: [0, 4], thickness: 0.12,
     baseStart: -6, baseEnd: -6, top: 0, terrainReference: reference("y"), terrainOffset: { x: 10, y: 20 } }, [], true);
   assert.ok(polygons.flat().some(([y, z]) => Math.abs(y - 2) < 1e-8 && Math.abs(z + 0.45) < 1e-8));
   assert.ok(polygons.flat().some(([y, z]) => Math.abs(y - 4) < 1e-8 && Math.abs(z + 0.9) < 1e-8));
@@ -87,7 +87,7 @@ test("terrain walls follow both lateral profiles", () => {
     { x: 0, profile: [{ y: 0, z: -1 }, { y: 4, z: -1 }] },
     { x: 4, profile: [{ y: 0, z: -3 }, { y: 4, z: -3 }] }
   ] }) };
-  const solids = walls.terrainSolids(walls.boxFaces(0, 0, -5, 4, 0.1, 0), site);
+  const solids = FloorPlanWallGeometry.terrainSolids(FloorPlanWallGeometry.boxFaces(0, 0, -5, 4, 0.1, 0), site);
   assert.ok(Math.abs(volume(solids) - 0.8) < 1e-8);
   for (const [x, y, z] of solids.flat(2)) assert.ok(z >= FloorPlanTerrainGeometry.elevationAt(site, x, y) - 1e-8);
 });

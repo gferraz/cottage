@@ -977,7 +977,7 @@ const FloorPlanFacadeElevation = {
       });
 
     const appendWallOutline = (polygons, className, id) => {
-      const edges = FloorPlanWalls.elevationOutline(polygons);
+      const edges = FloorPlanWallGeometry.elevationOutline(polygons);
       const outline = document.createElementNS(svgNamespace, "path");
       outline.setAttribute(
         "d",
@@ -1009,7 +1009,7 @@ const FloorPlanFacadeElevation = {
       top,
       roofOnly = false,
     ) => {
-      const polygons = FloorPlanWalls.roofSection(
+      const polygons = FloorPlanWallGeometry.roofSection(
         [
           [0, baseStart],
           [1, baseEnd],
@@ -1066,7 +1066,7 @@ const FloorPlanFacadeElevation = {
           (source) => source.roomId === roomId && source.side === facadeWall,
         ),
       );
-      const polygons = FloorPlanWalls.wallElevation(
+      const polygons = FloorPlanWallGeometry.wallElevation(
         {
           sourceRoomIds: wall?.sourceRoomIds ?? [roomId],
           from: side ? [depth, start] : [start, depth],
@@ -1327,7 +1327,7 @@ const FloorPlanFacadeElevation = {
       )
       .forEach(
         ({ wall, depth, startBase, endBase, startPoint, endPoint }) => {
-          const polygons = FloorPlanWalls.wallElevation(
+          const polygons = FloorPlanWallGeometry.wallElevation(
             {
               sourceRoomIds: wall.sourceRoomIds,
               from: startPoint,
@@ -1485,7 +1485,7 @@ const FloorPlanFacadeElevation = {
             component.kind === "glass"
           ) {
             const { glazing, framing } =
-              FloorPlanOpenings.windowAppearance(opening);
+              FloorPlanOpeningDefinitions.windowAppearance(opening);
             const leafStart = side ? component.y : component.x;
             const x0 = (leafStart - min + padding) * scale;
             const yTop = (floorHeight - component.z1 + padding) * scale;
@@ -1516,7 +1516,7 @@ const FloorPlanFacadeElevation = {
           }
         }
         if (opening.type === "window" && opening.leaves) {
-          const framing = FloorPlanOpenings.windowAppearance(opening).framing;
+          const framing = FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
           opening.components.forEach((component, leafIndex) => {
             const leafX = side ? component.y : component.x;
             const normalizedX = (leafX - start) / featureWidth;
@@ -1660,7 +1660,7 @@ const FloorPlanFacadeElevation = {
         const windowHeight = height * scale;
         featureGroup.dataset.windowType =
           opening.leaves?.length === 1 ? opening.leaves[0] : "composite";
-        const framing = FloorPlanOpenings.windowAppearance(opening).framing;
+        const framing = FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
         rect.style.stroke = framing.color;
         rect.style.strokeWidth = `${Math.max(1, framing.frame * scale)}`;
         rect.style.vectorEffect = "non-scaling-stroke";

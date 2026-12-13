@@ -8,9 +8,9 @@ const fs = require("node:fs");
 // unchanged in tests.
 globalThis.window = globalThis;
 
-// The manifest marks scripts that are safe to evaluate in Node. Their methods
-// may still use DOM APIs when called; tests that call those methods provide
-// the needed DOM fixture.
+// nodeSafe means the classic script can be evaluated in Node. It does not
+// promise that every method is DOM-free; callers provide a DOM fixture when
+// invoking methods that use browser APIs.
 const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/module-manifest.json"), "utf8"));
 const loadedModules = manifest.filter((entry) => entry.nodeSafe).map(({ src }) => src.split("?")[0]);
 

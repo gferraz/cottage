@@ -21,7 +21,7 @@ test('opening finds a shared wall declared only by the neighboring room', () => 
   plan.walls.set('duplicate', { ...sharedWall, id: 'duplicate' });
   assert.throws(() => walls.resolveRoomSide(plan, 'office', 'right', opening), /Mais de uma parede/);
 });
-const box = () => walls.boxFaces(0, 0, 0, 10, 1, 8);
+const box = () => FloorPlanWallGeometry.boxFaces(0, 0, 0, 10, 1, 8);
 test('roof-limited perimeter walls retain their full thickness below unchanged slopes', () => {
   const roof = {
     bounds: [[-1, 0, 0, 0], [1, 0, 0, -4], [0, -1, 0, 0], [0, 1, 0, -5]],
@@ -35,19 +35,19 @@ test('roof-limited perimeter walls retain their full thickness below unchanged s
       [[-half, 0, 0, half, 5, 8], 0],
       [[4 - half, 0, 0, 4 + half, 5, 8], 0],
     ]) {
-      const faces = walls.boxFaces(...bounds);
-      const solids = walls.wallSolids(faces, [roof], true, [], thickness);
+      const faces = FloorPlanWallGeometry.boxFaces(...bounds);
+      const solids = FloorPlanWallGeometry.wallSolids(faces, [roof], true, [], thickness);
       const points = solids.flat(2);
       const across = points.map((point) => point[axis]);
       assert.ok(Math.abs(Math.max(...across) - Math.min(...across) - thickness) < 1e-8);
       assert.ok(points.every(([x, , z]) => z <= Math.min(x + 3, 7 - x) + 1e-8));
       assert.ok(points.some(([, , z]) => z > 2.8));
       // Expansion must not create walls beyond the roof plus its half-wall margin.
-      assert.equal(walls.wallSolids(walls.boxFaces(-1, 0, 0, -0.5, 5, 8),
+      assert.equal(FloorPlanWallGeometry.wallSolids(FloorPlanWallGeometry.boxFaces(-1, 0, 0, -0.5, 5, 8),
         [roof], true, [], thickness).length, 0);
     }
   }
-  const elevation = walls.wallElevation({ from: [0, 0], to: [0, 5], thickness: 0.12,
+  const elevation = FloorPlanWallGeometry.wallElevation({ from: [0, 0], to: [0, 5], thickness: 0.12,
     baseStart: 0, baseEnd: 0, top: 8, roofOnly: true }, [roof], false);
   const xs = elevation.flat().map(([x]) => x);
   assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 0.12) < 1e-8);
@@ -67,7 +67,7 @@ const volume = (solids) => solids.reduce((sum, faces) => sum + Math.abs(faces.re
 }, 0))/6, 0);
 
 test('partial roof preserves uncovered wall and follows both slopes', () => {
-  const solids = walls.roofSolids(box(), [roof]);
+  const solids = FloorPlanWallGeometry.roofSolids(box(), [roof]);
   assert.ok(Math.abs(volume(solids) - 59) < 1e-8);
   solids.flat(2).forEach(([x, , z]) => {
     if (x > 2 + 1e-8 && x < 8 - 1e-8) assert.ok(z <= Math.min(x + 1, 11 - x) + 1e-8);
@@ -75,16 +75,16 @@ test('partial roof preserves uncovered wall and follows both slopes', () => {
 });
 test('overlapping roofs apply the highest ceiling', () => {
   const lower = { ...roof, slopes: [[0, 0, 1, -2]] };
-  assert.ok(Math.abs(volume(walls.roofSolids(box(), [roof, lower])) - 59) < 1e-8);
+  assert.ok(Math.abs(volume(FloorPlanWallGeometry.roofSolids(box(), [roof, lower])) - 59) < 1e-8);
 });
 test('roof outside wall and coplanar boundary leave its volume intact', () => {
   const outside = { ...roof, bounds: [[1, 0, 0, 0]] };
-  assert.equal(volume(walls.roofSolids(box(), [outside])), 80);
-  assert.equal(volume(walls.roofSolids(box(), [])), 80);
+  assert.equal(volume(FloorPlanWallGeometry.roofSolids(box(), [outside])), 80);
+  assert.equal(volume(FloorPlanWallGeometry.roofSolids(box(), [])), 80);
 });
 test('roof below the base removes covered volume without inverted faces', () => {
   const below = { ...roof, slopes: [[0, 0, 1, 1]] };
-  assert.ok(Math.abs(volume(walls.roofSolids(box(), [below])) - 32) < 1e-8);
+  assert.ok(Math.abs(volume(FloorPlanWallGeometry.roofSolids(box(), [below])) - 32) < 1e-8);
 });
 
 test('transverse roof clips across wall thickness and closes the cut', () => {
@@ -92,7 +92,7 @@ test('transverse roof clips across wall thickness and closes the cut', () => {
     bounds: [[-1, 0, 0, -1], [1, 0, 0, -11], [0, -1, 0, 0], [0, 1, 0, -1]],
     slopes: [[0, -1, 1, -2], [0, 1, 1, -3]],
   };
-  const solids = walls.roofSolids(box(), [transverse]);
+  const solids = FloorPlanWallGeometry.roofSolids(box(), [transverse]);
   assert.ok(Math.abs(volume(solids) - 22.5) < 1e-8);
   solids.flat(2).forEach(([, y, z]) => assert.ok(z <= Math.min(y + 2, 3 - y) + 1e-8));
 });
@@ -103,7 +103,7 @@ test('diagonal wall solids are clipped in world coordinates', () => {
     bounds: [[-1, 0, 0, -20], [1, 0, 0, -20], [0, -1, 0, -20], [0, 1, 0, -20]],
     slopes: [[0, 0, 1, -3]],
   };
-  assert.ok(Math.abs(volume(walls.roofSolids(diagonal, [limit])) - 60) < 1e-8);
+  assert.ok(Math.abs(volume(FloorPlanWallGeometry.roofSolids(diagonal, [limit])) - 60) < 1e-8);
 });
 
 const sectionArea = (polygons) => polygons.reduce((sum, polygon) => sum + Math.abs(polygon.reduce((area, [x, z], i) => {
@@ -112,41 +112,41 @@ const sectionArea = (polygons) => polygons.reduce((sum, polygon) => sum + Math.a
 }, 0)) / 2, 0);
 
 test('elevation retains uncovered ends and follows the ridge inside the wall span', () => {
-  const polygons = walls.roofSection([[0, 0], [1, 0], [1, 8], [0, 8]], [0, 0], [10, 0], [roof]);
+  const polygons = FloorPlanWallGeometry.roofSection([[0, 0], [1, 0], [1, 8], [0, 8]], [0, 0], [10, 0], [roof]);
   assert.ok(Math.abs(sectionArea(polygons) - 5.9) < 1e-8);
   assert.ok(polygons.flat().some(([t, z]) => Math.abs(t - 0.5) < 1e-8 && Math.abs(z - 6) < 1e-8));
 });
 test('elevation uses the highest roof and leaves walls at other depths intact', () => {
   const polygon = [[0, 0], [1, 0], [1, 8], [0, 8]];
   const lower = { ...roof, slopes: [[0, 0, 1, -2]] };
-  assert.ok(Math.abs(sectionArea(walls.roofSection(polygon, [0, 0], [10, 0], [roof, lower])) - 5.9) < 1e-8);
-  assert.equal(sectionArea(walls.roofSection(polygon, [0, 4], [10, 4], [roof])), 8);
+  assert.ok(Math.abs(sectionArea(FloorPlanWallGeometry.roofSection(polygon, [0, 0], [10, 0], [roof, lower])) - 5.9) < 1e-8);
+  assert.equal(sectionArea(FloorPlanWallGeometry.roofSection(polygon, [0, 4], [10, 4], [roof])), 8);
 });
 test('elevation clips diagonal walls with sloping bases and removes covered walls above roof', () => {
   const limit = { bounds: [], slopes: [[0, 0, 1, -3]] };
-  const polygons = walls.roofSection([[0, 0], [1, 1], [1, 8], [0, 8]], [0, 0], [10, 10], [limit]);
+  const polygons = FloorPlanWallGeometry.roofSection([[0, 0], [1, 1], [1, 8], [0, 8]], [0, 0], [10, 10], [limit]);
   assert.ok(Math.abs(sectionArea(polygons) - 2.5) < 1e-8);
-  assert.deepEqual(walls.roofSection([[0, 4], [1, 4], [1, 8], [0, 8]], [0, 0], [10, 0], [limit]), []);
+  assert.deepEqual(FloorPlanWallGeometry.roofSection([[0, 4], [1, 4], [1, 8], [0, 8]], [0, 0], [10, 0], [limit]), []);
 });
 test('wall exactly on the roof footprint boundary is still clipped once', () => {
   const polygon = [[0, 0], [1, 0], [1, 8], [0, 8]];
   const boundedRoof = { ...roof, bounds: [[-1, 0, 0, 2], [1, 0, 0, -8], [0, -1, 0, 0], [0, 1, 0, -1]] };
-  assert.ok(Math.abs(sectionArea(walls.roofSection(polygon, [0, 0], [10, 0], [boundedRoof])) - 5.9) < 1e-8);
+  assert.ok(Math.abs(sectionArea(FloorPlanWallGeometry.roofSection(polygon, [0, 0], [10, 0], [boundedRoof])) - 5.9) < 1e-8);
 });
 
 test('roof top omits uncovered portions in solids and elevations', () => {
-  assert.ok(Math.abs(volume(walls.roofSolids(box(), [roof], true)) - 27) < 1e-8);
+  assert.ok(Math.abs(volume(FloorPlanWallGeometry.roofSolids(box(), [roof], true)) - 27) < 1e-8);
   const polygon = [[0, 0], [1, 0], [1, 8], [0, 8]];
-  assert.ok(Math.abs(sectionArea(walls.roofSection(polygon, [0, 0], [10, 0], [roof], true)) - 2.7) < 1e-8);
-  assert.deepEqual(walls.roofSolids(box(), [], true), []);
-  assert.deepEqual(walls.roofSection(polygon, [0, 4], [10, 4], [roof], true), []);
+  assert.ok(Math.abs(sectionArea(FloorPlanWallGeometry.roofSection(polygon, [0, 0], [10, 0], [roof], true)) - 2.7) < 1e-8);
+  assert.deepEqual(FloorPlanWallGeometry.roofSolids(box(), [], true), []);
+  assert.deepEqual(FloorPlanWallGeometry.roofSection(polygon, [0, 4], [10, 4], [roof], true), []);
 });
 
 test('roof coverage is the union of footprints, with the highest overlapping slope', () => {
   const second = { bounds: [[-1, 0, 0, 6], [1, 0, 0, -10]], slopes: [[0, 0, 1, -2]] };
-  const result = walls.roofSolids(box(), [roof, second], true);
+  const result = FloorPlanWallGeometry.roofSolids(box(), [roof, second], true);
   assert.ok(Math.abs(volume(result) - 31) < 1e-8);
-  assert.ok(Math.abs(volume(walls.roofSolids(box(), [second, roof], true)) - 31) < 1e-8);
+  assert.ok(Math.abs(volume(FloorPlanWallGeometry.roofSolids(box(), [second, roof], true)) - 31) < 1e-8);
 });
 
 const normalizeRoofWall = (withRoof = true, points = [[0, 0], [4, 0]], geometry = { path: { points } }, resolve = Number, defaults = undefined) => {
@@ -285,14 +285,14 @@ test('elevation projects the full wall thickness at an overlapping roof boundary
   const low = { bounds: [[-1, 0, 0, -1], [1, 0, 0, -5], [0, -1, 0, 0], [0, 1, 0, -4]], slopes: [[0, 0, 1, -3]] };
   const high = { bounds: [[-1, 0, 0, -1], [1, 0, 0, -5], [0, -1, 0, -1], [0, 1, 0, -4]], slopes: [[0, 0, 1, -6]] };
   const wall = { from: [0, 0], to: [4, 0], thickness: 0.12, baseStart: 0, baseEnd: 0, top: 8, roofOnly: true };
-  const polygons = walls.wallElevation(wall, [low, high], false);
+  const polygons = FloorPlanWallGeometry.wallElevation(wall, [low, high], false);
   assert.equal(Math.max(...polygons.flat().map(([, z]) => z)), 6);
-  const center = walls.roofSection([[0, 0], [1, 0], [1, 8], [0, 8]], wall.from, wall.to, [low, high], true);
+  const center = FloorPlanWallGeometry.roofSection([[0, 0], [1, 0], [1, 8], [0, 8]], wall.from, wall.to, [low, high], true);
   assert.equal(Math.max(...center.flat().map(([, z]) => z)), 6);
 });
 
 test('elevation silhouettes retain diagonal walls and terrain base elevations', () => {
-  const polygons = walls.wallElevation({ from: [0, 0], to: [4, 4], thickness: 0.12, baseStart: 0, baseEnd: 1, top: 6 }, [], true);
+  const polygons = FloorPlanWallGeometry.wallElevation({ from: [0, 0], to: [4, 4], thickness: 0.12, baseStart: 0, baseEnd: 1, top: 6 }, [], true);
   assert.equal(polygons.length, 1);
   assert.equal(Math.max(...polygons[0].map(([, z]) => z)), 6);
   assert.equal(Math.min(...polygons[0].map(([, z]) => z)), 0);
@@ -308,15 +308,15 @@ test('wall limits ignore asymmetric eaves in both roof orientations, preserving 
     const original = walls.roofLimits({ ...plan, allRoofs: [{ ...roof, eave: 0 }] });
     assert.deepEqual(limits, original);
     const outside = orientation === 'longitudinal'
-      ? walls.boxFaces(-1, 1, 0, -0.5, 2, 8)
-      : walls.boxFaces(1, -1, 0, 2, -0.5, 8);
-    assert.deepEqual(walls.roofSolids(outside, limits), [outside]);
-    assert.deepEqual(walls.roofSolids(outside, limits, true), []);
+      ? FloorPlanWallGeometry.boxFaces(-1, 1, 0, -0.5, 2, 8)
+      : FloorPlanWallGeometry.boxFaces(1, -1, 0, 2, -0.5, 8);
+    assert.deepEqual(FloorPlanWallGeometry.roofSolids(outside, limits), [outside]);
+    assert.deepEqual(FloorPlanWallGeometry.roofSolids(outside, limits, true), []);
     const from = orientation === 'longitudinal' ? [-1, 1] : [1, -1];
     const to = orientation === 'longitudinal' ? [-0.5, 1] : [2, -1];
     const polygon = [[0, 0], [1, 0], [1, 8], [0, 8]];
-    assert.deepEqual(walls.roofSection(polygon, from, to, limits), [polygon]);
-    assert.deepEqual(walls.roofSection(polygon, from, to, limits, true), []);
+    assert.deepEqual(FloorPlanWallGeometry.roofSection(polygon, from, to, limits), [polygon]);
+    assert.deepEqual(FloorPlanWallGeometry.roofSection(polygon, from, to, limits, true), []);
     assert.deepEqual(limits[0].bounds, orientation === 'longitudinal'
       ? [[-1, 0, 0, 0], [1, 0, 0, -4], [0, -1, 0, -0.5], [0, 1, 0, -5]]
       : [[-1, 0, 0, -0.5], [1, 0, 0, -5], [0, -1, 0, 0], [0, 1, 0, -4]]);
@@ -328,9 +328,9 @@ test('highest roof switches at crossing slopes and respects the configured wall 
   const falling = { bounds: [], slopes: [[1, 0, 1, -12]] };
   const polygon = [[0, 0], [1, 0], [1, 8], [0, 8]];
   for (const roofs of [[rising, falling], [falling, rising]]) {
-    assert.ok(Math.abs(volume(walls.roofSolids(box(), roofs)) - 79) < 1e-8);
-    assert.ok(Math.abs(sectionArea(walls.roofSection(polygon, [0, 0], [10, 0], roofs)) - 7.9) < 1e-8);
-    const silhouette = walls.wallElevation({ from: [0, 0], to: [10, 0], thickness: 0.12,
+    assert.ok(Math.abs(volume(FloorPlanWallGeometry.roofSolids(box(), roofs)) - 79) < 1e-8);
+    assert.ok(Math.abs(sectionArea(FloorPlanWallGeometry.roofSection(polygon, [0, 0], [10, 0], roofs)) - 7.9) < 1e-8);
+    const silhouette = FloorPlanWallGeometry.wallElevation({ from: [0, 0], to: [10, 0], thickness: 0.12,
       baseStart: 0, baseEnd: 0, top: 8, roofOnly: true }, roofs, false);
     assert.ok(silhouette.flat().some(([x, z]) => Math.abs(x - 5) < 1e-8 && Math.abs(z - 7) < 1e-8));
     assert.ok(silhouette.flat().every(([, z]) => z <= 8 + 1e-8));
@@ -339,12 +339,12 @@ test('highest roof switches at crossing slopes and respects the configured wall 
 
 test('wall outline suppresses subdivisions above and below a window while retaining jambs', () => {
   const solids = [
-    walls.boxFaces(0, 0, 0, 1, 0.12, 3),
-    walls.boxFaces(1, 0, 0, 2, 0.12, 1),
-    walls.boxFaces(1, 0, 2, 2, 0.12, 3),
-    walls.boxFaces(2, 0, 0, 3, 0.12, 3),
+    FloorPlanWallGeometry.boxFaces(0, 0, 0, 1, 0.12, 3),
+    FloorPlanWallGeometry.boxFaces(1, 0, 0, 2, 0.12, 1),
+    FloorPlanWallGeometry.boxFaces(1, 0, 2, 2, 0.12, 3),
+    FloorPlanWallGeometry.boxFaces(2, 0, 0, 3, 0.12, 3),
   ];
-  const points = walls.outlineSegments(solids);
+  const points = FloorPlanWallGeometry.outlineSegments(solids);
   const verticals = [];
   for (let i = 0; i < points.length; i += 2) {
     const a = points[i], b = points[i + 1];
@@ -357,8 +357,8 @@ test('wall outline suppresses subdivisions above and below a window while retain
 });
 
 test('wall outline removes seams between adjoining coplanar boxes', () => {
-  const points = walls.outlineSegments([
-    walls.boxFaces(0, 0, 0, 1, 0.12, 3), walls.boxFaces(1, 0, 0, 3, 0.12, 3),
+  const points = FloorPlanWallGeometry.outlineSegments([
+    FloorPlanWallGeometry.boxFaces(0, 0, 0, 1, 0.12, 3), FloorPlanWallGeometry.boxFaces(1, 0, 0, 3, 0.12, 3),
   ]);
   for (let i = 0; i < points.length; i += 2) {
     assert.ok(!(points[i][0] === 1 && points[i + 1][0] === 1));
@@ -369,9 +369,9 @@ test('wall outline removes seams between adjoining coplanar boxes', () => {
 test('room-part elevation is clipped at its own position rather than the compound room edge', () => {
   const limit = { bounds: [[-1, 0, 0, 0], [1, 0, 0, -4], [0, -1, 0, 2], [0, 1, 0, -4]], slopes: [[0, 0, 1, -2]] };
   const part = { from: [0, 3], to: [4, 3], thickness: 0.12, baseStart: 0, baseEnd: 0, top: 6 };
-  const clipped = walls.wallElevation(part, [limit], false);
+  const clipped = FloorPlanWallGeometry.wallElevation(part, [limit], false);
   assert.equal(Math.max(...clipped.flat().map(([, z]) => z)), 2);
-  const outerEdge = walls.wallElevation({ ...part, from: [0, 0], to: [4, 0] }, [limit], false);
+  const outerEdge = FloorPlanWallGeometry.wallElevation({ ...part, from: [0, 0], to: [4, 0] }, [limit], false);
   assert.equal(Math.max(...outerEdge.flat().map(([, z]) => z)), 6);
 });
 
@@ -380,7 +380,7 @@ test('elevation outline removes shared vertical and sloping subdivision lines', 
   const split = [[[0, 0], [2, 0], [2, 3], [0, 3]], [[2, 0], [4, 0], [4, 3], [2, 3]]];
   const diagonal = [[[0, 0], [4, 0], [0, 3]], [[4, 0], [4, 3], [0, 3]]];
   for (const polygons of [split, diagonal, [rectangle, [[1, 1], [3, 1], [3, 2], [1, 2]]]]) {
-    const edges = walls.elevationOutline(polygons);
+    const edges = FloorPlanWallGeometry.elevationOutline(polygons);
     assert.ok(edges.length > 0);
     for (let i = 0; i < edges.length; i += 2) {
       const a = edges[i], b = edges[i + 1];
@@ -390,7 +390,7 @@ test('elevation outline removes shared vertical and sloping subdivision lines', 
 });
 test('elevation outline preserves the roof profile and concave exterior boundaries', () => {
   const polygons = [[[0, 0], [2, 0], [2, 2], [1, 3], [0, 2]], [[2, 0], [4, 0], [4, 1], [2, 1]]];
-  const edges = walls.elevationOutline(polygons);
+  const edges = FloorPlanWallGeometry.elevationOutline(polygons);
   assert.ok(edges.some(([x, z]) => x === 1 && z === 3));
   let forbidden = false;
   for (let i = 0; i < edges.length; i += 2) {
@@ -403,7 +403,7 @@ test('elevation outline preserves the roof profile and concave exterior boundari
 test('elevation keeps hull corners when repeated cut coordinates differ by floating point noise', () => {
   const roof = { bounds: [], slopes: [[-1.234897156535051, 0, 1, -3.9879177252280407], [1.234897156535051, 0, 1, -6.704691469605153]] };
   const partition = { bounds: [[-1, 0, 0, 1.4], [0, -1, 0, 2]], slopes: [[0, 0, 1, -8]] };
-  const polygons = walls.wallElevation({ from: [-0.8, 0], to: [3, 0], thickness: 0.12,
+  const polygons = FloorPlanWallGeometry.wallElevation({ from: [-0.8, 0], to: [3, 0], thickness: 0.12,
     baseStart: 0, baseEnd: 0, top: 8, roofOnly: true }, [partition, roof], false);
   const boundary = 1.4 - 0.12 / 2;
   const top = 6.704691469605153 - 1.234897156535051 * boundary;
@@ -471,7 +471,7 @@ test('adjacent front-wall segments have no vertical seam below the gable ridge',
     [[0, 0], [4, 0], [4, 9], [0, 4]],
     [[4, 0], [8, 0], [8, 4], [4, 9]],
   ];
-  const edges = walls.elevationOutline(polygons);
+  const edges = FloorPlanWallGeometry.elevationOutline(polygons);
   assert.equal(edges.length, 12);
   for (let i = 0; i < edges.length; i += 2) {
     assert.ok(!(Math.abs(edges[i][0] - 4) < 1e-8 && Math.abs(edges[i + 1][0] - 4) < 1e-8),

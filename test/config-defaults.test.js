@@ -44,7 +44,7 @@ test('opening defaults merge per property and preserve unspecified catalog setti
     currentConfig: { config: { openings: { door: { w: 1, z0: 0 }, window: { h: 1.2 } } } },
   };
   const before = structuredClone(plan);
-  const values = globalThis.FloorPlanOpenings.verticalDefaults(plan);
+  const values = globalThis.FloorPlanOpeningDefinitions.verticalDefaults(plan);
   assert.deepEqual(values.door, { w: 1, h: 2.1, z0: 0 });
   assert.deepEqual(values.window, { w: 0.9, h: 1.2, z0: 0.9 });
   assert.deepEqual(values.opening, { w: 1, h: 2.1, z0: 0 });

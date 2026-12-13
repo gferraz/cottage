@@ -154,7 +154,7 @@ test('transom true derives a fixed window from the resolved door on every floor'
       ] },
     ] },
   ] }), { filename: 'plan.json5' }));
-  FloorPlanReferences.prepareGlobalLists(plan, plan.currentConfig);
+  FloorPlanFloorFeatures.prepareGlobalLists(plan, plan.currentConfig);
   for (const id of ['entry', 'upper-entry']) {
     const door = plan.allOpenings.find(d => d.id === id);
     const transom = plan.allWindows.find(w => w.parentDoorId === id);
@@ -188,7 +188,7 @@ test('transom true derives a fixed window from the resolved door on every floor'
 test('door frame expands the wall cut while preserving the leaf dimensions', () => {
   const door = { type: 'door', horizontal: true, x: 1, y: 2, w: 0.8, h: 2.1, z0: 0, z1: 2.1,
     element: { type: 'door', x: 1, y: 2 } };
-  const parts = FloorPlanOpenings.doorComponents(door);
+  const parts = FloorPlanOpeningDefinitions.doorComponents(door);
   assert.equal(parts.length, 4);
   assert.equal(parts[0].x, 0.96);
   assert.equal(parts[1].x, 1.8);
