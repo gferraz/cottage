@@ -50,8 +50,8 @@ test("slab opening references expose the envelope and detect cycles and duplicat
 test("lazy geometry detects indirect cycles and clears its guard after failure", () => {
   let cycle = true;
   let second;
-  const first = FloorPlanReferences.guardedGeometry("first", "item", () => cycle ? second() : 7);
-  second = FloorPlanReferences.guardedGeometry("second", "item", () => first());
+  const first = FloorPlanReferenceGeometry.guardedGeometry("first", "item", () => cycle ? second() : 7);
+  second = FloorPlanReferenceGeometry.guardedGeometry("second", "item", () => first());
   assert.throws(() => first(), /Circular item reference: first/);
   cycle = false;
   assert.equal(first(), 7);

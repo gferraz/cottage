@@ -32,7 +32,9 @@ const FloorPlanSession = {
       plan.hiddenRoofs = new Set(checked ? [] : (plan.allRoofs ?? []).map((roof) => roof.id));
       plan.hiddenStairs = new Set(checked ? [] : (plan.allStairs ?? []).map((stair) => stair.id));
       selected.clear();
-      (checked ? floors : []).forEach((floor) => selected.add(String(floor.id)));
+      (checked ? floors : []).forEach((floor) => {
+        selected.add(String(floor.id));
+      });
     } else if (checked) selected.add(String(id));
     else selected.delete(String(id));
     return this.setFloorSelection(plan, selected);

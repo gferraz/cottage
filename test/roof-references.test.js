@@ -13,7 +13,7 @@ const createPlan = () => ({
 
 test('roof references resolve later roofs before dependent headroom zones', () => {
   const plan = createPlan();
-  FloorPlanReferences.registerRoofReferences(plan, { roofs: [
+  FloorPlanReferenceGeometry.registerRoofReferences(plan, { roofs: [
     { id: 'office-roof', rectangle: [0, 0, 3.8, 'transverse-roof.y0 + 0.8'] },
     { id: 'transverse-roof', rectangle: [0, 4.5, 9.6, 11.1] },
   ] });
@@ -28,7 +28,7 @@ test('roof references resolve later roofs before dependent headroom zones', () =
 
 test('cyclic and missing roof references terminate with errors', () => {
   const plan = createPlan();
-  FloorPlanReferences.registerRoofReferences(plan, { roofs: [
+  FloorPlanReferenceGeometry.registerRoofReferences(plan, { roofs: [
     { id: 'a', base: 'b' }, { id: 'b', base: 'a' }, { id: 'c', base: 'missing' },
   ] });
   assert.deepEqual(plan.errors.map(error => error.id), ['a', 'b', 'c']);

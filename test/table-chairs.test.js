@@ -82,7 +82,7 @@ test('static references and global lists include chairs even when the table refe
   const table = { id: 'table', type: 'table', pos: ['anchor.x1', 0] };
   const { plan } = prepare({ type: 'table', pos: [0, 0] });
   const floor = { id: 'upper', z0: 3, items: [table, { id: 'anchor', pos: [0, 0], size: [1, 1] }] };
-  FloorPlanReferences.registerStaticItemReferences(plan, { floors: [floor] });
+  FloorPlanReferenceGeometry.registerStaticItemReferences(plan, { floors: [floor] });
   assert.ok(plan.references.has('table-chair-8'));
   close(plan.references.get('table-chair-1').z0(), 3);
   Object.assign(plan, { roomDefinitions: new Map(), roomReferences: new Map() });

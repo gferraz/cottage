@@ -431,23 +431,23 @@ class FloorPlan {
   }
 
   registerGlobalPartReferences() {
-    return FloorPlanReferences.registerGlobalPartReferences(this);
+    return FloorPlanReferenceGeometry.registerGlobalPartReferences(this);
   }
 
   registerFloorReferences(config) {
-    return FloorPlanReferences.registerFloorReferences(this, config);
+    return FloorPlanReferenceGeometry.registerFloorReferences(this, config);
   }
 
   registerRoofReferences(config) {
-    return FloorPlanReferences.registerRoofReferences(this, config);
+    return FloorPlanReferenceGeometry.registerRoofReferences(this, config);
   }
 
   registerStaticGuideReferences(config) {
-    return FloorPlanReferences.registerStaticGuideReferences(this, config);
+    return FloorPlanReferenceGeometry.registerStaticGuideReferences(this, config);
   }
 
   registerStaticZoneReferences(config) {
-    return FloorPlanReferences.registerStaticZoneReferences(this, config);
+    return FloorPlanReferenceGeometry.registerStaticZoneReferences(this, config);
   }
 
   validateGlobalObjectIds(config) {

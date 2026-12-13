@@ -74,7 +74,7 @@ test('generated nightstands have lazy references and appear in global 3D lists',
   const { plan } = setup(bed);
   const config = { floors: [{ id: 'upper', z0: 3, items: [bed] }] };
   Object.assign(plan, { references: new Map(), roomDefinitions: new Map(), roomReferences: new Map() });
-  FloorPlanReferences.registerStaticItemReferences(plan, config);
+  FloorPlanReferenceGeometry.registerStaticItemReferences(plan, config);
   close(plan.references.get('bed-nightstand-left').x0(), 1.45);
   close(plan.references.get('bed-nightstand-right').z1(), 3.55);
   FloorPlanReferences.prepareGlobalLists(plan, config);
