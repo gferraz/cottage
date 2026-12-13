@@ -284,6 +284,10 @@
     "nodeSafe": true
   },
   {
+    "src": "views/plan-rendering.js",
+    "nodeSafe": true
+  },
+  {
     "src": "models/reference-geometry.js",
     "nodeSafe": true
   },

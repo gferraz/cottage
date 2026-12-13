@@ -4,13 +4,19 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 globalThis.window = globalThis;
-const FloorPlan = vm.runInNewContext(fs.readFileSync('src/main.js', 'utf8') + '\nFloorPlan;', {
+const appContext = {
   window: {}, FloorPlanGeometry: globalThis.FloorPlanGeometry,
   FloorPlanVisibilityControls: globalThis.FloorPlanVisibilityControls,
   FloorPlanSolarCameraControls: globalThis.FloorPlanSolarCameraControls,
+  FloorPlanViewRendering: globalThis.FloorPlanViewRendering,
   FloorPlanOpenings: globalThis.FloorPlanOpenings, FloorPlanItems: { items: (_plan, floor) => floor.items ?? [] },
   FloorPlanWallView: { renderIndependentWalls(plan) { plan.independentRendered = true; } },
-});
+  FloorPlanWalls: globalThis.FloorPlanWalls, FloorPlanMetrics: globalThis.FloorPlanMetrics,
+};
+appContext.FloorPlanViewRendering = vm.runInNewContext(
+  `${fs.readFileSync('src/views/plan-rendering.js', 'utf8')}\nFloorPlanViewRendering;`, appContext,
+);
+const FloorPlan = vm.runInNewContext(`${fs.readFileSync('src/main.js', 'utf8')}\nFloorPlan;`, appContext);
 function fixture(showAllFloors) {
   const config = { floors: [
     { id: 'ground', z0: 0, rooms: [{ id: 'office' }], items: [{ id: 'bed' }], doors: [{ id: 'door' }] },
@@ -20,7 +26,7 @@ function fixture(showAllFloors) {
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     showAllFloors, currentFloorId: 'upper', currentFloorHeight: 3, errors: [],
     roomDefinitions: new Map(config.floors.flatMap(floor => floor.rooms.map(room => [room.id, room]))),
-    addRooms(rooms) { this.roomElements.push(...rooms.map(room => ({ id: room.id, floor: this.currentFloorId, dataset: {} }))); },
+    addRoom(room) { this.roomElements.push({ id: room.id, floor: this.currentFloorId, dataset: {} }); },
     addSpanningStairs() { calls.push('spanning'); },
     addVisibleVerticalOpenings() { calls.push('projection'); },
     updateOverlaps() {
@@ -68,6 +74,10 @@ test('first-class stairs render in their scoped floor without becoming rooms', (
   ];
   plan.invalidRoomIds = new Set(['invalid']);
   plan.addRoom = function (stair) {
+    if (!stair.firstClassStair) {
+      this.roomElements.push({ id: stair.id, floor: this.currentFloorId, dataset: {} });
+      return;
+    }
     assert.equal(stair.firstClassStair, true);
     this.stairElements.push({ id: stair.id, dataset: {} });
   };
@@ -84,6 +94,10 @@ test('stairs remain visible without their floors and individual selection never 
     { id: 'access', floorId: 'upper', floor: config.floors[1], stair: { id: 'access' } },
   ];
   plan.addRoom = function(stair) {
+    if (!stair.firstClassStair) {
+      this.roomElements.push({ id: stair.id, floor: this.currentFloorId, dataset: {} });
+      return;
+    }
     assert.equal(stair.derived, !this.selectedFloorIds.has(this.currentFloorId));
     this.stairElements.push({ id: stair.id, dataset: {} });
   };
