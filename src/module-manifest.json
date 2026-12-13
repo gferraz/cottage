@@ -1,0 +1,290 @@
+[
+  {
+    "src": "config/parser.js?v=metadata-20261206",
+    "test": true
+  },
+  {
+    "src": "models/opening-definitions.js",
+    "test": true
+  },
+  {
+    "src": "models/opening-geometry.js?v=dxf-equivalence-20261206",
+    "test": true
+  },
+  {
+    "src": "models/openings.js?v=bay-window-20261204",
+    "test": true
+  },
+  {
+    "src": "models/diagnostics.js",
+    "test": true
+  },
+  {
+    "src": "legacy/coordinate-reflection.js?v=legacy-site-20261206",
+    "test": true
+  },
+  {
+    "src": "config/coordinates.js?v=cartesian-default-20261206",
+    "test": true
+  },
+  {
+    "src": "models/expressions.js?v=merge-20261119",
+    "test": true
+  },
+  {
+    "src": "models/geometry-operations.js?v=bay-window-20261204",
+    "test": true
+  },
+  {
+    "src": "models/room-area.js?v=bay-window-20261204",
+    "test": true
+  },
+  {
+    "src": "models/model.js?v=cartesian-default-20261206",
+    "test": false
+  },
+  {
+    "src": "models/validation.js?v=floor-z1-20261201",
+    "test": false
+  },
+  {
+    "src": "views/renderer.js?v=merge-20261119",
+    "test": false
+  },
+  {
+    "src": "views/legend.js?v=merge-20261119",
+    "test": false
+  },
+  {
+    "src": "exports/dxf.js?v=cartesian-only-20261206",
+    "test": false
+  },
+  {
+    "src": "models/geometry.js?v=merge-20261119",
+    "test": false
+  },
+  {
+    "src": "models/geometry-box.js?v=merge-20261119",
+    "test": true
+  },
+  {
+    "src": "models/metrics.js?v=envelope-floor-base-20261205",
+    "test": true
+  },
+  {
+    "src": "views/viewport.js?v=front-viewport-center-20261207",
+    "test": false
+  },
+  {
+    "src": "models/paths.js",
+    "test": true
+  },
+  {
+    "src": "views/paths.js",
+    "test": false
+  },
+  {
+    "src": "models/terrain.js?v=grid-x-20261206",
+    "test": false
+  },
+  {
+    "src": "views/terrain.js?v=front-viewport-center-20261207",
+    "test": false
+  },
+  {
+    "src": "views/guides.js?v=merge-20261119",
+    "test": false
+  },
+  {
+    "src": "views/facade-geometry.js",
+    "test": true
+  },
+  {
+    "src": "views/facades.js?v=front-viewport-center-20261207",
+    "test": false
+  },
+  {
+    "src": "views/3d/slabs.js?v=bay-window-20261204",
+    "test": false
+  },
+  {
+    "src": "views/3d/site.js?v=paths-20261206",
+    "test": false
+  },
+  {
+    "src": "views/3d/walls.js?v=bay-facades-parent-wall-20261204",
+    "test": false
+  },
+  {
+    "src": "views/3d/elements.js?v=fridge-doors-20261203",
+    "test": false
+  },
+  {
+    "src": "views/3d/roofs.js?v=merge-20261119",
+    "test": false
+  },
+  {
+    "src": "views/3d/sun.js?v=merge-20261119",
+    "test": false
+  },
+  {
+    "src": "views/3d/renderer.js?v=paths-20261206",
+    "test": false
+  },
+  {
+    "src": "models/roof-geometry.js?v=merge-20261119",
+    "test": true
+  },
+  {
+    "src": "views/roofs.js?v=merge-20261119",
+    "test": false
+  },
+  {
+    "src": "models/headroom-analysis.js?v=spatial-filter-20261206",
+    "test": true
+  },
+  {
+    "src": "views/headroom.js?v=height-intervals-20261201",
+    "test": false
+  },
+  {
+    "src": "models/headroom.js?v=physical-stair-order-20261130",
+    "test": false
+  },
+  {
+    "src": "models/wall-geometry.js?v=terrain-grid-20261206",
+    "test": true
+  },
+  {
+    "src": "models/walls.js?v=terrain-grid-20261206",
+    "test": false
+  },
+  {
+    "src": "models/items.js?v=dxf-equivalence-20261206",
+    "test": true
+  },
+  {
+    "src": "views/elements.js?v=item-visibility-20261205",
+    "test": false
+  },
+  {
+    "src": "models/floor-features.js",
+    "test": true
+  },
+  {
+    "src": "models/references.js?v=terrain-corner-references-20261207",
+    "test": false
+  },
+  {
+    "src": "models/communications.js?v=merge-20261119",
+    "test": true
+  },
+  {
+    "src": "models/overlap-analysis.js?v=bay-window-20261204",
+    "test": true
+  },
+  {
+    "src": "models/layers.js?v=physical-stair-order-20261130",
+    "test": false
+  },
+  {
+    "src": "views/layers.js",
+    "test": true
+  },
+  {
+    "src": "views/visibility-controls.js?v=visibility-controls-20261207",
+    "test": false
+  },
+  {
+    "src": "views/solar-camera-controls.js?v=solar-camera-controls-20261207",
+    "test": false
+  },
+  {
+    "src": "views/lists.js?v=building-envelope-20261205",
+    "test": false
+  },
+  {
+    "src": "exports/text.js?v=merge-20261119",
+    "test": false
+  },
+  {
+    "src": "models/stair-path.js?v=anchor-dependencies-20261201",
+    "test": true
+  },
+  {
+    "src": "models/bay-window.js?v=bay-roof-preserve-20261204",
+    "test": true
+  },
+  {
+    "src": "models/geometry-domain.js?v=bay-window-20261204",
+    "test": false
+  },
+  {
+    "src": "views/openings.js",
+    "test": true
+  },
+  {
+    "src": "views/dom.js?v=bay-window-20261204",
+    "test": false
+  },
+  {
+    "src": "exports/html.js?v=lazy-perspective-20261205",
+    "test": false
+  },
+  {
+    "src": "exports/controls.js?v=export-controls-20261207",
+    "test": false
+  },
+  {
+    "src": "models/stair-connectivity.js?v=merge-20261119",
+    "test": true
+  },
+  {
+    "src": "models/derived-zones.js?v=merge-20261119",
+    "test": true
+  },
+  {
+    "src": "models/stair-projection.js?v=physical-stair-order-20261130",
+    "test": true
+  },
+  {
+    "src": "views/stair-projection.js?v=physical-stair-order-20261130",
+    "test": false
+  },
+  {
+    "src": "models/stair-headroom.js?v=physical-stair-order-20261130",
+    "test": true
+  },
+  {
+    "src": "views/stair-headroom.js?v=physical-stair-order-20261130",
+    "test": true
+  },
+  {
+    "src": "models/stair-access.js?v=merge-20261119",
+    "test": true
+  },
+  {
+    "src": "views/stair-access.js?v=physical-stair-order-20261130",
+    "test": true
+  },
+  {
+    "src": "models/project.js?v=terrain-corner-references-20261207",
+    "test": true
+  },
+  {
+    "src": "main.js?v=front-viewport-center-20261207",
+    "test": false
+  },
+  {
+    "src": "config/window-library.js?v=window-library-20261119",
+    "test": false
+  },
+  {
+    "src": "config/catalog.js?v=range-burners-20261203",
+    "test": false
+  },
+  {
+    "src": "config/app.js?v=item-visibility-20261205",
+    "test": false
+  }
+]
