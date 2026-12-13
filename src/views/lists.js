@@ -329,14 +329,8 @@ const FloorPlanLists = {
       header.append(cell);
     });
     target.append(header);
-    const rooms = (plan.allRooms.length
-      ? plan.allRooms
-      : plan.roomElements.map((element) => {
-          const reference = plan.roomReferences?.get(element.dataset.id);
-          return reference ? {
-            id: reference.id, label: reference.label, floorId: reference.floorId, reference,
-          } : null;
-        }).filter(Boolean)).filter((entry) => this.matchesFloor(entry, floor));
+    const rooms = FloorPlanModel.roomEntries(plan)
+      .filter((entry) => this.matchesFloor(entry, floor));
     let grossTotal = 0;
     let netTotal = 0;
     let usableHeightTotal = 0;
@@ -649,7 +643,10 @@ const FloorPlanLists = {
     });
   },
 
-  findNaturalCommunications(plan, rooms = plan.roomElements) {
+  findNaturalCommunications(
+    plan,
+    rooms = FloorPlanModel.roomEntries(plan).map((entry) => entry.reference || entry),
+  ) {
     const references = rooms.map((room) => room.id
       ? room
       : plan.roomReferences?.get(room.dataset?.id)).filter(Boolean);
@@ -661,9 +658,12 @@ const FloorPlanLists = {
 
     const communications = plan.communicationResults
       ? plan.communicationResults.filter((entry) => this.matchesFloor(entry, floor))
-      : this.findNaturalCommunications(plan, floor
-          ? plan.allRooms.filter((room) => this.matchesFloor(room, floor)).map((room) => room.reference)
-          : plan.roomElements.map((element) => plan.roomReferences?.get(element.dataset.id)).filter(Boolean));
+      : this.findNaturalCommunications(
+          plan,
+          FloorPlanModel.roomEntries(plan)
+            .filter((entry) => this.matchesFloor(entry, floor))
+            .map((entry) => entry.reference || entry),
+        );
     if (!floor) plan.naturalCommunications = communications;
     target.replaceChildren();
     if (communications.length === 0) {

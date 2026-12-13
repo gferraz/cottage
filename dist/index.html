@@ -4315,6 +4315,22 @@ const FloorPlanModel = {
     return [...groups.values()];
   },
 
+  roomEntries(plan) {
+    if (plan.allRooms?.length) return plan.allRooms;
+
+    const stairs = plan.stairDefinitions ?? new Map();
+    const invalidRooms = plan.invalidRoomIds ?? new Set();
+    return [...(plan.roomReferences?.values() ?? [])]
+      .filter((reference) => !stairs.has(reference.id) && !invalidRooms.has(reference.id))
+      .map((reference) => ({
+        id: reference.id,
+        label: reference.label,
+        floorId: reference.floorId ?? null,
+        floorLabel: reference.floorLabel ?? null,
+        reference,
+      }));
+  },
+
   floorRows(floors, roomDefinitions, roomReferences) {
     const getReference = (room, floor) => {
       const reference = roomReferences?.get(room.id);
@@ -15412,14 +15428,8 @@ const FloorPlanLists = {
       header.append(cell);
     });
     target.append(header);
-    const rooms = (plan.allRooms.length
-      ? plan.allRooms
-      : plan.roomElements.map((element) => {
-          const reference = plan.roomReferences?.get(element.dataset.id);
-          return reference ? {
-            id: reference.id, label: reference.label, floorId: reference.floorId, reference,
-          } : null;
-        }).filter(Boolean)).filter((entry) => this.matchesFloor(entry, floor));
+    const rooms = FloorPlanModel.roomEntries(plan)
+      .filter((entry) => this.matchesFloor(entry, floor));
     let grossTotal = 0;
     let netTotal = 0;
     let usableHeightTotal = 0;
@@ -15732,7 +15742,10 @@ const FloorPlanLists = {
     });
   },
 
-  findNaturalCommunications(plan, rooms = plan.roomElements) {
+  findNaturalCommunications(
+    plan,
+    rooms = FloorPlanModel.roomEntries(plan).map((entry) => entry.reference || entry),
+  ) {
     const references = rooms.map((room) => room.id
       ? room
       : plan.roomReferences?.get(room.dataset?.id)).filter(Boolean);
@@ -15744,9 +15757,12 @@ const FloorPlanLists = {
 
     const communications = plan.communicationResults
       ? plan.communicationResults.filter((entry) => this.matchesFloor(entry, floor))
-      : this.findNaturalCommunications(plan, floor
-          ? plan.allRooms.filter((room) => this.matchesFloor(room, floor)).map((room) => room.reference)
-          : plan.roomElements.map((element) => plan.roomReferences?.get(element.dataset.id)).filter(Boolean));
+      : this.findNaturalCommunications(
+          plan,
+          FloorPlanModel.roomEntries(plan)
+            .filter((entry) => this.matchesFloor(entry, floor))
+            .map((entry) => entry.reference || entry),
+        );
     if (!floor) plan.naturalCommunications = communications;
     target.replaceChildren();
     if (communications.length === 0) {
@@ -15886,10 +15902,9 @@ const FloorPlanTextExport = {
 
   asciiLayout(plan, { floorIds = null } = {}) {
     const selectedFloors = floorIds && new Set(floorIds.map((id) => id ?? null));
-    const rooms = selectedFloors
-      ? plan.allRooms.filter((entry) => selectedFloors.has(entry.floorId ?? null))
-        .map((entry) => entry.reference || entry)
-      : plan.roomElements.map((element) => plan.roomReferences?.get(element.dataset.id)).filter(Boolean);
+    const rooms = FloorPlanModel.roomEntries(plan)
+      .filter((entry) => !selectedFloors || selectedFloors.has(entry.floorId ?? null))
+      .map((entry) => entry.reference || entry);
     const bounds = rooms.length ? {
       x0: Math.min(...rooms.map((room) => room.x0())),
       y0: Math.min(...rooms.map((room) => room.y0())),
@@ -16127,12 +16142,7 @@ const FloorPlanTextExport = {
       "| # | ID | Nome | x | y | Largura | Altura | Área bruta | Área usada | Paredes |",
       "|---:|---|---|---:|---:|---:|---:|---:|---:|---|",
     ];
-    const rooms = plan.allRooms.length
-      ? plan.allRooms
-      : plan.roomElements.map((element) => {
-          const reference = plan.roomReferences?.get(element.dataset.id);
-          return reference ? { id: reference.id, label: reference.label, reference } : null;
-        }).filter(Boolean);
+    const rooms = FloorPlanModel.roomEntries(plan);
     rooms.forEach((roomEntry, index) => {
       const room = roomEntry.reference || roomEntry;
       const walls =
@@ -16181,12 +16191,7 @@ const FloorPlanTextExport = {
 
     const lines = [`# ${plan.currentConfig.title || "Layout da planta"}`];
     const floors = FloorPlanModel.presentationFloors(plan);
-    const rooms = plan.allRooms.length
-      ? plan.allRooms
-      : plan.roomElements.map((reference) => ({
-          reference,
-          floorId: plan.currentFloorId,
-        }));
+    const rooms = FloorPlanModel.roomEntries(plan);
     const features = FloorPlanOpenings.rendered(plan);
     const openings = features.filter((entry) => entry.type !== "window");
     const windows = features.filter((entry) => entry.type === "window");

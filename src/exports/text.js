@@ -80,10 +80,9 @@ const FloorPlanTextExport = {
 
   asciiLayout(plan, { floorIds = null } = {}) {
     const selectedFloors = floorIds && new Set(floorIds.map((id) => id ?? null));
-    const rooms = selectedFloors
-      ? plan.allRooms.filter((entry) => selectedFloors.has(entry.floorId ?? null))
-        .map((entry) => entry.reference || entry)
-      : plan.roomElements.map((element) => plan.roomReferences?.get(element.dataset.id)).filter(Boolean);
+    const rooms = FloorPlanModel.roomEntries(plan)
+      .filter((entry) => !selectedFloors || selectedFloors.has(entry.floorId ?? null))
+      .map((entry) => entry.reference || entry);
     const bounds = rooms.length ? {
       x0: Math.min(...rooms.map((room) => room.x0())),
       y0: Math.min(...rooms.map((room) => room.y0())),
@@ -321,12 +320,7 @@ const FloorPlanTextExport = {
       "| # | ID | Nome | x | y | Largura | Altura | Área bruta | Área usada | Paredes |",
       "|---:|---|---|---:|---:|---:|---:|---:|---:|---|",
     ];
-    const rooms = plan.allRooms.length
-      ? plan.allRooms
-      : plan.roomElements.map((element) => {
-          const reference = plan.roomReferences?.get(element.dataset.id);
-          return reference ? { id: reference.id, label: reference.label, reference } : null;
-        }).filter(Boolean);
+    const rooms = FloorPlanModel.roomEntries(plan);
     rooms.forEach((roomEntry, index) => {
       const room = roomEntry.reference || roomEntry;
       const walls =
@@ -375,12 +369,7 @@ const FloorPlanTextExport = {
 
     const lines = [`# ${plan.currentConfig.title || "Layout da planta"}`];
     const floors = FloorPlanModel.presentationFloors(plan);
-    const rooms = plan.allRooms.length
-      ? plan.allRooms
-      : plan.roomElements.map((reference) => ({
-          reference,
-          floorId: plan.currentFloorId,
-        }));
+    const rooms = FloorPlanModel.roomEntries(plan);
     const features = FloorPlanOpenings.rendered(plan);
     const openings = features.filter((entry) => entry.type !== "window");
     const windows = features.filter((entry) => entry.type === "window");

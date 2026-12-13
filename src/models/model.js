@@ -505,6 +505,22 @@ const FloorPlanModel = {
     return [...groups.values()];
   },
 
+  roomEntries(plan) {
+    if (plan.allRooms?.length) return plan.allRooms;
+
+    const stairs = plan.stairDefinitions ?? new Map();
+    const invalidRooms = plan.invalidRoomIds ?? new Set();
+    return [...(plan.roomReferences?.values() ?? [])]
+      .filter((reference) => !stairs.has(reference.id) && !invalidRooms.has(reference.id))
+      .map((reference) => ({
+        id: reference.id,
+        label: reference.label,
+        floorId: reference.floorId ?? null,
+        floorLabel: reference.floorLabel ?? null,
+        reference,
+      }));
+  },
+
   floorRows(floors, roomDefinitions, roomReferences) {
     const getReference = (room, floor) => {
       const reference = roomReferences?.get(room.id);
