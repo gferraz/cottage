@@ -7,7 +7,7 @@ const FloorPlanLayers = {
     return FloorPlanMetrics.calculateRoomArea(plan);
   },
 
-  calculateUnionArea(plan, rectangles) {
+  calculateUnionArea(_plan, rectangles) {
     return FloorPlanMetrics.calculateUnionArea(rectangles);
   },
 
@@ -15,11 +15,11 @@ const FloorPlanLayers = {
     return FloorPlanMetrics.calculateNetRoomArea(plan, id);
   },
 
-  subtractRectangles(plan, rectangle, cutters) {
+  subtractRectangles(_plan, rectangle, cutters) {
     return FloorPlanMetrics.subtractRectangles(rectangle, cutters);
   },
 
-  fragmentWalls(plan, fragment, source, sourceWalls) {
+  fragmentWalls(_plan, fragment, source, sourceWalls) {
     return FloorPlanMetrics.fragmentWalls(fragment, source, sourceWalls);
   },
 };

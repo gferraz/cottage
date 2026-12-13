@@ -101,9 +101,9 @@ const FloorPlanFloorFeatures = {
       });
       const features = floorFeatures?.get(floorConfig) ?? (config.floors ? undefined : floorFeatures?.get(config))
         ?? this.prepareFloorFeatures(plan, floorConfig);
-      features.items.forEach(item => plan.allItems.push({
-        ...item, floorId: floorConfig.id, floorLabel: floorConfig.label,
-      }));
+      features.items.forEach((item) => {
+        plan.allItems.push({ ...item, floorId: floorConfig.id, floorLabel: floorConfig.label });
+      });
       features.openings.forEach((feature) => {
         const target = feature.type === "window" ? plan.allWindows : plan.allOpenings;
         target.push({ ...feature, floorId: floorConfig.id, floorLabel: floorConfig.label });

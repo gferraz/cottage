@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DWalls = {
   render(context) {
     const { plan, openingsByWall } = context;
@@ -73,7 +74,9 @@ const FloorPlan3DWalls = {
       bar.castShadow = true;
       scene.add(bar);
     };
-    bars.forEach(([offset, elevation, width, height]) => add(offset, elevation, width, height));
+    bars.forEach(([offset, elevation, width, height]) => {
+      add(offset, elevation, width, height);
+    });
     for (let column = 1; column < columns; column += 1) {
       add(part.w * column / columns, part.h / 2, thickness, part.h);
     }
@@ -178,9 +181,11 @@ const FloorPlan3DWalls = {
             || (plan.visibleFloorConfigs && !plan.visibleFloorConfigs.some(floor => floor.id === slab.floorId))) continue;
           if (!slabVertices.has(slab.key)) slabVertices.set(slab.key, []);
           const positions = slabVertices.get(slab.key);
-          extensions.forEach(solid => solid.forEach(face => {
-            for (let j = 1; j < face.length - 1; j += 1) positions.push(...face[0], ...face[j], ...face[j + 1]);
-          }));
+          extensions.forEach((solid) => {
+            solid.forEach((face) => {
+              for (let j = 1; j < face.length - 1; j += 1) positions.push(...face[0], ...face[j], ...face[j + 1]);
+            });
+          });
         }
         junction.walls.forEach((solid) => {
           wallSolids.push(solid);

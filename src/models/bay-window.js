@@ -148,7 +148,7 @@ const FloorPlanBayWindow = {
     });
   },
 
-  openings(plan, room) {
+  openings(_plan, room) {
     const defaults = ["left", "front", "right"].map(side => ({
       id: `${room.id}-window-${side}`, from: side,
     }));

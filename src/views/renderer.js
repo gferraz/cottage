@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noUnusedVariables: consumed by the main classic script
 const FloorPlanRenderer = {
   clearGenerated(root) {
     root.querySelectorAll(".plan-generated").forEach((element) => {

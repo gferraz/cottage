@@ -377,7 +377,7 @@ const FloorPlanExport = {
     });
 
     features.forEach((feature) => {
-      const { x, y, w, horizontal, wall, type } = feature;
+      const { x, y, w, horizontal, type } = feature;
       const layer =
         type === "window"
           ? "WINDOWS"

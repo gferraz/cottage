@@ -84,7 +84,7 @@ const FloorPlanOpeningView = {
     return passage;
   },
 
-  clipProjection(plan, element, geometry, opening) {
+  clipProjection(_plan, element, geometry, opening) {
     if (opening.slabOpening) {
       const clips = element.slabOpeningClips ??= [];
       const x = Math.max(geometry.x, opening.x), y = Math.max(geometry.y, opening.y);
@@ -122,7 +122,7 @@ const FloorPlanOpeningView = {
     element.style.clipPath = `inset(calc(${top} * var(--m)) calc(${right} * var(--m)) calc(${bottom} * var(--m)) calc(${left} * var(--m)))`;
   },
 
-  renderLowerFloorProjection(plan, floors, fromFloor, fromHeight, opening) {
+  renderLowerFloorProjection(plan, floors, _fromFloor, fromHeight, opening) {
     const lowerFloors = floors
       .filter((floor) => Number(floor.z0 ?? 0) < fromHeight)
       .sort((first, second) => Number(second.z0 ?? 0) - Number(first.z0 ?? 0));

@@ -81,7 +81,9 @@ const FloorPlanWalls = {
         return result;
       });
       const thickness = Number(definition.thickness ?? plan.catalog.walls?.thickness ?? 0.12);
-      resolved.slice(0, -1).forEach((point, index) => addSegment(point, resolved[index + 1], thickness));
+      resolved.slice(0, -1).forEach((point, index) => {
+        addSegment(point, resolved[index + 1], thickness);
+      });
     }
     const x = limits.x0 + inset.x0, y = limits.y0 + inset.y0;
     const w = limits.x1 - inset.x1 - x, l = limits.y1 - inset.y1 - y;
@@ -588,7 +590,9 @@ const FloorPlanWalls = {
     const floors = config.floors ?? [config];
     const roomFloors = new Map();
     floors.forEach((floor) => {
-      (floor.rooms ?? []).forEach((room) => roomFloors.set(room.id, floor));
+      (floor.rooms ?? []).forEach((room) => {
+        roomFloors.set(room.id, floor);
+      });
     });
     const thickness = Number(plan.catalog.walls?.thickness ?? 0.12);
     if (!Number.isFinite(thickness) || thickness <= 0) {
@@ -665,7 +669,9 @@ const FloorPlanWalls = {
 
         if (window.FloorPlanBayWindow?.isBay(definition)) {
           FloorPlanBayWindow.walls(plan, definition, geometry.normalizedParts[0], height, thickness)
-            .forEach(wall => plan.walls.set(wall.id, wall));
+            .forEach((wall) => {
+              plan.walls.set(wall.id, wall);
+            });
           return;
         }
         const wallStates = plan.normalizeWalls(definition.walls);

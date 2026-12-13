@@ -30,14 +30,18 @@ const FloorPlanOverlapAnalysis = {
     const targetNodes = (target) => nodesByKey.has(target)
       ? [nodesByKey.get(target)] : nodesByRoom.get(target) ?? [];
     const edges = new Map(nodes.map((node) => [node.key, []]));
-    nodes.forEach((node) => node.overlayTargets.forEach((target) => {
-      const matches = targetNodes(target);
-      if (!matches.length) {
-        errors.push({ category: "overlap", id: node.key,
-          message: `Referência de sobreposição inexistente: ${target}` });
-      }
-      matches.forEach((targetNode) => edges.get(node.key).push(targetNode.key));
-    }));
+    nodes.forEach((node) => {
+      node.overlayTargets.forEach((target) => {
+        const matches = targetNodes(target);
+        if (!matches.length) {
+          errors.push({ category: "overlap", id: node.key,
+            message: `Referência de sobreposição inexistente: ${target}` });
+        }
+        matches.forEach((targetNode) => {
+          edges.get(node.key).push(targetNode.key);
+        });
+      });
+    });
     const layers = new Map();
     const visiting = new Set();
     const calculateLayer = (key) => {
@@ -54,7 +58,9 @@ const FloorPlanOverlapAnalysis = {
       layers.set(key, layer);
       return layer;
     };
-    nodes.forEach((node) => calculateLayer(node.key));
+    nodes.forEach((node) => {
+      calculateLayer(node.key);
+    });
 
     const collidingRooms = new Set();
     const collisionKeys = new Set();

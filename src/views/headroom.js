@@ -62,7 +62,9 @@ const FloorPlanHeadroomView = {
     if (legend) legend.hidden = !plan.roomElements.some((room) => enabled(room.dataset.id))
       && !plan.root.querySelector(".stair-headroom-zone:not(.layer-hidden)");
     for (const room of plan.roomElements) {
-      room.querySelectorAll(":scope > .headroom-zone").forEach((element) => element.remove());
+      room.querySelectorAll(":scope > .headroom-zone").forEach((element) => {
+        element.remove();
+      });
       const result = results?.get(room.dataset.id);
       if (!result) continue;
       room.comfortAreas = result.areas;

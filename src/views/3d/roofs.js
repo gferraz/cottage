@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DRoofs = {
   render({ plan, THREE, scene, roofMaterial, roofEdgeMaterial, roofLineMaterial }) {
     FloorPlanRoofGeometry.intersectingSurfaces(plan).forEach(({ roof, polygons }) => {

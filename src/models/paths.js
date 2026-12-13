@@ -157,7 +157,7 @@ const FloorPlanPaths = {
       });
       return [...(path.height ? [face, above] : [face]), ...(path.thickness ? [[...below].reverse()] : []),
         ...(path.height && path.thickness
-          ? face.map((point, i) => [below[i], below[(i + 1) % face.length], above[(i + 1) % face.length], above[i]])
+          ? face.map((_, i) => [below[i], below[(i + 1) % face.length], above[(i + 1) % face.length], above[i]])
           : []), ...sides];
     });
   },

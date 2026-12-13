@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DElements = {
   heightMaterial(plan, THREE, baseMaterial, stair, z) {
     const analysis = plan.stairAboveHeadroom?.get(stair.ownerId);
@@ -187,7 +188,7 @@ const FloorPlan3DElements = {
       let steps;
       try {
         steps = FloorPlanGeometry.stairSteps({ ...stair, stairAxis: axis });
-      } catch (error) {
+      } catch {
         reportInvalid("lance de escada", stair.id);
         return;
       }

@@ -74,7 +74,9 @@ const FloorPlanProject = {
     const prepared = plan.preparedProject;
     for (const key of ["references", "rooms"]) {
       plan[key].clear();
-      prepared[key].forEach((value, id) => plan[key].set(id, value));
+      prepared[key].forEach((value, id) => {
+        plan[key].set(id, value);
+      });
     }
   },
 

@@ -108,7 +108,10 @@ const FloorPlanVisibilityControls = {
 
   toggleStairs(plan, ids, checked) {
     plan.hiddenStairs ??= new Set();
-    ids.forEach(id => checked ? plan.hiddenStairs.delete(id) : plan.hiddenStairs.add(id));
+    ids.forEach((id) => {
+      if (checked) plan.hiddenStairs.delete(id);
+      else plan.hiddenStairs.add(id);
+    });
     return plan.renderView();
   },
 
@@ -150,7 +153,9 @@ const FloorPlanVisibilityControls = {
       details.append(summary);
       const children = document.createElement("div");
       children.className = "visibility-children";
-      entries.forEach(entry => children.append(leaf(entry)));
+      entries.forEach((entry) => {
+        children.append(leaf(entry));
+      });
       details.append(children);
       plan.floorOptions.append(details);
     };
@@ -174,7 +179,10 @@ const FloorPlanVisibilityControls = {
         storey || entries[0].label || entries[0].id || "Pavimento";
       group(key, title, entries, floor => selected.has(String(floor.id)), checked => {
         const next = new Set(selected);
-        entries.forEach(floor => checked ? next.add(String(floor.id)) : next.delete(String(floor.id)));
+        entries.forEach((floor) => {
+          if (checked) next.add(String(floor.id));
+          else next.delete(String(floor.id));
+        });
         plan.renderView({ selectedFloorIds: next,
           activeFloor: Math.max(0, (plan.currentConfig.floors ?? []).findIndex(floor => next.has(String(floor.id)))),
           showAllFloors: next.size !== 1 });
@@ -187,7 +195,10 @@ const FloorPlanVisibilityControls = {
         checked => this.toggleStairs(plan, [stair.id], checked)));
     const toggleRoofs = (entries, checked) => {
       plan.hiddenRoofs ??= new Set();
-      entries.forEach(roof => checked ? plan.hiddenRoofs.delete(roof.id) : plan.hiddenRoofs.add(roof.id));
+      entries.forEach((roof) => {
+        if (checked) plan.hiddenRoofs.delete(roof.id);
+        else plan.hiddenRoofs.add(roof.id);
+      });
       plan.showRoofs = roofs.some(roof => !plan.hiddenRoofs.has(roof.id));
       plan.renderView();
     };
@@ -206,7 +217,9 @@ const FloorPlanVisibilityControls = {
       plan.hiddenRoofs = new Set(checked ? [] : (plan.allRoofs ?? []).map(roof => roof.id));
       plan.hiddenStairs = new Set(checked ? [] : (plan.allStairs ?? []).map(stair => stair.id));
       selected.clear();
-      (checked ? floors : []).forEach(floor => selected.add(String(floor.id)));
+      (checked ? floors : []).forEach((floor) => {
+        selected.add(String(floor.id));
+      });
     } else if (checked) selected.add(String(id));
     else selected.delete(String(id));
     const activeFloor = Math.max(0, floors.findIndex(floor => selected.has(String(floor.id))));

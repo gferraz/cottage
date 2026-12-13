@@ -2,7 +2,9 @@ const FloorPlanFacades = {
   updateRoofVisibility(plan) {
     [plan.facadeLayer, plan.secondaryFacadeLayer].forEach((layer) => {
       layer?.querySelectorAll(".facade-roof-occlusion, .facade-roof-face, .facade-roof, .facade-roof-eave, .facade-roof-ridge, .facade-roof-label")
-        .forEach((element) => element.classList.toggle("roof-hidden", !plan.showRoofs));
+        .forEach((element) => {
+          element.classList.toggle("roof-hidden", !plan.showRoofs);
+        });
     });
   },
 
@@ -123,17 +125,6 @@ const FloorPlanFacades = {
             : room.y1(),
       );
       const edge = facadeEdge === "min" ? Math.min(...edgeValues) : Math.max(...edgeValues);
-      const facadeRooms = rooms.filter((room) => {
-        const roomEdge =
-          facadeAxis === "x"
-            ? facadeEdge === "min"
-              ? room.x0()
-              : room.x1()
-            : facadeEdge === "min"
-              ? room.y0()
-              : room.y1();
-        return Math.abs(roomEdge - edge) < 0.01;
-      });
       const facadeDepth = Number(facade.depth ?? (side ? Infinity : 3));
       const projectedRooms = rooms.filter((room) => {
         const near = side ? room.x0() : room.y0();
@@ -233,7 +224,9 @@ const FloorPlanFacades = {
       const coordinates = projectedRooms.flatMap((room) =>
         side ? [room.y0(), room.y1()] : [room.x0(), room.x1()],
       );
-      stairs.forEach(part => coordinates.push(...(side ? [part.y, part.y + part.l] : [part.x, part.x + part.w])));
+      stairs.forEach((part) => {
+        coordinates.push(...(side ? [part.y, part.y + part.l] : [part.x, part.x + part.w]));
+      });
       if (coordinates.length === 0) return;
       const facadeMin = Math.min(...coordinates);
       const facadeMax = Math.max(...coordinates);
@@ -353,7 +346,9 @@ const FloorPlanFacades = {
           backing.style.stroke = "none";
           group.append(backing);
         }
-        elements.forEach((element) => group.append(element));
+        elements.forEach((element) => {
+          group.append(element);
+        });
         facadeFaces.push({ depth, group, occluder: opaque ? elements[0] : null });
         return group;
       };
@@ -1092,7 +1087,7 @@ const FloorPlanFacades = {
         .sort((first, second) => facadeEdge === "min"
           ? second.depth - first.depth
           : first.depth - second.depth)
-        .forEach(({ wall, segmentIndex, depth, start, end, startBase, endBase, startPoint, endPoint }) => {
+        .forEach(({ wall, depth, startBase, endBase, startPoint, endPoint }) => {
           const polygons = FloorPlanWalls.wallElevation({
             sourceRoomIds: wall.sourceRoomIds,
             from: startPoint, to: endPoint, thickness: wall.thickness,
@@ -1410,7 +1405,9 @@ const FloorPlanFacades = {
         face.group.setAttribute("mask", `url(#${maskId})`);
       });
       FloorPlanFacadeGeometry.depthOrderedFaces(facadeFaces, facadeEdge)
-        .forEach(({ group }) => svg.append(group));
+        .forEach(({ group }) => {
+          svg.append(group);
+        });
 
       if (plan.terrainReference) {
         if (["front", "rear", "left", "right"].includes(direction)) {

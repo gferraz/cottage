@@ -99,7 +99,10 @@ const FloorPlanSlabs = {
         let geometry;
         if (part.polygon) {
           const shape = new THREE.Shape();
-          part.polygon.forEach(([x, y], i) => i ? shape.lineTo(x, y) : shape.moveTo(x, y));
+          part.polygon.forEach(([x, y], i) => {
+            if (i) shape.lineTo(x, y);
+            else shape.moveTo(x, y);
+          });
           shape.closePath();
           geometry = new THREE.ExtrudeGeometry(shape, { depth: slab.thickness, bevelEnabled: false });
         } else geometry = new THREE.BoxGeometry(part.w, part.l, slab.thickness);

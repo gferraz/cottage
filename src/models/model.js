@@ -19,7 +19,9 @@ const FloorPlanModel = {
     const visit = (value, path = "$", context = "", independentStair = false) => {
       if (!value || typeof value !== "object") return;
       if (Array.isArray(value)) {
-        value.forEach((entry, index) => visit(entry, `${path}[${index}]`, context, independentStair));
+        value.forEach((entry, index) => {
+          visit(entry, `${path}[${index}]`, context, independentStair);
+        });
         return;
       }
       if (context === "items" && value.chairs === 0) {
@@ -327,7 +329,9 @@ const FloorPlanModel = {
         ...(floor.stairs ? { stairs: floor.stairs.map(stairWithDefaults).map(stair => useHouseSides ? roomWithPlanWalls(stair) : stair) } : {}),
         ...(floor.roofs ? { roofs: floor.roofs.map(roofWithDefaults) } : {}),
       };
-      if (floor.roofs) result.roofs.forEach((roof, index) => window.FloorPlanParser?.copyLocation(floor.roofs[index], roof));
+      if (floor.roofs) result.roofs.forEach((roof, index) => {
+        window.FloorPlanParser?.copyLocation(floor.roofs[index], roof);
+      });
       return window.FloorPlanParser?.copyLocation(floor, result) ?? result;
     };
     const result = expand(config);

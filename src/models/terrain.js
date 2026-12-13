@@ -287,9 +287,11 @@ const FloorPlanTerrainGeometry = {
     const xs = coordinates("x", bounds.x0, bounds.x1);
     const ys = coordinates("y", bounds.y0, bounds.y1);
     const vertices = [], indices = [];
-    ys.forEach((y) => xs.forEach((x) => {
-      vertices.push(x, y, this.elevationAt(reference, x + offset.x, y + offset.y) ?? 0);
-    }));
+    ys.forEach((y) => {
+      xs.forEach((x) => {
+        vertices.push(x, y, this.elevationAt(reference, x + offset.x, y + offset.y) ?? 0);
+      });
+    });
     for (let row = 0; row < ys.length - 1; row += 1) {
       for (let column = 0; column < xs.length - 1; column += 1) {
         const a = row * xs.length + column, b = a + 1, c = a + xs.length, d = c + 1;
@@ -307,7 +309,9 @@ const FloorPlanTerrainGeometry = {
     const emit = polygon => {
       if (polygon.length < 3) return;
       const first = vertices.length / 3;
-      polygon.forEach(point => vertices.push(...point));
+      polygon.forEach((point) => {
+        vertices.push(...point);
+      });
       for (let i = 1; i < polygon.length - 1; i++) indices.push(first, first + i, first + i + 1);
     };
     // Include the original cell diagonal when a viewport cuts through a cell.

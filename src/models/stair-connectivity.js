@@ -55,30 +55,32 @@ const FloorPlanStairConnectivity = {
         : (Math.abs(end.start.y - b.y) <= epsilon || Math.abs(end.start.y - b.y - b.l) <= epsilon)
           && overlap(end.start.x, end.end.x, b.x, b.x + b.w);
     };
-    nodes.forEach((a, index) => nodes.slice(index + 1).forEach((b) => {
-      for (const end of a.ends) {
-        if (b.kind === "landing" && touches(end, b)) edges.push({ a: a.key, aEnd: end.role, b: b.key });
-        for (const other of b.ends) {
-          const fixed = end.axis === "y" ? "x" : "y";
-          const axis = end.axis;
-          if (end.role !== other.role && end.axis === other.axis
-            && Math.abs(end.z - other.z) <= epsilon
-            && Math.abs(end.start[fixed] - other.start[fixed]) <= epsilon
-            && overlap(end.start[axis], end.end[axis], other.start[axis], other.end[axis]))
-            edges.push({ a: a.key, aEnd: end.role, b: b.key, bEnd: other.role });
+    nodes.forEach((a, index) => {
+      nodes.slice(index + 1).forEach((b) => {
+        for (const end of a.ends) {
+          if (b.kind === "landing" && touches(end, b)) edges.push({ a: a.key, aEnd: end.role, b: b.key });
+          for (const other of b.ends) {
+            const fixed = end.axis === "y" ? "x" : "y";
+            const axis = end.axis;
+            if (end.role !== other.role && end.axis === other.axis
+              && Math.abs(end.z - other.z) <= epsilon
+              && Math.abs(end.start[fixed] - other.start[fixed]) <= epsilon
+              && overlap(end.start[axis], end.end[axis], other.start[axis], other.end[axis]))
+              edges.push({ a: a.key, aEnd: end.role, b: b.key, bEnd: other.role });
+          }
         }
-      }
-      if (a.kind === "landing") for (const end of b.ends)
-        if (touches(end, a)) edges.push({ a: a.key, b: b.key, bEnd: end.role });
-      if (a.kind === "landing" && b.kind === "landing") {
-        const p = a.bounds, q = b.bounds;
-        if (Math.abs(p.z - q.z) <= epsilon && (
-          ((Math.abs(p.x + p.w - q.x) <= epsilon || Math.abs(q.x + q.w - p.x) <= epsilon)
-            && overlap(p.y, p.y + p.l, q.y, q.y + q.l)) ||
-          ((Math.abs(p.y + p.l - q.y) <= epsilon || Math.abs(q.y + q.l - p.y) <= epsilon)
-            && overlap(p.x, p.x + p.w, q.x, q.x + q.w)))) edges.push({ a: a.key, b: b.key });
-      }
-    }));
+        if (a.kind === "landing") for (const end of b.ends)
+          if (touches(end, a)) edges.push({ a: a.key, b: b.key, bEnd: end.role });
+        if (a.kind === "landing" && b.kind === "landing") {
+          const p = a.bounds, q = b.bounds;
+          if (Math.abs(p.z - q.z) <= epsilon && (
+            ((Math.abs(p.x + p.w - q.x) <= epsilon || Math.abs(q.x + q.w - p.x) <= epsilon)
+              && overlap(p.y, p.y + p.l, q.y, q.y + q.l)) ||
+            ((Math.abs(p.y + p.l - q.y) <= epsilon || Math.abs(q.y + q.l - p.y) <= epsilon)
+              && overlap(p.x, p.x + p.w, q.x, q.x + q.w)))) edges.push({ a: a.key, b: b.key });
+        }
+      });
+    });
     return { nodes, edges, diagnostics };
   },
 };

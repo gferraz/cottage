@@ -542,17 +542,17 @@ const FloorPlanReferences = {
     });
   },
 
-  visibleZones(plan, config, floorConfig) {
+  visibleZones(_plan, config, floorConfig) {
     const globalZones = config.floors ? (config.zones ?? []) : [];
     return [...globalZones, ...(floorConfig.zones ?? [])];
   },
 
-  visibleRoofs(plan, config, floorConfig) {
+  visibleRoofs(_plan, config, floorConfig) {
     const globalRoofs = config.floors ? (config.roofs ?? []) : [];
     return [...globalRoofs, ...(floorConfig.roofs ?? [])];
   },
 
-  visibleGuides(plan, config, floorConfig) {
+  visibleGuides(_plan, config, floorConfig) {
     const globalGuides = config.floors ? (config.guides ?? []) : [];
     return [...globalGuides, ...(floorConfig.guides ?? [])];
   },

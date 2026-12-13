@@ -21,9 +21,11 @@ const FloorPlanTextExport = {
         "|---|---|---|---|---:|---:|---:|---:|");
       const entries = features.filter((entry) => entry.type === type);
       if (!entries.length) lines.push(`| — | ${empty} |  |  |  |  |  |  |`);
-      entries.forEach((entry) => lines.push(
-        `| ${plan.markdownText(entry.id)} | ${plan.markdownText(entry.roomId)} | ${plan.markdownText(entry.to)} | ${entry.wall} | ${plan.formatMeters(entry.position)} | ${plan.formatMeters(entry.w)} | ${plan.formatMeters(entry.z0)} | ${plan.formatMeters(entry.h)} |`,
-      ));
+      entries.forEach((entry) => {
+        lines.push(
+          `| ${plan.markdownText(entry.id)} | ${plan.markdownText(entry.roomId)} | ${plan.markdownText(entry.to)} | ${entry.wall} | ${plan.formatMeters(entry.position)} | ${plan.formatMeters(entry.w)} | ${plan.formatMeters(entry.z0)} | ${plan.formatMeters(entry.h)} |`,
+        );
+      });
     }
   },
 
@@ -44,7 +46,7 @@ const FloorPlanTextExport = {
     });
   },
 
-  independentWallFloorIndex(plan, wall, floors) {
+  independentWallFloorIndex(_plan, wall, floors) {
     if (wall.base === "level") {
       const basedFloor = floors.findIndex(
         (floor) => Math.abs(Number(floor.z0 ?? 0) - wall.baseZ) <= 1e-7,
@@ -54,7 +56,9 @@ const FloorPlanTextExport = {
 
     const roomFloorIndexes = new Map();
     floors.forEach((floor, floorIndex) => {
-      (floor.rooms ?? []).forEach((room) => roomFloorIndexes.set(room.id, floorIndex));
+      (floor.rooms ?? []).forEach((room) => {
+        roomFloorIndexes.set(room.id, floorIndex);
+      });
     });
     const touchedFloorIndexes = [...new Set(
       (wall.touchedRoomIds ?? [])
@@ -297,7 +301,7 @@ const FloorPlanTextExport = {
       .join("\n");
   },
 
-  markdownText(plan, value) {
+  markdownText(_plan, value) {
     return String(value ?? "")
       .replaceAll("|", "\\|")
       .replaceAll("\n", " ");

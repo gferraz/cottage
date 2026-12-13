@@ -52,10 +52,6 @@
     "test": false
   },
   {
-    "src": "views/legend.js?v=merge-20261119",
-    "test": false
-  },
-  {
     "src": "exports/dxf.js?v=cartesian-only-20261206",
     "test": false
   },

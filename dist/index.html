@@ -3363,7 +3363,9 @@ const FloorPlanLegacyCoordinateReflection = {
       entry.guides?.forEach(geometry);
       entry.walls?.forEach(geometry);
       entry.roofs?.forEach(roof);
-      entry.slabs?.forEach(slab => slab.openings?.forEach(geometry));
+      entry.slabs?.forEach((slab) => {
+        slab.openings?.forEach(geometry);
+      });
       entry.slab?.openings?.forEach(geometry);
       window.FloorPlanOpenings.visit(entry, (item, type) => opening(item, undefined, type));
     };
@@ -3818,7 +3820,9 @@ const FloorPlanModel = {
     const visit = (value, path = "$", context = "", independentStair = false) => {
       if (!value || typeof value !== "object") return;
       if (Array.isArray(value)) {
-        value.forEach((entry, index) => visit(entry, `${path}[${index}]`, context, independentStair));
+        value.forEach((entry, index) => {
+          visit(entry, `${path}[${index}]`, context, independentStair);
+        });
         return;
       }
       if (context === "items" && value.chairs === 0) {
@@ -4126,7 +4130,9 @@ const FloorPlanModel = {
         ...(floor.stairs ? { stairs: floor.stairs.map(stairWithDefaults).map(stair => useHouseSides ? roomWithPlanWalls(stair) : stair) } : {}),
         ...(floor.roofs ? { roofs: floor.roofs.map(roofWithDefaults) } : {}),
       };
-      if (floor.roofs) result.roofs.forEach((roof, index) => window.FloorPlanParser?.copyLocation(floor.roofs[index], roof));
+      if (floor.roofs) result.roofs.forEach((roof, index) => {
+        window.FloorPlanParser?.copyLocation(floor.roofs[index], roof);
+      });
       return window.FloorPlanParser?.copyLocation(floor, result) ?? result;
     };
     const result = expand(config);
@@ -4483,6 +4489,7 @@ const FloorPlanValidation = {
 window.FloorPlanValidation = FloorPlanValidation;
 
 
+// biome-ignore lint/correctness/noUnusedVariables: consumed by the main classic script
 const FloorPlanRenderer = {
   clearGenerated(root) {
     root.querySelectorAll(".plan-generated").forEach((element) => {
@@ -4493,18 +4500,6 @@ const FloorPlanRenderer = {
   append(root, element) {
     root.append(element);
     return element;
-  },
-};
-
-
-const FloorPlanLegend = {
-  floorRows(floors, roomDefinitions, roomReferences, unionArea) {
-    return FloorPlanModel.floorRows(
-      floors,
-      roomDefinitions,
-      roomReferences,
-      unionArea,
-    );
   },
 };
 
@@ -4888,7 +4883,7 @@ const FloorPlanExport = {
     });
 
     features.forEach((feature) => {
-      const { x, y, w, horizontal, wall, type } = feature;
+      const { x, y, w, horizontal, type } = feature;
       const layer =
         type === "window"
           ? "WINDOWS"
@@ -5782,7 +5777,7 @@ const FloorPlanPaths = {
       });
       return [...(path.height ? [face, above] : [face]), ...(path.thickness ? [[...below].reverse()] : []),
         ...(path.height && path.thickness
-          ? face.map((point, i) => [below[i], below[(i + 1) % face.length], above[(i + 1) % face.length], above[i]])
+          ? face.map((_, i) => [below[i], below[(i + 1) % face.length], above[(i + 1) % face.length], above[i]])
           : []), ...sides];
     });
   },
@@ -5791,6 +5786,7 @@ const FloorPlanPaths = {
 window.FloorPlanPaths = FloorPlanPaths;
 
 
+// biome-ignore lint/correctness/noUnusedVariables: consumed by main and the later classic 3D renderer script
 const FloorPlanPathView = {
   color(plan, path) {
     return plan.themeColor(path.color ?? (path.type === "sidewalk" ? "#d8d2c6" : "#c8c3b5"));
@@ -6194,9 +6190,11 @@ const FloorPlanTerrainGeometry = {
     const xs = coordinates("x", bounds.x0, bounds.x1);
     const ys = coordinates("y", bounds.y0, bounds.y1);
     const vertices = [], indices = [];
-    ys.forEach((y) => xs.forEach((x) => {
-      vertices.push(x, y, this.elevationAt(reference, x + offset.x, y + offset.y) ?? 0);
-    }));
+    ys.forEach((y) => {
+      xs.forEach((x) => {
+        vertices.push(x, y, this.elevationAt(reference, x + offset.x, y + offset.y) ?? 0);
+      });
+    });
     for (let row = 0; row < ys.length - 1; row += 1) {
       for (let column = 0; column < xs.length - 1; column += 1) {
         const a = row * xs.length + column, b = a + 1, c = a + xs.length, d = c + 1;
@@ -6214,7 +6212,9 @@ const FloorPlanTerrainGeometry = {
     const emit = polygon => {
       if (polygon.length < 3) return;
       const first = vertices.length / 3;
-      polygon.forEach(point => vertices.push(...point));
+      polygon.forEach((point) => {
+        vertices.push(...point);
+      });
       for (let i = 1; i < polygon.length - 1; i++) indices.push(first, first + i, first + i + 1);
     };
     // Include the original cell diagonal when a viewport cuts through a cell.
@@ -6782,7 +6782,9 @@ const FloorPlanFacades = {
   updateRoofVisibility(plan) {
     [plan.facadeLayer, plan.secondaryFacadeLayer].forEach((layer) => {
       layer?.querySelectorAll(".facade-roof-occlusion, .facade-roof-face, .facade-roof, .facade-roof-eave, .facade-roof-ridge, .facade-roof-label")
-        .forEach((element) => element.classList.toggle("roof-hidden", !plan.showRoofs));
+        .forEach((element) => {
+          element.classList.toggle("roof-hidden", !plan.showRoofs);
+        });
     });
   },
 
@@ -6903,17 +6905,6 @@ const FloorPlanFacades = {
             : room.y1(),
       );
       const edge = facadeEdge === "min" ? Math.min(...edgeValues) : Math.max(...edgeValues);
-      const facadeRooms = rooms.filter((room) => {
-        const roomEdge =
-          facadeAxis === "x"
-            ? facadeEdge === "min"
-              ? room.x0()
-              : room.x1()
-            : facadeEdge === "min"
-              ? room.y0()
-              : room.y1();
-        return Math.abs(roomEdge - edge) < 0.01;
-      });
       const facadeDepth = Number(facade.depth ?? (side ? Infinity : 3));
       const projectedRooms = rooms.filter((room) => {
         const near = side ? room.x0() : room.y0();
@@ -7013,7 +7004,9 @@ const FloorPlanFacades = {
       const coordinates = projectedRooms.flatMap((room) =>
         side ? [room.y0(), room.y1()] : [room.x0(), room.x1()],
       );
-      stairs.forEach(part => coordinates.push(...(side ? [part.y, part.y + part.l] : [part.x, part.x + part.w])));
+      stairs.forEach((part) => {
+        coordinates.push(...(side ? [part.y, part.y + part.l] : [part.x, part.x + part.w]));
+      });
       if (coordinates.length === 0) return;
       const facadeMin = Math.min(...coordinates);
       const facadeMax = Math.max(...coordinates);
@@ -7133,7 +7126,9 @@ const FloorPlanFacades = {
           backing.style.stroke = "none";
           group.append(backing);
         }
-        elements.forEach((element) => group.append(element));
+        elements.forEach((element) => {
+          group.append(element);
+        });
         facadeFaces.push({ depth, group, occluder: opaque ? elements[0] : null });
         return group;
       };
@@ -7872,7 +7867,7 @@ const FloorPlanFacades = {
         .sort((first, second) => facadeEdge === "min"
           ? second.depth - first.depth
           : first.depth - second.depth)
-        .forEach(({ wall, segmentIndex, depth, start, end, startBase, endBase, startPoint, endPoint }) => {
+        .forEach(({ wall, depth, startBase, endBase, startPoint, endPoint }) => {
           const polygons = FloorPlanWalls.wallElevation({
             sourceRoomIds: wall.sourceRoomIds,
             from: startPoint, to: endPoint, thickness: wall.thickness,
@@ -8190,7 +8185,9 @@ const FloorPlanFacades = {
         face.group.setAttribute("mask", `url(#${maskId})`);
       });
       FloorPlanFacadeGeometry.depthOrderedFaces(facadeFaces, facadeEdge)
-        .forEach(({ group }) => svg.append(group));
+        .forEach(({ group }) => {
+          svg.append(group);
+        });
 
       if (plan.terrainReference) {
         if (["front", "rear", "left", "right"].includes(direction)) {
@@ -8368,7 +8365,10 @@ const FloorPlanSlabs = {
         let geometry;
         if (part.polygon) {
           const shape = new THREE.Shape();
-          part.polygon.forEach(([x, y], i) => i ? shape.lineTo(x, y) : shape.moveTo(x, y));
+          part.polygon.forEach(([x, y], i) => {
+            if (i) shape.lineTo(x, y);
+            else shape.moveTo(x, y);
+          });
           shape.closePath();
           geometry = new THREE.ExtrudeGeometry(shape, { depth: slab.thickness, bevelEnabled: false });
         } else geometry = new THREE.BoxGeometry(part.w, part.l, slab.thickness);
@@ -8386,6 +8386,7 @@ const FloorPlanSlabs = {
 window.FloorPlanSlabs = FloorPlanSlabs;
 
 
+// biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DSite = {
   render({ THREE, scene, rooms, terrainProfile, buildingOffsetX, buildingOffsetY, terrainMaterial }, showTerrain = true) {
     if (!rooms.length) return;
@@ -8413,6 +8414,7 @@ const FloorPlan3DSite = {
 };
 
 
+// biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DWalls = {
   render(context) {
     const { plan, openingsByWall } = context;
@@ -8488,7 +8490,9 @@ const FloorPlan3DWalls = {
       bar.castShadow = true;
       scene.add(bar);
     };
-    bars.forEach(([offset, elevation, width, height]) => add(offset, elevation, width, height));
+    bars.forEach(([offset, elevation, width, height]) => {
+      add(offset, elevation, width, height);
+    });
     for (let column = 1; column < columns; column += 1) {
       add(part.w * column / columns, part.h / 2, thickness, part.h);
     }
@@ -8593,9 +8597,11 @@ const FloorPlan3DWalls = {
             || (plan.visibleFloorConfigs && !plan.visibleFloorConfigs.some(floor => floor.id === slab.floorId))) continue;
           if (!slabVertices.has(slab.key)) slabVertices.set(slab.key, []);
           const positions = slabVertices.get(slab.key);
-          extensions.forEach(solid => solid.forEach(face => {
-            for (let j = 1; j < face.length - 1; j += 1) positions.push(...face[0], ...face[j], ...face[j + 1]);
-          }));
+          extensions.forEach((solid) => {
+            solid.forEach((face) => {
+              for (let j = 1; j < face.length - 1; j += 1) positions.push(...face[0], ...face[j], ...face[j + 1]);
+            });
+          });
         }
         junction.walls.forEach((solid) => {
           wallSolids.push(solid);
@@ -8684,6 +8690,7 @@ const FloorPlan3DWalls = {
 };
 
 
+// biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DElements = {
   heightMaterial(plan, THREE, baseMaterial, stair, z) {
     const analysis = plan.stairAboveHeadroom?.get(stair.ownerId);
@@ -8873,7 +8880,7 @@ const FloorPlan3DElements = {
       let steps;
       try {
         steps = FloorPlanGeometry.stairSteps({ ...stair, stairAxis: axis });
-      } catch (error) {
+      } catch {
         reportInvalid("lance de escada", stair.id);
         return;
       }
@@ -9095,6 +9102,7 @@ const FloorPlan3DElements = {
 };
 
 
+// biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DRoofs = {
   render({ plan, THREE, scene, roofMaterial, roofEdgeMaterial, roofLineMaterial }) {
     FloorPlanRoofGeometry.intersectingSurfaces(plan).forEach(({ roof, polygons }) => {
@@ -10789,7 +10797,9 @@ const FloorPlanHeadroomView = {
     if (legend) legend.hidden = !plan.roomElements.some((room) => enabled(room.dataset.id))
       && !plan.root.querySelector(".stair-headroom-zone:not(.layer-hidden)");
     for (const room of plan.roomElements) {
-      room.querySelectorAll(":scope > .headroom-zone").forEach((element) => element.remove());
+      room.querySelectorAll(":scope > .headroom-zone").forEach((element) => {
+        element.remove();
+      });
       const result = results?.get(room.dataset.id);
       if (!result) continue;
       room.comfortAreas = result.areas;
@@ -11124,8 +11134,9 @@ const FloorPlanWallGeometry = {
     const inUnion = (point) => parts.some((part) => contains(part, point));
     const result = [];
     const seen = new Set();
-    faces.forEach(({ face }) => face.forEach((from, index) => {
-      const to = face[(index + 1) % face.length];
+    faces.forEach(({ face }) => {
+      face.forEach((from, index) => {
+        const to = face[(index + 1) % face.length];
       const delta = subtract(to, from);
       const direction = normalize(delta);
       if (!direction) return;
@@ -11136,8 +11147,8 @@ const FloorPlanWallGeometry = {
         const t = -(dot(normal, from) + distance) / denominator;
         if (t > epsilon && t < 1 - epsilon) cuts.push(t);
       });
-      cuts.sort((a, b) => a - b);
-      for (let i = 0; i < cuts.length - 1; i += 1) {
+        cuts.sort((a, b) => a - b);
+        for (let i = 0; i < cuts.length - 1; i += 1) {
         if (cuts[i + 1] - cuts[i] <= epsilon) continue;
         const start = add(from, delta, cuts[i]);
         const end = add(from, delta, cuts[i + 1]);
@@ -11145,21 +11156,24 @@ const FloorPlanWallGeometry = {
         if (seen.has(key)) continue;
         seen.add(key);
         const midpoint = add(from, delta, (cuts[i] + cuts[i + 1]) / 2);
-        const normals = [];
-        parts.forEach((part) => part.forEach(({ normal, distance, center }) => {
-          if (Math.abs(dot(normal, midpoint) + distance) > epsilon) return;
-          const towardCenter = subtract(center, midpoint);
-          const tangent = normalize(add(towardCenter, direction, -dot(towardCenter, direction)));
-          const sample = tangent ? add(midpoint, tangent, offset) : midpoint;
-          // Probe just inside the face, so concave corners remain visible too.
-          if (!contains(part, add(sample, normal, -offset)) || inUnion(add(sample, normal, offset))) return;
-          if (!normals.some((other) => dot(other, normal) > 0.999)) normals.push(normal);
-        }));
+          const normals = [];
+          parts.forEach((part) => {
+            part.forEach(({ normal, distance, center }) => {
+              if (Math.abs(dot(normal, midpoint) + distance) > epsilon) return;
+              const towardCenter = subtract(center, midpoint);
+              const tangent = normalize(add(towardCenter, direction, -dot(towardCenter, direction)));
+              const sample = tangent ? add(midpoint, tangent, offset) : midpoint;
+              // Probe just inside the face, so concave corners remain visible too.
+              if (!contains(part, add(sample, normal, -offset)) || inUnion(add(sample, normal, offset))) return;
+              if (!normals.some((other) => dot(other, normal) > 0.999)) normals.push(normal);
+            });
+          });
         if (normals.some((normal, j) => normals.slice(j + 1).some((other) => Math.abs(dot(normal, other)) < 0.999))) {
           result.push(start, end);
         }
-      }
-    }));
+        }
+      });
+    });
     return result;
   },
 
@@ -11362,7 +11376,9 @@ const FloorPlanWalls = {
         return result;
       });
       const thickness = Number(definition.thickness ?? plan.catalog.walls?.thickness ?? 0.12);
-      resolved.slice(0, -1).forEach((point, index) => addSegment(point, resolved[index + 1], thickness));
+      resolved.slice(0, -1).forEach((point, index) => {
+        addSegment(point, resolved[index + 1], thickness);
+      });
     }
     const x = limits.x0 + inset.x0, y = limits.y0 + inset.y0;
     const w = limits.x1 - inset.x1 - x, l = limits.y1 - inset.y1 - y;
@@ -11869,7 +11885,9 @@ const FloorPlanWalls = {
     const floors = config.floors ?? [config];
     const roomFloors = new Map();
     floors.forEach((floor) => {
-      (floor.rooms ?? []).forEach((room) => roomFloors.set(room.id, floor));
+      (floor.rooms ?? []).forEach((room) => {
+        roomFloors.set(room.id, floor);
+      });
     });
     const thickness = Number(plan.catalog.walls?.thickness ?? 0.12);
     if (!Number.isFinite(thickness) || thickness <= 0) {
@@ -11946,7 +11964,9 @@ const FloorPlanWalls = {
 
         if (window.FloorPlanBayWindow?.isBay(definition)) {
           FloorPlanBayWindow.walls(plan, definition, geometry.normalizedParts[0], height, thickness)
-            .forEach(wall => plan.walls.set(wall.id, wall));
+            .forEach((wall) => {
+              plan.walls.set(wall.id, wall);
+            });
           return;
         }
         const wallStates = plan.normalizeWalls(definition.walls);
@@ -12756,9 +12776,9 @@ const FloorPlanFloorFeatures = {
       });
       const features = floorFeatures?.get(floorConfig) ?? (config.floors ? undefined : floorFeatures?.get(config))
         ?? this.prepareFloorFeatures(plan, floorConfig);
-      features.items.forEach(item => plan.allItems.push({
-        ...item, floorId: floorConfig.id, floorLabel: floorConfig.label,
-      }));
+      features.items.forEach((item) => {
+        plan.allItems.push({ ...item, floorId: floorConfig.id, floorLabel: floorConfig.label });
+      });
       features.openings.forEach((feature) => {
         const target = feature.type === "window" ? plan.allWindows : plan.allOpenings;
         target.push({ ...feature, floorId: floorConfig.id, floorLabel: floorConfig.label });
@@ -13324,17 +13344,17 @@ const FloorPlanReferences = {
     });
   },
 
-  visibleZones(plan, config, floorConfig) {
+  visibleZones(_plan, config, floorConfig) {
     const globalZones = config.floors ? (config.zones ?? []) : [];
     return [...globalZones, ...(floorConfig.zones ?? [])];
   },
 
-  visibleRoofs(plan, config, floorConfig) {
+  visibleRoofs(_plan, config, floorConfig) {
     const globalRoofs = config.floors ? (config.roofs ?? []) : [];
     return [...globalRoofs, ...(floorConfig.roofs ?? [])];
   },
 
-  visibleGuides(plan, config, floorConfig) {
+  visibleGuides(_plan, config, floorConfig) {
     const globalGuides = config.floors ? (config.guides ?? []) : [];
     return [...globalGuides, ...(floorConfig.guides ?? [])];
   },
@@ -13660,14 +13680,18 @@ const FloorPlanOverlapAnalysis = {
     const targetNodes = (target) => nodesByKey.has(target)
       ? [nodesByKey.get(target)] : nodesByRoom.get(target) ?? [];
     const edges = new Map(nodes.map((node) => [node.key, []]));
-    nodes.forEach((node) => node.overlayTargets.forEach((target) => {
-      const matches = targetNodes(target);
-      if (!matches.length) {
-        errors.push({ category: "overlap", id: node.key,
-          message: `Referência de sobreposição inexistente: ${target}` });
-      }
-      matches.forEach((targetNode) => edges.get(node.key).push(targetNode.key));
-    }));
+    nodes.forEach((node) => {
+      node.overlayTargets.forEach((target) => {
+        const matches = targetNodes(target);
+        if (!matches.length) {
+          errors.push({ category: "overlap", id: node.key,
+            message: `Referência de sobreposição inexistente: ${target}` });
+        }
+        matches.forEach((targetNode) => {
+          edges.get(node.key).push(targetNode.key);
+        });
+      });
+    });
     const layers = new Map();
     const visiting = new Set();
     const calculateLayer = (key) => {
@@ -13684,7 +13708,9 @@ const FloorPlanOverlapAnalysis = {
       layers.set(key, layer);
       return layer;
     };
-    nodes.forEach((node) => calculateLayer(node.key));
+    nodes.forEach((node) => {
+      calculateLayer(node.key);
+    });
 
     const collidingRooms = new Set();
     const collisionKeys = new Set();
@@ -13736,7 +13762,7 @@ const FloorPlanLayers = {
     return FloorPlanMetrics.calculateRoomArea(plan);
   },
 
-  calculateUnionArea(plan, rectangles) {
+  calculateUnionArea(_plan, rectangles) {
     return FloorPlanMetrics.calculateUnionArea(rectangles);
   },
 
@@ -13744,11 +13770,11 @@ const FloorPlanLayers = {
     return FloorPlanMetrics.calculateNetRoomArea(plan, id);
   },
 
-  subtractRectangles(plan, rectangle, cutters) {
+  subtractRectangles(_plan, rectangle, cutters) {
     return FloorPlanMetrics.subtractRectangles(rectangle, cutters);
   },
 
-  fragmentWalls(plan, fragment, source, sourceWalls) {
+  fragmentWalls(_plan, fragment, source, sourceWalls) {
     return FloorPlanMetrics.fragmentWalls(fragment, source, sourceWalls);
   },
 };
@@ -14175,7 +14201,10 @@ const FloorPlanVisibilityControls = {
 
   toggleStairs(plan, ids, checked) {
     plan.hiddenStairs ??= new Set();
-    ids.forEach(id => checked ? plan.hiddenStairs.delete(id) : plan.hiddenStairs.add(id));
+    ids.forEach((id) => {
+      if (checked) plan.hiddenStairs.delete(id);
+      else plan.hiddenStairs.add(id);
+    });
     return plan.renderView();
   },
 
@@ -14217,7 +14246,9 @@ const FloorPlanVisibilityControls = {
       details.append(summary);
       const children = document.createElement("div");
       children.className = "visibility-children";
-      entries.forEach(entry => children.append(leaf(entry)));
+      entries.forEach((entry) => {
+        children.append(leaf(entry));
+      });
       details.append(children);
       plan.floorOptions.append(details);
     };
@@ -14241,7 +14272,10 @@ const FloorPlanVisibilityControls = {
         storey || entries[0].label || entries[0].id || "Pavimento";
       group(key, title, entries, floor => selected.has(String(floor.id)), checked => {
         const next = new Set(selected);
-        entries.forEach(floor => checked ? next.add(String(floor.id)) : next.delete(String(floor.id)));
+        entries.forEach((floor) => {
+          if (checked) next.add(String(floor.id));
+          else next.delete(String(floor.id));
+        });
         plan.renderView({ selectedFloorIds: next,
           activeFloor: Math.max(0, (plan.currentConfig.floors ?? []).findIndex(floor => next.has(String(floor.id)))),
           showAllFloors: next.size !== 1 });
@@ -14254,7 +14288,10 @@ const FloorPlanVisibilityControls = {
         checked => this.toggleStairs(plan, [stair.id], checked)));
     const toggleRoofs = (entries, checked) => {
       plan.hiddenRoofs ??= new Set();
-      entries.forEach(roof => checked ? plan.hiddenRoofs.delete(roof.id) : plan.hiddenRoofs.add(roof.id));
+      entries.forEach((roof) => {
+        if (checked) plan.hiddenRoofs.delete(roof.id);
+        else plan.hiddenRoofs.add(roof.id);
+      });
       plan.showRoofs = roofs.some(roof => !plan.hiddenRoofs.has(roof.id));
       plan.renderView();
     };
@@ -14273,7 +14310,9 @@ const FloorPlanVisibilityControls = {
       plan.hiddenRoofs = new Set(checked ? [] : (plan.allRoofs ?? []).map(roof => roof.id));
       plan.hiddenStairs = new Set(checked ? [] : (plan.allStairs ?? []).map(stair => stair.id));
       selected.clear();
-      (checked ? floors : []).forEach(floor => selected.add(String(floor.id)));
+      (checked ? floors : []).forEach((floor) => {
+        selected.add(String(floor.id));
+      });
     } else if (checked) selected.add(String(id));
     else selected.delete(String(id));
     const activeFloor = Math.max(0, floors.findIndex(floor => selected.has(String(floor.id))));
@@ -15140,9 +15179,11 @@ const FloorPlanTextExport = {
         "|---|---|---|---|---:|---:|---:|---:|");
       const entries = features.filter((entry) => entry.type === type);
       if (!entries.length) lines.push(`| — | ${empty} |  |  |  |  |  |  |`);
-      entries.forEach((entry) => lines.push(
-        `| ${plan.markdownText(entry.id)} | ${plan.markdownText(entry.roomId)} | ${plan.markdownText(entry.to)} | ${entry.wall} | ${plan.formatMeters(entry.position)} | ${plan.formatMeters(entry.w)} | ${plan.formatMeters(entry.z0)} | ${plan.formatMeters(entry.h)} |`,
-      ));
+      entries.forEach((entry) => {
+        lines.push(
+          `| ${plan.markdownText(entry.id)} | ${plan.markdownText(entry.roomId)} | ${plan.markdownText(entry.to)} | ${entry.wall} | ${plan.formatMeters(entry.position)} | ${plan.formatMeters(entry.w)} | ${plan.formatMeters(entry.z0)} | ${plan.formatMeters(entry.h)} |`,
+        );
+      });
     }
   },
 
@@ -15163,7 +15204,7 @@ const FloorPlanTextExport = {
     });
   },
 
-  independentWallFloorIndex(plan, wall, floors) {
+  independentWallFloorIndex(_plan, wall, floors) {
     if (wall.base === "level") {
       const basedFloor = floors.findIndex(
         (floor) => Math.abs(Number(floor.z0 ?? 0) - wall.baseZ) <= 1e-7,
@@ -15173,7 +15214,9 @@ const FloorPlanTextExport = {
 
     const roomFloorIndexes = new Map();
     floors.forEach((floor, floorIndex) => {
-      (floor.rooms ?? []).forEach((room) => roomFloorIndexes.set(room.id, floorIndex));
+      (floor.rooms ?? []).forEach((room) => {
+        roomFloorIndexes.set(room.id, floorIndex);
+      });
     });
     const touchedFloorIndexes = [...new Set(
       (wall.touchedRoomIds ?? [])
@@ -15416,7 +15459,7 @@ const FloorPlanTextExport = {
       .join("\n");
   },
 
-  markdownText(plan, value) {
+  markdownText(_plan, value) {
     return String(value ?? "")
       .replaceAll("|", "\\|")
       .replaceAll("\n", " ");
@@ -16110,7 +16153,7 @@ const FloorPlanBayWindow = {
     });
   },
 
-  openings(plan, room) {
+  openings(_plan, room) {
     const defaults = ["left", "front", "right"].map(side => ({
       id: `${room.id}-window-${side}`, from: side,
     }));
@@ -16810,7 +16853,7 @@ const FloorPlanOpeningView = {
     return passage;
   },
 
-  clipProjection(plan, element, geometry, opening) {
+  clipProjection(_plan, element, geometry, opening) {
     if (opening.slabOpening) {
       const clips = element.slabOpeningClips ??= [];
       const x = Math.max(geometry.x, opening.x), y = Math.max(geometry.y, opening.y);
@@ -16848,7 +16891,7 @@ const FloorPlanOpeningView = {
     element.style.clipPath = `inset(calc(${top} * var(--m)) calc(${right} * var(--m)) calc(${bottom} * var(--m)) calc(${left} * var(--m)))`;
   },
 
-  renderLowerFloorProjection(plan, floors, fromFloor, fromHeight, opening) {
+  renderLowerFloorProjection(plan, floors, _fromFloor, fromHeight, opening) {
     const lowerFloors = floors
       .filter((floor) => Number(floor.z0 ?? 0) < fromHeight)
       .sort((first, second) => Number(second.z0 ?? 0) - Number(first.z0 ?? 0));
@@ -17701,30 +17744,32 @@ const FloorPlanStairConnectivity = {
         : (Math.abs(end.start.y - b.y) <= epsilon || Math.abs(end.start.y - b.y - b.l) <= epsilon)
           && overlap(end.start.x, end.end.x, b.x, b.x + b.w);
     };
-    nodes.forEach((a, index) => nodes.slice(index + 1).forEach((b) => {
-      for (const end of a.ends) {
-        if (b.kind === "landing" && touches(end, b)) edges.push({ a: a.key, aEnd: end.role, b: b.key });
-        for (const other of b.ends) {
-          const fixed = end.axis === "y" ? "x" : "y";
-          const axis = end.axis;
-          if (end.role !== other.role && end.axis === other.axis
-            && Math.abs(end.z - other.z) <= epsilon
-            && Math.abs(end.start[fixed] - other.start[fixed]) <= epsilon
-            && overlap(end.start[axis], end.end[axis], other.start[axis], other.end[axis]))
-            edges.push({ a: a.key, aEnd: end.role, b: b.key, bEnd: other.role });
+    nodes.forEach((a, index) => {
+      nodes.slice(index + 1).forEach((b) => {
+        for (const end of a.ends) {
+          if (b.kind === "landing" && touches(end, b)) edges.push({ a: a.key, aEnd: end.role, b: b.key });
+          for (const other of b.ends) {
+            const fixed = end.axis === "y" ? "x" : "y";
+            const axis = end.axis;
+            if (end.role !== other.role && end.axis === other.axis
+              && Math.abs(end.z - other.z) <= epsilon
+              && Math.abs(end.start[fixed] - other.start[fixed]) <= epsilon
+              && overlap(end.start[axis], end.end[axis], other.start[axis], other.end[axis]))
+              edges.push({ a: a.key, aEnd: end.role, b: b.key, bEnd: other.role });
+          }
         }
-      }
-      if (a.kind === "landing") for (const end of b.ends)
-        if (touches(end, a)) edges.push({ a: a.key, b: b.key, bEnd: end.role });
-      if (a.kind === "landing" && b.kind === "landing") {
-        const p = a.bounds, q = b.bounds;
-        if (Math.abs(p.z - q.z) <= epsilon && (
-          ((Math.abs(p.x + p.w - q.x) <= epsilon || Math.abs(q.x + q.w - p.x) <= epsilon)
-            && overlap(p.y, p.y + p.l, q.y, q.y + q.l)) ||
-          ((Math.abs(p.y + p.l - q.y) <= epsilon || Math.abs(q.y + q.l - p.y) <= epsilon)
-            && overlap(p.x, p.x + p.w, q.x, q.x + q.w)))) edges.push({ a: a.key, b: b.key });
-      }
-    }));
+        if (a.kind === "landing") for (const end of b.ends)
+          if (touches(end, a)) edges.push({ a: a.key, b: b.key, bEnd: end.role });
+        if (a.kind === "landing" && b.kind === "landing") {
+          const p = a.bounds, q = b.bounds;
+          if (Math.abs(p.z - q.z) <= epsilon && (
+            ((Math.abs(p.x + p.w - q.x) <= epsilon || Math.abs(q.x + q.w - p.x) <= epsilon)
+              && overlap(p.y, p.y + p.l, q.y, q.y + q.l)) ||
+            ((Math.abs(p.y + p.l - q.y) <= epsilon || Math.abs(q.y + q.l - p.y) <= epsilon)
+              && overlap(p.x, p.x + p.w, q.x, q.x + q.w)))) edges.push({ a: a.key, b: b.key });
+        }
+      });
+    });
     return { nodes, edges, diagnostics };
   },
 };
@@ -18331,7 +18376,9 @@ const FloorPlanProject = {
     const prepared = plan.preparedProject;
     for (const key of ["references", "rooms"]) {
       plan[key].clear();
-      prepared[key].forEach((value, id) => plan[key].set(id, value));
+      prepared[key].forEach((value, id) => {
+        plan[key].set(id, value);
+      });
     }
   },
 
@@ -18664,7 +18711,9 @@ class FloorPlan {
         this.addRooms(validRooms);
         stairs.filter((entry) => (entry.floorId ?? null) === (floorConfig.id ?? null))
           .filter((entry) => !invalidRoomIds.has(entry.id))
-          .forEach((entry) => this.addRoom({ ...entry.stair, firstClassStair: true, derived: !floorVisible }));
+          .forEach((entry) => {
+            this.addRoom({ ...entry.stair, firstClassStair: true, derived: !floorVisible });
+          });
         if (floorVisible && !this.showAllFloors)
           this.addSpanningStairs(config, floorConfig);
         this.updateOverlaps();

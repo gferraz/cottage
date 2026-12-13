@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noUnusedVariables: consumed by main and the later classic 3D renderer script
 const FloorPlanPathView = {
   color(plan, path) {
     return plan.themeColor(path.color ?? (path.type === "sidewalk" ? "#d8d2c6" : "#c8c3b5"));

@@ -315,7 +315,9 @@ class FloorPlan {
         this.addRooms(validRooms);
         stairs.filter((entry) => (entry.floorId ?? null) === (floorConfig.id ?? null))
           .filter((entry) => !invalidRoomIds.has(entry.id))
-          .forEach((entry) => this.addRoom({ ...entry.stair, firstClassStair: true, derived: !floorVisible }));
+          .forEach((entry) => {
+            this.addRoom({ ...entry.stair, firstClassStair: true, derived: !floorVisible });
+          });
         if (floorVisible && !this.showAllFloors)
           this.addSpanningStairs(config, floorConfig);
         this.updateOverlaps();

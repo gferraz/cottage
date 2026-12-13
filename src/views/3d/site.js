@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DSite = {
   render({ THREE, scene, rooms, terrainProfile, buildingOffsetX, buildingOffsetY, terrainMaterial }, showTerrain = true) {
     if (!rooms.length) return;
