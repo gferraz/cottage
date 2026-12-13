@@ -1,28 +1,4 @@
 const FloorPlanFacades = {
-  depthOrderedFaces(...args) {
-    return FloorPlanFacadeGeometry.depthOrderedFaces(...args);
-  },
-
-  occludingFaces(...args) {
-    return FloorPlanFacadeGeometry.occludingFaces(...args);
-  },
-
-  roofWithinDepth(...args) {
-    return FloorPlanFacadeGeometry.roofWithinDepth(...args);
-  },
-
-  includesWall(...args) {
-    return FloorPlanFacadeGeometry.includesWall(...args);
-  },
-
-  slabProjection(...args) {
-    return FloorPlanFacadeGeometry.slabProjection(...args);
-  },
-
-  openingDepth(...args) {
-    return FloorPlanFacadeGeometry.openingDepth(...args);
-  },
-
   updateRoofVisibility(plan) {
     [plan.facadeLayer, plan.secondaryFacadeLayer].forEach((layer) => {
       layer?.querySelectorAll(".facade-roof-occlusion, .facade-roof-face, .facade-roof, .facade-roof-eave, .facade-roof-ridge, .facade-roof-label")
@@ -331,7 +307,7 @@ const FloorPlanFacades = {
           return coordinate >= roofNear - 0.01 && coordinate <= roofFar + 0.01 &&
             Math.min(end, roofEnd) - Math.max(start, roofStart) > 0.001;
         });
-        if (!this.roofWithinDepth(geometry, { side, facadeEdge, edge, depth: facadeDepth,
+        if (!FloorPlanFacadeGeometry.roofWithinDepth(geometry, { side, facadeEdge, edge, depth: facadeDepth,
           explicitDepth: facade.depth !== undefined, coversProjectedWall })) return false;
         return rooms.some((room) => {
           const roomNear = side ? room.x0() : room.y0();
@@ -1070,7 +1046,7 @@ const FloorPlanFacades = {
       // An open near side can expose the opposite wall, as in the garage.
       // Include those real walls and let the normal depth masks hide covered areas.
       const oppositeWalls = [...(plan.walls?.values() ?? [])]
-        .filter((wall) => this.includesWall(wall, facadeWall))
+        .filter((wall) => FloorPlanFacadeGeometry.includesWall(wall, facadeWall))
         .map((wall) => ({ ...wall,
           path: { points: [wall.from.slice(0, 2), wall.to.slice(0, 2)] },
           baseZ: wall.z0, topZ: wall.z1, top: wall.roofOnly ? "roof" : undefined,
@@ -1166,7 +1142,7 @@ const FloorPlanFacades = {
           const height = Number(envelope.h ?? envelope.z1 - z0);
           const featureWidth = Number(envelope.w ?? 0.8);
           if (![start, z0, height, featureWidth].every(Number.isFinite)) return;
-          const depth = this.openingDepth(opening, plan.walls?.get(opening.wallId), side);
+          const depth = FloorPlanFacadeGeometry.openingDepth(opening, plan.walls?.get(opening.wallId), side);
           const clipId = `facade-${index}-opening-${svg.querySelectorAll("clipPath").length}`;
           const clip = document.createElementNS(svgNamespace, "clipPath");
           clip.id = clipId;
@@ -1370,7 +1346,7 @@ const FloorPlanFacades = {
       // conceal it without filling the open space beneath the slab.
       for (const slab of plan.allSlabs ?? []) {
         const strips = new Map();
-        for (const { depth, start, end } of this.slabProjection(slab.parts, side, facadeEdge)) {
+        for (const { depth, start, end } of FloorPlanFacadeGeometry.slabProjection(slab.parts, side, facadeEdge)) {
           if (!strips.has(depth)) strips.set(depth, []);
           strips.get(depth).push([start, end]);
         }
@@ -1401,7 +1377,7 @@ const FloorPlanFacades = {
       // Clip hidden edges and labels as well as fills. Painter ordering alone
       // allows rear annotations to leak through translucent surfaces.
       facadeFaces.forEach((face, faceIndex) => {
-        const occluders = this.occludingFaces(face, facadeFaces, facadeEdge);
+        const occluders = FloorPlanFacadeGeometry.occludingFaces(face, facadeFaces, facadeEdge);
         if (!occluders.length) return;
         const mask = document.createElementNS(svgNamespace, "mask");
         const maskId = `facade-${index}-visibility-${faceIndex}`;
@@ -1433,7 +1409,7 @@ const FloorPlanFacades = {
         defs.append(mask);
         face.group.setAttribute("mask", `url(#${maskId})`);
       });
-      this.depthOrderedFaces(facadeFaces, facadeEdge)
+      FloorPlanFacadeGeometry.depthOrderedFaces(facadeFaces, facadeEdge)
         .forEach(({ group }) => svg.append(group));
 
       if (plan.terrainReference) {
