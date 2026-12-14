@@ -50,9 +50,17 @@ test("resize observer responds to width changes and ignores height-only notifica
   assert.equal(plan.viewportResizeObserver.target, target);
 
   notify([{ contentRect: { width: 900, height: 400 } }]);
-  assert.equal(resizeCalls, 0, "layout changes run after ResizeObserver delivery");
+  assert.equal(
+    resizeCalls,
+    0,
+    "layout changes run after ResizeObserver delivery",
+  );
   notify([{ contentRect: { width: 900, height: 500 } }]);
-  assert.equal(frames.length, 1, "height-only changes do not schedule a resize");
+  assert.equal(
+    frames.length,
+    1,
+    "height-only changes do not schedule a resize",
+  );
   frames.shift()();
   assert.equal(resizeCalls, 1);
 

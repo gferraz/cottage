@@ -33,6 +33,7 @@ function startLoader({
   const title = { textContent: "" };
   const description = { textContent: "" };
   const reloadButton = { hidden: true };
+  const dismissButton = { hidden: false };
   const notice = {
     hidden: true,
     focused: false,
@@ -41,6 +42,7 @@ function startLoader({
       if (selector === "[data-notice-title]") return title;
       if (selector === "[data-notice-message]") return description;
       if (selector === "[data-notice-reload]") return reloadButton;
+      if (selector === "[data-notice-dismiss]") return dismissButton;
       throw new Error(`Unexpected notice selector: ${selector}`);
     },
     focus() {
@@ -126,6 +128,7 @@ function startLoader({
     title,
     description,
     reloadButton,
+    dismissButton,
     bootstrap: window.FloorPlanBootstrap,
     get readyCalls() {
       return readyCalls;
@@ -138,6 +141,7 @@ function assertFailurePanel(state, message) {
   assert.equal(state.notice.hidden, false);
   assert.equal(state.notice.focused, true);
   assert.equal(state.reloadButton.hidden, false);
+  assert.equal(state.dismissButton.hidden, true);
   assert.equal(state.title.textContent, "Não foi possível iniciar a aplicação");
   assert.match(state.description.textContent, /Recarregue a página/);
   assert.equal(state.readyCalls, 0, "ready() must not run after a failure");
@@ -146,10 +150,7 @@ function assertFailurePanel(state, message) {
 }
 
 test("the unified notice remains hidden until an error is reported", () => {
-  assert.match(
-    htmlSource,
-    /id="application-notice"[^>]*\shidden(?:\s|>)/,
-  );
+  assert.match(htmlSource, /id="application-notice"[^>]*\shidden(?:\s|>)/);
   assert.match(
     stylesheetSource,
     /\.application-notice\[hidden\]\s*\{\s*display:\s*none;\s*\}/,
@@ -169,8 +170,12 @@ test("recoverable reports are dismissible and do not change bootstrap readiness"
 
   assert.equal(state.notice.hidden, false);
   assert.equal(state.title.textContent, "Nenhuma planta carregada");
-  assert.equal(state.description.textContent, "Carregue uma planta antes de exportar.");
+  assert.equal(
+    state.description.textContent,
+    "Carregue uma planta antes de exportar.",
+  );
   assert.equal(state.reloadButton.hidden, true);
+  assert.equal(state.dismissButton.hidden, false);
   assert.equal(state.readyCalls, 1);
   assert.equal(state.bootstrap.error, null);
 
@@ -196,7 +201,11 @@ test("a post-ready runtime exception appears in the top notice", async () => {
   assert.equal(state.notice.hidden, false);
   assert.equal(state.title.textContent, "Ocorreu um erro inesperado");
   assert.equal(state.description.textContent, error.message);
-  assert.equal(state.readyCalls, 1, "a runtime exception does not undo readiness");
+  assert.equal(
+    state.readyCalls,
+    1,
+    "a runtime exception does not undo readiness",
+  );
   assert.equal(state.bootstrap.error, null);
 
   state.bootstrap.dismiss();

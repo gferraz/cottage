@@ -106,7 +106,14 @@ function bootApp({
   };
 
   vm.runInNewContext(appSource, context, { filename: "config/app.js" });
-  return { calls, documentListeners, elements, exampleButtons, reports, window };
+  return {
+    calls,
+    documentListeners,
+    elements,
+    exampleButtons,
+    reports,
+    window,
+  };
 }
 
 test("app bootstrap constructs FloorPlan and registers the keyboard shortcut", () => {
@@ -160,7 +167,11 @@ test("the example button loads a file and restores its controls", async () => {
 
 test("the example loader reports failures in the page and restores its controls", async () => {
   const failure = new Error("network unavailable");
-  const state = bootApp({ fetchImpl: async () => { throw failure; } });
+  const state = bootApp({
+    fetchImpl: async () => {
+      throw failure;
+    },
+  });
   const [button, secondButton] = state.exampleButtons;
 
   await button.listeners.get("click")();
@@ -211,7 +222,9 @@ test("the #json= path reports parse and library failures in the page", async () 
   const source = "not-json";
   const state = bootApp({
     hash: `#json=${Buffer.from(source).toString("base64")}`,
-    parseImpl() { throw failure; },
+    parseImpl() {
+      throw failure;
+    },
   });
   await new Promise((resolve) => setImmediate(resolve));
 

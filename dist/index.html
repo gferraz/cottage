@@ -11,15 +11,17 @@
       (() => {
         let failure = null;
         let ready = false;
-        const show = ({ title, message, focus = false, reload = false }) => {
+        const show = ({ title, message, focus = false, reload = false, dismiss = true }) => {
           const panel = document.querySelector("#application-notice");
           if (!panel) return;
           const titleElement = panel.querySelector("[data-notice-title]");
           const messageElement = panel.querySelector("[data-notice-message]");
           const reloadButton = panel.querySelector("[data-notice-reload]");
+          const dismissButton = panel.querySelector("[data-notice-dismiss]");
           if (titleElement) titleElement.textContent = title;
           if (messageElement) messageElement.textContent = message;
           if (reloadButton) reloadButton.hidden = !reload;
+          if (dismissButton) dismissButton.hidden = !dismiss;
           panel.hidden = false;
           if (focus) panel.focus();
         };
@@ -58,6 +60,7 @@
               message: "Recarregue a página. Se o problema continuar, consulte o console para ver os detalhes.",
               focus: true,
               reload: true,
+              dismiss: false,
             });
           },
         };
@@ -2976,6 +2979,7 @@ body:has(.hide-headroom) #comfort-legend {
 
     <script type="module">
       import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js";
+
       window.THREE = THREE;
       window.dispatchEvent(new Event("three-ready"));
     </script>
