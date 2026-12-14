@@ -1,4 +1,21 @@
 const FloorPlanSession = {
+  measurements: [],
+  measure(name, callback) {
+    const start = performance.now();
+    try {
+      return callback();
+    } finally {
+      const duration = performance.now() - start;
+      performance.measure(`floor-plan:${name}`, {
+        start,
+        duration,
+        detail: { section: name },
+      });
+      this.measurements.push({ name, duration });
+      if (this.measurements.length > 100) this.measurements.shift();
+      console.info(`[floor-plan timing] ${name}: ${duration.toFixed(2)} ms`);
+    }
+  },
   selectFloor(plan, id) {
     const floors = plan.currentConfig?.floors;
     if (!Array.isArray(floors)) return plan;
@@ -67,7 +84,7 @@ const FloorPlanSession = {
     config,
     { preservePresentation = false, sourceFilename = "" } = {},
   ) {
-    plan.prepareProject(config);
+    this.measure("preparo do projeto", () => plan.prepareProject(config));
     if (!preservePresentation) plan.resetVisibility();
     plan.configureViewport(plan.model.viewport);
     plan.centerTerrainFrontOnNextRender = !preservePresentation;
@@ -153,11 +170,14 @@ const FloorPlanSession = {
     if (!Number.isFinite(plan.currentFloorHeight)) {
       throw new Error("floor.z0 precisa ser numérico");
     }
+    this.measure("controles e metadados", () => {
     plan.renderVisibilityOptions();
     const title = config.title || "Estudo da planta";
     if (plan.titleElement) plan.titleElement.textContent = title;
     if (typeof document !== "undefined") document.title = title;
     document.querySelector("#project-overview")?.removeAttribute("hidden");
+    });
+    this.measure("limpeza e restauração", () => {
     plan.clearView();
     FloorPlanProject.restoreReferences(plan);
     plan.errors = [
@@ -170,6 +190,8 @@ const FloorPlanSession = {
     plan.warnings = plan.preparedProject.warnings;
     plan.hiddenSlabs ??= new Set();
     FloorPlanSlabs.updateList(plan);
+    });
+    this.measure("terreno e planta baixa (cômodos, paredes, itens e aberturas)", () => {
     try {
       plan.renderTerrain(config.terrain);
     } catch (error) {
@@ -180,6 +202,8 @@ const FloorPlanSession = {
     FloorPlanStairAccessView.render(plan);
     plan.updateLayerVisibility();
     plan.renderMultiFloorUnderlay(floorConfig);
+    });
+    this.measure("caminhos, telhados, pé-direito, guias e fachadas 2D", () => {
     try {
       plan.applyBuildingPlacement(config.building);
     } catch (error) {
@@ -219,10 +243,31 @@ const FloorPlanSession = {
     const facades = config.facades ?? defaultFacades;
     plan.renderFacades(facades);
     plan.observeFacade3D();
+    });
+    this.measure("resumo e quadro técnico", () => {
     plan.updateSummary();
     FloorPlanExportControls.setVisible(plan, true);
+    });
     return plan;
   },
 };
 
 window.FloorPlanSession = FloorPlanSession;
+window.FloorPlanPerformance = {
+  latest() {
+    const latest = new Map();
+    for (const entry of FloorPlanSession.measurements) {
+      if (!latest.has(entry.name)) latest.set(entry.name, entry.duration);
+    }
+    return [...latest].map(([section, milliseconds]) => ({
+      section,
+      milliseconds: Number(milliseconds.toFixed(2)),
+    }));
+  },
+  history() {
+    return FloorPlanSession.measurements.map((entry) => ({
+      section: entry.name,
+      milliseconds: Number(entry.duration.toFixed(2)),
+    }));
+  },
+};

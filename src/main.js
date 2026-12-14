@@ -352,9 +352,11 @@ class FloorPlan {
   renderFacade3D() {
     if (!this.facade3dActivated) return;
     this.errors = this.errors.filter((error) => error.source !== "facade-3d");
-    const result = window.FloorPlanFacades3D?.render(this, {
-      direction: "front",
-    });
+    const result = window.FloorPlanSession?.measure
+      ? window.FloorPlanSession.measure("perspectiva 3D", () =>
+          window.FloorPlanFacades3D?.render(this, { direction: "front" }),
+        )
+      : window.FloorPlanFacades3D?.render(this, { direction: "front" });
     this.updateSummary();
     return result;
   }

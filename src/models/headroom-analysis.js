@@ -68,13 +68,66 @@ const FloorPlanHeadroomAnalysis = {
     return FloorPlanGeometryOperations.union(polygons);
   },
 
-  regionHeightRange(polygons, surfaces, floorZ) {
+  prepareCalculation(parts, surfaces, floorZ) {
+    const footprintPolygons = parts.map(
+      (part) => part.polygon ?? this.rectangle(part),
+    );
+    const bounds = (polygon) =>
+      polygon.reduce(
+        (box, point) => ({
+          x0: Math.min(box.x0, point[0]),
+          x1: Math.max(box.x1, point[0]),
+          y0: Math.min(box.y0, point[1]),
+          y1: Math.max(box.y1, point[1]),
+        }),
+        { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity },
+      );
+    const roomBounds = bounds(footprintPolygons.flat());
+    const overhead = surfaces
+      .flatMap((entry) => entry.polygons)
+      .filter((polygon) => {
+        const box = bounds(polygon);
+        return (
+          box.x1 >= roomBounds.x0 - 1e-8 &&
+          box.x0 <= roomBounds.x1 + 1e-8 &&
+          box.y1 >= roomBounds.y0 - 1e-8 &&
+          box.y0 <= roomBounds.y1 + 1e-8
+        );
+      })
+      .map((polygon) =>
+        FloorPlanGeometryOperations.clipPolygon(polygon, [0, 0, -1, floorZ + 1e-8]),
+      )
+      .filter((polygon) => this.area(polygon) > 1e-10);
+    const ceiling = Math.max(
+      0,
+      ...surfaces.flatMap((entry) => entry.polygons.flat()).map((point) => point[2] - floorZ),
+    );
+    return {
+      overhead,
+      ceiling,
+      footprintPolygons,
+      footprints: this.union(footprintPolygons),
+    };
+  },
+
+  withParts(prepared, parts) {
+    const footprintPolygons = parts.map(
+      (part) => part.polygon ?? this.rectangle(part),
+    );
+    return { ...prepared, footprints: this.union(footprintPolygons) };
+  },
+
+  regionHeightRange(polygons, surfaces, floorZ, prepared = null, onProfile = null) {
     const area = polygons.reduce((sum, polygon) => sum + this.area(polygon), 0);
+    const parts = polygons.map((polygon) => ({ polygon }));
+    const context = prepared ? this.withParts(prepared, parts) : null;
     return this.heightRange(
-      { parts: polygons.map((polygon) => ({ polygon })), z0: floorZ },
+      { parts, z0: floorZ },
       surfaces,
       [],
       { area },
+      context,
+      onProfile,
     );
   },
 
@@ -135,46 +188,22 @@ const FloorPlanHeadroomAnalysis = {
     floorZ,
     deductions = [],
     thresholds = this.thresholds,
+    prepared = null,
   ) {
     // Use the same intersected underside polygons as the 3D roof. Thickness
     // grows above this reference surface, as in solidSurface(). Retained lower
     // roofs (clip_intersections: false / rake extensions) also limit clearance.
-    const footprintPolygons = parts.map(
-      (part) => part.polygon ?? this.rectangle(part),
+    const context = prepared ?? this.prepareCalculation(parts, surfaces, floorZ);
+    return this.calculatePrepared(
+      context.overhead,
+      floorZ,
+      deductions,
+      thresholds,
+      context.footprints,
     );
-    const bounds = (polygon) =>
-      polygon.reduce(
-        (box, point) => ({
-          x0: Math.min(box.x0, point[0]),
-          x1: Math.max(box.x1, point[0]),
-          y0: Math.min(box.y0, point[1]),
-          y1: Math.max(box.y1, point[1]),
-        }),
-        { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity },
-      );
-    const roomBounds = bounds(footprintPolygons.flat());
-    const overlapsRoom = (polygon) => {
-      const box = bounds(polygon);
-      return (
-        box.x1 >= roomBounds.x0 - 1e-8 &&
-        box.x0 <= roomBounds.x1 + 1e-8 &&
-        box.y1 >= roomBounds.y0 - 1e-8 &&
-        box.y0 <= roomBounds.y1 + 1e-8
-      );
-    };
-    const overhead = surfaces
-      .flatMap((entry) => entry.polygons)
-      .filter(overlapsRoom)
-      .map((polygon) =>
-        FloorPlanGeometryOperations.clipPolygon(polygon, [
-          0,
-          0,
-          -1,
-          floorZ + 1e-8,
-        ]),
-      )
-      .filter((polygon) => this.area(polygon) > 1e-10);
-    const footprints = this.union(footprintPolygons);
+  },
+
+  calculatePrepared(overhead, floorZ, deductions, thresholds, footprints) {
     return thresholds.map((height) => {
       const high = overhead.map((polygon) =>
         FloorPlanGeometryOperations.clipPolygon(polygon, [
@@ -232,77 +261,130 @@ const FloorPlanHeadroomAnalysis = {
     });
   },
 
-  heightRange(room, surfaces, deductions, covered) {
+  heightRange(room, surfaces, deductions, covered, prepared = null, onProfile = null) {
     if (covered.area <= 1e-8) return null;
-    const ceiling = Math.max(
-      0,
-      ...surfaces
-        .flatMap((entry) => entry.polygons.flat())
-        .map((point) => point[2] - room.z0),
-    );
+    const context = prepared ?? this.prepareCalculation(room.parts, surfaces, room.z0);
+    const { ceiling } = context;
+    const areaByHeight = new Map();
+    const profile = { requests: 0, calculations: 0, cacheHits: 0, calculationMs: 0 };
+    const areaAt = (height) => {
+      profile.requests += 1;
+      if (areaByHeight.has(height)) {
+        profile.cacheHits += 1;
+        return areaByHeight.get(height);
+      }
+      const start = performance.now();
+      const area = this.calculate(
+        room.parts,
+        surfaces,
+        room.z0,
+        deductions,
+        [height],
+        context,
+      )[0].area;
+      profile.calculationMs += performance.now() - start;
+      profile.calculations += 1;
+      areaByHeight.set(height, area);
+      return area;
+    };
     const boundary = (predicate) => {
       let low = 0,
         high = ceiling;
       while (high - low > 0.0001) {
         const middle = (low + high) / 2;
-        const area = this.calculate(room.parts, surfaces, room.z0, deductions, [
-          middle,
-        ])[0].area;
+        const area = areaAt(middle);
         if (predicate(area)) low = middle;
         else high = middle;
       }
       return (low + high) / 2;
     };
-    return {
-      min: boundary((area) => area >= covered.area - 1e-8),
-      max: boundary((area) => area > 1e-8),
-    };
+    try {
+      return {
+        min: boundary((area) => area >= covered.area - 1e-8),
+        max: boundary((area) => area > 1e-8),
+      };
+    } finally {
+      onProfile?.(profile);
+    }
   },
 
-  analyzeRoom(room, surfaces, deductions, thresholds = this.thresholds) {
-    const areas = this.calculate(
+  analyzeRoom(
+    room,
+    surfaces,
+    deductions,
+    thresholds = this.thresholds,
+    onMeasure = null,
+  ) {
+    const measure = (name, callback) => {
+      const start = performance.now();
+      try {
+        return callback();
+      } finally {
+        onMeasure?.(name, performance.now() - start);
+      }
+    };
+    const prepared = this.prepareCalculation(room.parts, surfaces, room.z0);
+    const rangeProfile = { requests: 0, calculations: 0, cacheHits: 0, calculationMs: 0 };
+    const recordRangeProfile = (profile) => {
+      for (const key of Object.keys(rangeProfile))
+        rangeProfile[key] += profile[key];
+    };
+    const areas = measure("faixas de altura", () => this.calculate(
       room.parts,
       surfaces,
       room.z0,
       deductions,
       thresholds,
-    );
-    const covered = this.calculate(
+      prepared,
+    ));
+    const covered = measure("área coberta", () => this.calculate(
       room.parts,
       surfaces,
       room.z0,
       deductions,
       [0],
-    )[0];
+      prepared,
+    )[0]);
     const cumulative = [covered, ...areas];
     const bands = cumulative.map(({ height, polygons }, index) => {
-      let region = polygons;
-      for (const cutter of cumulative[index + 1]?.polygons ?? [])
-        region = region.flatMap((polygon) => this.subtract(polygon, cutter));
-      const largest = region.reduce(
-        (best, polygon) =>
-          this.area(polygon) > this.area(best) ? polygon : best,
-        [],
+      const region = measure("subtração geométrica das faixas", () => {
+        let result = polygons;
+        for (const cutter of cumulative[index + 1]?.polygons ?? [])
+          result = result.flatMap((polygon) => this.subtract(polygon, cutter));
+        return result;
+      });
+      const area = measure("área das faixas", () =>
+        region.reduce((sum, polygon) => sum + this.area(polygon), 0),
       );
-      return {
-        height,
-        polygons: region,
-        area: region.reduce((sum, polygon) => sum + this.area(polygon), 0),
-        heightRange: this.regionHeightRange(region, surfaces, room.z0),
-        labelPosition: largest.length
+      const heightRange = measure("intervalo vertical de cada faixa", () =>
+        this.regionHeightRange(region, surfaces, room.z0, prepared, recordRangeProfile),
+      );
+      const labelPosition = measure("posição dos rótulos das faixas", () => {
+        const largest = region.reduce(
+          (best, polygon) =>
+            this.area(polygon) > this.area(best) ? polygon : best,
+          [],
+        );
+        return largest.length
           ? [0, 1].map(
               (axis) =>
                 largest.reduce((sum, point) => sum + point[axis], 0) /
                 largest.length,
             )
-          : null,
-      };
+          : null;
+      });
+      return { height, polygons: region, area, heightRange, labelPosition };
     });
+    const heightRange = measure(
+      "intervalo vertical por busca binária",
+      () => this.heightRange(room, surfaces, deductions, covered, prepared, recordRangeProfile),
+    );
+    onMeasure?.("consultas de intervalo vertical", 0, rangeProfile);
     return {
       areas,
       covered,
       bands,
-      heightRange: this.heightRange(room, surfaces, deductions, covered),
+      heightRange,
       rangeContext: { surfaces, floorZ: room.z0 },
     };
   },

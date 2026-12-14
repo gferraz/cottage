@@ -44,7 +44,18 @@ const FloorPlanHeadroom = {
   },
 
   prepare(plan) {
-    const rooms = [...plan.roomDefinitions.entries()]
+    const phaseTimes = new Map();
+    const phaseCounts = new Map();
+    const measure = (name, callback) => {
+      const start = performance.now();
+      try {
+        return callback();
+      } finally {
+        const duration = performance.now() - start;
+        phaseTimes.set(name, (phaseTimes.get(name) ?? 0) + duration);
+      }
+    };
+    const rooms = measure("preparo de cômodos e polígonos", () => [...plan.roomDefinitions.entries()]
       .filter(([id]) => !plan.invalidRoomIds?.has(id))
       .map(([id, definition]) => {
         const reference = plan.getRoomGeometry(id);
@@ -61,28 +72,28 @@ const FloorPlanHeadroom = {
             ),
           })),
         };
-      });
-    const items = plan.allItems.map((item) => ({
+      }));
+    const items = measure("preparo de itens", () => plan.allItems.map((item) => ({
       x: item.x,
       y: item.y,
       w: item.w,
       l: item.l,
       floorId: item.floorId,
       overlapTargets: plan.normalizeOverlapTargets(item.overlaps),
-    }));
-    const surfaces = [
+    })));
+    const surfaces = measure("coleta de telhados, lajes e escadas", () => [
       ...FloorPlanRoofGeometry.intersectingSurfaces(plan),
       ...FloorPlanHeadroomAnalysis.slabSurfaces(plan.allSlabs),
       ...FloorPlanHeadroomAnalysis.stairSurfaces(rooms),
-    ];
-    plan.headroomResults = new Map(
+    ]);
+    plan.headroomResults = measure("análise por cômodo", () => new Map(
       rooms.map((room) => {
-        const deductions = FloorPlanRoomArea.deductionsFor(room, rooms, items, {
-          sameFloor: true,
-        });
-        const overhead = surfaces.filter(
-          (surface) => surface.ownerId !== room.id,
+        const deductions = measure("deduções e superfícies por cômodo", () =>
+          FloorPlanRoomArea.deductionsFor(room, rooms, items, {
+            sameFloor: true,
+          }),
         );
+        const overhead = surfaces.filter((surface) => surface.ownerId !== room.id);
         return [
           room.id,
           FloorPlanHeadroomAnalysis.analyzeRoom(
@@ -90,10 +101,26 @@ const FloorPlanHeadroom = {
             overhead,
             deductions,
             this.thresholds,
+            (phase, duration, details) => {
+              const key = `  ${phase}`;
+              phaseTimes.set(key, (phaseTimes.get(key) ?? 0) + duration);
+              if (details) {
+                const counts = phaseCounts.get(key) ?? {};
+                for (const [name, value] of Object.entries(details))
+                  counts[name] = (counts[name] ?? 0) + value;
+                phaseCounts.set(key, counts);
+              }
+            },
           ),
         ];
       }),
-    );
+    ));
+    for (const [name, duration] of phaseTimes)
+      console.info(`[floor-plan headroom] ${name}: ${duration.toFixed(2)} ms`);
+    for (const [name, counts] of phaseCounts)
+      console.info(
+        `[floor-plan headroom] ${name}: ${JSON.stringify(counts)}`,
+      );
     return plan.headroomResults;
   },
 };

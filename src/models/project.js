@@ -1,7 +1,19 @@
 // Prepare one project revision independently of any rendered view.
 const FloorPlanProject = {
   prepare(plan, source, { coordinateAdapter } = {}) {
-    const model = FloorPlanModel.fromConfig(source, coordinateAdapter);
+    const measure = (name, callback) => {
+      const start = performance.now();
+      try {
+        return callback();
+      } finally {
+        console.info(
+          `[floor-plan prepare] ${name}: ${(performance.now() - start).toFixed(2)} ms`,
+        );
+      }
+    };
+    const model = measure("normalização do modelo", () =>
+      FloorPlanModel.fromConfig(source, coordinateAdapter),
+    );
     const config = model.config;
     plan.preparedProject = null;
     plan.model = model;
@@ -30,8 +42,10 @@ const FloorPlanProject = {
       ...(plan.catalog.items ?? {}),
       ...(config["item-types"] ?? {}),
     };
-    plan.prepareRoomReferences(config);
-    FloorPlanReferenceGeometry.registerTerrainCornerReferences(plan, config);
+    measure("referências e geometria-base", () => {
+      plan.prepareRoomReferences(config);
+      FloorPlanReferenceGeometry.registerTerrainCornerReferences(plan, config);
+    });
     if (
       model.coordinateSystem === "legacy" &&
       model.coordinateFrame === "cartesian" &&
@@ -44,6 +58,7 @@ const FloorPlanProject = {
         plan,
         config.terrain.grading,
       );
+    measure("validação da geometria dos lances", () => {
     for (const { stair } of model.stairs) {
       if (
         !FloorPlanStairPath.isPath(stair) ||
@@ -63,57 +78,66 @@ const FloorPlanProject = {
           message: `Escada ${stair.id}: os lances têm alturas de espelho diferentes (${flights.map((part, i) => `${part.id}: ${(rises[i] * 100).toFixed(2)} cm`).join("; ")}). Ajuste as cotas ou risers para uniformizar.`,
         });
     }
-    const floorFeatures = new Map(
+    });
+    const floorFeatures = measure("itens, aberturas e zonas", () => new Map(
       model.floors.map((floor) => [
         floor,
         FloorPlanFloorFeatures.prepareFloorFeatures(plan, floor),
       ]),
-    );
+    ));
     const floorErrors = new Map(
       [...floorFeatures].map(([floor, features]) => [floor, features.errors]),
     );
-    FloorPlanFloorFeatures.prepareGlobalLists(plan, config, floorFeatures);
-    FloorPlanRoomArea.prepareNetAreas(plan);
-    plan.allPaths =
-      config.paths === undefined
-        ? []
-        : FloorPlanPaths.prepare(plan, config.paths);
-    plan.allSlabs = FloorPlanSlabs.collect(plan);
-    FloorPlanHeadroom.prepare(plan);
-    FloorPlanCommunications.prepare(plan);
-    const stairParts = [...plan.allRooms, ...(plan.allStairs ?? [])]
-      .filter((room) => !plan.invalidRoomIds.has(room.id))
-      .flatMap((room) => plan.getRoomGeometry(room.id).normalizedParts);
-    plan.stairConnectivity = FloorPlanStairConnectivity.analyze(
-      stairParts,
-      model.floors,
-    );
-    plan.stairSourceLayers = FloorPlanStairHeadroom.sourceLayers(plan);
-    plan.derivedZones = FloorPlanStairAccess.generate(plan.stairConnectivity, {
-      depth: config.stair_access_depth ?? 1.2,
+    measure("listas, áreas, caminhos e lajes", () => {
+      FloorPlanFloorFeatures.prepareGlobalLists(plan, config, floorFeatures);
+      FloorPlanRoomArea.prepareNetAreas(plan);
+      plan.allPaths =
+        config.paths === undefined
+          ? []
+          : FloorPlanPaths.prepare(plan, config.paths);
+      plan.allSlabs = FloorPlanSlabs.collect(plan);
     });
-    const overheadSurfaces = [
+    measure("análise de pé-direito", () => FloorPlanHeadroom.prepare(plan));
+    measure("comunicações entre cômodos", () =>
+      FloorPlanCommunications.prepare(plan),
+    );
+    const stairParts = measure("coleta das partes de escada", () => [...plan.allRooms, ...(plan.allStairs ?? [])]
+      .filter((room) => !plan.invalidRoomIds.has(room.id))
+      .flatMap((room) => plan.getRoomGeometry(room.id).normalizedParts));
+    measure("conectividade e zonas de acesso das escadas", () => {
+      plan.stairConnectivity = FloorPlanStairConnectivity.analyze(
+        stairParts,
+        model.floors,
+      );
+      plan.stairSourceLayers = FloorPlanStairHeadroom.sourceLayers(plan);
+      plan.derivedZones = FloorPlanStairAccess.generate(plan.stairConnectivity, {
+        depth: config.stair_access_depth ?? 1.2,
+      });
+    });
+    const overheadSurfaces = measure("coleta de superfícies superiores", () => [
       ...FloorPlanRoofGeometry.intersectingSurfaces(plan),
       ...FloorPlanHeadroomAnalysis.slabSurfaces(plan.allSlabs),
-    ];
-    const floorRegions = FloorPlanStairHeadroom.floorRegions(
+    ]);
+    const floorRegions = measure("regiões dos pavimentos", () => FloorPlanStairHeadroom.floorRegions(
       plan.allRooms
         .filter((room) => !plan.invalidRoomIds.has(room.id))
         .map((room) => ({
           floorId: room.floorId,
           parts: plan.getRoomGeometry(room.id).normalizedParts,
         })),
-    );
-    plan.stairHeadroomResults = FloorPlanStairHeadroom.analyze(
-      stairParts,
-      model.floors,
-      overheadSurfaces,
-      floorRegions,
-    );
-    plan.stairAboveHeadroom = FloorPlanStairHeadroom.above(
-      stairParts,
-      overheadSurfaces,
-    );
+    ));
+    measure("pé-direito das escadas", () => {
+      plan.stairHeadroomResults = FloorPlanStairHeadroom.analyze(
+        stairParts,
+        model.floors,
+        overheadSurfaces,
+        floorRegions,
+      );
+      plan.stairAboveHeadroom = FloorPlanStairHeadroom.above(
+        stairParts,
+        overheadSurfaces,
+      );
+    });
     plan.preparedProject = {
       model,
       references: new Map(plan.references),
