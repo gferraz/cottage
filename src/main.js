@@ -13,6 +13,7 @@ class FloorPlan {
     this.bindViewport();
     this.bindExports();
     this.bindVisibilityControls();
+    this.bindProjectionAccordions();
     this.bindSolarAndCameraControls();
     this.bindFileInput();
   }
@@ -134,6 +135,23 @@ class FloorPlan {
 
   bindVisibilityControls() {
     return FloorPlanVisibilityControls.bind(this);
+  }
+
+  bindProjectionAccordions() {
+    this.elevationsSection = this.facadeLayer?.closest(
+      ".facade-secondary-section",
+    );
+    this.facade3dSection = this.facade3dLayer?.closest(".facade-3d-section");
+    this.elevationsSection?.addEventListener("toggle", () => {
+      if (!this.elevationsSection.open || !this.facadesDirty) return;
+      const render = () => this.renderFacades(this.facadeDefinitions);
+      if (window.FloorPlanSession?.measure)
+        window.FloorPlanSession.measure("elevações 2D sob demanda", render);
+      else render();
+    });
+    this.facade3dSection?.addEventListener("toggle", () => {
+      if (this.facade3dSection.open) this.activateFacade3D();
+    });
   }
 
   bindSolarAndCameraControls() {
@@ -344,8 +362,17 @@ class FloorPlan {
     return FloorPlanGuides.render(this, guides);
   }
 
-  renderFacades(facades = []) {
+  renderFacades(facades = [], { force = false } = {}) {
     this.facadeDefinitions = facades;
+    const section = this.facadeLayer?.closest(".facade-secondary-section");
+    if (!force && section && !section.open) {
+      this.facadeLayer.replaceChildren();
+      this.secondaryFacadeLayer?.replaceChildren();
+      section.hidden = facades.length === 0;
+      this.facadesDirty = true;
+      return;
+    }
+    this.facadesDirty = false;
     return FloorPlanFacades.render(this, facades);
   }
 
@@ -386,20 +413,7 @@ class FloorPlan {
     const section = this.facade3dLayer?.closest(".facade-3d-section");
     if (!section) return;
     section.hidden = false;
-    if (this.facade3dActivated) {
-      this.activateFacade3D();
-    } else if (typeof IntersectionObserver === "undefined") {
-      this.activateFacade3D();
-    } else if (!this.facade3dObserver) {
-      this.facade3dObserver = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting))
-            this.activateFacade3D();
-        },
-        { rootMargin: "300px" },
-      );
-      this.facade3dObserver.observe(section);
-    }
+    if (section.open) this.activateFacade3D();
   }
 
   formatSolarTime(hour) {

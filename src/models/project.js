@@ -20,6 +20,16 @@ const FloorPlanProject = {
     plan.stairHeadroomResults = [];
     if (plan.headroomSwitch) plan.headroomSwitch.checked = false;
     plan.root?.classList.add("hide-headroom");
+    if (plan.elevationsSection) plan.elevationsSection.open = false;
+    if (plan.facade3dSection) plan.facade3dSection.open = false;
+    plan.facadesDirty = true;
+    plan.facade3dActivated = false;
+    plan.facade3dObserver?.disconnect();
+    plan.facade3dLayer?._threeRenderer?.dispose?.();
+    if (plan.facade3dLayer) {
+      plan.facade3dLayer._threeRenderer = null;
+      plan.facade3dLayer.replaceChildren();
+    }
     plan.model = model;
     plan.currentConfig = config;
     plan.currentFloorHeight ??= 0;

@@ -475,6 +475,30 @@ p {
   font-size: 19px;
   line-height: 1.25;
 }
+.facade-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.facade-section > summary::-webkit-details-marker {
+  display: none;
+}
+.facade-section > summary::after {
+  content: "+";
+  flex: 0 0 auto;
+  color: var(--theme-muted);
+  font-size: 24px;
+  line-height: 1;
+}
+.facade-section[open] > summary::after {
+  content: "−";
+}
+.facade-section > summary h2 {
+  margin: 0 0 12px;
+}
 .facade-view-container {
   margin: 0 0 20px;
 }
@@ -510,11 +534,11 @@ p {
   background: var(--theme-surface);
   box-shadow: 0 2px 8px rgba(38, 42, 35, 0.05);
 }
-.facade-3d-section > h2,
+.facade-3d-section > summary,
 .facade-3d-section #facade-3d-list {
   grid-column: 1 / -1;
 }
-.facade-3d-section > h2 {
+.facade-3d-section > summary h2 {
   margin: 0;
 }
 .solar-controls {
@@ -1704,7 +1728,7 @@ p {
   .facade-3d-section {
     grid-template-columns: minmax(0, 1fr);
   }
-  .facade-3d-section > h2,
+  .facade-3d-section > summary,
   .facade-3d-section #facade-3d-list {
     grid-column: 1;
   }
@@ -2085,7 +2109,7 @@ p {
     margin-top: 28px;
   }
 
-  .facade-section > h2,
+  .facade-section > summary h2,
   .plan-layout > h2,
   .plan-details > h2,
   .legend section h2 {
@@ -2094,7 +2118,7 @@ p {
     font-weight: 500;
   }
 
-  .facade-section > h2 {
+  .facade-section > summary h2 {
     margin-bottom: 14px;
     padding-bottom: 9px;
     border-bottom: 1px solid #ded9cf;
@@ -2114,10 +2138,10 @@ p {
     line-height: 1.25;
   }
 
-  .facade-3d-section > h2::before,
+  .facade-3d-section > summary h2::before,
   .plan-layout > h2::before,
   .plan-details > h2::before,
-  .facade-secondary-section > h2::before {
+  .facade-secondary-section > summary h2::before {
     display: block;
     margin-bottom: 6px;
     color: #85543b;
@@ -2134,13 +2158,13 @@ p {
     letter-spacing: 0.14em;
   }
 
-  .facade-3d-section > h2::before {
+  .facade-3d-section > summary h2::before {
     content: "03 / PERSPECTIVA";
   }
   .plan-layout > h2::before {
     content: "01 / PLANTA BAIXA";
   }
-  .facade-secondary-section > h2::before {
+  .facade-secondary-section > summary h2::before {
     content: "02 / ELEVAÇÕES";
   }
   .plan-details > h2::before {
@@ -2929,14 +2953,18 @@ body:has(.hide-headroom) #comfort-legend {
       </div>
     </div>
 
-    <section class="facade-section facade-secondary-section" id="secondary-facade-section" hidden aria-labelledby="secondary-facade-list-title">
-      <h2 id="secondary-facade-list-title">Elevações</h2>
+    <details class="facade-section facade-secondary-section" id="secondary-facade-section" name="projection-sections" hidden aria-labelledby="secondary-facade-list-title">
+      <summary class="projection-accordion-heading">
+        <h2 id="secondary-facade-list-title">Elevações</h2>
+      </summary>
       <div id="facade-list"></div>
       <div id="secondary-facade-list"></div>
-    </section>
+    </details>
 
-    <section class="facade-section facade-3d-section" id="facade-3d-section" hidden aria-labelledby="facade-3d-list-title">
-      <h2 id="facade-3d-list-title">Perspectiva da edificação</h2>
+    <details class="facade-section facade-3d-section" id="facade-3d-section" name="projection-sections" hidden aria-labelledby="facade-3d-list-title">
+      <summary class="projection-accordion-heading">
+        <h2 id="facade-3d-list-title">Perspectiva da edificação</h2>
+      </summary>
       <div class="solar-controls">
         <label class="solar-control" for="solar-season">
           <span>Época do ano</span>
@@ -2973,7 +3001,7 @@ body:has(.hide-headroom) #comfort-legend {
         </fieldset>
       </div>
       <div id="facade-3d-list"></div>
-    </section>
+    </details>
 
 
     <div class="plan-details">
@@ -23951,20 +23979,29 @@ const FloorPlanHtmlExport = {
       plan.updateSummary?.();
     }
 
-    if (!plan.facade3dActivated) plan.activateFacade3D();
-    const hasFacade3DCanvas = Boolean(
-      plan.facade3dLayer?.querySelector("canvas.facade-3d-canvas"),
-    );
-    const facade3DImage = hasFacade3DCanvas
-      ? plan.facade3dLayer._captureFacadeImage?.()
-      : null;
-    if (
-      hasFacade3DCanvas &&
-      !facade3DImage?.startsWith("data:image/png;base64,")
-    ) {
-      throw new Error(
-        "Não foi possível capturar a perspectiva 3D para o HTML.",
+    plan.renderFacades?.(plan.facadeDefinitions, { force: true });
+    const facade3DSection = plan.facade3dLayer?.closest(".facade-3d-section");
+    const facade3DWasOpen = facade3DSection?.open ?? false;
+    if (facade3DSection) facade3DSection.open = true;
+    let facade3DImage = null;
+    try {
+      if (!plan.facade3dActivated) plan.activateFacade3D();
+      const hasFacade3DCanvas = Boolean(
+        plan.facade3dLayer?.querySelector("canvas.facade-3d-canvas"),
       );
+      facade3DImage = hasFacade3DCanvas
+        ? plan.facade3dLayer._captureFacadeImage?.()
+        : null;
+      if (
+        hasFacade3DCanvas &&
+        !facade3DImage?.startsWith("data:image/png;base64,")
+      ) {
+        throw new Error(
+          "Não foi possível capturar a perspectiva 3D para o HTML.",
+        );
+      }
+    } finally {
+      if (facade3DSection) facade3DSection.open = facade3DWasOpen;
     }
 
     // Capture one rendered diagram per floor. The exported file is static, so
@@ -25148,6 +25185,16 @@ const FloorPlanProject = {
     plan.stairHeadroomResults = [];
     if (plan.headroomSwitch) plan.headroomSwitch.checked = false;
     plan.root?.classList.add("hide-headroom");
+    if (plan.elevationsSection) plan.elevationsSection.open = false;
+    if (plan.facade3dSection) plan.facade3dSection.open = false;
+    plan.facadesDirty = true;
+    plan.facade3dActivated = false;
+    plan.facade3dObserver?.disconnect();
+    plan.facade3dLayer?._threeRenderer?.dispose?.();
+    if (plan.facade3dLayer) {
+      plan.facade3dLayer._threeRenderer = null;
+      plan.facade3dLayer.replaceChildren();
+    }
     plan.model = model;
     plan.currentConfig = config;
     plan.currentFloorHeight ??= 0;
@@ -26486,6 +26533,7 @@ class FloorPlan {
     this.bindViewport();
     this.bindExports();
     this.bindVisibilityControls();
+    this.bindProjectionAccordions();
     this.bindSolarAndCameraControls();
     this.bindFileInput();
   }
@@ -26607,6 +26655,23 @@ class FloorPlan {
 
   bindVisibilityControls() {
     return FloorPlanVisibilityControls.bind(this);
+  }
+
+  bindProjectionAccordions() {
+    this.elevationsSection = this.facadeLayer?.closest(
+      ".facade-secondary-section",
+    );
+    this.facade3dSection = this.facade3dLayer?.closest(".facade-3d-section");
+    this.elevationsSection?.addEventListener("toggle", () => {
+      if (!this.elevationsSection.open || !this.facadesDirty) return;
+      const render = () => this.renderFacades(this.facadeDefinitions);
+      if (window.FloorPlanSession?.measure)
+        window.FloorPlanSession.measure("elevações 2D sob demanda", render);
+      else render();
+    });
+    this.facade3dSection?.addEventListener("toggle", () => {
+      if (this.facade3dSection.open) this.activateFacade3D();
+    });
   }
 
   bindSolarAndCameraControls() {
@@ -26817,8 +26882,17 @@ class FloorPlan {
     return FloorPlanGuides.render(this, guides);
   }
 
-  renderFacades(facades = []) {
+  renderFacades(facades = [], { force = false } = {}) {
     this.facadeDefinitions = facades;
+    const section = this.facadeLayer?.closest(".facade-secondary-section");
+    if (!force && section && !section.open) {
+      this.facadeLayer.replaceChildren();
+      this.secondaryFacadeLayer?.replaceChildren();
+      section.hidden = facades.length === 0;
+      this.facadesDirty = true;
+      return;
+    }
+    this.facadesDirty = false;
     return FloorPlanFacades.render(this, facades);
   }
 
@@ -26859,20 +26933,7 @@ class FloorPlan {
     const section = this.facade3dLayer?.closest(".facade-3d-section");
     if (!section) return;
     section.hidden = false;
-    if (this.facade3dActivated) {
-      this.activateFacade3D();
-    } else if (typeof IntersectionObserver === "undefined") {
-      this.activateFacade3D();
-    } else if (!this.facade3dObserver) {
-      this.facade3dObserver = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting))
-            this.activateFacade3D();
-        },
-        { rootMargin: "300px" },
-      );
-      this.facade3dObserver.observe(section);
-    }
+    if (section.open) this.activateFacade3D();
   }
 
   formatSolarTime(hour) {

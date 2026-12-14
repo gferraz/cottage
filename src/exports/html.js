@@ -86,20 +86,29 @@ const FloorPlanHtmlExport = {
       plan.updateSummary?.();
     }
 
-    if (!plan.facade3dActivated) plan.activateFacade3D();
-    const hasFacade3DCanvas = Boolean(
-      plan.facade3dLayer?.querySelector("canvas.facade-3d-canvas"),
-    );
-    const facade3DImage = hasFacade3DCanvas
-      ? plan.facade3dLayer._captureFacadeImage?.()
-      : null;
-    if (
-      hasFacade3DCanvas &&
-      !facade3DImage?.startsWith("data:image/png;base64,")
-    ) {
-      throw new Error(
-        "Não foi possível capturar a perspectiva 3D para o HTML.",
+    plan.renderFacades?.(plan.facadeDefinitions, { force: true });
+    const facade3DSection = plan.facade3dLayer?.closest(".facade-3d-section");
+    const facade3DWasOpen = facade3DSection?.open ?? false;
+    if (facade3DSection) facade3DSection.open = true;
+    let facade3DImage = null;
+    try {
+      if (!plan.facade3dActivated) plan.activateFacade3D();
+      const hasFacade3DCanvas = Boolean(
+        plan.facade3dLayer?.querySelector("canvas.facade-3d-canvas"),
       );
+      facade3DImage = hasFacade3DCanvas
+        ? plan.facade3dLayer._captureFacadeImage?.()
+        : null;
+      if (
+        hasFacade3DCanvas &&
+        !facade3DImage?.startsWith("data:image/png;base64,")
+      ) {
+        throw new Error(
+          "Não foi possível capturar a perspectiva 3D para o HTML.",
+        );
+      }
+    } finally {
+      if (facade3DSection) facade3DSection.open = facade3DWasOpen;
     }
 
     // Capture one rendered diagram per floor. The exported file is static, so
