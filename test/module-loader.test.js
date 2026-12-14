@@ -191,6 +191,41 @@ test("report tolerates missing error-panel child elements", async () => {
   assert.equal(state.notice.hidden, false);
 });
 
+test("recoverable and runtime reports cannot replace a fatal startup notice", async () => {
+  const state = startLoader({
+    eventType: "error",
+    detail: { error: new Error("fatal pre-ready") },
+  });
+  await assert.rejects(state.promise, /fatal pre-ready/);
+  const fatalTitle = state.title.textContent;
+  const fatalMessage = state.description.textContent;
+
+  state.bootstrap.report(new Error("recoverable"), {
+    title: "Recuperável",
+  });
+  state.bootstrap.reportRuntimeError(new Error("late runtime error"));
+
+  assert.equal(state.notice.hidden, false);
+  assert.equal(state.reloadButton.hidden, false);
+  assert.equal(state.dismissButton.hidden, true);
+  assert.equal(state.title.textContent, fatalTitle);
+  assert.equal(state.description.textContent, fatalMessage);
+});
+
+test("clear resets both notice actions", async () => {
+  const state = startLoader({
+    eventType: "error",
+    detail: { error: new Error("fatal pre-ready") },
+  });
+  await assert.rejects(state.promise, /fatal pre-ready/);
+
+  state.bootstrap.clear();
+
+  assert.equal(state.notice.hidden, true);
+  assert.equal(state.reloadButton.hidden, true);
+  assert.equal(state.dismissButton.hidden, false);
+});
+
 test("a post-ready runtime exception appears in the top notice", async () => {
   const state = startLoader();
   await state.promise;

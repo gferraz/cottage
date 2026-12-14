@@ -30,11 +30,14 @@
           if (!panel) return;
           panel.hidden = true;
           const reloadButton = panel.querySelector("[data-notice-reload]");
+          const dismissButton = panel.querySelector("[data-notice-dismiss]");
           if (reloadButton) reloadButton.hidden = true;
+          if (dismissButton) dismissButton.hidden = false;
         };
         const reportRuntimeError = (error) => {
           const reported = error instanceof Error ? error : new Error(String(error ?? "Erro inesperado"));
           console.error("Ocorreu um erro inesperado na aplicação.", reported);
+          if (failure) return;
           show({
             title: "Ocorreu um erro inesperado",
             message: reported.message || reported.name,
@@ -49,6 +52,7 @@
           report(error, { title = "Não foi possível concluir a operação.", message } = {}) {
             const reported = error instanceof Error ? error : new Error(String(error ?? title));
             console.error(title, reported);
+            if (failure) return;
             show({ title, message: message ?? reported.message });
           },
           fail(error) {
