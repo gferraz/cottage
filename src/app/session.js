@@ -72,6 +72,7 @@ const FloorPlanSession = {
     plan.configureViewport(plan.model.viewport);
     plan.centerTerrainFrontOnNextRender = !preservePresentation;
     const result = plan.renderView({ preservePresentation });
+    if (typeof window !== "undefined") window.FloorPlanBootstrap?.clear();
     const sourceElement = document.querySelector("#project-source");
     if (sourceElement) {
       sourceElement.textContent = sourceFilename

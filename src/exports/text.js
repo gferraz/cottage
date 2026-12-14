@@ -78,7 +78,15 @@ const FloorPlanTextExport = {
 
   downloadMarkdown(plan, filename = "planta-layout.md") {
     if (!plan.currentConfig) {
-      alert("Carregue uma planta antes de exportar o layout.");
+      if (typeof window !== "undefined") {
+        window.FloorPlanBootstrap?.report(
+          new Error("Carregue uma planta antes de exportar o layout."),
+          {
+            title: "Nenhuma planta carregada",
+            message: "Carregue uma planta antes de exportar o layout.",
+          },
+        );
+      }
       return;
     }
 

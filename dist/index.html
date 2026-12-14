@@ -11,17 +11,30 @@
       (() => {
         let failure = null;
         let ready = false;
-        const show = ({ title, message, focus = false }) => {
+        const show = ({ title, message, focus = false, reload = false }) => {
           const panel = document.querySelector("#application-load-error");
           if (!panel) return;
-          panel.querySelector("[data-error-title]").textContent = title;
-          panel.querySelector("[data-error-message]").textContent = message;
+          const titleElement = panel.querySelector("[data-error-title]");
+          const messageElement = panel.querySelector("[data-error-message]");
+          const reloadButton = panel.querySelector("[data-error-reload]");
+          if (titleElement) titleElement.textContent = title;
+          if (messageElement) messageElement.textContent = message;
+          if (reloadButton) reloadButton.hidden = !reload;
           panel.hidden = false;
           if (focus) panel.focus();
+        };
+        const clear = () => {
+          const panel = document.querySelector("#application-load-error");
+          if (!panel) return;
+          panel.hidden = true;
+          const reloadButton = panel.querySelector("[data-error-reload]");
+          if (reloadButton) reloadButton.hidden = true;
         };
         window.FloorPlanBootstrap = {
           get error() { return failure; },
           ready() { ready = true; },
+          clear,
+          dismiss: clear,
           report(error, { title = "Não foi possível concluir a operação.", message } = {}) {
             const reported = error instanceof Error ? error : new Error(String(error ?? title));
             console.error(title, reported);
@@ -35,6 +48,7 @@
               title: "Não foi possível iniciar a aplicação",
               message: "Recarregue a página. Se o problema continuar, consulte o console para ver os detalhes.",
               focus: true,
+              reload: true,
             });
           },
         };
@@ -2755,8 +2769,8 @@ body:has(.hide-headroom) #comfort-legend {
     <section class="application-load-error" id="application-load-error" role="alert" aria-live="assertive" tabindex="-1" hidden>
       <h1 data-error-title>Não foi possível iniciar a aplicação</h1>
       <p data-error-message>Recarregue a página. Se o problema continuar, consulte o console para ver os detalhes.</p>
-      <button type="button" data-error-dismiss onclick="document.querySelector('#application-load-error').hidden = true">Fechar aviso</button>
-      <button type="button" onclick="window.location.reload()">Recarregar página</button>
+      <button type="button" data-error-dismiss onclick="window.FloorPlanBootstrap.dismiss()">Fechar aviso</button>
+      <button type="button" data-error-reload hidden onclick="window.location.reload()">Recarregar página</button>
     </section>
     <main class="plan-workspace" id="plan-workspace" hidden>
     <header class="project-overview" id="project-overview" hidden>
@@ -20743,7 +20757,15 @@ const FloorPlanTextExport = {
 
   downloadMarkdown(plan, filename = "planta-layout.md") {
     if (!plan.currentConfig) {
-      alert("Carregue uma planta antes de exportar o layout.");
+      if (typeof window !== "undefined") {
+        window.FloorPlanBootstrap?.report(
+          new Error("Carregue uma planta antes de exportar o layout."),
+          {
+            title: "Nenhuma planta carregada",
+            message: "Carregue uma planta antes de exportar o layout.",
+          },
+        );
+      }
       return;
     }
 
@@ -23688,7 +23710,15 @@ const FloorPlanHtmlExport = {
 
   async downloadHtml(plan, filename = "planta-terrea-gerada.html") {
     if (!plan.currentConfig) {
-      alert("Carregue uma planta antes de exportar o HTML.");
+      if (typeof window !== "undefined") {
+        window.FloorPlanBootstrap?.report(
+          new Error("Carregue uma planta antes de exportar o HTML."),
+          {
+            title: "Nenhuma planta carregada",
+            message: "Carregue uma planta antes de exportar o HTML.",
+          },
+        );
+      }
       return;
     }
 
@@ -25958,6 +25988,7 @@ const FloorPlanSession = {
     plan.configureViewport(plan.model.viewport);
     plan.centerTerrainFrontOnNextRender = !preservePresentation;
     const result = plan.renderView({ preservePresentation });
+    if (typeof window !== "undefined") window.FloorPlanBootstrap?.clear();
     const sourceElement = document.querySelector("#project-source");
     if (sourceElement) {
       sourceElement.textContent = sourceFilename

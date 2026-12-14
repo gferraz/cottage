@@ -22,17 +22,21 @@ function startLoader({
   scriptError = false,
   manifestResponse = null,
   libraryPromises = [Promise.resolve(), Promise.resolve()],
+  missingPanelChildren = false,
 } = {}) {
   const listeners = new Map();
   const appended = [];
   const title = { textContent: "" };
   const description = { textContent: "" };
+  const reloadButton = { hidden: true };
   const message = {
     hidden: true,
     focused: false,
     querySelector(selector) {
+      if (missingPanelChildren) return null;
       if (selector === "[data-error-title]") return title;
       if (selector === "[data-error-message]") return description;
+      if (selector === "[data-error-reload]") return reloadButton;
       throw new Error(`Unexpected error-panel selector: ${selector}`);
     },
     focus() {
@@ -116,6 +120,8 @@ function startLoader({
     message,
     title,
     description,
+    reloadButton,
+    bootstrap: window.FloorPlanBootstrap,
     get readyCalls() {
       return readyCalls;
     },
@@ -126,12 +132,43 @@ function startLoader({
 function assertFailurePanel(state, message) {
   assert.equal(state.message.hidden, false);
   assert.equal(state.message.focused, true);
+  assert.equal(state.reloadButton.hidden, false);
   assert.equal(state.title.textContent, "Não foi possível iniciar a aplicação");
   assert.match(state.description.textContent, /Recarregue a página/);
   assert.equal(state.readyCalls, 0, "ready() must not run after a failure");
   assert.equal(state.logged.length, 1);
   if (message) assert.match(state.logged[0][1].message, new RegExp(message));
 }
+
+test("recoverable reports are dismissible and do not change bootstrap readiness", async () => {
+  const state = startLoader();
+  await state.promise;
+  assert.equal(state.readyCalls, 1);
+  const error = new Error("No plan loaded");
+
+  state.bootstrap.report(error, {
+    title: "Nenhuma planta carregada",
+    message: "Carregue uma planta antes de exportar.",
+  });
+
+  assert.equal(state.message.hidden, false);
+  assert.equal(state.title.textContent, "Nenhuma planta carregada");
+  assert.equal(state.description.textContent, "Carregue uma planta antes de exportar.");
+  assert.equal(state.reloadButton.hidden, true);
+  assert.equal(state.readyCalls, 1);
+  assert.equal(state.bootstrap.error, null);
+
+  state.bootstrap.dismiss();
+  assert.equal(state.message.hidden, true);
+});
+
+test("report tolerates missing error-panel child elements", async () => {
+  const state = startLoader({ missingPanelChildren: true });
+  await state.promise;
+
+  assert.doesNotThrow(() => state.bootstrap.report(new Error("Recoverable")));
+  assert.equal(state.message.hidden, false);
+});
 
 test("a top-level exception in a loaded module rejects bootstrap and shows the error panel", async () => {
   const state = startLoader({

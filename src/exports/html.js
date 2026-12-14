@@ -69,7 +69,15 @@ const FloorPlanHtmlExport = {
 
   async downloadHtml(plan, filename = "planta-terrea-gerada.html") {
     if (!plan.currentConfig) {
-      alert("Carregue uma planta antes de exportar o HTML.");
+      if (typeof window !== "undefined") {
+        window.FloorPlanBootstrap?.report(
+          new Error("Carregue uma planta antes de exportar o HTML."),
+          {
+            title: "Nenhuma planta carregada",
+            message: "Carregue uma planta antes de exportar o HTML.",
+          },
+        );
+      }
       return;
     }
 
