@@ -20,6 +20,7 @@ const FloorPlanProject = {
     plan.stairHeadroomResults = [];
     if (plan.headroomSwitch) plan.headroomSwitch.checked = false;
     plan.root?.classList.add("hide-headroom");
+    if (plan.planLayoutSection) plan.planLayoutSection.open = true;
     if (plan.elevationsSection) plan.elevationsSection.open = false;
     if (plan.facade3dSection) plan.facade3dSection.open = false;
     plan.facadesDirty = true;

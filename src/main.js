@@ -138,6 +138,7 @@ class FloorPlan {
   }
 
   bindProjectionAccordions() {
+    this.planLayoutSection = this.root?.closest(".plan-layout");
     this.elevationsSection = this.facadeLayer?.closest(
       ".facade-secondary-section",
     );

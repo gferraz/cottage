@@ -233,8 +233,10 @@
       </label>
     </div>
 
-    <div class="plan-layout">
-      <h2 id="floor-plan-title">Planta baixa</h2>
+    <details class="plan-layout" id="floor-plan-section" name="project-sections" open aria-labelledby="floor-plan-title">
+      <summary class="projection-accordion-heading">
+        <h2 id="floor-plan-title">Planta baixa</h2>
+      </summary>
       <p id="viewport-summary" class="viewport-summary">Viewport não carregado.</p>
       <p id="comfort-legend" class="comfort-legend" hidden>
         Altura livre: <span><i class="comfort-below"></i>&lt; 1,30 m</span>
@@ -251,9 +253,9 @@
         <div class="direction front">FRENTE ↓</div>
         <div class="direction rear">FUNDO ↑</div>
       </div>
-    </div>
+    </details>
 
-    <details class="facade-section facade-secondary-section" id="secondary-facade-section" name="projection-sections" hidden aria-labelledby="secondary-facade-list-title">
+    <details class="facade-section facade-secondary-section" id="secondary-facade-section" name="project-sections" hidden aria-labelledby="secondary-facade-list-title">
       <summary class="projection-accordion-heading">
         <h2 id="secondary-facade-list-title">Elevações</h2>
       </summary>
@@ -261,7 +263,7 @@
       <div id="secondary-facade-list"></div>
     </details>
 
-    <details class="facade-section facade-3d-section" id="facade-3d-section" name="projection-sections" hidden aria-labelledby="facade-3d-list-title">
+    <details class="facade-section facade-3d-section" id="facade-3d-section" name="project-sections" hidden aria-labelledby="facade-3d-list-title">
       <summary class="projection-accordion-heading">
         <h2 id="facade-3d-list-title">Perspectiva da edificação</h2>
       </summary>
@@ -304,10 +306,12 @@
     </details>
 
 
-    <div class="plan-details">
-      <h2 class="technical-section-title" id="technical-section-title">Quadro técnico</h2>
+    <details class="plan-details" id="technical-section" name="project-sections" aria-labelledby="technical-section-title">
+      <summary class="projection-accordion-heading">
+        <h2 class="technical-section-title" id="technical-section-title">Quadro técnico</h2>
+      </summary>
       <div class="technical-floor-sections" id="technical-floor-sections"></div>
-    </div>
+    </details>
     </main>
 
     <script type="module">

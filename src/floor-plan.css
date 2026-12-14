@@ -340,7 +340,9 @@ p {
   font-size: 19px;
   line-height: 1.25;
 }
-.facade-section > summary {
+.facade-section > summary,
+.plan-layout > summary,
+.plan-details > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -348,20 +350,28 @@ p {
   cursor: pointer;
   list-style: none;
 }
-.facade-section > summary::-webkit-details-marker {
+.facade-section > summary::-webkit-details-marker,
+.plan-layout > summary::-webkit-details-marker,
+.plan-details > summary::-webkit-details-marker {
   display: none;
 }
-.facade-section > summary::after {
+.facade-section > summary::after,
+.plan-layout > summary::after,
+.plan-details > summary::after {
   content: "+";
   flex: 0 0 auto;
   color: var(--theme-muted);
   font-size: 24px;
   line-height: 1;
 }
-.facade-section[open] > summary::after {
+.facade-section[open] > summary::after,
+.plan-layout[open] > summary::after,
+.plan-details[open] > summary::after {
   content: "−";
 }
-.facade-section > summary h2 {
+.facade-section > summary h2,
+.plan-layout > summary h2,
+.plan-details > summary h2 {
   margin: 0 0 12px;
 }
 .facade-view-container {
@@ -1975,8 +1985,8 @@ p {
   }
 
   .facade-section > summary h2,
-  .plan-layout > h2,
-  .plan-details > h2,
+  .plan-layout > summary h2,
+  .plan-details > summary h2,
   .legend section h2 {
     color: #292722;
     font-family: Georgia, "Times New Roman", serif;
@@ -1991,8 +2001,8 @@ p {
     font-style: italic;
   }
 
-  .plan-layout > h2,
-  .plan-details > h2 {
+  .plan-layout > summary h2,
+  .plan-details > summary h2 {
     grid-column: 1 / -1;
     width: 100%;
     margin: 0 0 14px;
@@ -2004,8 +2014,8 @@ p {
   }
 
   .facade-3d-section > summary h2::before,
-  .plan-layout > h2::before,
-  .plan-details > h2::before,
+  .plan-layout > summary h2::before,
+  .plan-details > summary h2::before,
   .facade-secondary-section > summary h2::before {
     display: block;
     margin-bottom: 6px;
@@ -2026,13 +2036,13 @@ p {
   .facade-3d-section > summary h2::before {
     content: "03 / PERSPECTIVA";
   }
-  .plan-layout > h2::before {
+  .plan-layout > summary h2::before {
     content: "01 / PLANTA BAIXA";
   }
   .facade-secondary-section > summary h2::before {
     content: "02 / ELEVAÇÕES";
   }
-  .plan-details > h2::before {
+  .plan-details > summary h2::before {
     content: "04 / QUADRO TÉCNICO";
   }
 
@@ -2170,7 +2180,7 @@ p {
     display: none;
   }
   .facade-section,
-  .plan-layout > h2,
+  .plan-layout > summary,
   .technical-section-title {
     scroll-margin-top: 76px;
   }

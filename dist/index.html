@@ -475,7 +475,9 @@ p {
   font-size: 19px;
   line-height: 1.25;
 }
-.facade-section > summary {
+.facade-section > summary,
+.plan-layout > summary,
+.plan-details > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -483,20 +485,28 @@ p {
   cursor: pointer;
   list-style: none;
 }
-.facade-section > summary::-webkit-details-marker {
+.facade-section > summary::-webkit-details-marker,
+.plan-layout > summary::-webkit-details-marker,
+.plan-details > summary::-webkit-details-marker {
   display: none;
 }
-.facade-section > summary::after {
+.facade-section > summary::after,
+.plan-layout > summary::after,
+.plan-details > summary::after {
   content: "+";
   flex: 0 0 auto;
   color: var(--theme-muted);
   font-size: 24px;
   line-height: 1;
 }
-.facade-section[open] > summary::after {
+.facade-section[open] > summary::after,
+.plan-layout[open] > summary::after,
+.plan-details[open] > summary::after {
   content: "−";
 }
-.facade-section > summary h2 {
+.facade-section > summary h2,
+.plan-layout > summary h2,
+.plan-details > summary h2 {
   margin: 0 0 12px;
 }
 .facade-view-container {
@@ -2110,8 +2120,8 @@ p {
   }
 
   .facade-section > summary h2,
-  .plan-layout > h2,
-  .plan-details > h2,
+  .plan-layout > summary h2,
+  .plan-details > summary h2,
   .legend section h2 {
     color: #292722;
     font-family: Georgia, "Times New Roman", serif;
@@ -2126,8 +2136,8 @@ p {
     font-style: italic;
   }
 
-  .plan-layout > h2,
-  .plan-details > h2 {
+  .plan-layout > summary h2,
+  .plan-details > summary h2 {
     grid-column: 1 / -1;
     width: 100%;
     margin: 0 0 14px;
@@ -2139,8 +2149,8 @@ p {
   }
 
   .facade-3d-section > summary h2::before,
-  .plan-layout > h2::before,
-  .plan-details > h2::before,
+  .plan-layout > summary h2::before,
+  .plan-details > summary h2::before,
   .facade-secondary-section > summary h2::before {
     display: block;
     margin-bottom: 6px;
@@ -2161,13 +2171,13 @@ p {
   .facade-3d-section > summary h2::before {
     content: "03 / PERSPECTIVA";
   }
-  .plan-layout > h2::before {
+  .plan-layout > summary h2::before {
     content: "01 / PLANTA BAIXA";
   }
   .facade-secondary-section > summary h2::before {
     content: "02 / ELEVAÇÕES";
   }
-  .plan-details > h2::before {
+  .plan-details > summary h2::before {
     content: "04 / QUADRO TÉCNICO";
   }
 
@@ -2305,7 +2315,7 @@ p {
     display: none;
   }
   .facade-section,
-  .plan-layout > h2,
+  .plan-layout > summary,
   .technical-section-title {
     scroll-margin-top: 76px;
   }
@@ -2933,8 +2943,10 @@ body:has(.hide-headroom) #comfort-legend {
       </label>
     </div>
 
-    <div class="plan-layout">
-      <h2 id="floor-plan-title">Planta baixa</h2>
+    <details class="plan-layout" id="floor-plan-section" name="project-sections" open aria-labelledby="floor-plan-title">
+      <summary class="projection-accordion-heading">
+        <h2 id="floor-plan-title">Planta baixa</h2>
+      </summary>
       <p id="viewport-summary" class="viewport-summary">Viewport não carregado.</p>
       <p id="comfort-legend" class="comfort-legend" hidden>
         Altura livre: <span><i class="comfort-below"></i>&lt; 1,30 m</span>
@@ -2951,9 +2963,9 @@ body:has(.hide-headroom) #comfort-legend {
         <div class="direction front">FRENTE ↓</div>
         <div class="direction rear">FUNDO ↑</div>
       </div>
-    </div>
+    </details>
 
-    <details class="facade-section facade-secondary-section" id="secondary-facade-section" name="projection-sections" hidden aria-labelledby="secondary-facade-list-title">
+    <details class="facade-section facade-secondary-section" id="secondary-facade-section" name="project-sections" hidden aria-labelledby="secondary-facade-list-title">
       <summary class="projection-accordion-heading">
         <h2 id="secondary-facade-list-title">Elevações</h2>
       </summary>
@@ -2961,7 +2973,7 @@ body:has(.hide-headroom) #comfort-legend {
       <div id="secondary-facade-list"></div>
     </details>
 
-    <details class="facade-section facade-3d-section" id="facade-3d-section" name="projection-sections" hidden aria-labelledby="facade-3d-list-title">
+    <details class="facade-section facade-3d-section" id="facade-3d-section" name="project-sections" hidden aria-labelledby="facade-3d-list-title">
       <summary class="projection-accordion-heading">
         <h2 id="facade-3d-list-title">Perspectiva da edificação</h2>
       </summary>
@@ -3004,10 +3016,12 @@ body:has(.hide-headroom) #comfort-legend {
     </details>
 
 
-    <div class="plan-details">
-      <h2 class="technical-section-title" id="technical-section-title">Quadro técnico</h2>
+    <details class="plan-details" id="technical-section" name="project-sections" aria-labelledby="technical-section-title">
+      <summary class="projection-accordion-heading">
+        <h2 class="technical-section-title" id="technical-section-title">Quadro técnico</h2>
+      </summary>
       <div class="technical-floor-sections" id="technical-floor-sections"></div>
-    </div>
+    </details>
     </main>
 
     <script type="module">
@@ -25185,6 +25199,7 @@ const FloorPlanProject = {
     plan.stairHeadroomResults = [];
     if (plan.headroomSwitch) plan.headroomSwitch.checked = false;
     plan.root?.classList.add("hide-headroom");
+    if (plan.planLayoutSection) plan.planLayoutSection.open = true;
     if (plan.elevationsSection) plan.elevationsSection.open = false;
     if (plan.facade3dSection) plan.facade3dSection.open = false;
     plan.facadesDirty = true;
@@ -26658,6 +26673,7 @@ class FloorPlan {
   }
 
   bindProjectionAccordions() {
+    this.planLayoutSection = this.root?.closest(".plan-layout");
     this.elevationsSection = this.facadeLayer?.closest(
       ".facade-secondary-section",
     );
