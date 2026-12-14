@@ -51,9 +51,10 @@ exampleButtons.forEach((button) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       await floor.loadFile(new File([await response.text()], filename));
     } catch (error) {
-      alert(
-        `Não foi possível carregar a planta exemplo. Verifique sua conexão e tente novamente. (${error.message})`,
-      );
+      window.FloorPlanBootstrap?.report(error, {
+        title: "Não foi possível carregar a planta exemplo",
+        message: "Verifique sua conexão e tente novamente.",
+      });
     } finally {
       exampleButtons.forEach((control, index) => {
         control.disabled = false;
@@ -102,8 +103,10 @@ async function loadJsonFromCommandLine() {
     );
     floor.load(FloorPlanParser.parse(new TextDecoder().decode(bytes)));
   } catch (error) {
-    const details = error.stack ? `\n\n${error.stack}` : "";
-    alert(`Não foi possível carregar a planta: ${error.message}${details}`);
+    window.FloorPlanBootstrap?.report(error, {
+      title: "Não foi possível carregar a planta compartilhada",
+      message: error.message,
+    });
   }
 }
 

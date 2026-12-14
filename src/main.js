@@ -152,10 +152,10 @@ class FloorPlan {
         try {
           await this.loadFile(file);
         } catch (error) {
-          const details = error.stack ? `\n\n${error.stack}` : "";
-          alert(
-            `Não foi possível carregar a planta: ${error.message}${details}`,
-          );
+          window.FloorPlanBootstrap?.report(error, {
+            title: "Não foi possível carregar a planta",
+            message: error.message,
+          });
         } finally {
           event.target.value = "";
         }

@@ -25,9 +25,16 @@ function startLoader({
 } = {}) {
   const listeners = new Map();
   const appended = [];
+  const title = { textContent: "" };
+  const description = { textContent: "" };
   const message = {
     hidden: true,
     focused: false,
+    querySelector(selector) {
+      if (selector === "[data-error-title]") return title;
+      if (selector === "[data-error-message]") return description;
+      throw new Error(`Unexpected error-panel selector: ${selector}`);
+    },
     focus() {
       this.focused = true;
     },
@@ -107,6 +114,8 @@ function startLoader({
     appended,
     logged,
     message,
+    title,
+    description,
     get readyCalls() {
       return readyCalls;
     },
@@ -117,6 +126,8 @@ function startLoader({
 function assertFailurePanel(state, message) {
   assert.equal(state.message.hidden, false);
   assert.equal(state.message.focused, true);
+  assert.equal(state.title.textContent, "Não foi possível iniciar a aplicação");
+  assert.match(state.description.textContent, /Recarregue a página/);
   assert.equal(state.readyCalls, 0, "ready() must not run after a failure");
   assert.equal(state.logged.length, 1);
   if (message) assert.match(state.logged[0][1].message, new RegExp(message));

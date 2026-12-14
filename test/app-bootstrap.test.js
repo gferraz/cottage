@@ -39,6 +39,7 @@ function bootApp({
   hash = "",
   fetchImpl = async () => ({ ok: true, text: async () => "{}" }),
   libraryPromises = [Promise.resolve(), Promise.resolve()],
+  parseImpl = (source) => ({ parsed: source }),
 } = {}) {
   const elements = new Map();
   const exampleButtons = [
@@ -46,7 +47,7 @@ function bootApp({
     new ElementStub("Exemplo 2"),
   ];
   const documentListeners = new Map();
-  const alerts = [];
+  const reports = [];
   const calls = { parsed: [], loaded: [], files: [] };
   const catalog = { items: {} };
   const window = {
@@ -54,6 +55,11 @@ function bootApp({
     FloorPlanCatalog: catalog,
     FloorPlanWindowLibraryReady: libraryPromises[0],
     FloorPlanItemLibraryReady: libraryPromises[1],
+    FloorPlanBootstrap: {
+      report(error, options) {
+        reports.push({ error, options });
+      },
+    },
   };
   const document = {
     querySelector(selector) {
@@ -88,20 +94,19 @@ function bootApp({
     FloorPlanParser: {
       parse(source) {
         calls.parsed.push(source);
-        return { parsed: source };
+        return parseImpl(source);
       },
     },
     TextDecoder,
     Uint8Array,
     atob: (value) => Buffer.from(value, "base64").toString("binary"),
-    alert: (message) => alerts.push(message),
     document,
     fetch: fetchImpl,
     window,
   };
 
   vm.runInNewContext(appSource, context, { filename: "config/app.js" });
-  return { alerts, calls, documentListeners, elements, exampleButtons, window };
+  return { calls, documentListeners, elements, exampleButtons, reports, window };
 }
 
 test("app bootstrap constructs FloorPlan and registers the keyboard shortcut", () => {
@@ -115,7 +120,7 @@ test("app bootstrap constructs FloorPlan and registers the keyboard shortcut", (
   );
   assert.equal(state.calls.options.catalog, state.window.FloorPlanCatalog);
   assert.ok(state.documentListeners.has("keydown"));
-  assert.deepEqual(state.alerts, []);
+  assert.deepEqual(state.reports, []);
 });
 
 test("the example button loads a file and restores its controls", async () => {
@@ -150,7 +155,28 @@ test("the example button loads a file and restores its controls", async () => {
   );
   assert.equal(state.calls.files[0].parts.length, 1);
   assert.equal(state.calls.files[0].parts[0], "{ floors: [] }");
-  assert.deepEqual(state.alerts, []);
+  assert.deepEqual(state.reports, []);
+});
+
+test("the example loader reports failures in the page and restores its controls", async () => {
+  const failure = new Error("network unavailable");
+  const state = bootApp({ fetchImpl: async () => { throw failure; } });
+  const [button, secondButton] = state.exampleButtons;
+
+  await button.listeners.get("click")();
+
+  assert.equal(state.reports.length, 1);
+  assert.equal(state.reports[0].error, failure);
+  assert.equal(
+    state.reports[0].options.title,
+    "Não foi possível carregar a planta exemplo",
+  );
+  assert.equal(
+    state.reports[0].options.message,
+    "Verifique sua conexão e tente novamente.",
+  );
+  assert.equal(button.disabled, false);
+  assert.equal(secondButton.disabled, false);
 });
 
 test("the #json= path waits for both libraries before parsing and loading", async () => {
@@ -177,5 +203,23 @@ test("the #json= path waits for both libraries before parsing and loading", asyn
 
   assert.deepEqual(state.calls.parsed, [source]);
   assert.deepEqual(state.calls.loaded, [{ parsed: source }]);
-  assert.deepEqual(state.alerts, []);
+  assert.deepEqual(state.reports, []);
+});
+
+test("the #json= path reports parse and library failures in the page", async () => {
+  const failure = new Error("invalid JSON");
+  const source = "not-json";
+  const state = bootApp({
+    hash: `#json=${Buffer.from(source).toString("base64")}`,
+    parseImpl() { throw failure; },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(state.reports.length, 1);
+  assert.equal(state.reports[0].error, failure);
+  assert.equal(
+    state.reports[0].options.title,
+    "Não foi possível carregar a planta compartilhada",
+  );
+  assert.equal(state.reports[0].options.message, "invalid JSON");
 });

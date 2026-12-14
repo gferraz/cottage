@@ -11,20 +11,31 @@
       (() => {
         let failure = null;
         let ready = false;
-        const show = () => {
-          const message = document.querySelector("#application-load-error");
-          if (!message) return;
-          message.hidden = false;
-          message.focus();
+        const show = ({ title, message, focus = false }) => {
+          const panel = document.querySelector("#application-load-error");
+          if (!panel) return;
+          panel.querySelector("[data-error-title]").textContent = title;
+          panel.querySelector("[data-error-message]").textContent = message;
+          panel.hidden = false;
+          if (focus) panel.focus();
         };
         window.FloorPlanBootstrap = {
           get error() { return failure; },
           ready() { ready = true; },
+          report(error, { title = "Não foi possível concluir a operação.", message } = {}) {
+            const reported = error instanceof Error ? error : new Error(String(error ?? title));
+            console.error(title, reported);
+            show({ title, message: message ?? reported.message });
+          },
           fail(error) {
             if (ready || failure) return;
             failure = error instanceof Error ? error : new Error(String(error ?? "Application bootstrap failed"));
             console.error("Não foi possível iniciar a aplicação.", failure);
-            show();
+            show({
+              title: "Não foi possível iniciar a aplicação",
+              message: "Recarregue a página. Se o problema continuar, consulte o console para ver os detalhes.",
+              focus: true,
+            });
           },
         };
         window.addEventListener("error", (event) => {
@@ -89,8 +100,9 @@
       </div>
     </section>
     <section class="application-load-error" id="application-load-error" role="alert" aria-live="assertive" tabindex="-1" hidden>
-      <h1>Não foi possível iniciar a aplicação</h1>
-      <p>Recarregue a página. Se o problema continuar, consulte o console para ver os detalhes.</p>
+      <h1 data-error-title>Não foi possível iniciar a aplicação</h1>
+      <p data-error-message>Recarregue a página. Se o problema continuar, consulte o console para ver os detalhes.</p>
+      <button type="button" data-error-dismiss onclick="document.querySelector('#application-load-error').hidden = true">Fechar aviso</button>
       <button type="button" onclick="window.location.reload()">Recarregar página</button>
     </section>
     <main class="plan-workspace" id="plan-workspace" hidden>
