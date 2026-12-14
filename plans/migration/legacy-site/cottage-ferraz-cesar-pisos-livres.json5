@@ -1,7 +1,7 @@
 // X = 0 na extremidade esquerda da planta (incluindo o avanço traseiro); X cresce para a direita.
 // Origem deslocada 14 m; geometria e implantação no terreno preservadas.
 {
-  $schema: "../../../src/floor-plan.schema.json",
+  $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
   coordinate_system: "cartesian",
   title: "Cottage Ferraz-César — pisos livres",
   summary: "Estudo baseado em cottage-ferraz-cesar-2-level-floors.json5: terreno, mureta perimetral e lajes preservados; apenas varanda, escritório e foyer mantidos. Áreas de piso livre representam os contornos das lajes, sem divisórias.",

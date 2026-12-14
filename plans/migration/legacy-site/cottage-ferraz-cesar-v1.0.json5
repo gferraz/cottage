@@ -7,7 +7,7 @@
 // Terreno cadastral e building permanecem no referencial de implantação.
 
 {
-  $schema: "../../../src/floor-plan.schema.json",
+  $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
   coordinate_system: "cartesian",
   title: "Cottage Ferraz-César",
   summary: "Residência de dois pavimentos em terreno cadastrado com diferença de cota de 6 m entre frente e fundos.",

@@ -1,6 +1,6 @@
 {
   coordinate_system: "cartesian",
-  $schema: "../../src/floor-plan.schema.json",
+  $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
   title: "Exemplo de edição",
   // Exemplo JSON5: chaves sem aspas, comentários e parâmetros reutilizáveis.
   parameters: {

@@ -65,7 +65,7 @@ Use `"params.nome"` como valor, ou em expressões geométricas como `"office.x0 
 
 `config.walls` define padrões somente das paredes independentes; `config.roofs`, dos telhados; `config.doors`, das portas; `config.windows`, das janelas; `config.openings`, dos vãos livres; e `config.floors`, dos pavimentos. O valor explícito no elemento prevalece. Use `h` para a altura do piso. `ceiling_height` e `wall_max_height` continuam aceitos durante a migração e geram avisos de depreciação.
 
-O [JSON Schema](src/floor-plan.schema.json) fornece sugestões e validação estrutural em editores com suporte a JSON5 e JSON Schema. O arquivo-fonte fica junto da aplicação; o build o copia para `dist/floor-plan.schema.json` para publicação. O VS Code precisa de suporte a JSON5 com integração ao schema para oferecer validação e autocompletar nesse formato.
+O [JSON Schema](https://gferraz.github.io/cottage/floor-plan.schema.json) fornece sugestões e validação estrutural em editores com suporte a JSON5 e JSON Schema. Use esse endereço no campo `$schema` dos arquivos de planta; assim, eles podem ficar em qualquer pasta ou repositório sem depender da estrutura local deste projeto. O arquivo-fonte do schema está em [`src/floor-plan.schema.json`](src/floor-plan.schema.json), e o build o copia para `dist/floor-plan.schema.json` para publicação. O VS Code precisa de suporte a JSON5 com integração ao schema para oferecer validação e autocompletar nesse formato.
 
 Veja um [exemplo curto e carregável](plans/examples/parametros-e-aberturas.json5). O schema detecta erros de formato, propriedades e tipos; referências geométricas, conexões e colisões são verificadas pela aplicação.
 

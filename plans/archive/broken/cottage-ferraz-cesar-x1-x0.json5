@@ -24,7 +24,7 @@
 // Paredes: top: "roof" termina na cobertura e omite trechos sem telhado acima.
 {
   coordinate_system: "legacy",
-  $schema: "../../../src/floor-plan.schema.json",
+  $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
 
   // [01] Metadados e apresentação
   title: "Cottage Ferraz-César",

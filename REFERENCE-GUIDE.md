@@ -20,11 +20,11 @@ Os valores básicos são objetos `{}`, arrays `[]`, strings, números, `true`, `
 
 ## 2. Esqueleto de um projeto
 
-Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID global, uma cota `z0`, ambientes e, opcionalmente, itens, aberturas e outras entidades. O exemplo pressupõe que o arquivo seja salvo em `plans/`; ajuste o caminho de `$schema` se salvá-lo em outra pasta.
+Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID global, uma cota `z0`, ambientes e, opcionalmente, itens, aberturas e outras entidades. O `$schema` aponta para a cópia pública no GitHub Pages, então o exemplo pode ser salvo em qualquer pasta.
 
 ```json5
 {
-  $schema: "../src/floor-plan.schema.json",
+  $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
   coordinate_system: "cartesian",
   title: "Casa de exemplo",
   summary: "Estudo de dois pavimentos",
