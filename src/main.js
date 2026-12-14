@@ -116,10 +116,7 @@ class FloorPlan {
     });
     FloorPlanDom.configureWallTooltip(this);
     if (typeof ResizeObserver !== "undefined") {
-      this.viewportResizeObserver = new ResizeObserver(() =>
-        this.resizeViewport(),
-      );
-      this.viewportResizeObserver.observe(this.root.parentElement || this.root);
+      FloorPlanViewport.observeWidth(this, ResizeObserver);
     } else if (typeof window !== "undefined") {
       window.addEventListener("resize", () => this.resizeViewport());
     }

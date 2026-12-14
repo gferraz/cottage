@@ -23,6 +23,48 @@ test("drag translates the rotated viewport in metres without mutating its starti
   );
 });
 
+test("resize observer responds to width changes and ignores height-only notifications", () => {
+  const target = {};
+  let notify;
+  const frames = [];
+  class ResizeObserverStub {
+    constructor(callback) {
+      notify = callback;
+    }
+
+    observe(observedTarget) {
+      this.target = observedTarget;
+    }
+  }
+  let resizeCalls = 0;
+  const plan = {
+    root: { parentElement: target },
+    resizeViewport() {
+      resizeCalls += 1;
+    },
+  };
+
+  FloorPlanViewport.observeWidth(plan, ResizeObserverStub, (callback) => {
+    frames.push(callback);
+  });
+  assert.equal(plan.viewportResizeObserver.target, target);
+
+  notify([{ contentRect: { width: 900, height: 400 } }]);
+  assert.equal(resizeCalls, 0, "layout changes run after ResizeObserver delivery");
+  notify([{ contentRect: { width: 900, height: 500 } }]);
+  assert.equal(frames.length, 1, "height-only changes do not schedule a resize");
+  frames.shift()();
+  assert.equal(resizeCalls, 1);
+
+  notify([{ contentRect: { width: 900, height: 800 } }]);
+  assert.equal(resizeCalls, 1);
+
+  notify([{ contentRect: { width: 720, height: 800 } }]);
+  assert.equal(resizeCalls, 1);
+  frames.shift()();
+  assert.equal(resizeCalls, 2);
+});
+
 test("terrain padding shifts Cartesian viewport once and preserves panning", () => {
   const styles = new Map();
   const plan = {

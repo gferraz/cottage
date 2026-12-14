@@ -2569,6 +2569,9 @@ body:has(.hide-headroom) #comfort-legend {
   color: #3f1b17;
   box-shadow: 0 4px 16px rgb(42 28 21 / 14%);
 }
+.application-notice[hidden] {
+  display: none;
+}
 .application-notice h2 {
   margin: 0;
   font-size: 18px;

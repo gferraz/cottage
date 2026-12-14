@@ -2697,6 +2697,9 @@ body:has(.hide-headroom) #comfort-legend {
   color: #3f1b17;
   box-shadow: 0 4px 16px rgb(42 28 21 / 14%);
 }
+.application-notice[hidden] {
+  display: none;
+}
 .application-notice h2 {
   margin: 0;
   font-size: 18px;
@@ -7602,6 +7605,27 @@ window.FloorPlanMetrics = FloorPlanMetrics;
 
 
 const FloorPlanViewport = {
+  observeWidth(plan, Observer, scheduleFrame = requestAnimationFrame) {
+    const target = plan.root?.parentElement || plan.root;
+    if (!target) return;
+    let previousWidth = null;
+    let resizeScheduled = false;
+    plan.viewportResizeObserver = new Observer((entries) => {
+      const width = entries[0]?.contentRect?.width;
+      if (Number.isFinite(width)) {
+        if (width === previousWidth) return;
+        previousWidth = width;
+      }
+      if (resizeScheduled) return;
+      resizeScheduled = true;
+      scheduleFrame(() => {
+        resizeScheduled = false;
+        plan.resizeViewport();
+      });
+    });
+    plan.viewportResizeObserver.observe(target);
+  },
+
   // The historical view reverses both screen axes; the Cartesian view reverses Y.
   originAfterDrag(origin, dx, dy, scale, frame = "legacy") {
     return [
@@ -26298,10 +26322,7 @@ class FloorPlan {
     });
     FloorPlanDom.configureWallTooltip(this);
     if (typeof ResizeObserver !== "undefined") {
-      this.viewportResizeObserver = new ResizeObserver(() =>
-        this.resizeViewport(),
-      );
-      this.viewportResizeObserver.observe(this.root.parentElement || this.root);
+      FloorPlanViewport.observeWidth(this, ResizeObserver);
     } else if (typeof window !== "undefined") {
       window.addEventListener("resize", () => this.resizeViewport());
     }

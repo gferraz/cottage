@@ -8,6 +8,10 @@ const htmlSource = fs.readFileSync(
   path.join(__dirname, "../src/floor-plan.html"),
   "utf8",
 );
+const stylesheetSource = fs.readFileSync(
+  path.join(__dirname, "../src/floor-plan.css"),
+  "utf8",
+);
 const bootstrapSource = htmlSource.match(
   /<script data-bootstrap-handler>\s*([\s\S]*?)\s*<\/script>/,
 )?.[1];
@@ -140,6 +144,17 @@ function assertFailurePanel(state, message) {
   assert.equal(state.logged.length, 1);
   if (message) assert.match(state.logged[0][1].message, new RegExp(message));
 }
+
+test("the unified notice remains hidden until an error is reported", () => {
+  assert.match(
+    htmlSource,
+    /id="application-notice"[^>]*\shidden(?:\s|>)/,
+  );
+  assert.match(
+    stylesheetSource,
+    /\.application-notice\[hidden\]\s*\{\s*display:\s*none;\s*\}/,
+  );
+});
 
 test("recoverable reports are dismissible and do not change bootstrap readiness", async () => {
   const state = startLoader();

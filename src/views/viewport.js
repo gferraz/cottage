@@ -1,4 +1,25 @@
 const FloorPlanViewport = {
+  observeWidth(plan, Observer, scheduleFrame = requestAnimationFrame) {
+    const target = plan.root?.parentElement || plan.root;
+    if (!target) return;
+    let previousWidth = null;
+    let resizeScheduled = false;
+    plan.viewportResizeObserver = new Observer((entries) => {
+      const width = entries[0]?.contentRect?.width;
+      if (Number.isFinite(width)) {
+        if (width === previousWidth) return;
+        previousWidth = width;
+      }
+      if (resizeScheduled) return;
+      resizeScheduled = true;
+      scheduleFrame(() => {
+        resizeScheduled = false;
+        plan.resizeViewport();
+      });
+    });
+    plan.viewportResizeObserver.observe(target);
+  },
+
   // The historical view reverses both screen axes; the Cartesian view reverses Y.
   originAfterDrag(origin, dx, dy, scale, frame = "legacy") {
     return [
