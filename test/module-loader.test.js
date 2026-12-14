@@ -29,15 +29,15 @@ function startLoader({
   const title = { textContent: "" };
   const description = { textContent: "" };
   const reloadButton = { hidden: true };
-  const message = {
+  const notice = {
     hidden: true,
     focused: false,
     querySelector(selector) {
       if (missingPanelChildren) return null;
-      if (selector === "[data-error-title]") return title;
-      if (selector === "[data-error-message]") return description;
-      if (selector === "[data-error-reload]") return reloadButton;
-      throw new Error(`Unexpected error-panel selector: ${selector}`);
+      if (selector === "[data-notice-title]") return title;
+      if (selector === "[data-notice-message]") return description;
+      if (selector === "[data-notice-reload]") return reloadButton;
+      throw new Error(`Unexpected notice selector: ${selector}`);
     },
     focus() {
       this.focused = true;
@@ -57,8 +57,8 @@ function startLoader({
       return {};
     },
     querySelector(selector) {
-      assert.equal(selector, "#application-load-error");
-      return message;
+      assert.equal(selector, "#application-notice");
+      return notice;
     },
     head: {
       append(script) {
@@ -117,7 +117,8 @@ function startLoader({
   return {
     appended,
     logged,
-    message,
+    notice,
+    listeners,
     title,
     description,
     reloadButton,
@@ -130,8 +131,8 @@ function startLoader({
 }
 
 function assertFailurePanel(state, message) {
-  assert.equal(state.message.hidden, false);
-  assert.equal(state.message.focused, true);
+  assert.equal(state.notice.hidden, false);
+  assert.equal(state.notice.focused, true);
   assert.equal(state.reloadButton.hidden, false);
   assert.equal(state.title.textContent, "Não foi possível iniciar a aplicação");
   assert.match(state.description.textContent, /Recarregue a página/);
@@ -151,7 +152,7 @@ test("recoverable reports are dismissible and do not change bootstrap readiness"
     message: "Carregue uma planta antes de exportar.",
   });
 
-  assert.equal(state.message.hidden, false);
+  assert.equal(state.notice.hidden, false);
   assert.equal(state.title.textContent, "Nenhuma planta carregada");
   assert.equal(state.description.textContent, "Carregue uma planta antes de exportar.");
   assert.equal(state.reloadButton.hidden, true);
@@ -159,7 +160,7 @@ test("recoverable reports are dismissible and do not change bootstrap readiness"
   assert.equal(state.bootstrap.error, null);
 
   state.bootstrap.dismiss();
-  assert.equal(state.message.hidden, true);
+  assert.equal(state.notice.hidden, true);
 });
 
 test("report tolerates missing error-panel child elements", async () => {
@@ -167,7 +168,38 @@ test("report tolerates missing error-panel child elements", async () => {
   await state.promise;
 
   assert.doesNotThrow(() => state.bootstrap.report(new Error("Recoverable")));
-  assert.equal(state.message.hidden, false);
+  assert.equal(state.notice.hidden, false);
+});
+
+test("a post-ready runtime exception appears in the top notice", async () => {
+  const state = startLoader();
+  await state.promise;
+  const error = new Error("Cannot read properties of undefined");
+
+  state.listeners.get("error")({ error });
+
+  assert.equal(state.notice.hidden, false);
+  assert.equal(state.title.textContent, "Ocorreu um erro inesperado");
+  assert.equal(state.description.textContent, error.message);
+  assert.equal(state.readyCalls, 1, "a runtime exception does not undo readiness");
+  assert.equal(state.bootstrap.error, null);
+
+  state.bootstrap.dismiss();
+  assert.equal(state.notice.hidden, true);
+});
+
+test("a post-ready unhandled rejection appears in the top notice", async () => {
+  const state = startLoader();
+  await state.promise;
+  const reason = new Error("Unexpected view update failure");
+
+  state.listeners.get("unhandledrejection")({ reason });
+
+  assert.equal(state.notice.hidden, false);
+  assert.equal(state.title.textContent, "Ocorreu um erro inesperado");
+  assert.equal(state.description.textContent, reason.message);
+  assert.equal(state.readyCalls, 1);
+  assert.equal(state.bootstrap.error, null);
 });
 
 test("a top-level exception in a loaded module rejects bootstrap and shows the error panel", async () => {
