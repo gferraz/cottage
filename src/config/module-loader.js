@@ -21,6 +21,11 @@ window.FloorPlanModulesReady = (async () => {
     });
   }
   if (window.FloorPlanBootstrap?.error) throw window.FloorPlanBootstrap.error;
+  await Promise.all([
+    window.FloorPlanWindowLibraryReady,
+    window.FloorPlanItemLibraryReady,
+  ]);
+  if (window.FloorPlanBootstrap?.error) throw window.FloorPlanBootstrap.error;
   await new Promise((resolve) => setTimeout(resolve, 0));
   if (window.FloorPlanBootstrap?.error) throw window.FloorPlanBootstrap.error;
   window.FloorPlanBootstrap?.ready();

@@ -16,7 +16,13 @@ const loaderSource = fs.readFileSync(
   "utf8",
 );
 
-async function loadWithFailure(eventType, detail) {
+function startLoader({
+  eventType = null,
+  detail = null,
+  scriptError = false,
+  manifestResponse = null,
+  libraryPromises = [Promise.resolve(), Promise.resolve()],
+} = {}) {
   const listeners = new Map();
   const appended = [];
   const message = {
@@ -28,6 +34,8 @@ async function loadWithFailure(eventType, detail) {
   };
   const logged = [];
   const window = {
+    FloorPlanWindowLibraryReady: libraryPromises[0],
+    FloorPlanItemLibraryReady: libraryPromises[1],
     addEventListener(type, listener) {
       listeners.set(type, listener);
     },
@@ -52,10 +60,18 @@ async function loadWithFailure(eventType, detail) {
           listeners.has("unhandledrejection"),
           "rejection handler must be installed before scripts append",
         );
-        listeners.get(eventType)(detail);
+        if (scriptError) {
+          script.onerror();
+          return;
+        }
+        if (eventType) listeners.get(eventType)(detail);
         script.onload();
       },
     },
+  };
+  const response = manifestResponse ?? {
+    ok: true,
+    json: async () => [{ src: "config/app.js" }, { src: "views/after-app.js" }],
   };
   const context = {
     window,
@@ -64,13 +80,7 @@ async function loadWithFailure(eventType, detail) {
     Error,
     fetch: async (_url, options) => {
       assert.equal(options.cache, "no-cache");
-      return {
-        ok: true,
-        json: async () => [
-          { src: "config/app.js" },
-          { src: "views/after-app.js" },
-        ],
-      };
+      return response;
     },
     setTimeout(callback) {
       callback();
@@ -85,37 +95,91 @@ async function loadWithFailure(eventType, detail) {
   vm.runInNewContext(bootstrapSource, context, {
     filename: "bootstrap-handler.js",
   });
+  let readyCalls = 0;
+  const markReady = window.FloorPlanBootstrap.ready;
+  window.FloorPlanBootstrap.ready = () => {
+    readyCalls += 1;
+    markReady();
+  };
   vm.runInNewContext(loaderSource, context, { filename: "module-loader.js" });
 
-  return { appended, logged, message, promise: window.FloorPlanModulesReady };
+  return {
+    appended,
+    logged,
+    message,
+    get readyCalls() {
+      return readyCalls;
+    },
+    promise: window.FloorPlanModulesReady,
+  };
+}
+
+function assertFailurePanel(state, message) {
+  assert.equal(state.message.hidden, false);
+  assert.equal(state.message.focused, true);
+  assert.equal(state.readyCalls, 0, "ready() must not run after a failure");
+  assert.equal(state.logged.length, 1);
+  if (message) assert.match(state.logged[0][1].message, new RegExp(message));
 }
 
 test("a top-level exception in a loaded module rejects bootstrap and shows the error panel", async () => {
-  const state = await loadWithFailure("error", {
-    error: new Error("FloorPlan constructor failed"),
+  const state = startLoader({
+    eventType: "error",
+    detail: { error: new Error("FloorPlan constructor failed") },
   });
   await assert.rejects(state.promise, /FloorPlan constructor failed/);
-  assert.equal(state.message.hidden, false);
-  assert.equal(state.message.focused, true);
+  assertFailurePanel(state, "FloorPlan constructor failed");
   assert.equal(
     state.appended.length,
     1,
     "loading stops after the failed module",
   );
-  assert.equal(state.logged.length, 1);
 });
 
 test("an unhandled bootstrap rejection also shows the error panel", async () => {
-  const state = await loadWithFailure("unhandledrejection", {
-    reason: new Error("Startup promise failed"),
+  const state = startLoader({
+    eventType: "unhandledrejection",
+    detail: { reason: new Error("Startup promise failed") },
   });
   await assert.rejects(state.promise, /Startup promise failed/);
-  assert.equal(state.message.hidden, false);
-  assert.equal(state.message.focused, true);
+  assertFailurePanel(state, "Startup promise failed");
   assert.equal(
     state.appended.length,
     1,
     "loading stops after the failed module",
   );
-  assert.equal(state.logged.length, 1);
+});
+
+test("a script network failure rejects bootstrap and shows the error panel", async () => {
+  const state = startLoader({ scriptError: true });
+  await assert.rejects(state.promise, /Application module failed to load/);
+  assertFailurePanel(state, "Application module failed to load");
+  assert.equal(state.appended.length, 1);
+});
+
+test("a non-OK manifest response rejects bootstrap and shows the error panel", async () => {
+  const state = startLoader({
+    manifestResponse: { ok: false, status: 503 },
+  });
+  await assert.rejects(state.promise, /Module manifest: HTTP 503/);
+  assertFailurePanel(state, "Module manifest: HTTP 503");
+  assert.equal(state.appended.length, 0);
+});
+
+test("bootstrap waits for required library fetches and reports their failures", async () => {
+  let rejectWindowLibrary;
+  const windowLibraryReady = new Promise((_resolve, reject) => {
+    rejectWindowLibrary = reject;
+  });
+  const state = startLoader({
+    libraryPromises: [windowLibraryReady, Promise.resolve()],
+  });
+
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(state.appended.length, 2);
+  assert.equal(state.readyCalls, 0, "ready() waits for library fetches");
+
+  rejectWindowLibrary(new Error("Biblioteca de janelas: HTTP 503"));
+  await assert.rejects(state.promise, /Biblioteca de janelas: HTTP 503/);
+  assertFailurePanel(state, "Biblioteca de janelas: HTTP 503");
 });
