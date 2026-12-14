@@ -1,0 +1,177 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { TextDecoder } = require("node:util");
+const vm = require("node:vm");
+
+const appSource = fs.readFileSync(
+  path.join(__dirname, "../src/config/app.js"),
+  "utf8",
+);
+
+class ElementStub {
+  constructor(textContent = "") {
+    this.textContent = textContent;
+    this.disabled = false;
+    this.listeners = new Map();
+    this.attributes = new Map();
+  }
+
+  addEventListener(type, listener) {
+    this.listeners.set(type, listener);
+  }
+
+  setAttribute(name, value) {
+    this.attributes.set(name, value);
+  }
+
+  removeAttribute(name) {
+    this.attributes.delete(name);
+  }
+
+  click() {
+    this.clicked = true;
+  }
+}
+
+function bootApp({
+  hash = "",
+  fetchImpl = async () => ({ ok: true, text: async () => "{}" }),
+  libraryPromises = [Promise.resolve(), Promise.resolve()],
+} = {}) {
+  const elements = new Map();
+  const exampleButtons = [
+    new ElementStub("Exemplo"),
+    new ElementStub("Exemplo 2"),
+  ];
+  const documentListeners = new Map();
+  const alerts = [];
+  const calls = { parsed: [], loaded: [], files: [] };
+  const catalog = { items: {} };
+  const window = {
+    location: { hash },
+    FloorPlanCatalog: catalog,
+    FloorPlanWindowLibraryReady: libraryPromises[0],
+    FloorPlanItemLibraryReady: libraryPromises[1],
+  };
+  const document = {
+    querySelector(selector) {
+      if (!elements.has(selector)) elements.set(selector, new ElementStub());
+      return elements.get(selector);
+    },
+    querySelectorAll(selector) {
+      assert.equal(selector, "[data-load-example]");
+      return exampleButtons;
+    },
+    addEventListener(type, listener) {
+      documentListeners.set(type, listener);
+    },
+  };
+  function FloorPlan(options) {
+    calls.options = options;
+    this.loadFile = async (file) => calls.files.push(file);
+    this.load = (value) => calls.loaded.push(value);
+    calls.floor = this;
+  }
+  class FileStub {
+    constructor(parts, name) {
+      this.parts = parts;
+      this.name = name;
+    }
+  }
+  const context = {
+    AbortSignal: { timeout: (duration) => ({ duration }) },
+    File: FileStub,
+    FloorPlan,
+    FloorPlanCatalog: catalog,
+    FloorPlanParser: {
+      parse(source) {
+        calls.parsed.push(source);
+        return { parsed: source };
+      },
+    },
+    TextDecoder,
+    Uint8Array,
+    atob: (value) => Buffer.from(value, "base64").toString("binary"),
+    alert: (message) => alerts.push(message),
+    document,
+    fetch: fetchImpl,
+    window,
+  };
+
+  vm.runInNewContext(appSource, context, { filename: "config/app.js" });
+  return { alerts, calls, documentListeners, elements, exampleButtons, window };
+}
+
+test("app bootstrap constructs FloorPlan and registers the keyboard shortcut", () => {
+  const state = bootApp();
+  assert.ok(state.calls.floor);
+  assert.equal(state.window.floor, state.calls.floor);
+  assert.equal(state.calls.options.root, state.elements.get("#floor-plan"));
+  assert.equal(state.calls.options.catalog, state.window.FloorPlanCatalog);
+  assert.ok(state.documentListeners.has("keydown"));
+  assert.deepEqual(state.alerts, []);
+});
+
+test("the example button loads a file and restores its controls", async () => {
+  let resolveFetch;
+  const state = bootApp({
+    fetchImpl: (url, options) => {
+      assert.match(url, /cottage-ferraz-cesar-2-level-floors\.json5$/);
+      assert.equal(options.cache, "no-cache");
+      assert.equal(options.signal.duration, 30000);
+      return new Promise((resolve) => {
+        resolveFetch = resolve;
+      });
+    },
+  });
+  const [button, secondButton] = state.exampleButtons;
+  const loading = button.listeners.get("click")();
+
+  assert.equal(button.disabled, true);
+  assert.equal(secondButton.disabled, true);
+  assert.equal(button.attributes.get("aria-busy"), "true");
+  resolveFetch({ ok: true, text: async () => "{ floors: [] }" });
+  await loading;
+
+  assert.equal(button.disabled, false);
+  assert.equal(secondButton.disabled, false);
+  assert.equal(button.textContent, "Exemplo");
+  assert.equal(button.attributes.has("aria-busy"), false);
+  assert.equal(state.calls.files.length, 1);
+  assert.equal(
+    state.calls.files[0].name,
+    "cottage-ferraz-cesar-2-level-floors.json5",
+  );
+  assert.equal(state.calls.files[0].parts.length, 1);
+  assert.equal(state.calls.files[0].parts[0], "{ floors: [] }");
+  assert.deepEqual(state.alerts, []);
+});
+
+test("the #json= path waits for both libraries before parsing and loading", async () => {
+  let resolveWindowLibrary;
+  let resolveItemLibrary;
+  const windowLibrary = new Promise((resolve) => {
+    resolveWindowLibrary = resolve;
+  });
+  const itemLibrary = new Promise((resolve) => {
+    resolveItemLibrary = resolve;
+  });
+  const source = '{ "floors": [] }';
+  const encoded = Buffer.from(source).toString("base64");
+  const state = bootApp({
+    hash: `#json=${encoded}`,
+    libraryPromises: [windowLibrary, itemLibrary],
+  });
+
+  resolveWindowLibrary();
+  await Promise.resolve();
+  assert.deepEqual(state.calls.loaded, []);
+  resolveItemLibrary();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(state.calls.parsed, [source]);
+  assert.deepEqual(state.calls.loaded, [{ parsed: source }]);
+  assert.deepEqual(state.alerts, []);
+});

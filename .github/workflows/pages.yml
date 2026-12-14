@@ -21,11 +21,18 @@ jobs:
       - name: Configurar Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: "22"
       - name: Executar testes
         run: node --test test/*.test.js
       - name: Gerar distribuível
         run: bin/build
+      - name: Verificar se o distribuível versionado está atualizado
+        run: |
+          git diff --exit-code HEAD -- dist/
+          if test -n "$(git ls-files --others --exclude-standard -- dist/)"; then
+            echo "O build gerou arquivos não versionados em dist/."
+            exit 1
+          fi
       - name: Configurar Pages
         uses: actions/configure-pages@v5
       - name: Enviar distribuível
