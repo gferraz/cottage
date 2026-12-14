@@ -91,17 +91,27 @@ const FloorPlanOpeningView = {
         clips = [];
         element.slabOpeningClips = clips;
       }
-      const x = Math.max(geometry.x, opening.x), y = Math.max(geometry.y, opening.y);
+      const x = Math.max(geometry.x, opening.x),
+        y = Math.max(geometry.y, opening.y);
       const w = Math.min(geometry.x + geometry.w, opening.x + opening.w) - x;
       const l = Math.min(geometry.y + geometry.l, opening.y + opening.l) - y;
       if (w > 0 && l > 0) clips.push({ x, y, w, l });
       if (clips.length > 1) {
-        const point = (x, y) => `${100 * (x - geometry.x) / geometry.w}% ${100 * (y - geometry.y) / geometry.l}%`;
-        const rectangles = FloorPlanGeometryOperations.partitionRectangles(clips);
+        const point = (x, y) =>
+          `${(100 * (x - geometry.x)) / geometry.w}% ${(100 * (y - geometry.y)) / geometry.l}%`;
+        const rectangles =
+          FloorPlanGeometryOperations.partitionRectangles(clips);
         const origin = point(rectangles[0].x, rectangles[0].y);
-        const paths = rectangles.flatMap(rectangle => {
+        const paths = rectangles.flatMap((rectangle) => {
           const { x, y, w, l } = rectangle;
-          return [point(x, y), point(x + w, y), point(x + w, y + l), point(x, y + l), point(x, y), origin];
+          return [
+            point(x, y),
+            point(x + w, y),
+            point(x + w, y + l),
+            point(x, y + l),
+            point(x, y),
+            origin,
+          ];
         });
         element.style.clipPath = `polygon(evenodd, ${paths.join(", ")})`;
         return;
@@ -200,7 +210,10 @@ const FloorPlanOpeningView = {
     FloorPlanItems.items(plan, lowerFloor).forEach((item) => {
       try {
         const definition = plan.resolveItemType(item);
-        addProjection(definition, plan.normalizeGeometryAtFloor(definition, lowerFloor));
+        addProjection(
+          definition,
+          plan.normalizeGeometryAtFloor(definition, lowerFloor),
+        );
       } catch (error) {
         plan.errors.push({
           opening: item,
@@ -215,33 +228,38 @@ const FloorPlanOpeningView = {
     const floors = config.floors ?? [config];
     const currentFloorId = floorConfig.id;
     floors.forEach((sourceFloor) => {
-      FloorPlanOpenings.verticalForFloor(plan, sourceFloor).forEach((opening) => {
-        if (!plan.isVerticalOpening(opening)) return;
-        const sourceFloorId = String(opening.from ?? "").trim();
-        const targetFloorId = String(opening.to ?? "").trim();
-        // In combined views draw the opening once, on its source floor.
-        // Single-floor views also retain the lower-floor projection.
-        if (plan.showAllFloors && currentFloorId !== sourceFloorId) return;
-        if (
-          currentFloorId !== sourceFloorId &&
-          currentFloorId !== targetFloorId
-        )
-          return;
-        try {
-          plan.addVerticalOpening(opening, floorConfig);
-        } catch (error) {
-          plan.errors.push({
-            opening,
-            category: "opening",
-            message: error.message,
-          });
-        }
-      });
+      FloorPlanOpenings.verticalForFloor(plan, sourceFloor).forEach(
+        (opening) => {
+          if (!plan.isVerticalOpening(opening)) return;
+          const sourceFloorId = String(opening.from ?? "").trim();
+          const targetFloorId = String(opening.to ?? "").trim();
+          // In combined views draw the opening once, on its source floor.
+          // Single-floor views also retain the lower-floor projection.
+          if (plan.showAllFloors && currentFloorId !== sourceFloorId) return;
+          if (
+            currentFloorId !== sourceFloorId &&
+            currentFloorId !== targetFloorId
+          )
+            return;
+          try {
+            plan.addVerticalOpening(opening, floorConfig);
+          } catch (error) {
+            plan.errors.push({
+              opening,
+              category: "opening",
+              message: error.message,
+            });
+          }
+        },
+      );
     });
   },
 
   addWindow(plan, window) {
-    return this.addOpening(plan, FloorPlanOpenings.collect({ windows: [window] })[0]);
+    return this.addOpening(
+      plan,
+      FloorPlanOpenings.collect({ windows: [window] })[0],
+    );
   },
 
   renderWallFeature(plan, feature, baseClass) {
@@ -264,16 +282,23 @@ const FloorPlanOpeningView = {
     }
     element.dataset.openingRoomId = feature.roomId;
     if (feature.type === "door") {
-      const { origin, start, finish, sweep } = FloorPlanOpenings.doorSymbol(feature);
+      const { origin, start, finish, sweep } =
+        FloorPlanOpenings.doorSymbol(feature);
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.classList.add("door-swing");
-      svg.setAttribute("viewBox", `${-feature.w} ${-feature.w} ${3 * feature.w} ${3 * feature.w}`);
+      svg.setAttribute(
+        "viewBox",
+        `${-feature.w} ${-feature.w} ${3 * feature.w} ${3 * feature.w}`,
+      );
       svg.setAttribute("aria-hidden", "true");
       svg.style.width = svg.style.height = `calc(${3 * feature.w} * var(--m))`;
       svg.style.left = `calc(${(feature.horizontal ? 0 : wallThickness / 2) - feature.w} * var(--m) - 2px)`;
       svg.style.top = `calc(${(feature.horizontal ? wallThickness / 2 : 0) - feature.w} * var(--m) - 2px)`;
       const path = document.createElementNS(svg.namespaceURI, "path");
-      path.setAttribute("d", `M ${origin} L ${finish} M ${start} A ${feature.w} ${feature.w} 0 0 ${sweep} ${finish}`);
+      path.setAttribute(
+        "d",
+        `M ${origin} L ${finish} M ${start} A ${feature.w} ${feature.w} 0 0 ${sweep} ${finish}`,
+      );
       svg.append(path);
       element.append(svg);
     }

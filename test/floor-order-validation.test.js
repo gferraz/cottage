@@ -13,17 +13,25 @@ test("floor validation accepts descending and equal elevations regardless of sto
   ];
   const original = structuredClone(floors);
   assert.deepEqual(FloorPlanValidation.validateFloors({ floors }), []);
-  assert.deepEqual(FloorPlanValidation.validateFloors({ floors: [...floors].reverse() }), []);
+  assert.deepEqual(
+    FloorPlanValidation.validateFloors({ floors: [...floors].reverse() }),
+    [],
+  );
   assert.deepEqual(floors, original);
 });
 
 test("unordered floors still reject non-finite elevations and non-positive ceiling heights", () => {
-  const errors = FloorPlanValidation.validateFloors({ floors: [
-    { id: "valid", z0: 4, z1: 7, h: 3 },
-    { id: "invalid-level", z0: "invalid", z1: 4, h: 3 },
-    { id: "invalid-height", z0: -1, z1: -1, h: 0 },
-  ] });
-  assert.deepEqual(errors.map(error => error.id), ["invalid-level", "invalid-height"]);
+  const errors = FloorPlanValidation.validateFloors({
+    floors: [
+      { id: "valid", z0: 4, z1: 7, h: 3 },
+      { id: "invalid-level", z0: "invalid", z1: 4, h: 3 },
+      { id: "invalid-height", z0: -1, z1: -1, h: 0 },
+    ],
+  });
+  assert.deepEqual(
+    errors.map((error) => error.id),
+    ["invalid-level", "invalid-height"],
+  );
   assert.match(errors[0].message, /z0 precisa ser numérico/);
   assert.match(errors[1].message, /h precisa ser positivo/);
 });

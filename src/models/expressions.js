@@ -10,15 +10,19 @@ const FloorPlanExpressions = {
   evaluate(expression, resolveReference) {
     const numeric = this.number(expression);
     if (numeric !== undefined && !Number.isFinite(numeric)) {
-      throw new Error("A expressão precisa produzir uma medida numérica e finita");
+      throw new Error(
+        "A expressão precisa produzir uma medida numérica e finita",
+      );
     }
     if (numeric !== undefined && Number.isFinite(numeric)) return numeric;
     const tokens = [];
-    const tokenPattern = /^\s*(?:(\d+(?:\.\d+)?(?:e[+-]?\d+)?|[A-Za-z_][\w.-]*)|([()+\-*/]))/i;
+    const tokenPattern =
+      /^\s*(?:(\d+(?:\.\d+)?(?:e[+-]?\d+)?|[A-Za-z_][\w.-]*)|([()+\-*/]))/i;
     let source = String(expression).trim();
     while (source.length > 0) {
       const match = source.match(tokenPattern);
-      if (!match) throw new Error(`Invalid geometric expression: ${expression}`);
+      if (!match)
+        throw new Error(`Invalid geometric expression: ${expression}`);
       tokens.push(match[1] ?? match[2]);
       source = source.slice(match[0].length);
     }
@@ -30,14 +34,17 @@ const FloorPlanExpressions = {
       if (token === "-") return -primary();
       if (token === "(") {
         const result = addSubtract();
-        if (tokens[index++] !== ")") throw new Error(`Invalid geometric expression: ${expression}`);
+        if (tokens[index++] !== ")")
+          throw new Error(`Invalid geometric expression: ${expression}`);
         return result;
       }
       if (!token || ["+", "-", "*", "/", ")"].includes(token)) {
         throw new Error(`Invalid geometric expression: ${expression}`);
       }
-      const value = FloorPlanExpressions.number(token) ?? resolveReference(token);
-      if (!Number.isFinite(value)) throw new Error(`Invalid geometric expression: ${expression}`);
+      const value =
+        FloorPlanExpressions.number(token) ?? resolveReference(token);
+      if (!Number.isFinite(value))
+        throw new Error(`Invalid geometric expression: ${expression}`);
       return value;
     };
     const multiplyDivide = () => {
@@ -45,7 +52,8 @@ const FloorPlanExpressions = {
       while (["*", "/"].includes(tokens[index])) {
         const operator = tokens[index++];
         const operand = primary();
-        if (operator === "/" && operand === 0) throw new Error("Division by zero in geometric expression");
+        if (operator === "/" && operand === 0)
+          throw new Error("Division by zero in geometric expression");
         result = operator === "*" ? result * operand : result / operand;
       }
       return result;
@@ -84,7 +92,8 @@ const FloorPlanExpressions = {
         if (stack.has(key)) throw new Error(cycleMessage(label(key)));
         stack.add(key);
         const value = read(key, evaluate);
-        if (!Number.isFinite(value)) throw new Error(invalidMessage(label(key)));
+        if (!Number.isFinite(value))
+          throw new Error(invalidMessage(label(key)));
         values.set(key, value);
         return value;
       } catch (error) {

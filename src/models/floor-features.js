@@ -5,7 +5,8 @@ const FloorPlanFloorFeatures = {
     const openings = [];
     const scoped = FloorPlanGeometry.inContext(plan, {
       floorZ: Number(floorConfig.z0 ?? 0),
-      floorX: plan.resolve(floorConfig.x0 ?? 0), floorY: plan.resolve(floorConfig.y0 ?? 0),
+      floorX: plan.resolve(floorConfig.x0 ?? 0),
+      floorY: plan.resolve(floorConfig.y0 ?? 0),
       floorId: floorConfig.id ?? null,
     });
     (floorConfig.zones ?? []).forEach((zone, index) => {
@@ -34,44 +35,57 @@ const FloorPlanFloorFeatures = {
         });
       }
     });
-    [
-      ...FloorPlanOpenings.forFloor(scoped, floorConfig),
-    ].forEach((opening, index) => {
-      if (scoped.isVerticalOpening(opening)) return;
-      try {
-        openings.push(scoped.normalizeOpening(opening));
-      } catch (error) {
-        errors.push({
-          index,
-          opening,
-          category: opening.type === "door" ? "door" : opening.type === "window" ? "window" : "opening",
-          message: error.message,
-        });
-      }
-    });
+    [...FloorPlanOpenings.forFloor(scoped, floorConfig)].forEach(
+      (opening, index) => {
+        if (scoped.isVerticalOpening(opening)) return;
+        try {
+          openings.push(scoped.normalizeOpening(opening));
+        } catch (error) {
+          errors.push({
+            index,
+            opening,
+            category:
+              opening.type === "door"
+                ? "door"
+                : opening.type === "window"
+                  ? "window"
+                  : "opening",
+            message: error.message,
+          });
+        }
+      },
+    );
     return { errors, items, openings };
   },
 
   prepareGlobalLists(plan, config, floorFeatures = null) {
     const floors = config.floors ?? [{ id: null, label: null, ...config }];
-    plan.allStairs = (plan.model?.stairs ?? []).filter(({ stair }) => plan.stairDefinitions?.get(stair.id) === stair)
+    plan.allStairs = (plan.model?.stairs ?? [])
+      .filter(({ stair }) => plan.stairDefinitions?.get(stair.id) === stair)
       .map(({ stair, floor, floorId, floorLabel }) => ({
-        id: stair.id, label: stair.label || stair.id, stair, floor, floorId, floorLabel,
+        id: stair.id,
+        label: stair.label || stair.id,
+        stair,
+        floor,
+        floorId,
+        floorLabel,
         reference: plan.roomReferences.get(stair.id),
       }));
-    plan.allRooms = [...plan.roomDefinitions.entries()].filter(([id]) => !plan.stairDefinitions?.has(id)).map(([id, room]) => {
-      const floor = floors.find((floorConfig) =>
-        (floorConfig.rooms ?? []).includes(room),
-      );
-      const reference = plan.roomReferences.get(id);
-      return {
-        id,
-        label: room.label || id,
-        floorId: floor?.id,
-        floorLabel: floor?.label,
-        reference,
-      };
-    });
+    plan.allRooms = [...plan.roomDefinitions.entries()]
+      .filter(([id]) => !plan.stairDefinitions?.has(id))
+      .map(([id, room]) => {
+        const floor = floors.find((floorConfig) =>
+          (floorConfig.rooms ?? []).includes(room),
+        );
+        const reference = plan.roomReferences.get(id);
+        return {
+          id,
+          label: room.label || id,
+          floorId: floor?.id,
+          floorLabel: floor?.label,
+          reference,
+        };
+      });
     plan.allItems = [];
     plan.allOpenings = [];
     plan.allWindows = [];
@@ -79,7 +93,11 @@ const FloorPlanFloorFeatures = {
     const globalRoofs = config.floors ? (config.roofs ?? []) : [];
     globalRoofs.forEach((roof) => {
       const baseDefinition = roof.base ?? roof;
-      const floor = FloorPlanRoofGeometry.floorForRoof(plan, roof, baseDefinition);
+      const floor = FloorPlanRoofGeometry.floorForRoof(
+        plan,
+        roof,
+        baseDefinition,
+      );
       plan.allRoofs.push({
         ...roof,
         floorId: floor?.id ?? null,
@@ -89,7 +107,8 @@ const FloorPlanFloorFeatures = {
     floors.forEach((floorConfig) => {
       const scoped = FloorPlanGeometry.inContext(plan, {
         floorZ: Number(floorConfig.z0 ?? 0),
-        floorX: plan.resolve(floorConfig.x0 ?? 0), floorY: plan.resolve(floorConfig.y0 ?? 0),
+        floorX: plan.resolve(floorConfig.x0 ?? 0),
+        floorY: plan.resolve(floorConfig.y0 ?? 0),
         floorId: floorConfig.id ?? null,
       });
       (floorConfig.roofs ?? []).forEach((roof) => {
@@ -99,21 +118,33 @@ const FloorPlanFloorFeatures = {
           floorLabel: floorConfig.label,
         });
       });
-      const features = floorFeatures?.get(floorConfig) ?? (config.floors ? undefined : floorFeatures?.get(config))
-        ?? this.prepareFloorFeatures(plan, floorConfig);
+      const features =
+        floorFeatures?.get(floorConfig) ??
+        (config.floors ? undefined : floorFeatures?.get(config)) ??
+        this.prepareFloorFeatures(plan, floorConfig);
       features.items.forEach((item) => {
-        plan.allItems.push({ ...item, floorId: floorConfig.id, floorLabel: floorConfig.label });
+        plan.allItems.push({
+          ...item,
+          floorId: floorConfig.id,
+          floorLabel: floorConfig.label,
+        });
       });
       features.openings.forEach((feature) => {
-        const target = feature.type === "window" ? plan.allWindows : plan.allOpenings;
-        target.push({ ...feature, floorId: floorConfig.id, floorLabel: floorConfig.label });
+        const target =
+          feature.type === "window" ? plan.allWindows : plan.allOpenings;
+        target.push({
+          ...feature,
+          floorId: floorConfig.id,
+          floorLabel: floorConfig.label,
+        });
         try {
           const transom = FloorPlanOpenings.transomForDoor(scoped, feature);
-          if (transom) plan.allWindows.push({
-            ...transom,
-            floorId: floorConfig.id,
-            floorLabel: floorConfig.label,
-          });
+          if (transom)
+            plan.allWindows.push({
+              ...transom,
+              floorId: floorConfig.id,
+              floorLabel: floorConfig.label,
+            });
         } catch {
           // Validation and rendering record the error with its source data.
         }

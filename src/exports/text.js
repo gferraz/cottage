@@ -3,10 +3,15 @@ const FloorPlanTextExport = {
     if (!plan.errors.length) return;
     lines.push("", "## Elementos com erro", "");
     for (const error of plan.errors) {
-      const { label, message, source, location } = FloorPlanDiagnostics.present(error, plan.currentConfig);
+      const { label, message, source, location } = FloorPlanDiagnostics.present(
+        error,
+        plan.currentConfig,
+      );
       const details = source ? ` \`${plan.markdownText(source)}\`` : "";
       const where = location ? ` (${plan.markdownText(location)})` : "";
-      lines.push(`- **${label}:**${details} ${plan.markdownText(message)}${where}`);
+      lines.push(
+        `- **${label}:**${details} ${plan.markdownText(message)}${where}`,
+      );
     }
   },
 
@@ -16,9 +21,13 @@ const FloorPlanTextExport = {
       ["window", "Janelas", "Nenhuma janela definida"],
       ["opening", "Vãos", "Nenhum vão definido"],
     ]) {
-      lines.push("", `${level} ${title}`, "",
+      lines.push(
+        "",
+        `${level} ${title}`,
+        "",
         "| ID | De | Para | Parede | Posição | Largura | z0 | Altura |",
-        "|---|---|---|---|---:|---:|---:|---:|");
+        "|---|---|---|---|---:|---:|---:|---:|",
+      );
       const entries = features.filter((entry) => entry.type === type);
       if (!entries.length) lines.push(`| — | ${empty} |  |  |  |  |  |  |`);
       entries.forEach((entry) => {
@@ -31,17 +40,32 @@ const FloorPlanTextExport = {
 
   appendStairTable(plan, lines, entries, level = "###") {
     if (!entries.length) return;
-    lines.push("", `${level} Escadas`, "",
+    lines.push(
+      "",
+      `${level} Escadas`,
+      "",
       "| ID | Nome | Lances | Espelhos | Patamares | Cota inferior | Cota superior |",
-      "|---|---|---:|---:|---:|---:|---:|");
+      "|---|---|---:|---:|---:|---:|---:|",
+    );
     entries.forEach((entry) => {
       try {
         const geometry = plan.getRoomGeometry(entry.id);
-        const flights = geometry.normalizedParts.filter(part => String(part.classes ?? "").split(/\s+/).includes("stair-flight"));
-        const risers = flights.reduce((total, part) => total + FloorPlanGeometry.stairSteps(part).risers, 0);
-        lines.push(`| ${plan.markdownText(entry.id)} | ${plan.markdownText(entry.label || entry.id)} | ${flights.length} | ${risers} | ${geometry.normalizedParts.length - flights.length} | ${plan.formatMeters(geometry.nominalGeometry.z0)} | ${plan.formatMeters(geometry.nominalGeometry.z1)} |`);
+        const flights = geometry.normalizedParts.filter((part) =>
+          String(part.classes ?? "")
+            .split(/\s+/)
+            .includes("stair-flight"),
+        );
+        const risers = flights.reduce(
+          (total, part) => total + FloorPlanGeometry.stairSteps(part).risers,
+          0,
+        );
+        lines.push(
+          `| ${plan.markdownText(entry.id)} | ${plan.markdownText(entry.label || entry.id)} | ${flights.length} | ${risers} | ${geometry.normalizedParts.length - flights.length} | ${plan.formatMeters(geometry.nominalGeometry.z0)} | ${plan.formatMeters(geometry.nominalGeometry.z1)} |`,
+        );
       } catch {
-        lines.push(`| ${plan.markdownText(entry.id)} | Geometria inválida | | | | | |`);
+        lines.push(
+          `| ${plan.markdownText(entry.id)} | Geometria inválida | | | | | |`,
+        );
       }
     });
   },
@@ -71,19 +95,37 @@ const FloorPlanTextExport = {
       plan.roomReferences,
     );
     const config = plan.currentConfig;
-    const style = config.style ?? config.architectural_style ?? config.metadata?.style ?? config.project?.style;
-    const description = config.summary ?? config.description ?? config.metadata?.summary
-      ?? config.metadata?.description ?? config.project?.summary ?? config.project?.description;
+    const style =
+      config.style ??
+      config.architectural_style ??
+      config.metadata?.style ??
+      config.project?.style;
+    const description =
+      config.summary ??
+      config.description ??
+      config.metadata?.summary ??
+      config.metadata?.description ??
+      config.project?.summary ??
+      config.project?.description;
     const coordinates = Array.isArray(config.coordinates)
       ? config.coordinates.filter(Boolean).join(" · ")
-      : typeof config.coordinates === "string" ? config.coordinates
-        : [config.coordinates?.latitude ?? config.coordinates?.lat,
-          config.coordinates?.longitude ?? config.coordinates?.lon].filter(Boolean).join(" · ");
+      : typeof config.coordinates === "string"
+        ? config.coordinates
+        : [
+            config.coordinates?.latitude ?? config.coordinates?.lat,
+            config.coordinates?.longitude ?? config.coordinates?.lon,
+          ]
+            .filter(Boolean)
+            .join(" · ");
     lines.push("", "## Resumo do projeto", "");
     if (description) lines.push(plan.markdownText(description), "");
     if (style) lines.push(`- **Estilo:** ${plan.markdownText(style)}`);
-    if (coordinates) lines.push(`- **Coordenadas:** ${plan.markdownText(coordinates)}`);
-    if (plan.terrainArea > 0) lines.push(`- **Área do terreno:** ${plan.formatMeters(plan.terrainArea)} m²`);
+    if (coordinates)
+      lines.push(`- **Coordenadas:** ${plan.markdownText(coordinates)}`);
+    if (plan.terrainArea > 0)
+      lines.push(
+        `- **Área do terreno:** ${plan.formatMeters(plan.terrainArea)} m²`,
+      );
     lines.push(
       `- **Área bruta somada:** ${plan.formatMeters(floorRows.reduce((total, row) => total + row.area, 0))} m²`,
       `- **Área usada:** ${plan.formatMeters(rooms.reduce((total, entry) => total + FloorPlanMetrics.netRoomArea(plan, entry.id), 0))} m²`,
@@ -96,10 +138,17 @@ const FloorPlanTextExport = {
       if (!storeys.has(key)) storeys.set(key, []);
       storeys.get(key).push(floor);
     });
-    const asciiByStorey = [...storeys.entries()].map(([key, levels], index) => ({
-      label: typeof key === "string" ? key : levels[0].label || levels[0].id || `Pavimento ${index + 1}`,
-      layout: FloorPlanAsciiExport.layout(plan, { floorIds: levels.map((floor) => floor.id) }),
-    }));
+    const asciiByStorey = [...storeys.entries()].map(
+      ([key, levels], index) => ({
+        label:
+          typeof key === "string"
+            ? key
+            : levels[0].label || levels[0].id || `Pavimento ${index + 1}`,
+        layout: FloorPlanAsciiExport.layout(plan, {
+          floorIds: levels.map((floor) => floor.id),
+        }),
+      }),
+    );
     const independentWalls = [...(plan.independentWalls?.values() ?? [])];
     const appendIndependentWalls = (floorWallEntries) => {
       lines.push(
@@ -110,16 +159,19 @@ const FloorPlanTextExport = {
         "|---|---|---:|---|---:|---:|---:|---|",
       );
       if (floorWallEntries.length === 0) {
-        lines.push("| — | Nenhuma parede independente definida |  |  |  |  |  |  |");
+        lines.push(
+          "| — | Nenhuma parede independente definida |  |  |  |  |  |  |",
+        );
         return;
       }
       floorWallEntries.forEach((wall) => {
         const path = (wall.path?.points ?? [])
           .map(([x, y]) => `(${plan.formatMeters(x)}, ${plan.formatMeters(y)})`)
           .join(" → ");
-        const touchedRooms = (wall.touchedRoomIds ?? [])
-          .map((roomId) => plan.roomDefinitions.get(roomId)?.label || roomId)
-          .join(", ") || "—";
+        const touchedRooms =
+          (wall.touchedRoomIds ?? [])
+            .map((roomId) => plan.roomDefinitions.get(roomId)?.label || roomId)
+            .join(", ") || "—";
         lines.push(
           `| ${plan.markdownText(wall.id)} | ${plan.markdownText(path || "—")} | ${plan.formatMeters(wall.thickness)} | ${wall.base === "terrain" ? "Terreno" : "Nível"} | ${plan.formatMeters(wall.baseZ)} | ${plan.formatMeters(wall.topZ)} | ${plan.formatMeters(wall.h)} | ${plan.markdownText(touchedRooms)} |`,
         );
@@ -172,10 +224,14 @@ const FloorPlanTextExport = {
         (roof) => (roof.floorId ?? null) === floorId,
       );
       const floorWalls = independentWalls.filter(
-        (wall) => FloorPlanModel.independentWallFloorIndex(wall, floors) === floorIndex,
+        (wall) =>
+          FloorPlanModel.independentWallFloorIndex(wall, floors) === floorIndex,
       );
 
-      lines.push("", `## 05.${floorIndex + 1} — ${plan.markdownText(floorName)}`);
+      lines.push(
+        "",
+        `## 05.${floorIndex + 1} — ${plan.markdownText(floorName)}`,
+      );
       const floorGrossArea = floorRooms.reduce(
         (total, entry) => total + (entry.reference || entry).area(),
         0,
@@ -194,7 +250,9 @@ const FloorPlanTextExport = {
         "|---:|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|",
       );
       if (floorRooms.length === 0) {
-        lines.push("| — | Nenhum cômodo definido |  |  |  |  |  |  |  |  |  |  |");
+        lines.push(
+          "| — | Nenhum cômodo definido |  |  |  |  |  |  |  |  |  |  |",
+        );
       } else {
         let grossTotal = 0;
         let netTotal = 0;
@@ -209,8 +267,11 @@ const FloorPlanTextExport = {
           const netArea = FloorPlanMetrics.netRoomArea(plan, entry.id);
           const analysis = plan.headroomResults?.get(entry.id);
           const heightRange = analysis?.heightRange
-            ? `${plan.formatMeters(analysis.heightRange.min)} → ${plan.formatMeters(analysis.heightRange.max)}` : "—";
-          const usableHeight = analysis?.areas.find((area) => Math.abs(area.height - 2.1) < 1e-9)?.area;
+            ? `${plan.formatMeters(analysis.heightRange.min)} → ${plan.formatMeters(analysis.heightRange.max)}`
+            : "—";
+          const usableHeight = analysis?.areas.find(
+            (area) => Math.abs(area.height - 2.1) < 1e-9,
+          )?.area;
           usableHeightTotal += usableHeight ?? 0;
           grossTotal += grossArea;
           netTotal += netArea;
@@ -223,17 +284,32 @@ const FloorPlanTextExport = {
         );
       }
 
-      this.appendStairTable(plan, lines, (plan.allStairs ?? []).filter((entry) =>
-        (entry.floorId ?? null) === floorId));
+      this.appendStairTable(
+        plan,
+        lines,
+        (plan.allStairs ?? []).filter(
+          (entry) => (entry.floorId ?? null) === floorId,
+        ),
+      );
       appendIndependentWalls(floorWalls);
 
       appendRoofSection("Telhados", floorRoofs);
 
-      this.appendOpeningTables(plan, lines, [...floorOpenings, ...floorWindows], "###");
+      this.appendOpeningTables(
+        plan,
+        lines,
+        [...floorOpenings, ...floorWindows],
+        "###",
+      );
 
       const floorCommunications = plan.communicationResults
-        ? plan.communicationResults.filter((entry) => (entry.floorId ?? null) === (floor.id ?? null))
-        : FloorPlanCommunications.fromReferences(plan, floorRooms.map((entry) => entry.reference || entry));
+        ? plan.communicationResults.filter(
+            (entry) => (entry.floorId ?? null) === (floor.id ?? null),
+          )
+        : FloorPlanCommunications.fromReferences(
+            plan,
+            floorRooms.map((entry) => entry.reference || entry),
+          );
       lines.push("", "### Comunicações naturais", "");
       if (floorCommunications.length === 0) {
         lines.push("Nenhuma comunicação natural detectada neste piso.");
@@ -247,10 +323,17 @@ const FloorPlanTextExport = {
     });
 
     if (plan.warnings?.length) {
-      lines.push("", `## ${FloorPlanDiagnostics.warningsTitle(plan.warnings)}`, "");
+      lines.push(
+        "",
+        `## ${FloorPlanDiagnostics.warningsTitle(plan.warnings)}`,
+        "",
+      );
       plan.warnings.forEach((warning) => {
-        const { message, source } = FloorPlanDiagnostics.presentWarning(warning);
-        lines.push(`- ${plan.markdownText(message)}${source ? ` (${plan.markdownText(source)})` : ""}`);
+        const { message, source } =
+          FloorPlanDiagnostics.presentWarning(warning);
+        lines.push(
+          `- ${plan.markdownText(message)}${source ? ` (${plan.markdownText(source)})` : ""}`,
+        );
       });
     }
 
@@ -258,7 +341,14 @@ const FloorPlanTextExport = {
 
     lines.push("", "## ASCII art");
     asciiByStorey.forEach(({ label, layout }) => {
-      lines.push("", `### ${plan.markdownText(label)}`, "", "```text", layout, "```");
+      lines.push(
+        "",
+        `### ${plan.markdownText(label)}`,
+        "",
+        "```text",
+        layout,
+        "```",
+      );
     });
     FloorPlanExport.downloadText(
       `${lines.join("\n")}\n`,

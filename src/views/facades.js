@@ -114,7 +114,13 @@ const FloorPlanFacades = {
 
     facades.forEach((facade, index) => {
       FloorPlanFacadeElevation.render(plan, facade, index, {
-        svgNamespace, scale, stairs, rooms, floorHeight, roofLimits, roofSurfaces,
+        svgNamespace,
+        scale,
+        stairs,
+        rooms,
+        floorHeight,
+        roofLimits,
+        roofSurfaces,
       });
     });
     this.updateRoofVisibility(plan);

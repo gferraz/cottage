@@ -9,9 +9,12 @@ const FloorPlanGeometryDomain = {
     const compound = Boolean(room.parts?.length);
     const parts = FloorPlanStairPath.isPath(room)
       ? FloorPlanStairPath.generate(plan, room)
-      : compound ? plan.normalizeParts(room.parts) : [plan.normalizeGeometry(room)];
+      : compound
+        ? plan.normalizeParts(room.parts)
+        : [plan.normalizeGeometry(room)];
     const floor = plan.roomFloorConfigs?.get(room.id);
-    if (window.FloorPlanBayWindow?.isBay(room)) parts[0] = FloorPlanBayWindow.geometry(plan, room, parts[0]);
+    if (window.FloorPlanBayWindow?.isBay(room))
+      parts[0] = FloorPlanBayWindow.geometry(plan, room, parts[0]);
     const normalizedParts = parts.map((part) => ({
       ...part,
       id: part.id ?? room.id,
@@ -20,14 +23,17 @@ const FloorPlanGeometryDomain = {
     }));
     return {
       normalizedParts,
-      nominalGeometry: compound ? FloorPlanGeometryBox.envelope(normalizedParts) : normalizedParts[0],
+      nominalGeometry: compound
+        ? FloorPlanGeometryBox.envelope(normalizedParts)
+        : normalizedParts[0],
     };
   },
 
   normalizeGeometryAtFloor(plan, data, floorConfig) {
     const scoped = FloorPlanGeometry.inContext(plan, {
       floorZ: Number(floorConfig?.z0 ?? 0),
-      floorX: plan.resolve(floorConfig?.x0 ?? 0), floorY: plan.resolve(floorConfig?.y0 ?? 0),
+      floorX: plan.resolve(floorConfig?.x0 ?? 0),
+      floorY: plan.resolve(floorConfig?.y0 ?? 0),
       floorId: floorConfig?.id ?? null,
     });
     return scoped.normalizeGeometry(data);
@@ -37,14 +43,24 @@ const FloorPlanGeometryDomain = {
     const floors = config.floors ?? [config];
     // First-class compound stairs retain their source-floor context when projected.
     for (const entry of plan.allStairs ?? []) {
-      if (entry.floor === floorConfig || plan.invalidRoomIds.has(entry.id)) continue;
-      if (plan.visibleStairOwnerIds?.has(entry.id) || plan.projectedStairIds?.has(entry.id)) continue;
+      if (entry.floor === floorConfig || plan.invalidRoomIds.has(entry.id))
+        continue;
+      if (
+        plan.visibleStairOwnerIds?.has(entry.id) ||
+        plan.projectedStairIds?.has(entry.id)
+      )
+        continue;
       const geometry = plan.getRoomGeometry(entry.id);
-      if (geometry.z1() <= geometry.z0() || plan.currentFloorHeight < geometry.z0() ||
-          plan.currentFloorHeight > geometry.z1()) continue;
+      if (
+        geometry.z1() <= geometry.z0() ||
+        plan.currentFloorHeight < geometry.z0() ||
+        plan.currentFloorHeight > geometry.z1()
+      )
+        continue;
       const scoped = FloorPlanGeometry.inContext(plan, {
         floorZ: Number(entry.floor?.z0 ?? 0),
-        floorX: plan.resolve(entry.floor?.x0 ?? 0), floorY: plan.resolve(entry.floor?.y0 ?? 0),
+        floorX: plan.resolve(entry.floor?.x0 ?? 0),
+        floorY: plan.resolve(entry.floor?.y0 ?? 0),
         floorId: entry.floorId ?? null,
       });
       scoped.addRoom({ ...entry.stair, derived: true, firstClassStair: true });
@@ -54,7 +70,9 @@ const FloorPlanGeometryDomain = {
       .filter((room) => room.classes?.split(/\s+/).includes("stair-flight"))
       .map((room) => plan.normalizeGeometry(room));
     const currentHeight = plan.currentFloorHeight;
-    const floorBounds = (floorConfig.rooms ?? []).map((room) => plan.getRoomGeometry(room.id));
+    const floorBounds = (floorConfig.rooms ?? []).map((room) =>
+      plan.getRoomGeometry(room.id),
+    );
 
     floors.forEach((sourceFloor) => {
       (sourceFloor.rooms ?? [])
@@ -67,9 +85,14 @@ const FloorPlanGeometryDomain = {
             currentHeight > geometry.z1
           )
             return;
-          const touchesFloor = floorBounds.some((bounds) => bounds &&
-            geometry.x <= bounds.x1() + 1e-9 && geometry.x + geometry.w >= bounds.x0() - 1e-9 &&
-            geometry.y <= bounds.y1() + 1e-9 && geometry.y + geometry.l >= bounds.y0() - 1e-9);
+          const touchesFloor = floorBounds.some(
+            (bounds) =>
+              bounds &&
+              geometry.x <= bounds.x1() + 1e-9 &&
+              geometry.x + geometry.w >= bounds.x0() - 1e-9 &&
+              geometry.y <= bounds.y1() + 1e-9 &&
+              geometry.y + geometry.l >= bounds.y0() - 1e-9,
+          );
           if (!touchesFloor) return;
           const alreadyVisible = existingStairs.some((existing) => {
             const overlapWidth = Math.max(
@@ -109,14 +132,20 @@ const FloorPlanGeometryDomain = {
     const geometry = this.normalizeGeometryDefinition(scoped, data);
     // Renderers rotate the nominal rectangle around its center. Move that
     // rectangle so pos anchors the minimum corner of the rotated footprint.
-    if (data.pos && !data[FloorPlanGeometry.nominalPosition] && geometry.rotation) {
-      const angle = geometry.rotation * Math.PI / 180;
-      const snap = (value) => Math.abs(value) < 1e-12 ? 0 : value;
-      const c = snap(Math.abs(Math.cos(angle))), s = snap(Math.abs(Math.sin(angle)));
+    if (
+      data.pos &&
+      !data[FloorPlanGeometry.nominalPosition] &&
+      geometry.rotation
+    ) {
+      const angle = (geometry.rotation * Math.PI) / 180;
+      const snap = (value) => (Math.abs(value) < 1e-12 ? 0 : value);
+      const c = snap(Math.abs(Math.cos(angle))),
+        s = snap(Math.abs(Math.sin(angle)));
       const width = geometry.w * c + geometry.l * s;
       const length = geometry.w * s + geometry.l * c;
-      const anchorX = data[window.FloorPlanCoordinates?.positionAnchorX] ?? "min";
-      geometry.x += (anchorX === "max" ? -1 : 1) * (width - geometry.w) / 2;
+      const anchorX =
+        data[window.FloorPlanCoordinates?.positionAnchorX] ?? "min";
+      geometry.x += ((anchorX === "max" ? -1 : 1) * (width - geometry.w)) / 2;
       geometry.y += (length - geometry.l) / 2;
     }
     return geometry;
@@ -126,16 +155,24 @@ const FloorPlanGeometryDomain = {
     const owner = plan.partOwners?.get(data.id);
     const parent = owner && plan.roomDefinitions?.get(owner);
     if (parent && FloorPlanStairPath.isPath(parent)) {
-      return plan.getRoomGeometry(owner).normalizedParts.find(part => part.id === data.id);
+      return plan
+        .getRoomGeometry(owner)
+        .normalizedParts.find((part) => part.id === data.id);
     }
     if (data?.type && data.size === undefined && plan.itemTypes?.[data.type]) {
       const itemType = plan.itemTypes[data.type];
       data = {
         ...itemType,
         ...data,
-        size: data.size ?? (data.copy === undefined && data.x0 === undefined && itemType.size
-          ? [data.w ?? itemType.size[0], data.l ?? itemType.size[1], data.h ?? itemType.size[2]]
-          : undefined),
+        size:
+          data.size ??
+          (data.copy === undefined && data.x0 === undefined && itemType.size
+            ? [
+                data.w ?? itemType.size[0],
+                data.l ?? itemType.size[1],
+                data.h ?? itemType.size[2],
+              ]
+            : undefined),
         classes: data.classes ?? itemType.classes,
         label: data.label ?? itemType.label,
         title: data.title ?? itemType.title ?? itemType.label,
@@ -148,21 +185,59 @@ const FloorPlanGeometryDomain = {
     data = { ...data, rotation: ((rotation % 360) + 360) % 360 };
     if (data.copy !== undefined) {
       if (typeof data.copy !== "string" || !data.copy.trim()) {
-        throw new Error("Copy precisa informar o ID de uma referência geométrica");
+        throw new Error(
+          "Copy precisa informar o ID de uma referência geométrica",
+        );
       }
-      if (["from", "to", "pos", "size", "rectangle", "inset", "outset", "x", "y", "w", "l", "h", "x0", "y0", "x1", "y1", "z0", "z1", "parts"]
-        .some((key) => data[key] !== undefined)) {
-        throw new Error("Copy não pode ser combinado com outra definição geométrica");
+      if (
+        [
+          "from",
+          "to",
+          "pos",
+          "size",
+          "rectangle",
+          "inset",
+          "outset",
+          "x",
+          "y",
+          "w",
+          "l",
+          "h",
+          "x0",
+          "y0",
+          "x1",
+          "y1",
+          "z0",
+          "z1",
+          "parts",
+        ].some((key) => data[key] !== undefined)
+      ) {
+        throw new Error(
+          "Copy não pode ser combinado com outra definição geométrica",
+        );
       }
       const id = data.copy.trim();
-      const reference = FloorPlanGeometry.referenceFor(plan, id,
-        plan.partReferenceStack?.at(-1)?.get(id) ?? plan.references.get(id));
+      const reference = FloorPlanGeometry.referenceFor(
+        plan,
+        id,
+        plan.partReferenceStack?.at(-1)?.get(id) ?? plan.references.get(id),
+      );
       if (!reference) throw new Error(`Unknown geometric reference: ${id}`);
-      const x = reference.x0(), y = reference.y0(), w = reference.w(), l = reference.l();
+      const x = reference.x0(),
+        y = reference.y0(),
+        w = reference.w(),
+        l = reference.l();
       const z0 = reference.z0 ? reference.z0() : plan.currentFloorHeight;
       const h = reference.h ? reference.h() : 0;
-      if (![x, y, w, l, z0, h].every(Number.isFinite) || w <= 0 || l <= 0 || h < 0) {
-        throw new Error(`Copy precisa de uma geometria retangular válida: ${id}`);
+      if (
+        ![x, y, w, l, z0, h].every(Number.isFinite) ||
+        w <= 0 ||
+        l <= 0 ||
+        h < 0
+      ) {
+        throw new Error(
+          `Copy precisa de uma geometria retangular válida: ${id}`,
+        );
       }
       return { ...data, x, y, w, l, z0, z1: z0 + h, h };
     }
@@ -172,64 +247,153 @@ const FloorPlanGeometryDomain = {
     }
     const planarLimitKeys = ["x0", "y0", "x1", "y1", "xc", "yc"];
     if (planarLimitKeys.some((key) => data[key] !== undefined)) {
-      const conflictingKeys = ["from", "to", "pos", "size", "rectangle", "inset", "outset", "x", "y", "parts"];
+      const conflictingKeys = [
+        "from",
+        "to",
+        "pos",
+        "size",
+        "rectangle",
+        "inset",
+        "outset",
+        "x",
+        "y",
+        "parts",
+      ];
       if (conflictingKeys.some((key) => data[key] !== undefined)) {
-        throw new Error("Limites x0/y0/x1/y1 não podem ser combinados com outra definição geométrica");
+        throw new Error(
+          "Limites x0/y0/x1/y1 não podem ser combinados com outra definição geométrica",
+        );
       }
       const authoredZ0 = plan.resolve(data.z0 ?? plan.currentFloorHeight);
       const origin = { z0: authoredZ0 };
       const bounds = (lowKey, highKey, centerKey, sizeKey) => {
-        const low = data[lowKey] === undefined ? undefined : plan.resolve(data[lowKey], origin);
-        const high = data[highKey] === undefined ? undefined : plan.resolve(data[highKey], origin);
-        const center = data[centerKey] === undefined ? undefined : plan.resolve(data[centerKey], origin);
-        const size = data[sizeKey] === undefined ? undefined : plan.resolve(data[sizeKey], origin);
-        const enoughValues = (low !== undefined && high !== undefined) ||
+        const low =
+          data[lowKey] === undefined
+            ? undefined
+            : plan.resolve(data[lowKey], origin);
+        const high =
+          data[highKey] === undefined
+            ? undefined
+            : plan.resolve(data[highKey], origin);
+        const center =
+          data[centerKey] === undefined
+            ? undefined
+            : plan.resolve(data[centerKey], origin);
+        const size =
+          data[sizeKey] === undefined
+            ? undefined
+            : plan.resolve(data[sizeKey], origin);
+        const enoughValues =
+          (low !== undefined && high !== undefined) ||
           (center !== undefined && size !== undefined) ||
           (center !== undefined && (low !== undefined || high !== undefined)) ||
           (size !== undefined && (low !== undefined || high !== undefined));
-        if ([low, high, center, size].some(value => value !== undefined && !Number.isFinite(value)) ||
-            (size !== undefined && size <= 0) || !enoughValues ||
-            (low !== undefined && high !== undefined && center !== undefined && Math.abs((low + high) / 2 - center) > 1e-9) ||
-            (low !== undefined && high !== undefined && size !== undefined && Math.abs(Math.abs(high - low) - size) > 1e-9) ||
-            (center !== undefined && size !== undefined && low !== undefined && Math.abs((low + (low + size)) / 2 - center) > 1e-9) ||
-            (center !== undefined && size !== undefined && high !== undefined && Math.abs((high - size + high) / 2 - center) > 1e-9)) {
-          throw new Error(`Informe ${lowKey}/${highKey}, ou ${centerKey} com ${sizeKey} ou um limite`);
+        if (
+          [low, high, center, size].some(
+            (value) => value !== undefined && !Number.isFinite(value),
+          ) ||
+          (size !== undefined && size <= 0) ||
+          !enoughValues ||
+          (low !== undefined &&
+            high !== undefined &&
+            center !== undefined &&
+            Math.abs((low + high) / 2 - center) > 1e-9) ||
+          (low !== undefined &&
+            high !== undefined &&
+            size !== undefined &&
+            Math.abs(Math.abs(high - low) - size) > 1e-9) ||
+          (center !== undefined &&
+            size !== undefined &&
+            low !== undefined &&
+            Math.abs((low + (low + size)) / 2 - center) > 1e-9) ||
+          (center !== undefined &&
+            size !== undefined &&
+            high !== undefined &&
+            Math.abs((high - size + high) / 2 - center) > 1e-9)
+        ) {
+          throw new Error(
+            `Informe ${lowKey}/${highKey}, ou ${centerKey} com ${sizeKey} ou um limite`,
+          );
         }
-        let a = low, b = high;
-        if (a === undefined && b === undefined) { a = center - size / 2; b = center + size / 2; }
-        else if (a === undefined) a = center === undefined ? b - size : 2 * center - b;
-        else if (b === undefined) b = center === undefined ? a + size : 2 * center - a;
-        if (center !== undefined && size !== undefined && Math.abs(Math.abs(b - a) - size) > 1e-9)
-          throw new Error(`${centerKey} e ${sizeKey} não correspondem aos limites`);
+        let a = low,
+          b = high;
+        if (a === undefined && b === undefined) {
+          a = center - size / 2;
+          b = center + size / 2;
+        } else if (a === undefined)
+          a = center === undefined ? b - size : 2 * center - b;
+        else if (b === undefined)
+          b = center === undefined ? a + size : 2 * center - a;
+        if (
+          center !== undefined &&
+          size !== undefined &&
+          Math.abs(Math.abs(b - a) - size) > 1e-9
+        )
+          throw new Error(
+            `${centerKey} e ${sizeKey} não correspondem aos limites`,
+          );
         return [Math.min(a, b), Math.max(a, b)];
       };
       const [x0, x1] = bounds("x0", "x1", "xc", "w");
       const [y0, y1] = bounds("y0", "y1", "yc", "l");
-      const authoredZ1 = data.z1 === undefined ? (data.h === undefined ? authoredZ0 : authoredZ0 + plan.resolve(data.h)) : plan.resolve(data.z1, { x0, y0, z0: authoredZ0 });
-      const zCenter = data.zc === undefined ? undefined : plan.resolve(data.zc, { x0, y0, z0: authoredZ0 });
+      const authoredZ1 =
+        data.z1 === undefined
+          ? data.h === undefined
+            ? authoredZ0
+            : authoredZ0 + plan.resolve(data.h)
+          : plan.resolve(data.z1, { x0, y0, z0: authoredZ0 });
+      const zCenter =
+        data.zc === undefined
+          ? undefined
+          : plan.resolve(data.zc, { x0, y0, z0: authoredZ0 });
       if (zCenter !== undefined) {
-        if (data.z1 === undefined && data.h === undefined) throw new Error("zc precisa ser combinado com z0 e z1 ou h");
-        const derivedBottom = data.z1 === undefined ? authoredZ0 : Math.min(authoredZ0, authoredZ1);
-        const derivedTop = data.z1 === undefined ? authoredZ1 : Math.max(authoredZ0, authoredZ1);
-        if (Math.abs((derivedBottom + derivedTop) / 2 - zCenter) > 1e-9) throw new Error("zc não corresponde a z0/z1 ou z0/h");
+        if (data.z1 === undefined && data.h === undefined)
+          throw new Error("zc precisa ser combinado com z0 e z1 ou h");
+        const derivedBottom =
+          data.z1 === undefined ? authoredZ0 : Math.min(authoredZ0, authoredZ1);
+        const derivedTop =
+          data.z1 === undefined ? authoredZ1 : Math.max(authoredZ0, authoredZ1);
+        if (Math.abs((derivedBottom + derivedTop) / 2 - zCenter) > 1e-9)
+          throw new Error("zc não corresponde a z0/z1 ou z0/h");
       }
       const z0 = Math.min(authoredZ0, authoredZ1);
       const z1 = Math.max(authoredZ0, authoredZ1);
-      const resolvedHeight = data.h === undefined ? undefined : plan.resolve(data.h);
-      const h = resolvedHeight === undefined ? z1 - z0 : Math.abs(resolvedHeight);
-      if (data.h !== undefined && Math.abs(Math.abs(resolvedHeight) - (z1 - z0)) > 1e-9) {
-        throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
+      const resolvedHeight =
+        data.h === undefined ? undefined : plan.resolve(data.h);
+      const h =
+        resolvedHeight === undefined ? z1 - z0 : Math.abs(resolvedHeight);
+      if (
+        data.h !== undefined &&
+        Math.abs(Math.abs(resolvedHeight) - (z1 - z0)) > 1e-9
+      ) {
+        throw new Error(
+          "Com z1, h deve corresponder à diferença entre z0 e z1",
+        );
       }
       const stairAxis = stairAxisFor(data, x1 - x0, y1 - y0);
       return {
         ...data,
-        x: x0, y: y0, w: x1 - x0, l: y1 - y0,
-        z0: Math.min(z0, z1), z1: Math.max(z0, z1), h,
-        ...(isStair ? {
-          stairAxis,
-          stairDirection: (stairAxis === "horizontal" ? x1 < x0 : y1 < y0) ? "reverse" : "forward",
-          stairRise: authoredZ1 > authoredZ0 ? "up" : authoredZ1 < authoredZ0 ? "down" : "flat",
-        } : {}),
+        x: x0,
+        y: y0,
+        w: x1 - x0,
+        l: y1 - y0,
+        z0: Math.min(z0, z1),
+        z1: Math.max(z0, z1),
+        h,
+        ...(isStair
+          ? {
+              stairAxis,
+              stairDirection: (stairAxis === "horizontal" ? x1 < x0 : y1 < y0)
+                ? "reverse"
+                : "forward",
+              stairRise:
+                authoredZ1 > authoredZ0
+                  ? "up"
+                  : authoredZ1 < authoredZ0
+                    ? "down"
+                    : "flat",
+            }
+          : {}),
       };
     }
     if (Array.isArray(data.from) || Array.isArray(data.to)) {
@@ -330,13 +494,22 @@ const FloorPlanGeometryDomain = {
       }
 
       const z0 = rectangleOrigin.z0;
-      const authoredZ1 = data.z1 === undefined ? z0 + plan.resolve(data.h ?? 0) : plan.resolve(data.z1, { ...rectangleOrigin });
+      const authoredZ1 =
+        data.z1 === undefined
+          ? z0 + plan.resolve(data.h ?? 0)
+          : plan.resolve(data.z1, { ...rectangleOrigin });
       const bottom = Math.min(z0, authoredZ1);
       const top = Math.max(z0, authoredZ1);
       const height = top - bottom;
-      if (![z0, authoredZ1].every(Number.isFinite) ||
-          (data.z1 !== undefined && data.h !== undefined && plan.resolve(data.h) !== Math.abs(authoredZ1 - z0))) {
-        throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
+      if (
+        ![z0, authoredZ1].every(Number.isFinite) ||
+        (data.z1 !== undefined &&
+          data.h !== undefined &&
+          plan.resolve(data.h) !== Math.abs(authoredZ1 - z0))
+      ) {
+        throw new Error(
+          "Com z1, h deve corresponder à diferença entre z0 e z1",
+        );
       }
       return {
         ...data,
@@ -351,17 +524,24 @@ const FloorPlanGeometryDomain = {
     }
 
     if (data.inset !== undefined) {
-      if (
-        !Array.isArray(data.inset) ||
-        ![3, 5].includes(data.inset.length)
-      ) {
+      if (!Array.isArray(data.inset) || ![3, 5].includes(data.inset.length)) {
         throw new Error(
           "Inset precisa ter [id, dx, dy] ou [id, left, top, right, bottom]",
         );
       }
 
-      const [referenceId, leftValue, topValue, rightValue = leftValue, bottomValue = topValue] = data.inset;
-      const reference = FloorPlanGeometry.referenceFor(plan, String(referenceId), plan.references.get(String(referenceId)));
+      const [
+        referenceId,
+        leftValue,
+        topValue,
+        rightValue = leftValue,
+        bottomValue = topValue,
+      ] = data.inset;
+      const reference = FloorPlanGeometry.referenceFor(
+        plan,
+        String(referenceId),
+        plan.references.get(String(referenceId)),
+      );
       if (!reference)
         throw new Error(`Unknown geometric reference: ${referenceId}`);
 
@@ -371,7 +551,11 @@ const FloorPlanGeometryDomain = {
       const bottom = plan.resolve(bottomValue);
       const baseWidth = reference.w();
       const baseLength = reference.l();
-      if (![left, top, right, bottom, baseWidth, baseLength].every(Number.isFinite)) {
+      if (
+        ![left, top, right, bottom, baseWidth, baseLength].every(
+          Number.isFinite,
+        )
+      ) {
         throw new Error(`Inset precisa usar valores numéricos: ${referenceId}`);
       }
       if (
@@ -404,17 +588,24 @@ const FloorPlanGeometryDomain = {
     }
 
     if (data.outset !== undefined) {
-      if (
-        !Array.isArray(data.outset) ||
-        ![3, 5].includes(data.outset.length)
-      ) {
+      if (!Array.isArray(data.outset) || ![3, 5].includes(data.outset.length)) {
         throw new Error(
           "Outset precisa ter [id, dx, dy] ou [id, left, top, right, bottom]",
         );
       }
 
-      const [referenceId, leftValue, topValue, rightValue = leftValue, bottomValue = topValue] = data.outset;
-      const reference = FloorPlanGeometry.referenceFor(plan, String(referenceId), plan.references.get(String(referenceId)));
+      const [
+        referenceId,
+        leftValue,
+        topValue,
+        rightValue = leftValue,
+        bottomValue = topValue,
+      ] = data.outset;
+      const reference = FloorPlanGeometry.referenceFor(
+        plan,
+        String(referenceId),
+        plan.references.get(String(referenceId)),
+      );
       if (!reference)
         throw new Error(`Unknown geometric reference: ${referenceId}`);
 
@@ -424,7 +615,11 @@ const FloorPlanGeometryDomain = {
       const bottom = plan.resolve(bottomValue);
       const baseWidth = reference.w();
       const baseLength = reference.l();
-      if (![left, top, right, bottom, baseWidth, baseLength].every(Number.isFinite)) {
+      if (
+        ![left, top, right, bottom, baseWidth, baseLength].every(
+          Number.isFinite,
+        )
+      ) {
         throw new Error(
           `Outset precisa usar valores numéricos: ${referenceId}`,
         );
@@ -455,14 +650,22 @@ const FloorPlanGeometryDomain = {
     }
 
     const authoredZ0 = plan.resolve(zValue ?? plan.currentFloorHeight);
-    const authoredZ1 = data.z1 === undefined ? authoredZ0 + plan.resolve(hValue ?? 0) : plan.resolve(data.z1, { z0: authoredZ0 });
+    const authoredZ1 =
+      data.z1 === undefined
+        ? authoredZ0 + plan.resolve(hValue ?? 0)
+        : plan.resolve(data.z1, { z0: authoredZ0 });
     const z0 = Math.min(authoredZ0, authoredZ1);
     const z1 = Math.max(authoredZ0, authoredZ1);
-    const resolvedHeight = hValue === undefined ? undefined : plan.resolve(hValue);
+    const resolvedHeight =
+      hValue === undefined ? undefined : plan.resolve(hValue);
     const h = resolvedHeight === undefined ? z1 - z0 : Math.abs(resolvedHeight);
-    if (![authoredZ0, authoredZ1].every(Number.isFinite) ||
-        (data.z1 !== undefined && resolvedHeight !== undefined &&
-          Math.abs(Math.abs(resolvedHeight) - Math.abs(authoredZ1 - authoredZ0)) > 1e-9)) {
+    if (
+      ![authoredZ0, authoredZ1].every(Number.isFinite) ||
+      (data.z1 !== undefined &&
+        resolvedHeight !== undefined &&
+        Math.abs(Math.abs(resolvedHeight) - Math.abs(authoredZ1 - authoredZ0)) >
+          1e-9)
+    ) {
       throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
     }
 

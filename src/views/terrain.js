@@ -1,18 +1,31 @@
 const FloorPlanTerrain = {
   compassPosition(site, viewport, building) {
     const radius = 1.6;
-    const limit = (low, high) => low + radius <= high - radius
-      ? [low + radius, high - radius] : [(low + high) / 2];
-    const bounds = viewport ? {
-      x0: Math.max(site.x0, viewport.origin[0]), x1: Math.min(site.x1, viewport.origin[0] + viewport.size[0]),
-      y0: Math.max(site.y0, viewport.origin[1]), y1: Math.min(site.y1, viewport.origin[1] + viewport.size[1]),
-    } : site;
+    const limit = (low, high) =>
+      low + radius <= high - radius
+        ? [low + radius, high - radius]
+        : [(low + high) / 2];
+    const bounds = viewport
+      ? {
+          x0: Math.max(site.x0, viewport.origin[0]),
+          x1: Math.min(site.x1, viewport.origin[0] + viewport.size[0]),
+          y0: Math.max(site.y0, viewport.origin[1]),
+          y1: Math.min(site.y1, viewport.origin[1] + viewport.size[1]),
+        }
+      : site;
     if (bounds.x0 > bounds.x1 || bounds.y0 > bounds.y1) return null;
-    const candidates = limit(bounds.x0, bounds.x1).flatMap(x => limit(bounds.y0, bounds.y1).map(y => ({ x, y })));
+    const candidates = limit(bounds.x0, bounds.x1).flatMap((x) =>
+      limit(bounds.y0, bounds.y1).map((y) => ({ x, y })),
+    );
     if (!building) return candidates[0];
-    const distance = ({ x, y }) => Math.hypot(Math.max(building.x0 - x, x - building.x1, 0),
-      Math.max(building.y0 - y, y - building.y1, 0));
-    return candidates.reduce((best, candidate) => distance(candidate) > distance(best) ? candidate : best);
+    const distance = ({ x, y }) =>
+      Math.hypot(
+        Math.max(building.x0 - x, x - building.x1, 0),
+        Math.max(building.y0 - y, y - building.y1, 0),
+      );
+    return candidates.reduce((best, candidate) =>
+      distance(candidate) > distance(best) ? candidate : best,
+    );
   },
 
   clear(plan) {
@@ -58,19 +71,35 @@ const FloorPlanTerrain = {
         : { x: planOffsetX, y: planOffsetY };
     const bounds = plan.buildingReferenceBounds();
     if (!bounds) return;
-    const translation = FloorPlanTerrainGeometry.buildingTranslation(anchorPoint, { x: localX, y: localY }, bounds);
+    const translation = FloorPlanTerrainGeometry.buildingTranslation(
+      anchorPoint,
+      { x: localX, y: localY },
+      bounds,
+    );
     plan.root.style.setProperty("--building-offset-x", translation.x);
     plan.root.style.setProperty("--building-offset-y", translation.y);
     if (plan.terrainReference) {
-      plan.terrainReference.flatAreas = (plan.model?.config?.terrain?.grading?.flatAreas ?? []).map((area) => {
+      plan.terrainReference.flatAreas = (
+        plan.model?.config?.terrain?.grading?.flatAreas ?? []
+      ).map((area) => {
         const ref = plan.references.get(area.reference);
-        if (!ref) throw new Error(`Unknown terrain flat area reference: ${area.reference}`);
+        if (!ref)
+          throw new Error(
+            `Unknown terrain flat area reference: ${area.reference}`,
+          );
         const margin = area.margin ?? 0;
         const transition = area.transition ?? 0.5;
-        if (![margin, transition].every(v => Number.isFinite(v) && v >= 0)) {
-          throw new Error("As margens da área plana precisam ser numéricas e não negativas");
+        if (![margin, transition].every((v) => Number.isFinite(v) && v >= 0)) {
+          throw new Error(
+            "As margens da área plana precisam ser numéricas e não negativas",
+          );
         }
-        return FloorPlanTerrainGeometry.translatedFlatArea(ref, translation, margin, transition);
+        return FloorPlanTerrainGeometry.translatedFlatArea(
+          ref,
+          translation,
+          margin,
+          transition,
+        );
       });
     }
   },
@@ -123,7 +152,9 @@ const FloorPlanTerrain = {
       : frontGridAzimuth;
     const convergence = frontTrueAzimuth - frontGridAzimuth;
 
-    const localCorners = corners.map(point => FloorPlanTerrainGeometry.cadastralPoint(frame, point));
+    const localCorners = corners.map((point) =>
+      FloorPlanTerrainGeometry.cadastralPoint(frame, point),
+    );
     const minX = Math.min(...localCorners.map((point) => point.x));
     const minY = Math.min(...localCorners.map((point) => point.y));
     const maxX = Math.max(...localCorners.map((point) => point.x));
@@ -148,28 +179,42 @@ const FloorPlanTerrain = {
         .map((id) => localCorners.find((point) => point.id === id))
         .filter(Boolean);
       return points.length
-        ? points.reduce((sum, point) => sum + point[coordinate], 0) / points.length
+        ? points.reduce((sum, point) => sum + point[coordinate], 0) /
+            points.length
         : null;
     };
     const frontEdge = terrain.front?.edge ?? order.slice(0, 2);
     const rearEdge = terrain.rear?.edge ?? order.slice(-2);
     if (plan.centerTerrainFrontOnNextRender) {
-      const frontPoints = frontEdge.map(id => localCorners.find(point => point.id === id)).filter(Boolean);
+      const frontPoints = frontEdge
+        .map((id) => localCorners.find((point) => point.id === id))
+        .filter(Boolean);
       if (frontPoints.length) {
-        const midpoint = frontPoints.reduce((sum, point) => sum + point.x, 0) / frontPoints.length;
+        const midpoint =
+          frontPoints.reduce((sum, point) => sum + point.x, 0) /
+          frontPoints.length;
         window.FloorPlanViewport?.centerOnX?.(plan, midpoint);
       }
       plan.centerTerrainFrontOnNextRender = false;
     }
     plan.terrainReference = {
       frontStart: { x: offsetX, y: offsetY },
-      bounds: { x0: minX + offsetX, x1: maxX + offsetX,
-        y0: minY + offsetY, y1: maxY + offsetY },
-      grading: FloorPlanTerrainGeometry.orientGrid(FloorPlanTerrainGeometry.profile(terrain.grading), frontLength,
+      bounds: {
+        x0: minX + offsetX,
+        x1: maxX + offsetX,
+        y0: minY + offsetY,
+        y1: maxY + offsetY,
+      },
+      grading: FloorPlanTerrainGeometry.orientGrid(
+        FloorPlanTerrainGeometry.profile(terrain.grading),
+        frontLength,
         FloorPlanCoordinates.axesDiffer(
-          FloorPlanCoordinates.readState(plan.model?.config ?? plan.currentConfig ?? {}).system,
+          FloorPlanCoordinates.readState(
+            plan.model?.config ?? plan.currentConfig ?? {},
+          ).system,
           plan.model?.coordinateFrame,
-        )),
+        ),
+      ),
       frontY: edgeMean(frontEdge, "y"),
       rearY: edgeMean(rearEdge, "y"),
       frontZ: edgeMean(frontEdge, "z"),
@@ -210,7 +255,9 @@ const FloorPlanTerrain = {
           class: "terrain-point",
         }),
       );
-      const labelOnRight = plan.model?.coordinateFrame === "cartesian" && point.x > (minX + maxX) / 2 + offsetX;
+      const labelOnRight =
+        plan.model?.coordinateFrame === "cartesian" &&
+        point.x > (minX + maxX) / 2 + offsetX;
       const label = create("text", {
         x: point.x + (labelOnRight ? -0.18 : 0.18),
         y: point.y - 0.18,
@@ -271,21 +318,47 @@ const FloorPlanTerrain = {
     const northLength = Math.hypot(uy, vy);
     const northX = uy / northLength;
     const northY = vy / northLength;
-    const site = { x0: minX + offsetX, x1: maxX + offsetX, y0: minY + offsetY, y1: maxY + offsetY };
+    const site = {
+      x0: minX + offsetX,
+      x1: maxX + offsetX,
+      y0: minY + offsetY,
+      y1: maxY + offsetY,
+    };
     let building;
     try {
       const reference = plan.buildingReferenceBounds?.();
       const position = plan.model?.config?.building?.position;
-      if (reference && position && [position.x, position.y].every(Number.isFinite)) {
-        const translation = FloorPlanTerrainGeometry.buildingTranslation({ x: offsetX, y: offsetY }, position, reference);
-        building = { x0: reference.x0 + translation.x, x1: reference.x1 + translation.x,
-          y0: reference.y0 + translation.y, y1: reference.y1 + translation.y };
+      if (
+        reference &&
+        position &&
+        [position.x, position.y].every(Number.isFinite)
+      ) {
+        const translation = FloorPlanTerrainGeometry.buildingTranslation(
+          { x: offsetX, y: offsetY },
+          position,
+          reference,
+        );
+        building = {
+          x0: reference.x0 + translation.x,
+          x1: reference.x1 + translation.x,
+          y0: reference.y0 + translation.y,
+          y1: reference.y1 + translation.y,
+        };
       } else if (reference && !position) {
-        building = { x0: reference.x0 + offsetX, x1: reference.x1 + offsetX,
-          y0: reference.y0 + offsetY, y1: reference.y1 + offsetY };
+        building = {
+          x0: reference.x0 + offsetX,
+          x1: reference.x1 + offsetX,
+          y0: reference.y0 + offsetY,
+          y1: reference.y1 + offsetY,
+        };
       }
-    } catch { /* Placement errors are reported separately. */ }
-    const center = this.compassPosition(site, plan.viewport, building) ?? { x: width - 2.4, y: 4.5 };
+    } catch {
+      /* Placement errors are reported separately. */
+    }
+    const center = this.compassPosition(site, plan.viewport, building) ?? {
+      x: width - 2.4,
+      y: 4.5,
+    };
     const northBaseX = center.x;
     const northBaseY = center.y;
     const compassRose = create("image", {

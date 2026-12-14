@@ -1,5 +1,4 @@
 const FloorPlanElements = {
-
   addItem(plan, item) {
     const resolvedItem = plan.resolveItemType(item);
     const element = plan.add({ ...resolvedItem, showLabel: true });

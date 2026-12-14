@@ -47,7 +47,9 @@ exampleButtons.forEach((button) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       await floor.loadFile(new File([await response.text()], filename));
     } catch (error) {
-      alert(`Não foi possível carregar a planta exemplo. Verifique sua conexão e tente novamente. (${error.message})`);
+      alert(
+        `Não foi possível carregar a planta exemplo. Verifique sua conexão e tente novamente. (${error.message})`,
+      );
     } finally {
       exampleButtons.forEach((control, index) => {
         control.disabled = false;
@@ -58,16 +60,26 @@ exampleButtons.forEach((button) => {
   });
 });
 
-document.addEventListener("keydown", (event) => {
-  if (
-    !(event.metaKey || event.ctrlKey) ||
-    event.repeat || event.isComposing ||
-    !(event.key === "/" || event.code === "Slash" || event.code === "NumpadDivide")
-  ) return;
+document.addEventListener(
+  "keydown",
+  (event) => {
+    if (
+      !(event.metaKey || event.ctrlKey) ||
+      event.repeat ||
+      event.isComposing ||
+      !(
+        event.key === "/" ||
+        event.code === "Slash" ||
+        event.code === "NumpadDivide"
+      )
+    )
+      return;
 
-  event.preventDefault();
-  document.querySelector("#json-file").click();
-}, { capture: true });
+    event.preventDefault();
+    document.querySelector("#json-file").click();
+  },
+  { capture: true },
+);
 
 async function loadJsonFromCommandLine() {
   const encoded = window.location.hash.startsWith("#json=")
@@ -76,7 +88,10 @@ async function loadJsonFromCommandLine() {
   if (!encoded) return;
 
   try {
-    await Promise.all([window.FloorPlanWindowLibraryReady, window.FloorPlanItemLibraryReady]);
+    await Promise.all([
+      window.FloorPlanWindowLibraryReady,
+      window.FloorPlanItemLibraryReady,
+    ]);
     const binary = atob(encoded);
     const bytes = Uint8Array.from(binary, (character) =>
       character.charCodeAt(0),

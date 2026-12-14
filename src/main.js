@@ -16,9 +16,37 @@ class FloorPlan {
     this.bindFileInput();
   }
 
-  initState({ root, catalog = null, terrainLayer = null, guidesLayer = null, facadeLayer = null, secondaryFacadeLayer = null, facade3dLayer = null, facade3dCameraControls = null, solarSeasonSelect = null, solarTimeDisplay = null, solarTimePrevious = null, solarTimeNext = null, viewportSummary = null, titleElement = null, floorOptions = null, downloadButton = null, markdownButton = null, dxfButton = null, multiFloorSwitch = null, roofSwitch = null, headroomSwitch = null, itemsSwitch = null, visibilityHeading = null, jsonInput = null, layerOptions = null, scale = 56 }) {
+  initState({
+    root,
+    catalog = null,
+    terrainLayer = null,
+    guidesLayer = null,
+    facadeLayer = null,
+    secondaryFacadeLayer = null,
+    facade3dLayer = null,
+    facade3dCameraControls = null,
+    solarSeasonSelect = null,
+    solarTimeDisplay = null,
+    solarTimePrevious = null,
+    solarTimeNext = null,
+    viewportSummary = null,
+    titleElement = null,
+    floorOptions = null,
+    downloadButton = null,
+    markdownButton = null,
+    dxfButton = null,
+    multiFloorSwitch = null,
+    roofSwitch = null,
+    headroomSwitch = null,
+    itemsSwitch = null,
+    visibilityHeading = null,
+    jsonInput = null,
+    layerOptions = null,
+    scale = 56,
+  }) {
     this.root = root;
-    this.catalog = catalog || window.FloorPlanCatalog || { colors: {}, items: {}, openings: {} };
+    this.catalog = catalog ||
+      window.FloorPlanCatalog || { colors: {}, items: {}, openings: {} };
     this.terrainLayer = terrainLayer;
     this.guidesLayer = guidesLayer;
     this.facadeLayer = facadeLayer;
@@ -31,7 +59,8 @@ class FloorPlan {
     this.solarTimePrevious = solarTimePrevious;
     this.solarTimeNext = solarTimeNext;
     this.solarSeason = solarSeasonSelect?.value || "equinox";
-    this.solarTime = solarTimeDisplay?.value || solarTimeDisplay?.textContent || "12:00";
+    this.solarTime =
+      solarTimeDisplay?.value || solarTimeDisplay?.textContent || "12:00";
     this.viewportSummary = viewportSummary;
     this.titleElement = titleElement;
     this.floorOptions = floorOptions;
@@ -87,7 +116,16 @@ class FloorPlan {
     this.terrainArea = 0;
     this.terrainDimensions = null;
     this.terrainReference = null;
-    this.theme = { colors: { red: "#c94c4c", blue: "#4d7899", green: "#628b5a", gray: "#777", circulation: "#f5eede", hazel: "var(--theme-hazel)" } };
+    this.theme = {
+      colors: {
+        red: "#c94c4c",
+        blue: "#4d7899",
+        green: "#628b5a",
+        gray: "#777",
+        circulation: "#f5eede",
+        hazel: "var(--theme-hazel)",
+      },
+    };
     this.viewport = { size: [20, 20], origin: [-4.25, -4.25] };
     this.viewportScale = scale;
     this.pointerPan = null;
@@ -108,14 +146,26 @@ class FloorPlan {
   }
 
   bindViewport() {
-    this.root.addEventListener("pointerdown", (event) => this.beginViewportPan(event));
-    this.root.addEventListener("pointermove", (event) => this.updateViewportPan(event));
-    this.root.addEventListener("pointerup", (event) => this.endViewportPan(event));
-    this.root.addEventListener("pointercancel", (event) => this.endViewportPan(event));
-    this.root.addEventListener("lostpointercapture", () => { this.pointerPan = null; });
+    this.root.addEventListener("pointerdown", (event) =>
+      this.beginViewportPan(event),
+    );
+    this.root.addEventListener("pointermove", (event) =>
+      this.updateViewportPan(event),
+    );
+    this.root.addEventListener("pointerup", (event) =>
+      this.endViewportPan(event),
+    );
+    this.root.addEventListener("pointercancel", (event) =>
+      this.endViewportPan(event),
+    );
+    this.root.addEventListener("lostpointercapture", () => {
+      this.pointerPan = null;
+    });
     FloorPlanDom.configureWallTooltip(this);
     if (typeof ResizeObserver !== "undefined") {
-      this.viewportResizeObserver = new ResizeObserver(() => this.resizeViewport());
+      this.viewportResizeObserver = new ResizeObserver(() =>
+        this.resizeViewport(),
+      );
       this.viewportResizeObserver.observe(this.root.parentElement || this.root);
     } else if (typeof window !== "undefined") {
       window.addEventListener("resize", () => this.resizeViewport());
@@ -123,7 +173,9 @@ class FloorPlan {
   }
 
   hideControl(control, selector, { hideInput = false } = {}) {
-    return FloorPlanVisibilityControls.hideControl(control, selector, { hideInput });
+    return FloorPlanVisibilityControls.hideControl(control, selector, {
+      hideInput,
+    });
   }
 
   bindExports() {
@@ -148,7 +200,9 @@ class FloorPlan {
           await this.loadFile(file);
         } catch (error) {
           const details = error.stack ? `\n\n${error.stack}` : "";
-          alert(`Não foi possível carregar a planta: ${error.message}${details}`);
+          alert(
+            `Não foi possível carregar a planta: ${error.message}${details}`,
+          );
         } finally {
           event.target.value = "";
         }
@@ -190,21 +244,26 @@ class FloorPlan {
 
   themeColor(color) {
     const value = this.theme.colors?.[color];
-    return typeof value === "string" ? value : (value?.line || color || "#777");
+    return typeof value === "string" ? value : value?.line || color || "#777";
   }
 
   themeFillColor(color) {
     const value = this.theme.colors?.[color];
-    return typeof value === "string" ? value : (value?.fill || value?.line || color || "transparent");
+    return typeof value === "string"
+      ? value
+      : value?.fill || value?.line || color || "transparent";
   }
 
   normalizeOverlapTargets(value) {
     if (value === undefined) return [];
     const values = Array.isArray(value) ? value : [value];
-    return values.map((target) => {
-      if (target && typeof target === "object") return String(target.with ?? target.target ?? "").trim();
-      return String(target).trim();
-    }).filter(Boolean);
+    return values
+      .map((target) => {
+        if (target && typeof target === "object")
+          return String(target.with ?? target.target ?? "").trim();
+        return String(target).trim();
+      })
+      .filter(Boolean);
   }
 
   shouldRenderLabel(w, l) {
@@ -229,7 +288,11 @@ class FloorPlan {
     return FloorPlanDom.addRoom(this, room);
   }
   normalizeGeometryAtFloor(data, floorConfig) {
-    return FloorPlanGeometryDomain.normalizeGeometryAtFloor(this, data, floorConfig);
+    return FloorPlanGeometryDomain.normalizeGeometryAtFloor(
+      this,
+      data,
+      floorConfig,
+    );
   }
 
   addSpanningStairs(config, floorConfig) {
@@ -240,11 +303,19 @@ class FloorPlan {
   }
 
   renderPlanFloors(config, selectedFloor) {
-    return FloorPlanViewRendering.renderPlanFloors.call(this, config, selectedFloor);
+    return FloorPlanViewRendering.renderPlanFloors.call(
+      this,
+      config,
+      selectedFloor,
+    );
   }
 
   renderWallsForFloor(floorConfig, options = {}) {
-    return FloorPlanViewRendering.renderWallsForFloor.call(this, floorConfig, options);
+    return FloorPlanViewRendering.renderWallsForFloor.call(
+      this,
+      floorConfig,
+      options,
+    );
   }
 
   prepareRoomReferences(config) {
@@ -264,11 +335,17 @@ class FloorPlan {
   }
 
   registerStaticGuideReferences(config) {
-    return FloorPlanReferenceGeometry.registerStaticGuideReferences(this, config);
+    return FloorPlanReferenceGeometry.registerStaticGuideReferences(
+      this,
+      config,
+    );
   }
 
   registerStaticZoneReferences(config) {
-    return FloorPlanReferenceGeometry.registerStaticZoneReferences(this, config);
+    return FloorPlanReferenceGeometry.registerStaticZoneReferences(
+      this,
+      config,
+    );
   }
 
   validateGlobalObjectIds(config) {
@@ -325,7 +402,9 @@ class FloorPlan {
   renderFacade3D() {
     if (!this.facade3dActivated) return;
     this.errors = this.errors.filter((error) => error.source !== "facade-3d");
-    const result = window.FloorPlanFacades3D?.render(this, { direction: "front" });
+    const result = window.FloorPlanFacades3D?.render(this, {
+      direction: "front",
+    });
     this.updateSummary();
     return result;
   }
@@ -338,7 +417,10 @@ class FloorPlan {
       this.renderFacade3D();
     } catch (error) {
       const detail = error?.stack || error?.message || String(error);
-      this.errors.push({ category: "presentation", message: `Falha ao renderizar a fachada 3D: ${detail}` });
+      this.errors.push({
+        category: "presentation",
+        message: `Falha ao renderizar a fachada 3D: ${detail}`,
+      });
       this.facade3dLayer.replaceChildren();
       const message = document.createElement("pre");
       message.className = "facade-3d-error";
@@ -357,9 +439,13 @@ class FloorPlan {
     } else if (typeof IntersectionObserver === "undefined") {
       this.activateFacade3D();
     } else if (!this.facade3dObserver) {
-      this.facade3dObserver = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) this.activateFacade3D();
-      }, { rootMargin: "300px" });
+      this.facade3dObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting))
+            this.activateFacade3D();
+        },
+        { rootMargin: "300px" },
+      );
       this.facade3dObserver.observe(section);
     }
   }
@@ -397,7 +483,11 @@ class FloorPlan {
     return FloorPlanVisibilityControls.updateVisibilityHeading(this);
   }
   resolveExpression(expression, localOrigin = null) {
-    return FloorPlanGeometry.resolveExpression.call(this, expression, localOrigin);
+    return FloorPlanGeometry.resolveExpression.call(
+      this,
+      expression,
+      localOrigin,
+    );
   }
 
   resolve(value, localOrigin = null) {
@@ -452,15 +542,30 @@ class FloorPlan {
   }
 
   clipProjection(element, geometry, opening) {
-    return FloorPlanOpeningView.clipProjection(this, element, geometry, opening);
+    return FloorPlanOpeningView.clipProjection(
+      this,
+      element,
+      geometry,
+      opening,
+    );
   }
 
   renderLowerFloorProjection(floors, fromFloor, fromHeight, opening) {
-    return FloorPlanOpeningView.renderLowerFloorProjection(this, floors, fromFloor, fromHeight, opening);
+    return FloorPlanOpeningView.renderLowerFloorProjection(
+      this,
+      floors,
+      fromFloor,
+      fromHeight,
+      opening,
+    );
   }
 
   addVisibleVerticalOpenings(config, floorConfig) {
-    return FloorPlanOpeningView.addVisibleVerticalOpenings(this, config, floorConfig);
+    return FloorPlanOpeningView.addVisibleVerticalOpenings(
+      this,
+      config,
+      floorConfig,
+    );
   }
 
   /**
@@ -530,7 +635,10 @@ class FloorPlan {
   }
 
   renderMultiFloorUnderlay(floorConfig = null) {
-    return FloorPlanVisibilityControls.renderMultiFloorUnderlay(this, floorConfig);
+    return FloorPlanVisibilityControls.renderMultiFloorUnderlay(
+      this,
+      floorConfig,
+    );
   }
   clearView() {
     FloorPlanRenderer.clearGenerated(this.root);
@@ -607,15 +715,31 @@ class FloorPlan {
    * @returns {FloorPlan} A própria instância, para encadeamento.
    */
   load(config, { preservePresentation = false, sourceFilename = "" } = {}) {
-    return FloorPlanSession.load(this, config, { preservePresentation, sourceFilename });
+    return FloorPlanSession.load(this, config, {
+      preservePresentation,
+      sourceFilename,
+    });
   }
 
   resetVisibility() {
     return FloorPlanVisibilityControls.resetVisibility(this);
   }
 
-  renderView({ activeFloor = null, showAllFloors = this.showAllFloors, selectedFloorIds = activeFloor === null && showAllFloors === this.showAllFloors ? this.selectedFloorIds : null, preservePresentation = true } = {}) {
-    return FloorPlanSession.renderView(this, { activeFloor, showAllFloors, selectedFloorIds, preservePresentation });
+  renderView({
+    activeFloor = null,
+    showAllFloors = this.showAllFloors,
+    selectedFloorIds = activeFloor === null &&
+    showAllFloors === this.showAllFloors
+      ? this.selectedFloorIds
+      : null,
+    preservePresentation = true,
+  } = {}) {
+    return FloorPlanSession.renderView(this, {
+      activeFloor,
+      showAllFloors,
+      selectedFloorIds,
+      preservePresentation,
+    });
   }
 
   /**
@@ -624,7 +748,10 @@ class FloorPlan {
    * @returns {Promise<FloorPlan>} A instância após o carregamento.
    */
   async loadFile(file) {
-    await Promise.all([window.FloorPlanWindowLibraryReady, window.FloorPlanItemLibraryReady]);
+    await Promise.all([
+      window.FloorPlanWindowLibraryReady,
+      window.FloorPlanItemLibraryReady,
+    ]);
     const sourceText = await file.text();
     const config = FloorPlanParser.parse(sourceText, { filename: file.name });
     this.currentSourceText = sourceText;
@@ -690,7 +817,6 @@ class FloorPlan {
   async downloadHtml(filename = "planta-terrea-gerada.html") {
     return FloorPlanHtmlExport.downloadHtml(this, filename);
   }
-
 }
 
 window.FloorPlan = FloorPlan;

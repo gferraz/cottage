@@ -6,7 +6,14 @@ require("./helpers/load-modules");
 const { FloorPlanGeometryBox } = globalThis;
 
 test("Cartesian bounds retain axis ordering across the origin", () => {
-  const box = FloorPlanGeometryBox.fromValues({ x: -7, y: -3, z0: -2, w: 10, l: 8, h: 5 });
+  const box = FloorPlanGeometryBox.fromValues({
+    x: -7,
+    y: -3,
+    z0: -2,
+    w: 10,
+    l: 8,
+    h: 5,
+  });
   assert.deepEqual([box.x0(), box.xc(), box.x1()], [-7, -2, 3]);
   assert.deepEqual([box.y0(), box.yc(), box.y1()], [-3, 1, 5]);
   assert.deepEqual([box.z0(), box.zc(), box.z1()], [-2, 0.5, 3]);
@@ -19,17 +26,32 @@ test("nominal envelope spans separated parts and elevations without filling thei
   ];
   const original = structuredClone(parts);
   assert.deepEqual(FloorPlanGeometryBox.envelope(parts), {
-    x: -3, y: 2, w: 7, l: 4, z0: -1, z1: 3, h: 4,
+    x: -3,
+    y: 2,
+    w: 7,
+    l: 4,
+    z0: -1,
+    z1: 3,
+    h: 4,
   });
   assert.deepEqual(parts, original);
-  assert.throws(() => FloorPlanGeometryBox.envelope([]), /pelo menos uma parte/);
+  assert.throws(
+    () => FloorPlanGeometryBox.envelope([]),
+    /pelo menos uma parte/,
+  );
 });
 
 test("geometry reference resolves lazily and retains compound exactness restrictions", () => {
   let geometry;
-  const reference = FloorPlanGeometryBox.fromGeometry(() => geometry, { compound: true, label: "parts" });
+  const reference = FloorPlanGeometryBox.fromGeometry(() => geometry, {
+    compound: true,
+    label: "parts",
+  });
   geometry = { x: 1, y: 2, w: 3, l: 4, z0: 5, z1: 7, h: 2 };
-  assert.deepEqual([reference.xc(), reference.yc(), reference.zc(), reference.area()], [2.5, 4, 6, 12]);
+  assert.deepEqual(
+    [reference.xc(), reference.yc(), reference.zc(), reference.area()],
+    [2.5, 4, 6, 12],
+  );
   geometry = { ...geometry, z1: 9, h: 4 };
   assert.equal(reference.bounds().h(), 4);
   assert.throws(() => reference.geometry(), /compound object/);

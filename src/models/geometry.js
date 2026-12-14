@@ -3,15 +3,18 @@ const FloorPlanGeometry = {
   nominalPosition: Symbol("nominal-position"),
 
   context(plan) {
-    return plan.resolutionContext ?? Object.freeze({
-      floorZ: plan.currentFloorHeight,
-      floorX: plan.currentFloorX ?? 0,
-      floorY: plan.currentFloorY ?? 0,
-      floorId: plan.currentFloorId ?? null,
-      itemReferences: Boolean(plan.itemReferenceContext),
-      roomBoundsCache: plan.itemRoomBoundsCache,
-      partScopes: plan.partReferenceStack ?? [],
-    });
+    return (
+      plan.resolutionContext ??
+      Object.freeze({
+        floorZ: plan.currentFloorHeight,
+        floorX: plan.currentFloorX ?? 0,
+        floorY: plan.currentFloorY ?? 0,
+        floorId: plan.currentFloorId ?? null,
+        itemReferences: Boolean(plan.itemReferenceContext),
+        roomBoundsCache: plan.itemRoomBoundsCache,
+        partScopes: plan.partReferenceStack ?? [],
+      })
+    );
   },
 
   // A synchronous resolution facade shares model maps, but never changes the
@@ -38,7 +41,10 @@ const FloorPlanGeometry = {
   withReferenceContext(plan, context, calculate) {
     const owner = plan.resolutionOwner ?? plan;
     if (owner.resolutionContext === context) return calculate();
-    const descriptor = Object.getOwnPropertyDescriptor(owner, "resolutionContext");
+    const descriptor = Object.getOwnPropertyDescriptor(
+      owner,
+      "resolutionContext",
+    );
     if (descriptor?.writable) {
       owner.resolutionContext = context;
       try {
@@ -47,11 +53,16 @@ const FloorPlanGeometry = {
         owner.resolutionContext = descriptor.value;
       }
     }
-    Object.defineProperty(owner, "resolutionContext", { value: context, writable: true, configurable: true });
+    Object.defineProperty(owner, "resolutionContext", {
+      value: context,
+      writable: true,
+      configurable: true,
+    });
     try {
       return calculate();
     } finally {
-      if (descriptor) Object.defineProperty(owner, "resolutionContext", descriptor);
+      if (descriptor)
+        Object.defineProperty(owner, "resolutionContext", descriptor);
       else delete owner.resolutionContext;
     }
   },
@@ -62,25 +73,37 @@ const FloorPlanGeometry = {
     if (!reference) return reference;
     const context = this.context(plan);
     const nominalContext = context.itemReferences
-      ? Object.freeze({ ...context, itemReferences: false }) : context;
+      ? Object.freeze({ ...context, itemReferences: false })
+      : context;
     return new Proxy(reference, {
       get(target, key) {
-        const value = FloorPlanGeometry.withReferenceContext(plan,
-          nominalContext, () => Reflect.get(target, key, target));
+        const value = FloorPlanGeometry.withReferenceContext(
+          plan,
+          nominalContext,
+          () => Reflect.get(target, key, target),
+        );
         if (typeof value !== "function") return value;
         return (...args) => {
-          if (context.itemReferences && plan.roomDefinitions?.has(id) &&
-              ["x0", "x1", "xc", "y0", "y1", "yc", "w", "l", "area"].includes(key)) {
+          if (
+            context.itemReferences &&
+            plan.roomDefinitions?.has(id) &&
+            ["x0", "x1", "xc", "y0", "y1", "yc", "w", "l", "area"].includes(key)
+          ) {
             let bounds = context.roomBoundsCache?.get(id);
             if (!bounds) {
-              const nominalPlan = FloorPlanGeometry.inContext(plan, { itemReferences: false });
+              const nominalPlan = FloorPlanGeometry.inContext(plan, {
+                itemReferences: false,
+              });
               bounds = FloorPlanWalls.itemRoomBounds(nominalPlan, id);
               context.roomBoundsCache?.set(id, bounds);
             }
             return bounds[key]();
           }
-          return FloorPlanGeometry.withReferenceContext(plan,
-            nominalContext, () => value.apply(target, args));
+          return FloorPlanGeometry.withReferenceContext(
+            plan,
+            nominalContext,
+            () => value.apply(target, args),
+          );
         };
       },
     });
@@ -89,16 +112,37 @@ const FloorPlanGeometry = {
     if (stair.type === "solid-flared") {
       const widths = stair.steps?.widths;
       const cross = stair.stairAxis === "horizontal" ? stair.l : stair.w;
-      if (!Array.isArray(widths) || widths.length < 2 ||
-          widths.some((w, i) => !Number.isFinite(w) || w <= 0 || w > cross + 1e-8 || (i > 0 && w > widths[i - 1]))) {
-        throw new Error("Informe larguras positivas, da base ao topo, em ordem decrescente e dentro do lance");
+      if (
+        !Array.isArray(widths) ||
+        widths.length < 2 ||
+        widths.some(
+          (w, i) =>
+            !Number.isFinite(w) ||
+            w <= 0 ||
+            w > cross + 1e-8 ||
+            (i > 0 && w > widths[i - 1]),
+        )
+      ) {
+        throw new Error(
+          "Informe larguras positivas, da base ao topo, em ordem decrescente e dentro do lance",
+        );
       }
       const run = stair.stairAxis === "horizontal" ? stair.w : stair.l;
-      return { risers: widths.length, treads: widths.length, rise: stair.h / widths.length, run: run / widths.length };
+      return {
+        risers: widths.length,
+        treads: widths.length,
+        rise: stair.h / widths.length,
+        run: run / widths.length,
+      };
     }
     const risers = stair.risers ?? Math.max(1, Math.round(stair.h / 0.16));
-    if (!Number.isInteger(risers) || risers < 2 && stair.risers !== undefined) {
-      throw new Error("O número de espelhos precisa ser um inteiro maior ou igual a 2");
+    if (
+      !Number.isInteger(risers) ||
+      (risers < 2 && stair.risers !== undefined)
+    ) {
+      throw new Error(
+        "O número de espelhos precisa ser um inteiro maior ou igual a 2",
+      );
     }
     const treads = stair.risers === undefined ? risers : risers - 1;
     const run = stair.stairAxis === "horizontal" ? stair.w : stair.l;
@@ -110,17 +154,30 @@ const FloorPlanGeometry = {
     const horizontal = stair.stairAxis === "horizontal";
     const run = horizontal ? stair.w : stair.l;
     const cross = horizontal ? stair.l : stair.w;
-    const increasing = (stair.stairDirection !== "reverse") === (stair.stairRise !== "down");
+    const increasing =
+      (stair.stairDirection !== "reverse") === (stair.stairRise !== "down");
     return Array.from({ length: treads }, (_, index) => {
       const solid = stair.type === "solid-flared";
       const depth = solid ? run - index * treadRun : treadRun;
       const width = solid ? stair.steps.widths[index] : cross;
-      const offset = increasing ? index * treadRun : solid ? 0 : run - (index + 1) * treadRun;
+      const offset = increasing
+        ? index * treadRun
+        : solid
+          ? 0
+          : run - (index + 1) * treadRun;
       const x = stair.x + (horizontal ? offset : (cross - width) / 2);
       const y = stair.y + (horizontal ? (cross - width) / 2 : offset);
       const h = (index + 1) * rise;
-      return { x, y, w: horizontal ? depth : width, l: horizontal ? width : depth,
-        z0: stair.z0, z1: stair.z0 + h, h, index };
+      return {
+        x,
+        y,
+        w: horizontal ? depth : width,
+        l: horizontal ? width : depth,
+        z0: stair.z0,
+        z1: stair.z0 + h,
+        h,
+        index,
+      };
     });
   },
 
@@ -137,13 +194,19 @@ const FloorPlanGeometry = {
   },
 
   resolveExpression(expression, localOrigin = null) {
-    return FloorPlanExpressions.evaluate(expression, token => this.resolve(token, localOrigin));
+    return FloorPlanExpressions.evaluate(expression, (token) =>
+      this.resolve(token, localOrigin),
+    );
   },
 
   resolve(value, localOrigin = null) {
     if (typeof value === "number") return value;
 
-    if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) {
+    if (
+      typeof value === "string" &&
+      value.trim() !== "" &&
+      Number.isFinite(Number(value))
+    ) {
       return Number(value);
     }
 
@@ -158,18 +221,28 @@ const FloorPlanGeometry = {
       if (reference === "y0") return this.currentFloorY ?? 0;
       if (reference === "z0") return this.currentFloorHeight ?? 0;
     }
-    if (/[()]/.test(reference) || /^[+-]/.test(reference) || reference.includes("*") || reference.includes("/") || /\s[+-]\s/.test(reference)
-      || /^(?:x0|y0|z0)\s*[+-]/.test(reference)) {
+    if (
+      /[()]/.test(reference) ||
+      /^[+-]/.test(reference) ||
+      reference.includes("*") ||
+      reference.includes("/") ||
+      /\s[+-]\s/.test(reference) ||
+      /^(?:x0|y0|z0)\s*[+-]/.test(reference)
+    ) {
       return this.resolveExpression(reference, localOrigin);
     }
 
     const partMatch = reference.match(
-      /^([\w-]+)\.([\w-]+)\.(x|x0|x1|xc|y|y0|y1|yc|z0|z1|zc|w|l|h|area)(?:\s*([+-])\s*(\d+(?:\.\d+)?))?$/
+      /^([\w-]+)\.([\w-]+)\.(x|x0|x1|xc|y|y0|y1|yc|z0|z1|zc|w|l|h|area)(?:\s*([+-])\s*(\d+(?:\.\d+)?))?$/,
     );
     if (partMatch) {
       const [, roomId, partId, method, operator, amount] = partMatch;
-      const room = FloorPlanGeometry.referenceFor(this, roomId,
-        FloorPlanGeometry.context(this).partScopes.at(-1)?.get(roomId) || this.references.get(roomId));
+      const room = FloorPlanGeometry.referenceFor(
+        this,
+        roomId,
+        FloorPlanGeometry.context(this).partScopes.at(-1)?.get(roomId) ||
+          this.references.get(roomId),
+      );
       if (!room) {
         throw new Error(
           `Unknown room reference: ${roomId} in geometric expression "${reference}"`,
@@ -183,13 +256,17 @@ const FloorPlanGeometry = {
     }
 
     const match = reference.match(
-      /^([\w-]+)\.(x|x0|x1|xc|y|y0|y1|yc|z0|z1|zc|w|l|h|area)(?:\s*([+-])\s*(\d+(?:\.\d+)?))?$/
+      /^([\w-]+)\.(x|x0|x1|xc|y|y0|y1|yc|z0|z1|zc|w|l|h|area)(?:\s*([+-])\s*(\d+(?:\.\d+)?))?$/,
     );
     if (!match) throw new Error(`Invalid geometric reference: ${value}`);
 
     const [, roomId, method, operator, amount] = match;
-    const room = FloorPlanGeometry.referenceFor(this, roomId,
-      FloorPlanGeometry.context(this).partScopes.at(-1)?.get(roomId) || this.references.get(roomId));
+    const room = FloorPlanGeometry.referenceFor(
+      this,
+      roomId,
+      FloorPlanGeometry.context(this).partScopes.at(-1)?.get(roomId) ||
+        this.references.get(roomId),
+    );
     if (!room) {
       throw new Error(
         `Unknown room reference: ${roomId} in geometric expression "${reference}"`,
@@ -199,7 +276,7 @@ const FloorPlanGeometry = {
     const offset = amount ? Number(amount) : 0;
     const resolvedMethod = { x: "x0", y: "y0" }[method] || method;
     return room[resolvedMethod]() + (operator === "-" ? -offset : offset);
-  }
+  },
 };
 
 window.FloorPlanGeometry = FloorPlanGeometry;

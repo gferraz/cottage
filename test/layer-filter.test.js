@@ -1,95 +1,159 @@
 require("./helpers/load-modules");
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
 globalThis.window = globalThis;
 
-test('above-zero hides the base while keeping all upper layers', () => {
+test("above-zero hides the base while keeping all upper layers", () => {
   const layers = [0, 1, 2, 3];
-  assert.deepEqual(layers.filter((layer) => FloorPlanLayers.isLayerVisible(layer, 'above-zero')), [1, 2, 3]);
-  assert.deepEqual(layers.filter((layer) => FloorPlanLayers.isLayerVisible(layer, null)), layers);
-  assert.deepEqual(layers.filter((layer) => FloorPlanLayers.isLayerVisible(layer, 0)), [0]);
-  assert.deepEqual(layers.filter((layer) => FloorPlanLayers.isLayerVisible(layer, 1)), [0, 1]);
+  assert.deepEqual(
+    layers.filter((layer) =>
+      FloorPlanLayers.isLayerVisible(layer, "above-zero"),
+    ),
+    [1, 2, 3],
+  );
+  assert.deepEqual(
+    layers.filter((layer) => FloorPlanLayers.isLayerVisible(layer, null)),
+    layers,
+  );
+  assert.deepEqual(
+    layers.filter((layer) => FloorPlanLayers.isLayerVisible(layer, 0)),
+    [0],
+  );
+  assert.deepEqual(
+    layers.filter((layer) => FloorPlanLayers.isLayerVisible(layer, 1)),
+    [0, 1],
+  );
 });
 
-test('layer visibility applies the owning room layer to openings', () => {
+test("layer visibility applies the owning room layer to openings", () => {
   const states = new Map();
-  const element = (id, dataset) => ({ dataset, classList: {
-    toggle(name, value) { states.set(`${id}:${name}`, value); },
-  } });
-  const base = element('base', { layer: '0' });
-  const upper = element('upper', { layer: '2' });
-  const opening = element('opening', { layer: '0', openingRoomId: 'room' });
-  const plan = { layerCutoff: 'above-zero', roomElements: [{ dataset: { id: 'room', layer: '2' } }],
+  const element = (id, dataset) => ({
+    dataset,
+    classList: {
+      toggle(name, value) {
+        states.set(`${id}:${name}`, value);
+      },
+    },
+  });
+  const base = element("base", { layer: "0" });
+  const upper = element("upper", { layer: "2" });
+  const opening = element("opening", { layer: "0", openingRoomId: "room" });
+  const plan = {
+    layerCutoff: "above-zero",
+    roomElements: [{ dataset: { id: "room", layer: "2" } }],
     stairElements: [],
-    root: { querySelectorAll: (selector) => selector === ".plan-generated, [data-layer]"
-      ? [base, upper, opening] : [] } };
+    root: {
+      querySelectorAll: (selector) =>
+        selector === ".plan-generated, [data-layer]"
+          ? [base, upper, opening]
+          : [],
+    },
+  };
   FloorPlanLayerView.updateLayerVisibility(plan);
-  assert.equal(states.get('base:layer-hidden'), true);
-  assert.equal(states.get('upper:layer-hidden'), false);
-  assert.equal(states.get('opening:layer-hidden'), false);
+  assert.equal(states.get("base:layer-hidden"), true);
+  assert.equal(states.get("upper:layer-hidden"), false);
+  assert.equal(states.get("opening:layer-hidden"), false);
 });
 
-test('independent stairs do not collide with rooms or validate legacy overlay targets', () => {
-  const element = (id, kind) => ({ dataset: { id, kind },
+test("independent stairs do not collide with rooms or validate legacy overlay targets", () => {
+  const element = (id, kind) => ({
+    dataset: { id, kind },
     geometryParts: [{ id, x: 0, y: 0, w: 2, l: 2 }],
-    allowedOverlaps: [], allowedOverlays: kind === 'stair' ? ['missing'] : [],
-    classList: { remove() {}, add() {} }, style: { setProperty() {} },
+    allowedOverlaps: [],
+    allowedOverlays: kind === "stair" ? ["missing"] : [],
+    classList: { remove() {}, add() {} },
+    style: { setProperty() {} },
   });
-  const room = element('hallway', 'room'), stair = element('access', 'stair');
-  const plan = { roomElements: [room], stairElements: [stair], itemElements: [], errors: [],
-    stairSourceLayers: new Map([['access.access', 1]]), updateLayerVisibility() {} };
+  const room = element("hallway", "room"),
+    stair = element("access", "stair");
+  const plan = {
+    roomElements: [room],
+    stairElements: [stair],
+    itemElements: [],
+    errors: [],
+    stairSourceLayers: new Map([["access.access", 1]]),
+    updateLayerVisibility() {},
+  };
   FloorPlanLayerView.updateOverlaps(plan);
   assert.deepEqual(plan.errors, []);
-  assert.equal(room.dataset.layer, '0');
-  assert.equal(stair.dataset.layer, '1');
-  plan.roomElements.push(element('other-room', 'room'));
+  assert.equal(room.dataset.layer, "0");
+  assert.equal(stair.dataset.layer, "1");
+  plan.roomElements.push(element("other-room", "room"));
   FloorPlanLayerView.updateOverlaps(plan);
-  assert.ok(plan.errors.some(error => error.category === 'collision'));
+  assert.ok(plan.errors.some((error) => error.category === "collision"));
 });
-test('projected stairs keep source layers without validating source dependencies against the destination floor', () => {
+test("projected stairs keep source layers without validating source dependencies against the destination floor", () => {
   const styles = new Map();
   const element = (id, projected = false) => ({
-    dataset: { id, floorId: 'upper', ...(projected ? { spanningStair: 'true' } : {}) },
-    geometryParts: [{ id: projected ? 'lower-flight' : id, x: 0, y: 0, w: 2, l: 2 }],
-    allowedOverlaps: [], allowedOverlays: projected ? ['powder', 'laundry'] : [],
-    classList: { remove() {}, add() {} }, style: { setProperty(name, value) { styles.set(`${id}:${name}`, value); } },
+    dataset: {
+      id,
+      floorId: "upper",
+      ...(projected ? { spanningStair: "true" } : {}),
+    },
+    geometryParts: [
+      { id: projected ? "lower-flight" : id, x: 0, y: 0, w: 2, l: 2 },
+    ],
+    allowedOverlaps: [],
+    allowedOverlays: projected ? ["powder", "laundry"] : [],
+    classList: { remove() {}, add() {} },
+    style: {
+      setProperty(name, value) {
+        styles.set(`${id}:${name}`, value);
+      },
+    },
   });
-  const stair = element('stairs', true);
-  const room = element('stair-arrival');
-  const plan = { roomElements: [room], stairElements: [stair], itemElements: [], errors: [],
-    stairSourceLayers: new Map([['stairs.lower-flight', 2]]), updateLayerVisibility() {} };
+  const stair = element("stairs", true);
+  const room = element("stair-arrival");
+  const plan = {
+    roomElements: [room],
+    stairElements: [stair],
+    itemElements: [],
+    errors: [],
+    stairSourceLayers: new Map([["stairs.lower-flight", 2]]),
+    updateLayerVisibility() {},
+  };
   FloorPlanLayerView.updateOverlaps(plan);
   assert.deepEqual(plan.errors, []);
-  assert.equal(stair.dataset.layer, '2');
-  assert.equal(styles.get('stairs:--layer'), '2');
+  assert.equal(stair.dataset.layer, "2");
+  assert.equal(styles.get("stairs:--layer"), "2");
   assert.equal(plan.maxLayer, 2);
-  plan.roomElements.push(element('other-room'));
+  plan.roomElements.push(element("other-room"));
   FloorPlanLayerView.updateOverlaps(plan);
   assert.equal(plan.errors.length, 1);
-  assert.equal(plan.errors[0].category, 'collision');
+  assert.equal(plan.errors[0].category, "collision");
 });
 
-test('compound staircase stacking context follows its highest declared overlay layer', () => {
+test("compound staircase stacking context follows its highest declared overlay layer", () => {
   const styles = new Map();
   const element = (id, parts, overlays = []) => ({
-    dataset: { id, floorId: 'ground' },
-    geometryParts: parts.map(part => ({ x: 0, y: 0, w: 1, l: 1, ...part })),
-    allowedOverlaps: ['hallway'], allowedOverlays: overlays,
+    dataset: { id, floorId: "ground" },
+    geometryParts: parts.map((part) => ({ x: 0, y: 0, w: 1, l: 1, ...part })),
+    allowedOverlaps: ["hallway"],
+    allowedOverlays: overlays,
     classList: { remove() {}, add() {} },
-    style: { setProperty(name, value) { styles.set(`${id}:${name}`, value); } },
+    style: {
+      setProperty(name, value) {
+        styles.set(`${id}:${name}`, value);
+      },
+    },
   });
-  const hallway = element('hallway', [{ id: 'hallway' }]);
+  const hallway = element("hallway", [{ id: "hallway" }]);
   const lower = { dataset: {}, style: { setProperty() {} } };
   const upper = { dataset: {}, style: { setProperty() {} } };
-  const stairs = element('stairs', [
-    { id: 'lower-flight', element: lower, overlayTargets: [] },
-    { id: 'upper-flight', element: upper, overlayTargets: ['hallway'] },
+  const stairs = element("stairs", [
+    { id: "lower-flight", element: lower, overlayTargets: [] },
+    { id: "upper-flight", element: upper, overlayTargets: ["hallway"] },
   ]);
-  const plan = { roomElements: [hallway], stairElements: [stairs], itemElements: [], errors: [],
-    updateLayerVisibility() {} };
+  const plan = {
+    roomElements: [hallway],
+    stairElements: [stairs],
+    itemElements: [],
+    errors: [],
+    updateLayerVisibility() {},
+  };
   FloorPlanLayerView.updateOverlaps(plan);
-  assert.equal(styles.get('hallway:--layer'), '0');
-  assert.equal(styles.get('stairs:--layer'), '1');
-  assert.equal(lower.dataset.layer, '0');
-  assert.equal(upper.dataset.layer, '1');
+  assert.equal(styles.get("hallway:--layer"), "0");
+  assert.equal(styles.get("stairs:--layer"), "1");
+  assert.equal(lower.dataset.layer, "0");
+  assert.equal(upper.dataset.layer, "1");
 });

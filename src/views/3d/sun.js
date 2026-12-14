@@ -24,10 +24,16 @@ const FloorPlan3DSun = {
       .split(":")
       .map(Number);
     const season = solar.season ?? "equinox";
-    const date = solar.dates?.[season] ?? solar.date ?? this.seasonDates[season] ?? this.seasonDates.equinox;
+    const date =
+      solar.dates?.[season] ??
+      solar.date ??
+      this.seasonDates[season] ??
+      this.seasonDates.equinox;
     const utcOffset = Number(solar.utc_offset ?? -3);
     if (
-      ![latitude, longitude, hours, minutes, utcOffset].every(Number.isFinite) ||
+      ![latitude, longitude, hours, minutes, utcOffset].every(
+        Number.isFinite,
+      ) ||
       Math.abs(latitude) > 90 ||
       Math.abs(longitude) > 180
     ) {
@@ -36,7 +42,9 @@ const FloorPlan3DSun = {
 
     // NOAA's compact solar-position equations, using the configured local time
     // and UTC offset. Azimuth is measured clockwise from true north.
-    const localDate = new Date(`${date}T${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00Z`);
+    const localDate = new Date(
+      `${date}T${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00Z`,
+    );
     if (!Number.isFinite(localDate.getTime())) return null;
     const utcDate = new Date(localDate.getTime() - utcOffset * 60 * 60 * 1000);
     const julianDay = utcDate.getTime() / 86400000 + 2440587.5;
@@ -62,8 +70,7 @@ const FloorPlan3DSun = {
       23 +
       (26 +
         (21.448 -
-          century *
-            (46.815 + century * (0.00059 - century * 0.001813))) /
+          century * (46.815 + century * (0.00059 - century * 0.001813))) /
           60) /
         60;
     const obliquity = (meanObliquity + 0.00256 * Math.cos(omega)) * degrees;
@@ -76,7 +83,9 @@ const FloorPlan3DSun = {
       4 *
       ((y * Math.sin(2 * longitudeRadians) -
         2 * eccentricity * Math.sin(anomalyRadians) +
-        4 * eccentricity * y *
+        4 *
+          eccentricity *
+          y *
           Math.sin(anomalyRadians) *
           Math.cos(2 * longitudeRadians) -
         0.5 * y ** 2 * Math.sin(4 * longitudeRadians) -
@@ -87,7 +96,7 @@ const FloorPlan3DSun = {
       utcDate.getUTCMinutes() +
       utcDate.getUTCSeconds() / 60;
     const solarMinutes =
-      ((utcMinutes + equationOfTime + 4 * longitude + 1440) % 1440);
+      (utcMinutes + equationOfTime + 4 * longitude + 1440) % 1440;
     let hourAngle = solarMinutes / 4 - 180;
     if (hourAngle < -180) hourAngle += 360;
     const hourAngleRadians = hourAngle * degrees;
@@ -99,7 +108,7 @@ const FloorPlan3DSun = {
           Math.cos(hourAngleRadians),
     );
     const azimuth =
-      ((Math.atan2(
+      (Math.atan2(
         Math.sin(hourAngleRadians),
         Math.cos(hourAngleRadians) * Math.sin(latitudeRadians) -
           Math.tan(declination) * Math.cos(latitudeRadians),
@@ -107,7 +116,7 @@ const FloorPlan3DSun = {
         degrees +
         180 +
         360) %
-        360);
+      360;
     const localXAxisAzimuth =
       Number(terrainReference?.localXAxisAzimuth ?? 90) * degrees;
     const localYAxisAzimuth =
@@ -140,7 +149,8 @@ const FloorPlan3DSun = {
       (bounds.z0 + bounds.z1) / 2,
     );
     scene.add(target);
-    const distance = Math.max(bounds.x1 - bounds.x0, bounds.y1 - bounds.y0, 12) * 3;
+    const distance =
+      Math.max(bounds.x1 - bounds.x0, bounds.y1 - bounds.y0, 12) * 3;
     const sunlight = new THREE.DirectionalLight(0xfff1d2, 2.2);
     sunlight.position.set(
       target.position.x + position.direction[0] * distance,

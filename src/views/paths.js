@@ -1,20 +1,28 @@
 // biome-ignore lint/correctness/noUnusedVariables: consumed by main and the later classic 3D renderer script
 const FloorPlanPathView = {
   color(plan, path) {
-    return plan.themeColor(path.color ?? (path.type === "sidewalk" ? "#d8d2c6" : "#c8c3b5"));
+    return plan.themeColor(
+      path.color ?? (path.type === "sidewalk" ? "#d8d2c6" : "#c8c3b5"),
+    );
   },
 
   render(plan) {
     if (!plan.terrainLayer) return;
     const style = getComputedStyle(plan.root);
-    const offset = axis => parseFloat(style.getPropertyValue(`--building-offset-${axis}`)) || 0;
-    const x0 = offset("x"), y0 = offset("y");
-    const create = name => document.createElementNS("http://www.w3.org/2000/svg", name);
+    const offset = (axis) =>
+      parseFloat(style.getPropertyValue(`--building-offset-${axis}`)) || 0;
+    const x0 = offset("x"),
+      y0 = offset("y");
+    const create = (name) =>
+      document.createElementNS("http://www.w3.org/2000/svg", name);
     for (const path of plan.allPaths ?? []) {
       if (path.visible === false) continue;
       const polygon = create("polygon");
       polygon.dataset.path = path.id;
-      polygon.setAttribute("points", path.points.map(([x, y]) => `${x + x0},${y + y0}`).join(" "));
+      polygon.setAttribute(
+        "points",
+        path.points.map(([x, y]) => `${x + x0},${y + y0}`).join(" "),
+      );
       polygon.setAttribute("fill", this.color(plan, path));
       polygon.setAttribute("stroke", "#746e62");
       polygon.setAttribute("stroke-width", "0.04");
@@ -25,39 +33,60 @@ const FloorPlanPathView = {
     }
   },
 
-  render3D(plan, { THREE, scene, terrainProfile, buildingOffsetX = 0, buildingOffsetY = 0 }, surface) {
+  render3D(
+    plan,
+    { THREE, scene, terrainProfile, buildingOffsetX = 0, buildingOffsetY = 0 },
+    surface,
+  ) {
     for (const path of plan.allPaths ?? []) {
       if (path.visible === false) continue;
-      if (path.type === "fence" && path.centerline?.length === 2 && path.height > 0) {
+      if (
+        path.type === "fence" &&
+        path.centerline?.length === 2 &&
+        path.height > 0
+      ) {
         const [start, end] = path.centerline;
         const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
         if (length <= 1e-8) continue;
-        const terrainZ = (point) => FloorPlanTerrainGeometry.elevationAt(
-          terrainProfile, point[0] + buildingOffsetX, point[1] + buildingOffsetY,
-        ) ?? 0;
+        const terrainZ = (point) =>
+          FloorPlanTerrainGeometry.elevationAt(
+            terrainProfile,
+            point[0] + buildingOffsetX,
+            point[1] + buildingOffsetY,
+          ) ?? 0;
         const zStart = path.followsTerrain ? terrainZ(start) : (start[2] ?? 0);
         const zEnd = path.followsTerrain ? terrainZ(end) : (end[2] ?? 0);
         const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
         const baseAt = (along) => {
           const fraction = along / length;
           if (!path.followsTerrain) return zStart + (zEnd - zStart) * fraction;
-          const point = [start[0] + (end[0] - start[0]) * fraction,
-            start[1] + (end[1] - start[1]) * fraction];
+          const point = [
+            start[0] + (end[0] - start[0]) * fraction,
+            start[1] + (end[1] - start[1]) * fraction,
+          ];
           return terrainZ(point);
         };
         const fence = new THREE.Group();
         fence.name = path.label ?? path.id;
         fence.userData.domainId = path.id;
-        const material = new THREE.MeshStandardMaterial({ color: this.color(plan, path) });
+        const material = new THREE.MeshStandardMaterial({
+          color: this.color(plan, path),
+        });
         const depth = Math.max(path.thickness, 0.035);
         const railHeight = Math.min(0.08, path.height * 0.09);
         const postReveal = Math.min(0.16, path.height * 0.14);
         const boardDepth = Math.min(depth * 0.72, 0.055);
         const boardWidth = 0.045;
         const addBoard = (along, z, alongSize, verticalSize, across = 0) => {
-          const board = new THREE.Mesh(new THREE.BoxGeometry(boardDepth, alongSize, verticalSize), material);
-          board.position.set(start[0] + Math.cos(angle) * along - Math.sin(angle) * across,
-            start[1] + Math.sin(angle) * along + Math.cos(angle) * across, z);
+          const board = new THREE.Mesh(
+            new THREE.BoxGeometry(boardDepth, alongSize, verticalSize),
+            material,
+          );
+          board.position.set(
+            start[0] + Math.cos(angle) * along - Math.sin(angle) * across,
+            start[1] + Math.sin(angle) * along + Math.cos(angle) * across,
+            z,
+          );
           board.rotation.z = angle;
           board.castShadow = true;
           board.receiveShadow = true;
@@ -68,17 +97,28 @@ const FloorPlanPathView = {
         // including intermediate grid rows and diagonals, not just endpoint heights.
         const stations = Math.max(1, Math.ceil(length / 0.18));
         for (let index = 0; index < stations; index++) {
-          const along0 = index * length / stations;
-          const along1 = (index + 1) * length / stations;
+          const along0 = (index * length) / stations;
+          const along1 = ((index + 1) * length) / stations;
           const bottom0 = baseAt(along0);
           const bottom1 = baseAt(along1);
           const sectionLength = along1 - along0;
-          const sectionAngle = Math.atan2((end[1] - start[1]) / stations, (end[0] - start[0]) / stations);
-          for (const elevation of [railHeight / 2, path.height - postReveal - railHeight / 2]) {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(depth, sectionLength, railHeight), material);
-            rail.position.set(start[0] + Math.cos(angle) * (along0 + along1) / 2,
-              start[1] + Math.sin(angle) * (along0 + along1) / 2,
-              (bottom0 + bottom1) / 2 + elevation);
+          const sectionAngle = Math.atan2(
+            (end[1] - start[1]) / stations,
+            (end[0] - start[0]) / stations,
+          );
+          for (const elevation of [
+            railHeight / 2,
+            path.height - postReveal - railHeight / 2,
+          ]) {
+            const rail = new THREE.Mesh(
+              new THREE.BoxGeometry(depth, sectionLength, railHeight),
+              material,
+            );
+            rail.position.set(
+              start[0] + (Math.cos(angle) * (along0 + along1)) / 2,
+              start[1] + (Math.sin(angle) * (along0 + along1)) / 2,
+              (bottom0 + bottom1) / 2 + elevation,
+            );
             rail.rotation.z = sectionAngle - Math.PI / 2;
             rail.castShadow = true;
             rail.receiveShadow = true;
@@ -86,7 +126,12 @@ const FloorPlanPathView = {
             fence.add(rail);
           }
           const along = (along0 + along1) / 2;
-          addBoard(along, baseAt(along) + path.height / 2, boardWidth, path.height);
+          addBoard(
+            along,
+            baseAt(along) + path.height / 2,
+            boardWidth,
+            path.height,
+          );
         }
         scene.add(fence);
         continue;
@@ -94,14 +139,20 @@ const FloorPlanPathView = {
       const faces = FloorPlanPaths.terrainFaces(path, surface);
       const positions = [];
       for (const face of FloorPlanPaths.solid(path, faces)) {
-        for (let i = 1; i < face.length - 1; i++) positions.push(...face[0], ...face[i], ...face[i + 1]);
+        for (let i = 1; i < face.length - 1; i++)
+          positions.push(...face[0], ...face[i], ...face[i + 1]);
       }
       const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(positions, 3),
+      );
       geometry.computeVertexNormals();
       const material = new THREE.MeshStandardMaterial({
         color: this.color(plan, path),
-        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.name = path.label ?? path.id;

@@ -7,11 +7,16 @@ const FloorPlanDom = {
         if (target.matches?.(".plan-wall")) {
           const title = target.getAttribute("title");
           if (title) target.dataset.wallTooltipTitle = title;
-          else if (!activeWalls.includes(target)) delete target.dataset.wallTooltipTitle;
+          else if (!activeWalls.includes(target))
+            delete target.dataset.wallTooltipTitle;
         }
       });
     });
-    observer.observe(plan.root, { subtree: true, attributes: true, attributeFilter: ["title"] });
+    observer.observe(plan.root, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["title"],
+    });
     const hide = () => {
       activeWalls.forEach((wall) => {
         wall.setAttribute("title", wall.dataset.wallTooltipTitle ?? "");
@@ -22,20 +27,34 @@ const FloorPlanDom = {
     plan.root.addEventListener("pointermove", (event) => {
       // Room fills and labels can sit above independent knee walls.
       // Inspect the full stack so every coincident wall remains identifiable.
-      const walls = document.elementsFromPoint(event.clientX, event.clientY)
-        .filter((element) => element.matches(".plan-wall") && plan.root.contains(element));
+      const walls = document
+        .elementsFromPoint(event.clientX, event.clientY)
+        .filter(
+          (element) =>
+            element.matches(".plan-wall") && plan.root.contains(element),
+        );
       if (plan.pointerPan || event.pointerType === "touch") {
         hide();
         return;
       }
-      const namedWalls = walls.filter((wall) => wall.dataset.wallTooltipTitle || wall.title);
-      const names = [...new Set(namedWalls.map((wall) => wall.dataset.wallTooltipTitle ??= wall.title).filter(Boolean))];
+      const namedWalls = walls.filter(
+        (wall) => wall.dataset.wallTooltipTitle || wall.title,
+      );
+      const names = [
+        ...new Set(
+          namedWalls
+            .map((wall) => (wall.dataset.wallTooltipTitle ??= wall.title))
+            .filter(Boolean),
+        ),
+      ];
       if (!names.length) {
         hide();
         return;
       }
-      if (namedWalls.some((wall) => !activeWalls.includes(wall)) ||
-          activeWalls.some((wall) => !namedWalls.includes(wall))) {
+      if (
+        namedWalls.some((wall) => !activeWalls.includes(wall)) ||
+        activeWalls.some((wall) => !namedWalls.includes(wall))
+      ) {
         hide();
         activeWalls = namedWalls;
         activeWalls.forEach((wall) => {
@@ -58,7 +77,14 @@ const FloorPlanDom = {
     window.addEventListener("resize", hide);
   },
 
-  applyStairAppearance(plan, element, geometry, range, ownerId, partId = geometry.id) {
+  applyStairAppearance(
+    plan,
+    element,
+    geometry,
+    range,
+    ownerId,
+    partId = geometry.id,
+  ) {
     const result = plan.stairAboveHeadroom?.get(ownerId);
     const part = result?.parts.get(partId);
     if (!result?.active || !part) {
@@ -67,17 +93,30 @@ const FloorPlanDom = {
     }
     const heightBackground = this.applyStairGradient(element, geometry, range);
     // Keep the elevation fill available when the headroom bands are disabled.
-    const rectangles = part.steps.map((step) => {
-      const x = (step.x - geometry.x) / geometry.w * 100;
-      const y = (step.y - geometry.y) / geometry.l * 100;
-      return `<rect x="${x}" y="${y}" width="${step.w / geometry.w * 100}" height="${step.l / geometry.l * 100}" fill="${FloorPlanStairHeadroom.aboveColor(step.minimum)}"/>`;
-    }).join("");
+    const rectangles = part.steps
+      .map((step) => {
+        const x = ((step.x - geometry.x) / geometry.w) * 100;
+        const y = ((step.y - geometry.y) / geometry.l) * 100;
+        return `<rect x="${x}" y="${y}" width="${(step.w / geometry.w) * 100}" height="${(step.l / geometry.l) * 100}" fill="${FloorPlanStairHeadroom.aboveColor(step.minimum)}"/>`;
+      })
+      .join("");
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">${rectangles}</svg>`;
-    element.style.setProperty("--stair-headroom-background", `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / 100% 100% no-repeat`);
-    element.style.setProperty("background", `var(--stair-headroom-background, ${heightBackground})`, "important");
+    element.style.setProperty(
+      "--stair-headroom-background",
+      `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / 100% 100% no-repeat`,
+    );
+    element.style.setProperty(
+      "background",
+      `var(--stair-headroom-background, ${heightBackground})`,
+      "important",
+    );
     element.dataset.stairGradient = "headroom";
-    if (geometry.h > 0) element.style.setProperty("--stair-step",
-      (geometry.stairAxis === "horizontal" ? geometry.w : geometry.l) / part.steps.length);
+    if (geometry.h > 0)
+      element.style.setProperty(
+        "--stair-step",
+        (geometry.stairAxis === "horizontal" ? geometry.w : geometry.l) /
+          part.steps.length,
+      );
     const minimum = Math.min(...part.steps.map((step) => step.minimum));
     element.title = Number.isFinite(minimum)
       ? `Altura livre mínima sobre ${geometry.h > 0 ? "o lance" : "o patamar"}: ${minimum.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} m`
@@ -85,29 +124,43 @@ const FloorPlanDom = {
   },
 
   applyStairGradient(element, geometry, range) {
-    const color = (z) => `color-mix(in srgb, var(--theme-circulation), var(--theme-stair-gradient-dark) ${
-      ((1 - FloorPlanGeometry.stairGradientRatio(z, range)) * 100).toFixed(4)}%)`;
+    const color = (z) =>
+      `color-mix(in srgb, var(--theme-circulation), var(--theme-stair-gradient-dark) ${(
+        (1 - FloorPlanGeometry.stairGradientRatio(z, range)) * 100
+      ).toFixed(4)}%)`;
     let background = color(geometry.z0);
     if (geometry.h > 0) {
       const { treads: count, rise } = FloorPlanGeometry.stairSteps(geometry);
-      const increasing = (geometry.stairDirection !== "reverse") === (geometry.stairRise !== "down");
+      const increasing =
+        (geometry.stairDirection !== "reverse") ===
+        (geometry.stairRise !== "down");
       const stops = Array.from({ length: count }, (_, index) => {
         const step = increasing ? index + 1 : count - index;
-        return `${color(geometry.z0 + rise * step)} ${index / count * 100}% ${(index + 1) / count * 100}%`;
+        return `${color(geometry.z0 + rise * step)} ${(index / count) * 100}% ${((index + 1) / count) * 100}%`;
       });
       background = `linear-gradient(to ${geometry.stairAxis === "horizontal" ? "right" : "bottom"}, ${stops.join(", ")})`;
-      element.style.setProperty("--stair-step", (geometry.stairAxis === "horizontal" ? geometry.w : geometry.l) / count);
+      element.style.setProperty(
+        "--stair-step",
+        (geometry.stairAxis === "horizontal" ? geometry.w : geometry.l) / count,
+      );
     }
     if (geometry.type === "solid-flared") {
       const horizontal = geometry.stairAxis === "horizontal";
-      const increasing = (geometry.stairDirection !== "reverse") === (geometry.stairRise !== "down");
+      const increasing =
+        (geometry.stairDirection !== "reverse") ===
+        (geometry.stairRise !== "down");
       const cross = horizontal ? geometry.l : geometry.w;
-      const layers = geometry.steps.widths.map((width, index) => {
-        const depth = 100 * (1 - index / geometry.steps.widths.length);
-        const size = 100 * width / cross;
-        const fill = color(geometry.z0 + geometry.h * (index + 1) / geometry.steps.widths.length);
-        return `linear-gradient(${fill}, ${fill}) ${horizontal ? (increasing ? "right center" : "left center") : (increasing ? "center bottom" : "center top")} / ${horizontal ? `${depth}% ${size}%` : `${size}% ${depth}%`} no-repeat`;
-      }).reverse();
+      const layers = geometry.steps.widths
+        .map((width, index) => {
+          const depth = 100 * (1 - index / geometry.steps.widths.length);
+          const size = (100 * width) / cross;
+          const fill = color(
+            geometry.z0 +
+              (geometry.h * (index + 1)) / geometry.steps.widths.length,
+          );
+          return `linear-gradient(${fill}, ${fill}) ${horizontal ? (increasing ? "right center" : "left center") : increasing ? "center bottom" : "center top"} / ${horizontal ? `${depth}% ${size}%` : `${size}% ${depth}%`} no-repeat`;
+        })
+        .reverse();
       background = layers.join(", ");
       element.dataset.stairType = "solid-flared";
       element.style.setProperty("clip-path", "none");
@@ -144,7 +197,8 @@ const FloorPlanDom = {
     const element = document.createElement("div");
     element.className = `plan-item plan-generated${room ? " room" : ""}${classes ? ` ${classes}` : ""}${visible === false ? " plan-hidden" : ""}`;
     if (data.type) element.dataset.itemType = data.type;
-    if (data.burners !== undefined) element.dataset.burners = String(data.burners);
+    if (data.burners !== undefined)
+      element.dataset.burners = String(data.burners);
     if (data.type === "round-table") {
       element.style.borderRadius = "50%";
     }
@@ -176,10 +230,20 @@ const FloorPlanDom = {
       arrow.setAttribute("aria-hidden", "true");
       element.append(arrow);
     }
-    if (classes.split(/\s+/).some((name) => ["stair-flight", "stair-landing"].includes(name))) {
+    if (
+      classes
+        .split(/\s+/)
+        .some((name) => ["stair-flight", "stair-landing"].includes(name))
+    ) {
       const sourceFloor = plan.roomFloorConfigs?.get(data.id);
       const base = Number(sourceFloor?.z0 ?? plan.currentFloorHeight);
-      this.applyStairAppearance(plan, element, normalized, FloorPlanGeometry.stairGradientRange(base, [normalized]), data.id);
+      this.applyStairAppearance(
+        plan,
+        element,
+        normalized,
+        FloorPlanGeometry.stairGradientRange(base, [normalized]),
+        data.id,
+      );
     }
     if (title) element.title = title;
     if (!room && showLabel && (label || title)) {
@@ -245,15 +309,24 @@ const FloorPlanDom = {
     const derived = room.derived === true;
     const firstClassStair = room.firstClassStair === true;
     const { container = plan.root } = room;
-    const resolved = !derived && plan.roomDefinitions?.get(room.id) === room
-      ? plan.getRoomGeometry(room.id)
-      : FloorPlanGeometryDomain.normalizeRoomGeometry(plan, room);
+    const resolved =
+      !derived && plan.roomDefinitions?.get(room.id) === room
+        ? plan.getRoomGeometry(room.id)
+        : FloorPlanGeometryDomain.normalizeRoomGeometry(plan, room);
     const parts = room.parts?.length ? resolved.normalizedParts : undefined;
-    const stairParts = parts?.filter((part) => String(part.classes ?? "").split(/\s+/)
-      .some((name) => ["stair-flight", "stair-landing"].includes(name))) ?? [];
+    const stairParts =
+      parts?.filter((part) =>
+        String(part.classes ?? "")
+          .split(/\s+/)
+          .some((name) => ["stair-flight", "stair-landing"].includes(name)),
+      ) ?? [];
     const sourceFloor = plan.roomFloorConfigs?.get(room.id);
-    const stairGradient = stairParts.length ? FloorPlanGeometry.stairGradientRange(
-      Number(sourceFloor?.z0 ?? plan.currentFloorHeight), stairParts) : null;
+    const stairGradient = stairParts.length
+      ? FloorPlanGeometry.stairGradientRange(
+          Number(sourceFloor?.z0 ?? plan.currentFloorHeight),
+          stairParts,
+        )
+      : null;
     const geometry = resolved.nominalGeometry;
     const roomData = parts?.length
       ? {
@@ -270,7 +343,10 @@ const FloorPlanDom = {
     element.nominalGeometry = resolved.nominalGeometry;
     if (derived) {
       element.dataset.derived = "true";
-      if (firstClassStair || room.classes?.split(/\s+/).includes("stair-flight"))
+      if (
+        firstClassStair ||
+        room.classes?.split(/\s+/).includes("stair-flight")
+      )
         element.dataset.spanningStair = "true";
     }
     element.allowedOverlaps = plan.normalizeOverlapTargets(room.overlaps);
@@ -306,9 +382,12 @@ const FloorPlanDom = {
         compound: true,
         label: room.id || room.label || "room",
       });
-      element.partReferences = new Map(parts.map((part) => [part.id,
-        FloorPlanGeometryBox.fromGeometry(part, { label: part.id }),
-      ]));
+      element.partReferences = new Map(
+        parts.map((part) => [
+          part.id,
+          FloorPlanGeometryBox.fromGeometry(part, { label: part.id }),
+        ]),
+      );
       parts.forEach((part) => {
         const partElement = document.createElement("div");
         const partClasses = part.classes || room.classes || "";
@@ -330,12 +409,26 @@ const FloorPlanDom = {
         partElement.style.setProperty("--z0", part.z0);
         partElement.style.setProperty("--z1", part.z1);
         partElement.style.setProperty("--h", part.h);
-        Object.assign(partElement, FloorPlanGeometryBox.fromGeometry(part, { label: part.id }));
+        Object.assign(
+          partElement,
+          FloorPlanGeometryBox.fromGeometry(part, { label: part.id }),
+        );
         const partColor = part.color ?? room.color;
         if (partColor)
           partElement.style.backgroundColor = plan.themeFillColor(partColor);
-        if (stairGradient && partClasses.split(/\s+/).some((name) => ["stair-flight", "stair-landing"].includes(name))) {
-          this.applyStairAppearance(plan, partElement, part, stairGradient, room.id);
+        if (
+          stairGradient &&
+          partClasses
+            .split(/\s+/)
+            .some((name) => ["stair-flight", "stair-landing"].includes(name))
+        ) {
+          this.applyStairAppearance(
+            plan,
+            partElement,
+            part,
+            stairGradient,
+            room.id,
+          );
         }
         if (partClasses.split(/\s+/).includes("stair-flight")) {
           partElement.dataset.stairAxis = part.stairAxis;
@@ -375,10 +468,15 @@ const FloorPlanDom = {
       element.style.border = "none";
       const surface = document.createElement("div");
       surface.className = "bay-window-floor";
-      surface.style.cssText = "position:absolute;inset:0;z-index:-1;background:var(--theme-room, #eee3c7);pointer-events:none";
-      surface.style.clipPath = `polygon(${polygon.map(([x, y]) => `${(x - geometry.x) / geometry.w * 100}% ${(y - geometry.y) / geometry.l * 100}%`).join(",")})`;
+      surface.style.cssText =
+        "position:absolute;inset:0;z-index:-1;background:var(--theme-room, #eee3c7);pointer-events:none";
+      surface.style.clipPath = `polygon(${polygon.map(([x, y]) => `${((x - geometry.x) / geometry.w) * 100}% ${((y - geometry.y) / geometry.l) * 100}%`).join(",")})`;
       element.prepend(surface);
-      element.geometryParts = resolved.normalizedParts.map(part => ({ ...part, overlapTargets: element.allowedOverlaps, overlayTargets: element.allowedOverlays }));
+      element.geometryParts = resolved.normalizedParts.map((part) => ({
+        ...part,
+        overlapTargets: element.allowedOverlaps,
+        overlayTargets: element.allowedOverlays,
+      }));
       element.area = () => FloorPlanGeometryOperations.area(polygon);
     }
     const roomDimensions = `${plan.formatMeters(element.w())}m × ${plan.formatMeters(element.l())}m`;

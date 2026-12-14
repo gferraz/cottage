@@ -1,15 +1,24 @@
 const FloorPlanAsciiExport = {
   layout(plan, { floorIds = null } = {}) {
-    const selectedFloors = floorIds && new Set(floorIds.map((id) => id ?? null));
+    const selectedFloors =
+      floorIds && new Set(floorIds.map((id) => id ?? null));
     const rooms = FloorPlanModel.roomEntries(plan)
-      .filter((entry) => !selectedFloors || selectedFloors.has(entry.floorId ?? null))
+      .filter(
+        (entry) => !selectedFloors || selectedFloors.has(entry.floorId ?? null),
+      )
       .map((entry) => entry.reference || entry);
-    const bounds = rooms.length ? {
-      x0: Math.min(...rooms.map((room) => room.x0())),
-      y0: Math.min(...rooms.map((room) => room.y0())),
-      width: Math.max(...rooms.map((room) => room.x1())) - Math.min(...rooms.map((room) => room.x0())),
-      height: Math.max(...rooms.map((room) => room.y1())) - Math.min(...rooms.map((room) => room.y0())),
-    } : null;
+    const bounds = rooms.length
+      ? {
+          x0: Math.min(...rooms.map((room) => room.x0())),
+          y0: Math.min(...rooms.map((room) => room.y0())),
+          width:
+            Math.max(...rooms.map((room) => room.x1())) -
+            Math.min(...rooms.map((room) => room.x0())),
+          height:
+            Math.max(...rooms.map((room) => room.y1())) -
+            Math.min(...rooms.map((room) => room.y0())),
+        }
+      : null;
     if (!bounds) return "(nenhum cômodo carregado)";
 
     const step = 0.25;
@@ -72,9 +81,14 @@ const FloorPlanAsciiExport = {
       const right = column(room.x1());
       const top = row(room.y0());
       const bottom = row(room.y1());
-      const walls = room.walls || Object.fromEntries(
-        ["top", "right", "bottom", "left"].map((side) => [side, room.wallState?.(side)]),
-      );
+      const walls =
+        room.walls ||
+        Object.fromEntries(
+          ["top", "right", "bottom", "left"].map((side) => [
+            side,
+            room.wallState?.(side),
+          ]),
+        );
       const horizontal = (y, state) => {
         for (let x = left; x <= right; x += 1) addHorizontal(x, y, state);
       };
@@ -109,10 +123,17 @@ const FloorPlanAsciiExport = {
       floors.findIndex((floor) => floor.id === plan.currentFloorId),
     );
     (plan.independentWalls?.values?.() ?? []).forEach((wall) => {
-      const wallFloorIndex = FloorPlanModel.independentWallFloorIndex(wall, floors);
-      if (selectedFloors
-        ? wallFloorIndex === null || !selectedFloors.has(floors[wallFloorIndex]?.id ?? null)
-        : wallFloorIndex !== activeFloorIndex) return;
+      const wallFloorIndex = FloorPlanModel.independentWallFloorIndex(
+        wall,
+        floors,
+      );
+      if (
+        selectedFloors
+          ? wallFloorIndex === null ||
+            !selectedFloors.has(floors[wallFloorIndex]?.id ?? null)
+          : wallFloorIndex !== activeFloorIndex
+      )
+        return;
       (wall.path?.points ?? []).slice(0, -1).forEach((from, index) => {
         const to = wall.path.points[index + 1];
         const x0 = column(from[0]);
@@ -143,65 +164,69 @@ const FloorPlanAsciiExport = {
 
     const roomById = new Map(rooms.map((room) => [room.id, room]));
     FloorPlanOpenings.rendered(plan, { active: !selectedFloors })
-      .filter((entry) => entry.type !== "window" &&
-        (!selectedFloors || selectedFloors.has(entry.floorId ?? null))).forEach((opening) => {
-      const room = roomById.get(opening.roomId);
-      if (!room) return;
-      const wall = opening.wall;
-      const start = opening.position;
-      const end = start + opening.w;
-      const horizontal = wall === "top" || wall === "bottom";
-      const startPoint = horizontal ? room.x0() : room.y0();
-      const from = Math.round(
-        (startPoint + start - (horizontal ? bounds.x0 : bounds.y0)) / step,
-      );
-      const to = Math.round(
-        (startPoint + end - (horizontal ? bounds.x0 : bounds.y0)) / step,
-      );
-      const fixed = horizontal
-        ? row(wall === "top" ? room.y0() : room.y1())
-        : column(wall === "left" ? room.x0() : room.x1());
-      for (let position = from; position <= to; position += 1) {
-        if (horizontal) {
-          grid[fixed][position].mask = 0;
-          grid[fixed][position].character = " ";
-        } else {
-          grid[position][fixed].mask = 0;
-          grid[position][fixed].character = " ";
+      .filter(
+        (entry) =>
+          entry.type !== "window" &&
+          (!selectedFloors || selectedFloors.has(entry.floorId ?? null)),
+      )
+      .forEach((opening) => {
+        const room = roomById.get(opening.roomId);
+        if (!room) return;
+        const wall = opening.wall;
+        const start = opening.position;
+        const end = start + opening.w;
+        const horizontal = wall === "top" || wall === "bottom";
+        const startPoint = horizontal ? room.x0() : room.y0();
+        const from = Math.round(
+          (startPoint + start - (horizontal ? bounds.x0 : bounds.y0)) / step,
+        );
+        const to = Math.round(
+          (startPoint + end - (horizontal ? bounds.x0 : bounds.y0)) / step,
+        );
+        const fixed = horizontal
+          ? row(wall === "top" ? room.y0() : room.y1())
+          : column(wall === "left" ? room.x0() : room.x1());
+        for (let position = from; position <= to; position += 1) {
+          if (horizontal) {
+            grid[fixed][position].mask = 0;
+            grid[fixed][position].character = " ";
+          } else {
+            grid[position][fixed].mask = 0;
+            grid[position][fixed].character = " ";
+          }
         }
-      }
-      if (to > from) {
-        if (horizontal) {
-          remove(from - 1, fixed, directions.east);
-          remove(to + 1, fixed, directions.west);
-          const inward = wall === "top" ? directions.south : directions.north;
-          grid[fixed][from].mask =
-            wall === "top"
-              ? directions.south | directions.west
-              : directions.north | directions.west;
-          grid[fixed][to].mask =
-            wall === "top"
-              ? directions.south | directions.east
-              : directions.north | directions.east;
-          grid[fixed][from].mask |= inward;
-          grid[fixed][to].mask |= inward;
-        } else {
-          remove(fixed, from - 1, directions.south);
-          remove(fixed, to + 1, directions.north);
-          const inward = wall === "left" ? directions.east : directions.west;
-          grid[from][fixed].mask =
-            wall === "left"
-              ? directions.north | directions.east
-              : directions.north | directions.west;
-          grid[to][fixed].mask =
-            wall === "left"
-              ? directions.south | directions.east
-              : directions.south | directions.west;
-          grid[from][fixed].mask |= inward;
-          grid[to][fixed].mask |= inward;
+        if (to > from) {
+          if (horizontal) {
+            remove(from - 1, fixed, directions.east);
+            remove(to + 1, fixed, directions.west);
+            const inward = wall === "top" ? directions.south : directions.north;
+            grid[fixed][from].mask =
+              wall === "top"
+                ? directions.south | directions.west
+                : directions.north | directions.west;
+            grid[fixed][to].mask =
+              wall === "top"
+                ? directions.south | directions.east
+                : directions.north | directions.east;
+            grid[fixed][from].mask |= inward;
+            grid[fixed][to].mask |= inward;
+          } else {
+            remove(fixed, from - 1, directions.south);
+            remove(fixed, to + 1, directions.north);
+            const inward = wall === "left" ? directions.east : directions.west;
+            grid[from][fixed].mask =
+              wall === "left"
+                ? directions.north | directions.east
+                : directions.north | directions.west;
+            grid[to][fixed].mask =
+              wall === "left"
+                ? directions.south | directions.east
+                : directions.south | directions.west;
+            grid[from][fixed].mask |= inward;
+            grid[to][fixed].mask |= inward;
+          }
         }
-      }
-    });
+      });
 
     return grid
       .map((line) =>
@@ -220,7 +245,6 @@ const FloorPlanAsciiExport = {
       )
       .join("\n");
   },
-
 };
 
 window.FloorPlanAsciiExport = FloorPlanAsciiExport;

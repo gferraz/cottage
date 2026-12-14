@@ -6,13 +6,17 @@
 const FloorPlanGeometryBox = {
   // Nominal envelope only: rotation is retained on the parts, not applied here.
   envelope(parts) {
-    if (!parts.length) throw new Error("O envelope precisa de pelo menos uma parte");
+    if (!parts.length)
+      throw new Error("O envelope precisa de pelo menos uma parte");
     const x = Math.min(...parts.map((part) => part.x));
     const y = Math.min(...parts.map((part) => part.y));
     const z0 = Math.min(...parts.map((part) => part.z0));
     const z1 = Math.max(...parts.map((part) => part.z1));
     return {
-      x, y, z0, z1,
+      x,
+      y,
+      z0,
+      z1,
       w: Math.max(...parts.map((part) => part.x + part.w)) - x,
       l: Math.max(...parts.map((part) => part.y + part.l)) - y,
       h: z1 - z0,
@@ -49,11 +53,19 @@ const FloorPlanGeometryBox = {
 
     if (typeof target.x0 !== "function" && target.x !== undefined)
       target.x0 = () => Number(target.x);
-    if (typeof target.x1 !== "function" && target.x !== undefined && target.w !== undefined)
+    if (
+      typeof target.x1 !== "function" &&
+      target.x !== undefined &&
+      target.w !== undefined
+    )
       target.x1 = () => Number(target.x) + Number(target.w);
     if (typeof target.y0 !== "function" && target.y !== undefined)
       target.y0 = () => Number(target.y);
-    if (typeof target.y1 !== "function" && target.y !== undefined && target.l !== undefined)
+    if (
+      typeof target.y1 !== "function" &&
+      target.y !== undefined &&
+      target.l !== undefined
+    )
       target.y1 = () => Number(target.y) + Number(target.l);
     target.bounds ??= () => {
       const x0 = value("x0", 0);

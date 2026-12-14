@@ -25,7 +25,10 @@ window.FloorPlanCatalog = {
     neutral: "#d8d8d8",
     item: "#b8b9b6",
   },
-  items: typeof module === "object" && module.exports ? require("../../lib/items.json") : {},
+  items:
+    typeof module === "object" && module.exports
+      ? require("../../lib/items.json")
+      : {},
   openings: {
     door: { w: 0.8, z0: 0, h: 2.1 },
     opening: { w: 1.0, z0: 0, h: 2.1 },
@@ -34,9 +37,12 @@ window.FloorPlanCatalog = {
 };
 
 if (!(typeof module === "object" && module.exports)) {
-  window.FloorPlanItemLibraryReady = fetch("../lib/items.json?v=stair-railing-offwhite-20261208")
+  window.FloorPlanItemLibraryReady = fetch(
+    "../lib/items.json?v=stair-railing-offwhite-20261208",
+  )
     .then((response) => {
-      if (!response.ok) throw new Error(`Biblioteca de itens: HTTP ${response.status}`);
+      if (!response.ok)
+        throw new Error(`Biblioteca de itens: HTTP ${response.status}`);
       return response.json();
     })
     .then((items) => {

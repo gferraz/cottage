@@ -11,8 +11,15 @@ globalThis.window = globalThis;
 // nodeSafe means the classic script can be evaluated in Node. It does not
 // promise that every method is DOM-free; callers provide a DOM fixture when
 // invoking methods that use browser APIs.
-const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/module-manifest.json"), "utf8"));
-const loadedModules = manifest.filter((entry) => entry.nodeSafe).map(({ src }) => src.split("?")[0]);
+const manifest = JSON.parse(
+  fs.readFileSync(
+    path.resolve(__dirname, "../../src/module-manifest.json"),
+    "utf8",
+  ),
+);
+const loadedModules = manifest
+  .filter((entry) => entry.nodeSafe)
+  .map(({ src }) => src.split("?")[0]);
 
 // Run the manifest's Node-safe classic scripts in browser order; the browser
 // loader and portable build consume the same manifest.

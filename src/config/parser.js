@@ -4,7 +4,9 @@ const FloorPlanParser = {
 
   location(value, property) {
     if (!value || typeof value !== "object") return;
-    return property === undefined ? this.locations.get(value) : this.propertyLocations.get(value)?.get(property);
+    return property === undefined
+      ? this.locations.get(value)
+      : this.propertyLocations.get(value)?.get(property);
   },
 
   copyLocation(source, target) {
@@ -15,7 +17,7 @@ const FloorPlanParser = {
     return target;
   },
 
-  copyMetadata(source, target, transform = value => value) {
+  copyMetadata(source, target, transform = (value) => value) {
     for (const key of Object.getOwnPropertySymbols(source)) {
       const descriptor = Object.getOwnPropertyDescriptor(source, key);
       if ("value" in descriptor) descriptor.value = transform(descriptor.value);
@@ -26,9 +28,12 @@ const FloorPlanParser = {
 
   cloneWithMetadata(value) {
     if (!value || typeof value !== "object") return value;
-    const clone = child => this.cloneWithMetadata(child);
-    const result = Array.isArray(value) ? value.map(clone)
-      : Object.fromEntries(Object.entries(value).map(([key, child]) => [key, clone(child)]));
+    const clone = (child) => this.cloneWithMetadata(child);
+    const result = Array.isArray(value)
+      ? value.map(clone)
+      : Object.fromEntries(
+          Object.entries(value).map(([key, child]) => [key, clone(child)]),
+        );
     return this.copyMetadata(value, result, clone);
   },
 
@@ -58,7 +63,12 @@ const FloorPlanParser = {
     let activePath = "";
     const locationAt = (offset, path) => {
       const lines = source.slice(0, offset).split("\n");
-      return { file: filename, line: lines.length, column: lines.at(-1).length + 1, path };
+      return {
+        file: filename,
+        line: lines.length,
+        column: lines.at(-1).length + 1,
+        path,
+      };
     };
     const fail = (message) => {
       const location = locationAt(index, activePath);
@@ -91,10 +101,19 @@ const FloorPlanParser = {
         }
         if (index >= source.length) fail("unterminated string");
         const escaped = source[index++];
-        const escapes = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v" };
+        const escapes = {
+          n: "\n",
+          r: "\r",
+          t: "\t",
+          b: "\b",
+          f: "\f",
+          v: "\v",
+        };
         if (escapes[escaped] !== undefined) value += escapes[escaped];
         else if (escaped === "u") {
-          value += String.fromCharCode(Number.parseInt(source.slice(index, index + 4), 16));
+          value += String.fromCharCode(
+            Number.parseInt(source.slice(index, index + 4), 16),
+          );
           index += 4;
         } else value += escaped;
       }
@@ -117,7 +136,11 @@ const FloorPlanParser = {
         return value;
       }
       if (character === '"' || character === "'") return parseString(character);
-      const token = source.slice(index).match(/^(?:[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|true|false|null|NaN|Infinity)/)?.[0];
+      const token = source
+        .slice(index)
+        .match(
+          /^(?:[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|true|false|null|NaN|Infinity)/,
+        )?.[0];
       if (!token) fail("expected a value");
       index += token.length;
       if (token === "true") return true;
@@ -151,9 +174,10 @@ const FloorPlanParser = {
       skipSpace();
       while (source[index] !== "}") {
         const propertyStart = index;
-        const key = source[index] === '"' || source[index] === "'"
-          ? parseString(source[index])
-          : parseIdentifier();
+        const key =
+          source[index] === '"' || source[index] === "'"
+            ? parseString(source[index])
+            : parseIdentifier();
         skipSpace();
         if (source[index] !== ":") fail("expected ':'");
         index += 1;

@@ -8,18 +8,32 @@ const FloorPlan3DWalls = {
       try {
         const sourceWallId = wall.sourceWallId || wall.id;
         const wallOpenings = openingsByWall.get(sourceWallId) || [];
-        const ownedOpenings = wall.pathSegment === undefined
-          ? wallOpenings
-          : wallOpenings.filter((opening) => opening.wallSegment === wall.pathSegment);
-        const openings = [...ownedOpenings, ...FloorPlanWallGeometry.coincidentOpeningCuts(wall,
-          renderedOpenings)];
+        const ownedOpenings =
+          wall.pathSegment === undefined
+            ? wallOpenings
+            : wallOpenings.filter(
+                (opening) => opening.wallSegment === wall.pathSegment,
+              );
+        const openings = [
+          ...ownedOpenings,
+          ...FloorPlanWallGeometry.coincidentOpeningCuts(
+            wall,
+            renderedOpenings,
+          ),
+        ];
         const material = wall.color
           ? new context.THREE.MeshLambertMaterial({
               color: plan.themeFillColor(wall.color),
               side: context.THREE.DoubleSide,
             })
           : context.wallMaterial;
-        this.renderRoomWall({ ...context, wall, openings, material, roofLimits });
+        this.renderRoomWall({
+          ...context,
+          wall,
+          openings,
+          material,
+          roofLimits,
+        });
       } catch (error) {
         context.reportInvalid("parede", wall.id, error);
       }
@@ -30,11 +44,19 @@ const FloorPlan3DWalls = {
     const handle = FloorPlanOpenings.doorHandle(opening);
     const material = new THREE.MeshLambertMaterial({ color: "#655d54" });
     const add = (along, across, elevation, length, depth, height) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(
-        alongX ? length : depth, alongX ? depth : length, height,
-      ), material);
-      mesh.position.set(alongX ? along : wall.from[0] + across,
-        alongX ? wall.from[1] + across : along, elevation);
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(
+          alongX ? length : depth,
+          alongX ? depth : length,
+          height,
+        ),
+        material,
+      );
+      mesh.position.set(
+        alongX ? along : wall.from[0] + across,
+        alongX ? wall.from[1] + across : along,
+        elevation,
+      );
       mesh.userData.domainId = opening.id;
       mesh.userData.doorHandle = true;
       mesh.castShadow = true;
@@ -43,16 +65,29 @@ const FloorPlan3DWalls = {
     for (const face of [-1, 1]) {
       // A short spindle lifts the lever clear of the 4 cm door leaf.
       add(handle.start, face * 0.035, handle.z, 0.025, 0.03, 0.025);
-      add((handle.start + handle.end) / 2, face * 0.055, handle.z,
-        Math.abs(handle.end - handle.start), 0.018, 0.018);
+      add(
+        (handle.start + handle.end) / 2,
+        face * 0.055,
+        handle.z,
+        Math.abs(handle.end - handle.start),
+        0.018,
+        0.018,
+      );
     }
   },
 
   renderWindowGrid({ THREE, scene, opening, part, wall, alongX }) {
-    const { glazing: { columns, rows }, framing } = FloorPlanOpeningDefinitions.windowAppearance(opening);
+    const {
+      glazing: { columns, rows },
+      framing,
+    } = FloorPlanOpeningDefinitions.windowAppearance(opening);
     if (columns === 1 && rows === 1) return;
     const material = new THREE.MeshLambertMaterial({ color: framing.color });
-    const thickness = Math.min(framing.mullion, part.w / columns / 5, part.h / rows / 5);
+    const thickness = Math.min(
+      framing.mullion,
+      part.w / columns / 5,
+      part.h / rows / 5,
+    );
     const frameWidth = Math.min(framing.frame, part.w / 5, part.h / 5);
     const bars = [
       [0, part.h / 2, frameWidth, part.h],
@@ -61,9 +96,14 @@ const FloorPlan3DWalls = {
       [part.w / 2, part.h, part.w, frameWidth],
     ];
     const add = (offset, elevation, width, height) => {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(
-        alongX ? width : 0.06, alongX ? 0.06 : width, height,
-      ), material);
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(
+          alongX ? width : 0.06,
+          alongX ? 0.06 : width,
+          height,
+        ),
+        material,
+      );
       bar.position.set(
         alongX ? part.x + offset : wall.from[0],
         alongX ? wall.from[1] : part.y + offset,
@@ -78,28 +118,52 @@ const FloorPlan3DWalls = {
       add(offset, elevation, width, height);
     });
     for (let column = 1; column < columns; column += 1) {
-      add(part.w * column / columns, part.h / 2, thickness, part.h);
+      add((part.w * column) / columns, part.h / 2, thickness, part.h);
     }
     for (let row = 1; row < rows; row += 1) {
-      add(part.w / 2, part.h * row / rows, part.w, thickness);
+      add(part.w / 2, (part.h * row) / rows, part.w, thickness);
     }
   },
 
   renderRoomWall({
-    plan, THREE, scene, wall, openings, material, wallLineMaterial,
-    terrainProfile, buildingOffsetX, buildingOffsetY,
-    windowMaterial, doorMaterial, finite, reportInvalid, roofLimits,
+    plan,
+    THREE,
+    scene,
+    wall,
+    openings,
+    material,
+    wallLineMaterial,
+    terrainProfile,
+    buildingOffsetX,
+    buildingOffsetY,
+    windowMaterial,
+    doorMaterial,
+    finite,
+    reportInvalid,
+    roofLimits,
   }) {
     roofLimits = FloorPlanWallGeometry.roofLimitsForWall(roofLimits, wall);
     const diagonal = wall.axis === "path";
-    const angle = diagonal ? Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0]) : 0;
-    const [x0, y0, z0] = diagonal ? [0, -wall.thickness / 2, wall.z0] : wall.pos;
+    const angle = diagonal
+      ? Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0])
+      : 0;
+    const [x0, y0, z0] = diagonal
+      ? [0, -wall.thickness / 2, wall.z0]
+      : wall.pos;
     const [width, depth, height] = diagonal
-      ? [Math.hypot(wall.to[0] - wall.from[0], wall.to[1] - wall.from[1]), wall.thickness, wall.h]
+      ? [
+          Math.hypot(wall.to[0] - wall.from[0], wall.to[1] - wall.from[1]),
+          wall.thickness,
+          wall.h,
+        ]
       : wall.size;
     const alongX = diagonal || wall.axis === "x";
     const length = alongX ? width : depth;
-    if (!finite(x0, y0, z0, width, depth, height, length) || length <= 0 || height <= 0) {
+    if (
+      !finite(x0, y0, z0, width, depth, height, length) ||
+      length <= 0 ||
+      height <= 0
+    ) {
       reportInvalid("parede", wall.id);
       return;
     }
@@ -141,19 +205,26 @@ const FloorPlan3DWalls = {
 
     // Divide around opening edges before clipping; every piece remains a closed
     // convex solid, including openings that reach the sloping roof.
-    const holes = shape.holes.map((hole) => hole.getPoints()).map((points) => ({
-      x0: Math.min(...points.map((point) => point.x)),
-      x1: Math.max(...points.map((point) => point.x)),
-      z0: Math.min(...points.map((point) => point.y)),
-      z1: Math.max(...points.map((point) => point.y)),
-    }));
-    const cuts = [...new Set([0, length, ...holes.flatMap((hole) => [hole.x0, hole.x1])])].sort((a, b) => a - b);
+    const holes = shape.holes
+      .map((hole) => hole.getPoints())
+      .map((points) => ({
+        x0: Math.min(...points.map((point) => point.x)),
+        x1: Math.max(...points.map((point) => point.x)),
+        z0: Math.min(...points.map((point) => point.y)),
+        z1: Math.max(...points.map((point) => point.y)),
+      }));
+    const cuts = [
+      ...new Set([0, length, ...holes.flatMap((hole) => [hole.x0, hole.x1])]),
+    ].sort((a, b) => a - b);
     const vertices = [];
     const wallSolids = [];
     const slabVertices = new Map();
     for (let i = 0; i < cuts.length - 1; i += 1) {
-      const start = cuts[i], end = cuts[i + 1];
-      const active = holes.filter((hole) => hole.x0 < end && hole.x1 > start).sort((a, b) => a.z0 - b.z0);
+      const start = cuts[i],
+        end = cuts[i + 1];
+      const active = holes
+        .filter((hole) => hole.x0 < end && hole.x1 > start)
+        .sort((a, b) => a.z0 - b.z0);
       let bottom = 0;
       const bands = [];
       active.forEach((hole) => {
@@ -163,67 +234,116 @@ const FloorPlan3DWalls = {
       if (bottom < height) bands.push([bottom, height]);
       bands.forEach(([low, high]) => {
         const faces = FloorPlanWallGeometry.boxFaces(
-          alongX ? x0 + start : x0, alongX ? y0 : y0 + start, z0 + low,
-          alongX ? x0 + end : x0 + width, alongX ? y0 + depth : y0 + end, z0 + high,
+          alongX ? x0 + start : x0,
+          alongX ? y0 : y0 + start,
+          z0 + low,
+          alongX ? x0 + end : x0 + width,
+          alongX ? y0 + depth : y0 + end,
+          z0 + high,
         );
-        const worldFaces = diagonal ? faces.map((face) => face.map(([x, y, z]) => [
-          wall.from[0] + x * Math.cos(angle) - y * Math.sin(angle),
-          wall.from[1] + x * Math.sin(angle) + y * Math.cos(angle), z,
-        ])) : faces;
-        const solids = FloorPlanWallGeometry.wallSolids(worldFaces, roofLimits, wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane);
-        const visibleSolids = wall.base === "terrain" ? solids.flatMap((solid) =>
-          FloorPlanWallGeometry.terrainSolids(solid, terrainProfile, { x: buildingOffsetX, y: buildingOffsetY })) : solids;
+        const worldFaces = diagonal
+          ? faces.map((face) =>
+              face.map(([x, y, z]) => [
+                wall.from[0] + x * Math.cos(angle) - y * Math.sin(angle),
+                wall.from[1] + x * Math.sin(angle) + y * Math.cos(angle),
+                z,
+              ]),
+            )
+          : faces;
+        const solids = FloorPlanWallGeometry.wallSolids(
+          worldFaces,
+          roofLimits,
+          wall.roofOnly,
+          wall.undersideLimits,
+          wall.thickness,
+          wall.basePlane,
+        );
+        const visibleSolids =
+          wall.base === "terrain"
+            ? solids.flatMap((solid) =>
+                FloorPlanWallGeometry.terrainSolids(solid, terrainProfile, {
+                  x: buildingOffsetX,
+                  y: buildingOffsetY,
+                }),
+              )
+            : solids;
         // Visibility toggles hide concrete without restoring intersecting walls.
-        const junction = FloorPlanWallGeometry.slabWallJunction(visibleSolids, plan.allSlabs, wall.thickness);
+        const junction = FloorPlanWallGeometry.slabWallJunction(
+          visibleSolids,
+          plan.allSlabs,
+          wall.thickness,
+        );
         for (const { slab, solids: extensions } of junction.extensions) {
-          if (plan.hiddenSlabs?.has(slab.key)
-            || (plan.selectedFloorIds && !plan.selectedFloorIds.has(String(slab.floorId)))
-            || (plan.visibleFloorConfigs && !plan.visibleFloorConfigs.some(floor => floor.id === slab.floorId))) continue;
+          if (
+            plan.hiddenSlabs?.has(slab.key) ||
+            (plan.selectedFloorIds &&
+              !plan.selectedFloorIds.has(String(slab.floorId))) ||
+            (plan.visibleFloorConfigs &&
+              !plan.visibleFloorConfigs.some(
+                (floor) => floor.id === slab.floorId,
+              ))
+          )
+            continue;
           if (!slabVertices.has(slab.key)) slabVertices.set(slab.key, []);
           const positions = slabVertices.get(slab.key);
           extensions.forEach((solid) => {
             solid.forEach((face) => {
-              for (let j = 1; j < face.length - 1; j += 1) positions.push(...face[0], ...face[j], ...face[j + 1]);
+              for (let j = 1; j < face.length - 1; j += 1)
+                positions.push(...face[0], ...face[j], ...face[j + 1]);
             });
           });
         }
         junction.walls.forEach((solid) => {
           wallSolids.push(solid);
           solid.forEach((face) => {
-            for (let j = 1; j < face.length - 1; j += 1) vertices.push(...face[0], ...face[j], ...face[j + 1]);
+            for (let j = 1; j < face.length - 1; j += 1)
+              vertices.push(...face[0], ...face[j], ...face[j + 1]);
           });
         });
       });
     }
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(vertices, 3),
+    );
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData.domainId = wall.id;
-    if (wall.pathSegment !== undefined) mesh.userData.pathSegment = wall.pathSegment;
+    if (wall.pathSegment !== undefined)
+      mesh.userData.pathSegment = wall.pathSegment;
     mesh.renderOrder = 1;
     scene.add(mesh);
     for (const [key, positions] of slabVertices) {
       const concreteGeometry = new THREE.BufferGeometry();
-      concreteGeometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      concreteGeometry.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(positions, 3),
+      );
       concreteGeometry.computeVertexNormals();
-      const concrete = new THREE.Mesh(concreteGeometry,
-        new THREE.MeshLambertMaterial({ color: "#c9c5ba", side: THREE.DoubleSide }));
+      const concrete = new THREE.Mesh(
+        concreteGeometry,
+        new THREE.MeshLambertMaterial({
+          color: "#c9c5ba",
+          side: THREE.DoubleSide,
+        }),
+      );
       concrete.userData.domainId = key;
       concrete.castShadow = true;
       concrete.receiveShadow = true;
       scene.add(concrete);
     }
     const outlineGeometry = new THREE.BufferGeometry();
-    outlineGeometry.setAttribute("position", new THREE.Float32BufferAttribute(
-      FloorPlanWallGeometry.outlineSegments(wallSolids).flat(), 3,
-    ));
-    const outline = new THREE.LineSegments(
-      outlineGeometry,
-      wallLineMaterial,
+    outlineGeometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(
+        FloorPlanWallGeometry.outlineSegments(wallSolids).flat(),
+        3,
+      ),
     );
+    const outline = new THREE.LineSegments(outlineGeometry, wallLineMaterial);
     scene.add(outline);
 
     if (diagonal) {
@@ -233,8 +353,12 @@ const FloorPlan3DWalls = {
       group.rotation.z = angle;
       worldScene.add(group);
       scene = group;
-      openings = openings.map(opening => ({ ...opening,
-        element: opening.element ? { ...opening.element, x: opening.position, y: 0 } : null }));
+      openings = openings.map((opening) => ({
+        ...opening,
+        element: opening.element
+          ? { ...opening.element, x: opening.position, y: 0 }
+          : null,
+      }));
       wall = { ...wall, from: [0, 0, wall.z0] };
     }
     openings.forEach((opening) => {
@@ -247,8 +371,11 @@ const FloorPlan3DWalls = {
             alongX ? 0.04 : part.w,
             part.h,
           ),
-          part.kind === "frame" ? new THREE.MeshLambertMaterial({ color: "#78604b" })
-            : part.type === "window" ? windowMaterial : doorMaterial,
+          part.kind === "frame"
+            ? new THREE.MeshLambertMaterial({ color: "#78604b" })
+            : part.type === "window"
+              ? windowMaterial
+              : doorMaterial,
         );
         feature.position.set(
           alongX ? part.x + part.w / 2 : wall.from[0],
@@ -257,18 +384,32 @@ const FloorPlan3DWalls = {
         );
         feature.renderOrder = 9;
         scene.add(feature);
-        if (part.type === "window" && !opening.leaves) this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+        if (part.type === "window" && !opening.leaves)
+          this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
         if (part.type === "window" && opening.leaves) {
           this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
           const frame = new THREE.Mesh(
-            new THREE.BoxGeometry(alongX ? 0.025 : 0.04, alongX ? 0.04 : 0.025, part.h),
-            new THREE.MeshLambertMaterial({ color: FloorPlanOpeningDefinitions.windowAppearance(opening).framing.color }),
+            new THREE.BoxGeometry(
+              alongX ? 0.025 : 0.04,
+              alongX ? 0.04 : 0.025,
+              part.h,
+            ),
+            new THREE.MeshLambertMaterial({
+              color:
+                FloorPlanOpeningDefinitions.windowAppearance(opening).framing
+                  .color,
+            }),
           );
-          frame.position.set(alongX ? part.x : wall.from[0], alongX ? wall.from[1] : part.y, part.z0 + part.h / 2);
+          frame.position.set(
+            alongX ? part.x : wall.from[0],
+            alongX ? wall.from[1] : part.y,
+            part.z0 + part.h / 2,
+          );
           scene.add(frame);
         }
       }
-      if (opening.type === "door") this.renderDoorHandles({ THREE, scene, opening, wall, alongX });
+      if (opening.type === "door")
+        this.renderDoorHandles({ THREE, scene, opening, wall, alongX });
     });
   },
 };

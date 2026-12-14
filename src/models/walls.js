@@ -2,7 +2,12 @@ const FloorPlanWalls = {
   itemRoomBounds(plan, roomId, { ignoreStairId } = {}) {
     const room = plan.getRoomGeometry(roomId);
     const floor = plan.roomFloorConfigs.get(roomId);
-    const limits = { x0: room.x0(), x1: room.x1(), y0: room.y0(), y1: room.y1() };
+    const limits = {
+      x0: room.x0(),
+      x1: room.x1(),
+      y0: room.y0(),
+      y1: room.y1(),
+    };
     const inset = { x0: 0, x1: 0, y0: 0, y1: 0 };
     const epsilon = 1e-8;
     const addSegment = (from, to, thickness) => {
@@ -15,8 +20,12 @@ const FloorPlanWalls = {
       const high = axis === 0 ? "x1" : "y1";
       const alongLow = along === 0 ? limits.x0 : limits.y0;
       const alongHigh = along === 0 ? limits.x1 : limits.y1;
-      if (Math.min(Math.max(from[along], to[along]), alongHigh) -
-          Math.max(Math.min(from[along], to[along]), alongLow) <= epsilon) return;
+      if (
+        Math.min(Math.max(from[along], to[along]), alongHigh) -
+          Math.max(Math.min(from[along], to[along]), alongLow) <=
+        epsilon
+      )
+        return;
       for (const key of [low, high]) {
         if (Math.abs(from[axis] - limits[key]) < epsilon)
           inset[key] = Math.max(inset[key], thickness / 2);
@@ -25,15 +34,40 @@ const FloorPlanWalls = {
     // Include shared walls owned by neighbouring rooms, but never virtual walls.
     plan.roomDefinitions.forEach((definition, id) => {
       if (ignoreStairId && plan.stairDefinitions?.has(id)) return;
-      if (ignoreStairId && FloorPlanStairPath.dependsOnStair(plan, definition, ignoreStairId)) return;
-      if (plan.roomFloorConfigs.get(id) !== floor || plan.invalidRoomIds.has(id)) return;
+      if (
+        ignoreStairId &&
+        FloorPlanStairPath.dependsOnStair(plan, definition, ignoreStairId)
+      )
+        return;
+      if (
+        plan.roomFloorConfigs.get(id) !== floor ||
+        plan.invalidRoomIds.has(id)
+      )
+        return;
       const geometry = plan.getRoomGeometry(id);
       const states = plan.normalizeWalls(definition.walls);
       const thickness = Number(plan.catalog.walls?.thickness ?? 0.12);
-      const x0 = geometry.x0(), x1 = geometry.x1(), y0 = geometry.y0(), y1 = geometry.y1();
+      const x0 = geometry.x0(),
+        x1 = geometry.x1(),
+        y0 = geometry.y0(),
+        y1 = geometry.y1();
       const sides = {
-        left: [[x0, y0], [x0, y1]], right: [[x1, y0], [x1, y1]],
-        top: [[x0, y0], [x1, y0]], bottom: [[x0, y1], [x1, y1]],
+        left: [
+          [x0, y0],
+          [x0, y1],
+        ],
+        right: [
+          [x1, y0],
+          [x1, y1],
+        ],
+        top: [
+          [x0, y0],
+          [x1, y0],
+        ],
+        bottom: [
+          [x0, y1],
+          [x1, y1],
+        ],
       };
       for (const [side, points] of Object.entries(sides))
         if (states[side] === "solid") addSegment(...points, thickness);
@@ -45,30 +79,55 @@ const FloorPlanWalls = {
       const definition = { ...(config.config?.walls ?? {}), ...source };
       if (ignoreStairId) {
         const stair = plan.stairDefinitions?.get(ignoreStairId);
-        const ownIds = new Set([ignoreStairId, ...(stair?.parts ?? []).map(part => part.id)]);
-        const references = JSON.stringify(source).match(/[A-Za-z_][\w-]*(?=\.)/g) ?? [];
-        if (references.some(id => ownIds.has(id))) continue;
+        const ownIds = new Set([
+          ignoreStairId,
+          ...(stair?.parts ?? []).map((part) => part.id),
+        ]);
+        const references =
+          JSON.stringify(source).match(/[A-Za-z_][\w-]*(?=\.)/g) ?? [];
+        if (references.some((id) => ownIds.has(id))) continue;
       }
-      if (definition.scope && definition.scope !== floor?.id &&
-          plan.roomFloorConfigs.get(definition.scope) !== floor) continue;
+      if (
+        definition.scope &&
+        definition.scope !== floor?.id &&
+        plan.roomFloorConfigs.get(definition.scope) !== floor
+      )
+        continue;
       const wall = plan.independentWalls?.get(source.id);
-      if (wall && (wall.z1 <= Number(floor?.z0 ?? 0) + epsilon ||
-          wall.z0 >= Number(floor?.z0 ?? 0) + Number(floor?.h ?? 3))) continue;
+      if (
+        wall &&
+        (wall.z1 <= Number(floor?.z0 ?? 0) + epsilon ||
+          wall.z0 >= Number(floor?.z0 ?? 0) + Number(floor?.h ?? 3))
+      )
+        continue;
       if (!wall) {
         // During preparation, a wall's height can depend on this very item.
         // Only evaluate independent floor/numeric levels at this point.
         const floorLevel = (value) => {
           if (value === undefined) return null;
           const ids = String(value).match(/[A-Za-z_][\w-]*(?=\.)/g) ?? [];
-          if (ids.some((id) => !(config.floors ?? [config]).some((entry) => entry.id === id))) return null;
+          if (
+            ids.some(
+              (id) =>
+                !(config.floors ?? [config]).some((entry) => entry.id === id),
+            )
+          )
+            return null;
           return plan.resolve(value);
         };
         const top = floorLevel(this.topLevel(definition.top));
         const base = floorLevel(definition.base?.level);
         if (top !== null && top <= Number(floor?.z0 ?? 0) + epsilon) continue;
-        if (base !== null && base >= Number(floor?.z0 ?? 0) + Number(floor?.h ?? 3)) continue;
+        if (
+          base !== null &&
+          base >= Number(floor?.z0 ?? 0) + Number(floor?.h ?? 3)
+        )
+          continue;
       }
-      const points = definition.from !== undefined ? [definition.from, definition.to] : definition.path?.points;
+      const points =
+        definition.from !== undefined
+          ? [definition.from, definition.to]
+          : definition.path?.points;
       if (!points) continue;
       let origin = null;
       const resolved = points.map((point) => {
@@ -76,31 +135,53 @@ const FloorPlanWalls = {
         origin = { x0: result[0], y0: result[1] };
         return result;
       });
-      const thickness = Number(definition.thickness ?? plan.catalog.walls?.thickness ?? 0.12);
+      const thickness = Number(
+        definition.thickness ?? plan.catalog.walls?.thickness ?? 0.12,
+      );
       resolved.slice(0, -1).forEach((point, index) => {
         addSegment(point, resolved[index + 1], thickness);
       });
     }
-    const x = limits.x0 + inset.x0, y = limits.y0 + inset.y0;
-    const w = limits.x1 - inset.x1 - x, l = limits.y1 - inset.y1 - y;
-    if (w <= 0 || l <= 0) throw new Error(`Espessura das paredes elimina a área interna de ${roomId}`);
+    const x = limits.x0 + inset.x0,
+      y = limits.y0 + inset.y0;
+    const w = limits.x1 - inset.x1 - x,
+      l = limits.y1 - inset.y1 - y;
+    if (w <= 0 || l <= 0)
+      throw new Error(
+        `Espessura das paredes elimina a área interna de ${roomId}`,
+      );
     const bounds = FloorPlanGeometryBox.fromValues({ x, y, w, l });
-    bounds.area = () => room.geometryParts.reduce((total, part) => total +
-      Math.max(0, Math.min(x + w, part.x + part.w) - Math.max(x, part.x)) *
-      Math.max(0, Math.min(y + l, part.y + part.l) - Math.max(y, part.y)), 0);
+    bounds.area = () =>
+      room.geometryParts.reduce(
+        (total, part) =>
+          total +
+          Math.max(0, Math.min(x + w, part.x + part.w) - Math.max(x, part.x)) *
+            Math.max(0, Math.min(y + l, part.y + part.l) - Math.max(y, part.y)),
+        0,
+      );
     return bounds;
   },
   stairUndersidePlane(stair, offset = 0) {
     if (stair.type === "solid-flared") return [0, 0, 1, -stair.z0 + offset];
     const alongX = stair.stairAxis === "horizontal";
-    const increasing = (stair.stairDirection !== "reverse") === (stair.stairRise !== "down");
+    const increasing =
+      (stair.stairDirection !== "reverse") === (stair.stairRise !== "down");
     // With explicit risers the last rise belongs to the destination floor.
     // The inclined reference runs below the nosings of the actual treads.
-    const height = stair.risers === undefined ? stair.h
-      : stair.h - FloorPlanGeometry.stairSteps(stair).rise;
-    const slope = height / (alongX ? stair.w : stair.l) * (increasing ? 1 : -1);
-    const ax = alongX ? slope : 0, ay = alongX ? 0 : slope;
-    const intercept = stair.z0 + (increasing ? 0 : height) - ax * stair.x - ay * stair.y - offset;
+    const height =
+      stair.risers === undefined
+        ? stair.h
+        : stair.h - FloorPlanGeometry.stairSteps(stair).rise;
+    const slope =
+      (height / (alongX ? stair.w : stair.l)) * (increasing ? 1 : -1);
+    const ax = alongX ? slope : 0,
+      ay = alongX ? 0 : slope;
+    const intercept =
+      stair.z0 +
+      (increasing ? 0 : height) -
+      ax * stair.x -
+      ay * stair.y -
+      offset;
     return [-ax, -ay, 1, -intercept];
   },
 
@@ -108,83 +189,168 @@ const FloorPlanWalls = {
   // objects. Stair direction is resolved before building its inclined plane.
   topLevel(top) {
     if (typeof top === "number") return top;
-    if (typeof top === "string" && !/^[A-Za-z_][\w-]*$/.test(top.trim())) return top;
-    return top && typeof top === "object" && !Array.isArray(top) ? top.level : undefined;
+    if (typeof top === "string" && !/^[A-Za-z_][\w-]*$/.test(top.trim()))
+      return top;
+    return top && typeof top === "object" && !Array.isArray(top)
+      ? top.level
+      : undefined;
   },
 
   undersideLimits(plan, top, padding = 0) {
     // IDs are the public format. Keep the former object form readable for
     // previously saved plans; "roofs" selects all roofs; "roof" is its legacy alias.
-    if (["roofs", "roof"].includes(top) || this.topLevel(top) !== undefined) return [];
+    if (["roofs", "roof"].includes(top) || this.topLevel(top) !== undefined)
+      return [];
     if (typeof top === "string" || Array.isArray(top)) top = { under: top };
     if (!top || top.under === undefined) return [];
     const ids = Array.isArray(top.under) ? top.under : [top.under];
     const offset = plan.resolve(top.offset ?? 0);
-    if (!ids.length || ids.some((id) => typeof id !== "string" || !id.trim()) ||
-      !Number.isFinite(offset) || offset < 0) {
-      throw new Error("O limite inferior precisa de referências e offset não negativo");
+    if (
+      !ids.length ||
+      ids.some((id) => typeof id !== "string" || !id.trim()) ||
+      !Number.isFinite(offset) ||
+      offset < 0
+    ) {
+      throw new Error(
+        "O limite inferior precisa de referências e offset não negativo",
+      );
     }
     const floors = plan.currentConfig?.floors ?? [plan.currentConfig ?? {}];
     const limits = ids.flatMap((id) => {
-      const roof = [...(plan.currentConfig?.roofs ?? []), ...floors.flatMap((floor) =>
-        (floor.roofs ?? []).map((entry) => ({ ...entry, floorId: floor.id })))].find((entry) => entry.id === id);
+      const roof = [
+        ...(plan.currentConfig?.roofs ?? []),
+        ...floors.flatMap((floor) =>
+          (floor.roofs ?? []).map((entry) => ({ ...entry, floorId: floor.id })),
+        ),
+      ].find((entry) => entry.id === id);
       if (roof) {
-        const limits = this.roofLimits(plan, { ...plan.currentConfig, roofs: [roof],
-          ...(plan.currentConfig?.floors ? { floors: floors.map((floor) => ({ ...floor, roofs: [] })) } : {}),
+        const limits = this.roofLimits(plan, {
+          ...plan.currentConfig,
+          roofs: [roof],
+          ...(plan.currentConfig?.floors
+            ? { floors: floors.map((floor) => ({ ...floor, roofs: [] })) }
+            : {}),
         });
-        return limits.map((limit) => ({ ...limit, id, peakZ: limit.peakZ - offset,
-          bounds: limit.bounds.map(([a, b, c, d]) => [a, b, c, d - Math.hypot(a, b) * padding]),
-          slopes: limit.slopes.map(([a, b, c, d]) => [a, b, c, d + c * offset]) }));
+        return limits.map((limit) => ({
+          ...limit,
+          id,
+          peakZ: limit.peakZ - offset,
+          bounds: limit.bounds.map(([a, b, c, d]) => [
+            a,
+            b,
+            c,
+            d - Math.hypot(a, b) * padding,
+          ]),
+          slopes: limit.slopes.map(([a, b, c, d]) => [a, b, c, d + c * offset]),
+        }));
       }
       const owner = plan.partOwners?.get(id);
       const room = plan.roomDefinitions?.get(owner ?? id);
       if (room?.parts && !owner) {
-        return this.undersideLimits(plan, { under: room.parts.map((part) => part.id), offset }, padding);
+        return this.undersideLimits(
+          plan,
+          { under: room.parts.map((part) => part.id), offset },
+          padding,
+        );
       }
-      const definition = owner ? room.parts.find((part) => part.id === id) : room;
-      const floor = plan.roomFloorConfigs?.get(owner ?? id) ?? floors.find((entry) => (entry.rooms ?? []).includes(room)) ?? floors[0];
+      const definition = owner
+        ? room.parts.find((part) => part.id === id)
+        : room;
+      const floor =
+        plan.roomFloorConfigs?.get(owner ?? id) ??
+        floors.find((entry) => (entry.rooms ?? []).includes(room)) ??
+        floors[0];
       let geometry;
       if (definition) {
         geometry = plan.normalizeGeometryAtFloor(definition, floor);
       } else {
-        const itemFloor = floors.find((entry) => (entry.items ?? []).some((item) => item.id === id));
+        const itemFloor = floors.find((entry) =>
+          (entry.items ?? []).some((item) => item.id === id),
+        );
         const item = itemFloor?.items.find((entry) => entry.id === id);
-        if (item) geometry = plan.normalizeGeometryAtFloor(plan.resolveItemType(item), itemFloor);
+        if (item)
+          geometry = plan.normalizeGeometryAtFloor(
+            plan.resolveItemType(item),
+            itemFloor,
+          );
         else {
           const reference = plan.references?.get(id);
-          if (!reference?.geometry) throw new Error(`Objeto superior desconhecido: ${id}`);
+          if (!reference?.geometry)
+            throw new Error(`Objeto superior desconhecido: ${id}`);
           const box = reference.geometry();
-          geometry = { x: box.x0(), y: box.y0(), w: box.w(), l: box.l(), z0: box.z0(), h: box.h() };
+          geometry = {
+            x: box.x0(),
+            y: box.y0(),
+            w: box.w(),
+            l: box.l(),
+            z0: box.z0(),
+            h: box.h(),
+          };
         }
       }
       const { x, y, w, l, z0 } = geometry;
-      if (![x, y, w, l, z0].every(Number.isFinite) || w <= 0 || l <= 0 ||
-        Number(geometry.rotation ?? 0) % 360 !== 0) {
-        throw new Error(`Objeto superior precisa de geometria retangular sem rotação: ${id}`);
+      if (
+        ![x, y, w, l, z0].every(Number.isFinite) ||
+        w <= 0 ||
+        l <= 0 ||
+        Number(geometry.rotation ?? 0) % 360 !== 0
+      ) {
+        throw new Error(
+          `Objeto superior precisa de geometria retangular sem rotação: ${id}`,
+        );
       }
-      const plane = String(geometry.classes ?? "").split(/\s+/).includes("stair-flight")
+      const plane = String(geometry.classes ?? "")
+        .split(/\s+/)
+        .includes("stair-flight")
         ? this.stairUndersidePlane(geometry, offset)
         : [0, 0, 1, offset - z0];
-      return [{
-        id,
-        stairFootprint: /\bstair-(flight|landing)\b/.test(geometry.classes ?? "") ? { x, y, w, l } : undefined,
-        peakZ: Math.max(...[[x, y], [x + w, y], [x, y + l], [x + w, y + l]]
-          .map(([px, py]) => -(plane[0] * px + plane[1] * py + plane[3]) / plane[2])),
-        bounds: [[-1, 0, 0, x - padding], [1, 0, 0, -x - w - padding],
-          [0, -1, 0, y - padding], [0, 1, 0, -y - l - padding]],
-        slopes: [plane],
-      }];
+      return [
+        {
+          id,
+          stairFootprint: /\bstair-(flight|landing)\b/.test(
+            geometry.classes ?? "",
+          )
+            ? { x, y, w, l }
+            : undefined,
+          peakZ: Math.max(
+            ...[
+              [x, y],
+              [x + w, y],
+              [x, y + l],
+              [x + w, y + l],
+            ].map(
+              ([px, py]) =>
+                -(plane[0] * px + plane[1] * py + plane[3]) / plane[2],
+            ),
+          ),
+          bounds: [
+            [-1, 0, 0, x - padding],
+            [1, 0, 0, -x - w - padding],
+            [0, -1, 0, y - padding],
+            [0, 1, 0, -y - l - padding],
+          ],
+          slopes: [plane],
+        },
+      ];
     });
     if (padding > 0) {
-      const bounds = limits.map((limit) => limit.bounds.map((plane) => [...plane]));
+      const bounds = limits.map((limit) =>
+        limit.bounds.map((plane) => [...plane]),
+      );
       limits.forEach((limit, index) => {
         limit.bounds.forEach((plane, edge) => {
           const opposite = [1, 0, 3, 2][edge];
           const cross = edge < 2 ? 2 : 0;
-          const shared = bounds.some((other, j) => j !== index &&
-            Math.abs(bounds[index][edge][3] + other[opposite][3] + 2 * padding) < 1e-8 &&
-            Math.min(-bounds[index][cross + 1][3], -other[cross + 1][3]) -
-              Math.max(bounds[index][cross][3], other[cross][3]) > 2 * padding + 1e-8);
+          const shared = bounds.some(
+            (other, j) =>
+              j !== index &&
+              Math.abs(
+                bounds[index][edge][3] + other[opposite][3] + 2 * padding,
+              ) < 1e-8 &&
+              Math.min(-bounds[index][cross + 1][3], -other[cross + 1][3]) -
+                Math.max(bounds[index][cross][3], other[cross][3]) >
+                2 * padding + 1e-8,
+          );
           // Extend only the outer perimeter across wall thickness. Extending
           // a slope through a shared landing edge creates a false dip.
           if (shared) plane[3] += padding;
@@ -197,7 +363,8 @@ const FloorPlanWalls = {
   overlappingStairLimits(plan, roomId, definition, part, padding = 0) {
     const targets = new Set([roomId]);
     const floorZ = part?.z0 ?? plan.getRoomGeometry(roomId).z0();
-    if (part?.id) targets.add(FloorPlanOverlapAnalysis.partKey(roomId, part.id));
+    if (part?.id)
+      targets.add(FloorPlanOverlapAnalysis.partKey(roomId, part.id));
     const lowerTargets = plan.normalizeOverlapTargets(definition.overlaps);
     const ids = [];
     plan.roomDefinitions.forEach((upper, ownerId) => {
@@ -205,51 +372,98 @@ const FloorPlanWalls = {
       const candidates = upper.parts?.length ? upper.parts : [upper];
       candidates.forEach((candidate) => {
         const key = FloorPlanOverlapAnalysis.partKey(ownerId, candidate.id);
-        const overlays = plan.normalizeOverlapTargets(candidate.overlays ?? upper.overlays);
+        const overlays = plan.normalizeOverlapTargets(
+          candidate.overlays ?? upper.overlays,
+        );
         const independent = plan.stairDefinitions?.has(ownerId);
-        if (!independent && !overlays.some((target) => targets.has(target))
-          && !lowerTargets.includes(ownerId) && !lowerTargets.includes(key)) return;
-        const geometry = plan.getRoomGeometry(ownerId).normalizedParts
-          .find((entry) => entry.id === candidate.id);
-        if (!geometry || geometry.z1 <= floorZ + 1e-8
-          || !/\bstair-(flight|landing)\b/.test(geometry.classes ?? "")) return;
+        if (
+          !independent &&
+          !overlays.some((target) => targets.has(target)) &&
+          !lowerTargets.includes(ownerId) &&
+          !lowerTargets.includes(key)
+        )
+          return;
+        const geometry = plan
+          .getRoomGeometry(ownerId)
+          .normalizedParts.find((entry) => entry.id === candidate.id);
+        if (
+          !geometry ||
+          geometry.z1 <= floorZ + 1e-8 ||
+          !/\bstair-(flight|landing)\b/.test(geometry.classes ?? "")
+        )
+          return;
         if (independent) {
           const lower = part ?? plan.getRoomGeometry(roomId).nominalGeometry;
-          if (!FloorPlanStairProjection.intersection(geometry, {
-            x: lower.x - padding, y: lower.y - padding,
-            w: lower.w + 2 * padding, l: lower.l + 2 * padding,
-          })) return;
+          if (
+            !FloorPlanStairProjection.intersection(geometry, {
+              x: lower.x - padding,
+              y: lower.y - padding,
+              w: lower.w + 2 * padding,
+              l: lower.l + 2 * padding,
+            })
+          )
+            return;
         }
         ids.push(upper.parts?.length ? candidate.id : ownerId);
       });
     });
-    return ids.length ? this.undersideLimits(plan, ids, padding)
-      .map(limit => ({ ...limit, stairWallContact: true })) : [];
+    return ids.length
+      ? this.undersideLimits(plan, ids, padding).map((limit) => ({
+          ...limit,
+          stairWallContact: true,
+        }))
+      : [];
   },
 
   roofLimits(plan, config = null) {
     const roofs = config
-      ? [...(config.roofs ?? []), ...(config.floors ?? []).flatMap((floor) =>
-          (floor.roofs ?? []).map((roof) => ({ ...roof, floorId: floor.id }))) ]
-      : plan.allRoofs ?? [];
+      ? [
+          ...(config.roofs ?? []),
+          ...(config.floors ?? []).flatMap((floor) =>
+            (floor.roofs ?? []).map((roof) => ({ ...roof, floorId: floor.id })),
+          ),
+        ]
+      : (plan.allRoofs ?? []);
     return roofs.flatMap((roof) => {
       if (roof.type === "bay-hip") {
         try {
-          const { peakZ, bounds, slopes } = FloorPlanBayWindow.roofGeometry(plan, roof, false);
+          const { peakZ, bounds, slopes } = FloorPlanBayWindow.roofGeometry(
+            plan,
+            roof,
+            false,
+          );
           return [{ peakZ, bounds, slopes, bayRoomId: roof.bayRoomId }];
-        } catch { return []; }
+        } catch {
+          return [];
+        }
       }
       if (roof.type === "shed") {
         try {
-          const { peakZ, bounds, slopes } = FloorPlanRoofGeometry.shedGeometry(plan, roof, false);
+          const { peakZ, bounds, slopes } = FloorPlanRoofGeometry.shedGeometry(
+            plan,
+            roof,
+            false,
+          );
           return [{ peakZ, bounds, slopes }];
-        } catch { return []; }
+        } catch {
+          return [];
+        }
       }
-      if (roof.type !== "gable" || !["longitudinal", "transverse"].includes(roof.orientation)) return [];
+      if (
+        roof.type !== "gable" ||
+        !["longitudinal", "transverse"].includes(roof.orientation)
+      )
+        return [];
       try {
         const { peakZ, bounds, slopes, x0, x1, y0, y1, pitchTangent, z0 } =
-          FloorPlanRoofGeometry.gableGeometry(plan, roof, { includeEaves: false });
-        if (![x0, x1, y0, y1, pitchTangent, z0].every(Number.isFinite) || pitchTangent < 0) return [];
+          FloorPlanRoofGeometry.gableGeometry(plan, roof, {
+            includeEaves: false,
+          });
+        if (
+          ![x0, x1, y0, y1, pitchTangent, z0].every(Number.isFinite) ||
+          pitchTangent < 0
+        )
+          return [];
         return [{ peakZ, bounds, slopes }];
       } catch {
         return [];
@@ -257,22 +471,42 @@ const FloorPlanWalls = {
     });
   },
 
-  insetStairWallPath(points, footprints, thickness, alignment = "inside", inset = 0) {
+  insetStairWallPath(
+    points,
+    footprints,
+    thickness,
+    alignment = "inside",
+    inset = 0,
+  ) {
     const epsilon = 1e-7;
-    const contains = (x, y) => footprints.some(box =>
-      x > box.x + epsilon && x < box.x + box.w - epsilon &&
-      y > box.y + epsilon && y < box.y + box.l - epsilon);
+    const contains = (x, y) =>
+      footprints.some(
+        (box) =>
+          x > box.x + epsilon &&
+          x < box.x + box.w - epsilon &&
+          y > box.y + epsilon &&
+          y < box.y + box.l - epsilon,
+      );
     const segments = points.slice(0, -1).map((from, index) => {
       const to = points[index + 1];
-      const axis = Math.abs(from[0] - to[0]) < epsilon ? 0
-        : Math.abs(from[1] - to[1]) < epsilon ? 1 : -1;
+      const axis =
+        Math.abs(from[0] - to[0]) < epsilon
+          ? 0
+          : Math.abs(from[1] - to[1]) < epsilon
+            ? 1
+            : -1;
       if (axis < 0) return null;
       const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
-      const positive = [...middle], negative = [...middle];
+      const positive = [...middle],
+        negative = [...middle];
       positive[axis] += epsilon * 10;
       negative[axis] -= epsilon * 10;
-      const plus = contains(...positive), minus = contains(...negative);
-      const offset = { inside: thickness / 2, center: 0, outside: -thickness / 2 }[alignment] + inset;
+      const plus = contains(...positive),
+        minus = contains(...negative);
+      const offset =
+        { inside: thickness / 2, center: 0, outside: -thickness / 2 }[
+          alignment
+        ] + inset;
       const shift = plus === minus ? 0 : (plus ? 1 : -1) * offset;
       return { axis, coordinate: from[axis] + shift };
     });
@@ -287,34 +521,49 @@ const FloorPlanWalls = {
   },
 
   wallSegment(wall, from, to) {
-    const dx = to[0] - from[0], dy = to[1] - from[1];
-    if (wall.stairFootprints?.length || Math.hypot(dx, dy) <= 1e-9 ||
-        (Math.abs(dx) > 1e-9 && Math.abs(dy) > 1e-9)) return [from, to];
+    const dx = to[0] - from[0],
+      dy = to[1] - from[1];
+    if (
+      wall.stairFootprints?.length ||
+      Math.hypot(dx, dy) <= 1e-9 ||
+      (Math.abs(dx) > 1e-9 && Math.abs(dy) > 1e-9)
+    )
+      return [from, to];
     const offset = wall.thickness / 2;
-    const sx = Math.sign(dx) * offset, sy = Math.sign(dy) * offset;
-    return [[from[0] - sx, from[1] - sy], [to[0] + sx, to[1] + sy]];
+    const sx = Math.sign(dx) * offset,
+      sy = Math.sign(dy) * offset;
+    return [
+      [from[0] - sx, from[1] - sy],
+      [to[0] + sx, to[1] + sy],
+    ];
   },
 
   geometryParts(wall) {
     const epsilon = 1e-9;
     return wall.path.points.slice(0, -1).flatMap((point, index) => {
-      const [from, to] = this.wallSegment(wall, point, wall.path.points[index + 1]);
+      const [from, to] = this.wallSegment(
+        wall,
+        point,
+        wall.path.points[index + 1],
+      );
       const horizontal = Math.abs(from[1] - to[1]) <= epsilon;
       const vertical = Math.abs(from[0] - to[0]) <= epsilon;
       if (!horizontal && !vertical) {
-        return [{
-          id: `${wall.id}-segment-${index + 1}`,
-          sourceWallId: wall.id,
-          base: wall.base,
-          pathSegment: index,
-          axis: "path",
-          from: [from[0], from[1], wall.baseZ],
-          to: [to[0], to[1], wall.baseZ],
-          thickness: wall.thickness,
-          z0: wall.baseZ,
-          z1: wall.topZ,
-          h: wall.h,
-        }];
+        return [
+          {
+            id: `${wall.id}-segment-${index + 1}`,
+            sourceWallId: wall.id,
+            base: wall.base,
+            pathSegment: index,
+            axis: "path",
+            from: [from[0], from[1], wall.baseZ],
+            to: [to[0], to[1], wall.baseZ],
+            thickness: wall.thickness,
+            z0: wall.baseZ,
+            z1: wall.topZ,
+            h: wall.h,
+          },
+        ];
       }
 
       const axis = horizontal ? "x" : "y";
@@ -331,26 +580,28 @@ const FloorPlanWalls = {
       const width = horizontal ? length : wall.thickness;
       const depth = horizontal ? wall.thickness : length;
       const center = horizontal ? from[1] : from[0];
-      return [{
-        id: `${wall.id}-segment-${index + 1}`,
-        sourceWallId: wall.id,
-        base: wall.base,
-        pathSegment: index,
-        axis,
-        from: horizontal
-          ? [start, center, wall.baseZ]
-          : [center, start, wall.baseZ],
-        to: horizontal
-          ? [end, center, wall.baseZ]
-          : [center, end, wall.baseZ],
-        pos: [x, y, wall.baseZ],
-        size: [width, depth, wall.h],
-        thickness: wall.thickness,
-        z0: wall.baseZ,
-        z1: wall.topZ,
-        h: wall.h,
-        color: wall.color,
-      }];
+      return [
+        {
+          id: `${wall.id}-segment-${index + 1}`,
+          sourceWallId: wall.id,
+          base: wall.base,
+          pathSegment: index,
+          axis,
+          from: horizontal
+            ? [start, center, wall.baseZ]
+            : [center, start, wall.baseZ],
+          to: horizontal
+            ? [end, center, wall.baseZ]
+            : [center, end, wall.baseZ],
+          pos: [x, y, wall.baseZ],
+          size: [width, depth, wall.h],
+          thickness: wall.thickness,
+          z0: wall.baseZ,
+          z1: wall.topZ,
+          h: wall.h,
+          color: wall.color,
+        },
+      ];
     });
   },
 
@@ -368,7 +619,8 @@ const FloorPlanWalls = {
       const openingEnd = openingStart + opening.w;
       const openingCoordinate = axis === "x" ? opening.y : opening.x;
       return (
-        Math.abs(openingCoordinate - coordinate) <= Math.max(epsilon, wall.thickness / 2) &&
+        Math.abs(openingCoordinate - coordinate) <=
+          Math.max(epsilon, wall.thickness / 2) &&
         openingStart >= Math.min(alongStart, alongEnd) - epsilon &&
         openingEnd <= Math.max(alongStart, alongEnd) + epsilon &&
         opening.z0 >= wall.z0 - epsilon &&
@@ -380,10 +632,18 @@ const FloorPlanWalls = {
     const room = plan.rooms.get(roomId);
     const horizontalSide = side === "top" || side === "bottom";
     const axis = horizontalSide ? "x" : "y";
-    const sideCoordinate = side === "top" ? room?.y0() : side === "bottom" ? room?.y1() : side === "left" ? room?.x0() : room?.x1();
+    const sideCoordinate =
+      side === "top"
+        ? room?.y0()
+        : side === "bottom"
+          ? room?.y1()
+          : side === "left"
+            ? room?.x0()
+            : room?.x1();
     plan.independentWalls?.forEach((wall) => {
       const roomFloorId = plan.roomFloorConfigs?.get(roomId)?.id;
-      if (wall.scopeFloorId && roomFloorId && wall.scopeFloorId !== roomFloorId) return;
+      if (wall.scopeFloorId && roomFloorId && wall.scopeFloorId !== roomFloorId)
+        return;
       const points = wall.path?.points ?? [];
       for (let index = 0; index < points.length - 1; index += 1) {
         const from = points[index];
@@ -399,23 +659,28 @@ const FloorPlanWalls = {
         const segmentStart = axis === "x" ? from[0] : from[1];
         const segmentEnd = axis === "x" ? to[0] : to[1];
         if (
-          Math.abs(coordinate - sideCoordinate) > Math.max(epsilon, wall.thickness / 2) ||
+          Math.abs(coordinate - sideCoordinate) >
+            Math.max(epsilon, wall.thickness / 2) ||
           Math.min(Math.max(segmentStart, segmentEnd), sideEnd) -
-            Math.max(Math.min(segmentStart, segmentEnd), sideStart) <= epsilon ||
+            Math.max(Math.min(segmentStart, segmentEnd), sideStart) <=
+            epsilon ||
           !coversOpening(wall, axis, from, to, coordinate)
-        ) continue;
+        )
+          continue;
         independentCandidates.push({
           ...wall,
           id: wall.id,
           sourceWallId: wall.id,
           pathSegment: index,
           axis,
-          from: axis === "x"
-            ? [Math.min(from[0], to[0]), coordinate, wall.z0]
-            : [coordinate, Math.min(from[1], to[1]), wall.z0],
-          to: axis === "x"
-            ? [Math.max(from[0], to[0]), coordinate, wall.z0]
-            : [coordinate, Math.max(from[1], to[1]), wall.z0],
+          from:
+            axis === "x"
+              ? [Math.min(from[0], to[0]), coordinate, wall.z0]
+              : [coordinate, Math.min(from[1], to[1]), wall.z0],
+          to:
+            axis === "x"
+              ? [Math.max(from[0], to[0]), coordinate, wall.z0]
+              : [coordinate, Math.max(from[1], to[1]), wall.z0],
           z1: wall.topZ,
         });
       }
@@ -423,15 +688,20 @@ const FloorPlanWalls = {
 
     if (independentCandidates.length === 1) return independentCandidates[0];
     if (independentCandidates.length > 1) {
-      throw new Error(`A abertura ${opening.id} encontra mais de uma parede independente em ${roomId}.${side}`);
+      throw new Error(
+        `A abertura ${opening.id} encontra mais de uma parede independente em ${roomId}.${side}`,
+      );
     }
 
     // A shared boundary may be declared only by the neighboring room.
     if (roomWalls.length === 0 && room) {
-      const sharedWalls = [...plan.walls.values()].filter((wall) =>
-        wall.axis === axis &&
-        Math.abs((axis === "x" ? wall.from[1] : wall.from[0]) - sideCoordinate) <= epsilon &&
-        coversOpening(wall, axis, wall.from, wall.to, sideCoordinate),
+      const sharedWalls = [...plan.walls.values()].filter(
+        (wall) =>
+          wall.axis === axis &&
+          Math.abs(
+            (axis === "x" ? wall.from[1] : wall.from[0]) - sideCoordinate,
+          ) <= epsilon &&
+          coversOpening(wall, axis, wall.from, wall.to, sideCoordinate),
       );
       if (sharedWalls.length === 1) return sharedWalls[0];
       if (sharedWalls.length > 1) {
@@ -447,8 +717,18 @@ const FloorPlanWalls = {
       );
     }
     const [wall] = roomWalls;
-    if (!coversOpening(wall, wall.axis, wall.from, wall.to, wall.axis === "x" ? wall.from[1] : wall.from[0])) {
-      throw new Error(`A abertura está fora dos limites geométricos da parede ${wall.id}`);
+    if (
+      !coversOpening(
+        wall,
+        wall.axis,
+        wall.from,
+        wall.to,
+        wall.axis === "x" ? wall.from[1] : wall.from[0],
+      )
+    ) {
+      throw new Error(
+        `A abertura está fora dos limites geométricos da parede ${wall.id}`,
+      );
     }
     return wall;
   },
@@ -460,18 +740,26 @@ const FloorPlanWalls = {
     for (const limit of wall.undersideLimits ?? []) {
       const box = limit.stairFootprint;
       if (!box || !visibleStairPartIds.has(limit.id)) continue;
-      const start = [box.x, box.y], size = [box.w, box.l];
-      if (part.pos[cross] >= start[cross] + size[cross] - 1e-9 ||
-          part.pos[cross] + part.size[cross] <= start[cross] + 1e-9) continue;
-      const cutStart = start[axis], cutEnd = cutStart + size[axis];
+      const start = [box.x, box.y],
+        size = [box.w, box.l];
+      if (
+        part.pos[cross] >= start[cross] + size[cross] - 1e-9 ||
+        part.pos[cross] + part.size[cross] <= start[cross] + 1e-9
+      )
+        continue;
+      const cutStart = start[axis],
+        cutEnd = cutStart + size[axis];
       intervals = intervals.flatMap(([a, b]) => {
         if (cutEnd <= a + 1e-9 || cutStart >= b - 1e-9) return [[a, b]];
-        return [[a, Math.min(b, cutStart)], [Math.max(a, cutEnd), b]]
-          .filter(([left, right]) => right - left > 1e-9);
+        return [
+          [a, Math.min(b, cutStart)],
+          [Math.max(a, cutEnd), b],
+        ].filter(([left, right]) => right - left > 1e-9);
       });
     }
     return intervals.map(([a, b]) => {
-      const pos = [...part.pos], size = [...part.size];
+      const pos = [...part.pos],
+        size = [...part.size];
       pos[axis] = a;
       size[axis] = b - a;
       return { ...part, pos, size };
@@ -484,14 +772,20 @@ const FloorPlanWalls = {
     const [w, l] = wall.size;
     const solids = FloorPlanWallGeometry.wallSolids(
       FloorPlanWallGeometry.boxFaces(x, y, floorZ, x + w, y + l, wall.z1),
-      FloorPlanWallGeometry.roofLimitsForWall(roofs, wall), wall.roofOnly, wall.undersideLimits, wall.thickness, wall.basePlane,
+      FloorPlanWallGeometry.roofLimitsForWall(roofs, wall),
+      wall.roofOnly,
+      wall.undersideLimits,
+      wall.thickness,
+      wall.basePlane,
     );
     const axis = wall.axis === "x" ? 0 : 1;
-    const intervals = solids.filter((solid) => solid.flat().some((point) => point[2] > floorZ + 1e-9))
+    const intervals = solids
+      .filter((solid) => solid.flat().some((point) => point[2] > floorZ + 1e-9))
       .map((solid) => {
         const values = solid.flat().map((point) => point[axis]);
         return [Math.min(...values), Math.max(...values)];
-      }).sort((a, b) => a[0] - b[0]);
+      })
+      .sort((a, b) => a[0] - b[0]);
     const merged = [];
     intervals.forEach(([start, end]) => {
       const last = merged.at(-1);
@@ -508,26 +802,41 @@ const FloorPlanWalls = {
   },
 
   overheadSlabLimits(plan, floors, floorZ) {
-    return floors.filter(floor => Number(floor.z0) > floorZ + 1e-8).flatMap(floor => {
-      const slabs = FloorPlanOpenings.slabDefinitions(floor) ?? [{ thickness: 0.15 }];
-      return slabs.flatMap(slab => {
-        const z = Number(floor.z0) - Number(slab.thickness ?? 0.15);
-        if (z <= floorZ + 1e-8) return [];
-        return (floor.rooms ?? []).flatMap(room => {
-          const isStair = part => /\bstair-(flight|landing)\b/.test(part.classes ?? "");
-          if (isStair(room) || (room.parts?.length && room.parts.every(isStair))) return [];
-          return (plan.getRoomGeometry(room.id)?.geometryParts ?? []).map(({ x, y, w, l }) => ({
-            peakZ: z,
-            slabWallContact: true,
-            // Keep room dividers exact along the wall. wallSolids extends
-            // contact only across its thickness, never into an adjacent room.
-            bounds: [[-1, 0, 0, x], [1, 0, 0, -x - w],
-              [0, -1, 0, y], [0, 1, 0, -y - l]],
-            slopes: [[0, 0, 1, -z]],
-          }));
+    return floors
+      .filter((floor) => Number(floor.z0) > floorZ + 1e-8)
+      .flatMap((floor) => {
+        const slabs = FloorPlanOpenings.slabDefinitions(floor) ?? [
+          { thickness: 0.15 },
+        ];
+        return slabs.flatMap((slab) => {
+          const z = Number(floor.z0) - Number(slab.thickness ?? 0.15);
+          if (z <= floorZ + 1e-8) return [];
+          return (floor.rooms ?? []).flatMap((room) => {
+            const isStair = (part) =>
+              /\bstair-(flight|landing)\b/.test(part.classes ?? "");
+            if (
+              isStair(room) ||
+              (room.parts?.length && room.parts.every(isStair))
+            )
+              return [];
+            return (plan.getRoomGeometry(room.id)?.geometryParts ?? []).map(
+              ({ x, y, w, l }) => ({
+                peakZ: z,
+                slabWallContact: true,
+                // Keep room dividers exact along the wall. wallSolids extends
+                // contact only across its thickness, never into an adjacent room.
+                bounds: [
+                  [-1, 0, 0, x],
+                  [1, 0, 0, -x - w],
+                  [0, -1, 0, y],
+                  [0, 1, 0, -y - l],
+                ],
+                slopes: [[0, 0, 1, -z]],
+              }),
+            );
+          });
         });
       });
-    });
   },
 
   normalizeRoomWalls(plan, config) {
@@ -558,30 +867,68 @@ const FloorPlanWalls = {
       const geometry = plan.getRoomGeometry(roomId);
       for (const part of geometry.normalizedParts) {
         if (part.walls === undefined) continue;
-        wallSources.push({ roomId, part, definition: { ...definition, ...part,
-          walls: part.walls, top: part.top ?? definition.top } });
+        wallSources.push({
+          roomId,
+          part,
+          definition: {
+            ...definition,
+            ...part,
+            walls: part.walls,
+            top: part.top ?? definition.top,
+          },
+        });
       }
     });
     wallSources.forEach(({ definition, roomId, part }) => {
       if (plan.invalidRoomIds.has(roomId)) return;
-      const floor = plan.roomFloorConfigs?.get(roomId) ?? roomFloors.get(roomId) ?? floors[0] ?? {};
+      const floor =
+        plan.roomFloorConfigs?.get(roomId) ??
+        roomFloors.get(roomId) ??
+        floors[0] ??
+        {};
       try {
-        const geometry = part ? FloorPlanGeometryBox.fromGeometry(part) : plan.getRoomGeometry(roomId);
+        const geometry = part
+          ? FloorPlanGeometryBox.fromGeometry(part)
+          : plan.getRoomGeometry(roomId);
         const floorZ0 = Number(part?.z0 ?? floor.z0 ?? 0);
         const configuredMaxHeight = Number(floor.h);
         const floorHeight = configuredMaxHeight;
         const explicitHeight = Number(geometry.h());
         let height = explicitHeight > 0 ? explicitHeight : floorHeight;
-        const undersideLimits = this.undersideLimits(plan, definition.top, thickness / 2);
-        if (definition.top === undefined || ["roofs", "roof"].includes(definition.top))
-          undersideLimits.push(...this.overlappingStairLimits(plan, roomId, definition, part, thickness / 2));
-        if (undersideLimits.length) height = Math.max(height, ...undersideLimits.map((limit) => limit.peakZ - floorZ0));
+        const undersideLimits = this.undersideLimits(
+          plan,
+          definition.top,
+          thickness / 2,
+        );
+        if (
+          definition.top === undefined ||
+          ["roofs", "roof"].includes(definition.top)
+        )
+          undersideLimits.push(
+            ...this.overlappingStairLimits(
+              plan,
+              roomId,
+              definition,
+              part,
+              thickness / 2,
+            ),
+          );
+        if (undersideLimits.length)
+          height = Math.max(
+            height,
+            ...undersideLimits.map((limit) => limit.peakZ - floorZ0),
+          );
         if (definition.top === undefined && !(explicitHeight > 0))
-          undersideLimits.push(...this.overheadSlabLimits(plan, floors, floorZ0));
+          undersideLimits.push(
+            ...this.overheadSlabLimits(plan, floors, floorZ0),
+          );
         const roofOnly = ["roofs", "roof"].includes(definition.top);
         if (roofOnly) {
           const limits = this.roofLimits(plan, config);
-          if (!limits.length) throw new Error('A parede com top: "roofs" precisa de um telhado válido');
+          if (!limits.length)
+            throw new Error(
+              'A parede com top: "roofs" precisa de um telhado válido',
+            );
           height = Math.max(...limits.map((roof) => roof.peakZ)) - floorZ0;
         } else if (this.topLevel(definition.top) !== undefined) {
           height = plan.resolve(this.topLevel(definition.top)) - floorZ0;
@@ -600,24 +947,32 @@ const FloorPlanWalls = {
           geometry.y1() <= geometry.y0() ||
           height <= 0
         ) {
-          throw new Error(`Não foi possível determinar o volume vertical do cômodo ${roomId}`);
+          throw new Error(
+            `Não foi possível determinar o volume vertical do cômodo ${roomId}`,
+          );
         }
-        if (!part) roomVolumes.push({
-          id: roomId,
-          outdoor: definition.type === "outdoor",
-          x0: geometry.x0(),
-          x1: geometry.x1(),
-          y0: geometry.y0(),
-          y1: geometry.y1(),
-          z0: floorZ0,
-          z1: floorZ0 + height,
-        });
+        if (!part)
+          roomVolumes.push({
+            id: roomId,
+            outdoor: definition.type === "outdoor",
+            x0: geometry.x0(),
+            x1: geometry.x1(),
+            y0: geometry.y0(),
+            y1: geometry.y1(),
+            z0: floorZ0,
+            z1: floorZ0 + height,
+          });
 
         if (window.FloorPlanBayWindow?.isBay(definition)) {
-          FloorPlanBayWindow.walls(plan, definition, geometry.normalizedParts[0], height, thickness)
-            .forEach((wall) => {
-              plan.walls.set(wall.id, wall);
-            });
+          FloorPlanBayWindow.walls(
+            plan,
+            definition,
+            geometry.normalizedParts[0],
+            height,
+            thickness,
+          ).forEach((wall) => {
+            plan.walls.set(wall.id, wall);
+          });
           return;
         }
         const wallStates = plan.normalizeWalls(definition.walls);
@@ -625,19 +980,23 @@ const FloorPlanWalls = {
           const state = wallStates[side];
           if (state !== "solid" && state !== "virtual") return;
           const alongX = side === "top" || side === "bottom";
-          const stairInset = /\bstair-(flight|landing)\b/.test(definition.classes ?? "") ? thickness / 2 : 0;
+          const stairInset = /\bstair-(flight|landing)\b/.test(
+            definition.classes ?? "",
+          )
+            ? thickness / 2
+            : 0;
           const centerX = alongX
             ? null
-            : side === "left" ? geometry.x0() + stairInset : geometry.x1() - stairInset;
+            : side === "left"
+              ? geometry.x0() + stairInset
+              : geometry.x1() - stairInset;
           const centerY = alongX
-            ? side === "top" ? geometry.y0() + stairInset : geometry.y1() - stairInset
+            ? side === "top"
+              ? geometry.y0() + stairInset
+              : geometry.y1() - stairInset
             : null;
-          const x = alongX
-            ? geometry.x0()
-            : centerX - thickness / 2;
-          const y = alongX
-            ? centerY - thickness / 2
-            : geometry.y0();
+          const x = alongX ? geometry.x0() : centerX - thickness / 2;
+          const y = alongX ? centerY - thickness / 2 : geometry.y0();
           const w = alongX ? geometry.x1() - geometry.x0() : thickness;
           const l = alongX ? thickness : geometry.y1() - geometry.y0();
           const from = alongX
@@ -658,7 +1017,9 @@ const FloorPlanWalls = {
             thickness,
             /\bstair-flight\b/.test(definition.classes ?? "") ? wallId : "",
           ]
-            .map((value) => typeof value === "number" ? value.toFixed(6) : value)
+            .map((value) =>
+              typeof value === "number" ? value.toFixed(6) : value,
+            )
             .join(":");
           const existing = signatures.get(signature);
           if (existing) {
@@ -673,7 +1034,11 @@ const FloorPlanWalls = {
             }
             if (!existing.sourceRoomIds.includes(roomId))
               existing.sourceRoomIds.push(roomId);
-            existing.sourceSides.push({ roomId, side, ...(part ? { partId: part.id } : {}) });
+            existing.sourceSides.push({
+              roomId,
+              side,
+              ...(part ? { partId: part.id } : {}),
+            });
             return;
           }
           if (plan.references.has(wallId)) {
@@ -690,7 +1055,9 @@ const FloorPlanWalls = {
             type: "wall",
             color: config.config?.walls?.color,
             sourceRoomIds: [roomId],
-            sourceSides: [{ roomId, side, ...(part ? { partId: part.id } : {}) }],
+            sourceSides: [
+              { roomId, side, ...(part ? { partId: part.id } : {}) },
+            ],
             state,
             axis: alongX ? "x" : "y",
             from,
@@ -706,7 +1073,10 @@ const FloorPlanWalls = {
             h: height,
             thickness,
             basePlane: /\bstair-flight\b/.test(definition.classes ?? "")
-              ? this.stairUndersidePlane(part ?? plan.normalizeGeometryAtFloor(definition, floor)) : undefined,
+              ? this.stairUndersidePlane(
+                  part ?? plan.normalizeGeometryAtFloor(definition, floor),
+                )
+              : undefined,
             undersideLimits: [...undersideLimits],
             roofOnly,
             touchedRoomIds: [],
@@ -733,18 +1103,20 @@ const FloorPlanWalls = {
       const y1 = y0 + l;
       const z1 = z0 + h;
       wall.touchedRoomIds = roomVolumes
-        .filter((room) =>
-          Math.min(x1, room.x1) - Math.max(x0, room.x0) > epsilon &&
-          Math.min(y1, room.y1) - Math.max(y0, room.y0) > epsilon &&
-          Math.min(z1, room.z1) - Math.max(z0, room.z0) > epsilon,
+        .filter(
+          (room) =>
+            Math.min(x1, room.x1) - Math.max(x0, room.x0) > epsilon &&
+            Math.min(y1, room.y1) - Math.max(y0, room.y0) > epsilon &&
+            Math.min(z1, room.z1) - Math.max(z0, room.z0) > epsilon,
         )
         .map((room) => room.id);
       wall.adjacentEnclosedRoomIds = roomVolumes
-        .filter((room) =>
-          !room.outdoor &&
-          Math.min(x1, room.x1) - Math.max(x0, room.x0) > epsilon &&
-          Math.min(y1, room.y1) - Math.max(y0, room.y0) > epsilon &&
-          Math.min(z1, room.z1) - Math.max(z0, room.z0) > epsilon,
+        .filter(
+          (room) =>
+            !room.outdoor &&
+            Math.min(x1, room.x1) - Math.max(x0, room.x0) > epsilon &&
+            Math.min(y1, room.y1) - Math.max(y0, room.y0) > epsilon &&
+            Math.min(z1, room.z1) - Math.max(z0, room.z0) > epsilon,
         )
         .map((room) => room.id);
       if (!wall.touchedRoomIds.length) {
@@ -759,9 +1131,16 @@ const FloorPlanWalls = {
     });
 
     const groundLevel = Number(floors[0]?.z0 ?? 0);
-    const terrainElevations = [...Object.values(config.terrain?.corners ?? {}), ...(config.terrain?.grading?.profile ?? []),
-      ...(config.terrain?.grading?.profiles ?? []).flatMap(profile => profile.profile ?? []),
-      ...(config.terrain?.grading?.grid?.rows ?? []).flatMap(row => row.z.map(z => ({ z })))]
+    const terrainElevations = [
+      ...Object.values(config.terrain?.corners ?? {}),
+      ...(config.terrain?.grading?.profile ?? []),
+      ...(config.terrain?.grading?.profiles ?? []).flatMap(
+        (profile) => profile.profile ?? [],
+      ),
+      ...(config.terrain?.grading?.grid?.rows ?? []).flatMap((row) =>
+        row.z.map((z) => ({ z })),
+      ),
+    ]
       .map((corner) => Number(corner.z))
       .filter(Number.isFinite);
     const terrainMinimumZ = Math.min(groundLevel, ...terrainElevations);
@@ -775,26 +1154,40 @@ const FloorPlanWalls = {
             definition[key] = defaults[key];
           }
         }
-        if (!definition.id) throw new Error("Parede independente precisa de id");
+        if (!definition.id)
+          throw new Error("Parede independente precisa de id");
         if (FloorPlanValidation.isReservedId(definition.id)) {
           throw new Error(`ID reservado: ${definition.id}`);
         }
-        if (plan.references.has(definition.id) &&
-          plan.references.get(definition.id) !== plan.wallReferences?.get(definition.id)) {
+        if (
+          plan.references.has(definition.id) &&
+          plan.references.get(definition.id) !==
+            plan.wallReferences?.get(definition.id)
+        ) {
           throw new Error(`ID global duplicado: ${definition.id}`);
         }
         let scopeFields = {};
         if (definition.scope !== undefined) {
-          if (typeof definition.scope !== "string" || !definition.scope.trim()) {
-            throw new Error("scope da parede precisa ser o ID de um piso ou cômodo");
+          if (
+            typeof definition.scope !== "string" ||
+            !definition.scope.trim()
+          ) {
+            throw new Error(
+              "scope da parede precisa ser o ID de um piso ou cômodo",
+            );
           }
           const scope = definition.scope.trim();
           const scopeFloor = floors.find((floor) => floor.id === scope);
           const roomFloor = roomFloors.get(scope);
           if (!scopeFloor && !roomFloor) {
-            throw new Error(`Escopo inexistente: ${scope}. Informe o ID de um piso ou cômodo`);
+            throw new Error(
+              `Escopo inexistente: ${scope}. Informe o ID de um piso ou cômodo`,
+            );
           }
-          if (scopeFloor && roomFloor) throw new Error(`Escopo ambíguo: ${scope} identifica um piso e um cômodo`);
+          if (scopeFloor && roomFloor)
+            throw new Error(
+              `Escopo ambíguo: ${scope} identifica um piso e um cômodo`,
+            );
           scopeFields = {
             scope,
             scopeType: scopeFloor ? "floor" : "room",
@@ -802,23 +1195,34 @@ const FloorPlanWalls = {
             ...(roomFloor ? { scopeRoomId: scope } : {}),
           };
         }
-        const hasEndpoints = definition.from !== undefined || definition.to !== undefined;
+        const hasEndpoints =
+          definition.from !== undefined || definition.to !== undefined;
         if (hasEndpoints && definition.path !== undefined) {
-          throw new Error("Use from/to ou path.points para definir a parede, sem combinar os dois formatos");
+          throw new Error(
+            "Use from/to ou path.points para definir a parede, sem combinar os dois formatos",
+          );
         }
         const pointSource = hasEndpoints ? "from/to" : "path.points";
-        const points = hasEndpoints ? [definition.from, definition.to] : definition.path?.points;
+        const points = hasEndpoints
+          ? [definition.from, definition.to]
+          : definition.path?.points;
         if (!Array.isArray(points) || points.length < 2) {
-          throw new Error("Parede independente precisa de from/to ou path.points com ao menos dois pontos");
+          throw new Error(
+            "Parede independente precisa de from/to ou path.points com ao menos dois pontos",
+          );
         }
         let localOrigin = null;
         let resolvedPoints = points.map((point) => {
           if (!Array.isArray(point) || point.length !== 2) {
             throw new Error(`Cada ponto de ${pointSource} precisa ser [x, y]`);
           }
-          const resolved = point.map((value) => plan.resolve(value, localOrigin));
+          const resolved = point.map((value) =>
+            plan.resolve(value, localOrigin),
+          );
           if (!resolved.every(Number.isFinite)) {
-            throw new Error(`As coordenadas de ${pointSource} precisam ser numéricas`);
+            throw new Error(
+              `As coordenadas de ${pointSource} precisam ser numéricas`,
+            );
           }
           localOrigin = { x0: resolved[0], y0: resolved[1] };
           return resolved;
@@ -828,40 +1232,81 @@ const FloorPlanWalls = {
         );
         const baseDefinition = definition.base ?? "terrain";
         const base = baseDefinition === "terrain" ? "terrain" : "level";
-        const baseZ = base === "terrain"
-          ? terrainMinimumZ
-          : plan.resolve(typeof baseDefinition === "object" ? baseDefinition?.level : baseDefinition);
+        const baseZ =
+          base === "terrain"
+            ? terrainMinimumZ
+            : plan.resolve(
+                typeof baseDefinition === "object"
+                  ? baseDefinition?.level
+                  : baseDefinition,
+              );
         const roofOnly = ["roofs", "roof"].includes(definition.top);
-        const undersideLimits = this.undersideLimits(plan, definition.top, thickness / 2);
-        const stairFootprints = undersideLimits.map(limit => limit.stairFootprint).filter(Boolean);
-        const underStair = stairFootprints.length === undersideLimits.length && stairFootprints.length > 0;
-        const alignment = definition.alignment ?? (underStair ? "inside" : "center");
+        const undersideLimits = this.undersideLimits(
+          plan,
+          definition.top,
+          thickness / 2,
+        );
+        const stairFootprints = undersideLimits
+          .map((limit) => limit.stairFootprint)
+          .filter(Boolean);
+        const underStair =
+          stairFootprints.length === undersideLimits.length &&
+          stairFootprints.length > 0;
+        const alignment =
+          definition.alignment ?? (underStair ? "inside" : "center");
         const inset = plan.resolve(definition.inset ?? 0);
-        if (!["inside", "center", "outside"].includes(alignment)) throw new Error("alignment precisa ser inside, center ou outside");
-        if (!Number.isFinite(inset) || inset < 0) throw new Error("inset precisa ser um número não negativo");
+        if (!["inside", "center", "outside"].includes(alignment))
+          throw new Error("alignment precisa ser inside, center ou outside");
+        if (!Number.isFinite(inset) || inset < 0)
+          throw new Error("inset precisa ser um número não negativo");
         if (!underStair && (alignment !== "center" || inset !== 0)) {
-          throw new Error("alignment interno/externo e inset exigem top referenciando apenas lances ou patamares de escada");
+          throw new Error(
+            "alignment interno/externo e inset exigem top referenciando apenas lances ou patamares de escada",
+          );
         }
         if (underStair) {
-          resolvedPoints = this.insetStairWallPath(resolvedPoints, stairFootprints, thickness, alignment, inset);
+          resolvedPoints = this.insetStairWallPath(
+            resolvedPoints,
+            stairFootprints,
+            thickness,
+            alignment,
+            inset,
+          );
         }
         if (roofOnly && !roofLimits.length) {
-          throw new Error('A parede com top: "roofs" precisa de um telhado válido acima da base');
+          throw new Error(
+            'A parede com top: "roofs" precisa de um telhado válido acima da base',
+          );
         }
         const topZ = roofOnly
           ? Math.max(...roofLimits.map((roof) => roof.peakZ))
-          : plan.resolve(this.topLevel(definition.top) ?? (undersideLimits.length ? Math.max(...undersideLimits.map((limit) => limit.peakZ), ...floors.map((floor) =>
-            Number(floor.z0 ?? 0) + Number(floor.h ?? 0))) : groundLevel));
+          : plan.resolve(
+              this.topLevel(definition.top) ??
+                (undersideLimits.length
+                  ? Math.max(
+                      ...undersideLimits.map((limit) => limit.peakZ),
+                      ...floors.map(
+                        (floor) => Number(floor.z0 ?? 0) + Number(floor.h ?? 0),
+                      ),
+                    )
+                  : groundLevel),
+            );
         if (
-          !Number.isFinite(thickness) || thickness <= 0 ||
-          !Number.isFinite(baseZ) || !Number.isFinite(topZ)
+          !Number.isFinite(thickness) ||
+          thickness <= 0 ||
+          !Number.isFinite(baseZ) ||
+          !Number.isFinite(topZ)
         ) {
-          throw new Error("Parede precisa de thickness positiva e cota superior numérica");
+          throw new Error(
+            "Parede precisa de thickness positiva e cota superior numérica",
+          );
         }
         const x0 = Math.min(...resolvedPoints.map(([x]) => x)) - thickness / 2;
         const x1 = Math.max(...resolvedPoints.map(([x]) => x)) + thickness / 2;
-        const y0 = Math.min(...resolvedPoints.map(([, y]) => y)) - thickness / 2;
-        const y1 = Math.max(...resolvedPoints.map(([, y]) => y)) + thickness / 2;
+        const y0 =
+          Math.min(...resolvedPoints.map(([, y]) => y)) - thickness / 2;
+        const y1 =
+          Math.max(...resolvedPoints.map(([, y]) => y)) + thickness / 2;
         const wall = {
           ...definition,
           ...scopeFields,
@@ -870,7 +1315,11 @@ const FloorPlanWalls = {
           path: { ...definition.path, points: resolvedPoints },
           base,
           baseZ,
-          top: roofOnly ? "roof" : undersideLimits.length ? definition.top : { ...definition.top, level: topZ },
+          top: roofOnly
+            ? "roof"
+            : undersideLimits.length
+              ? definition.top
+              : { ...definition.top, level: topZ },
           undersideLimits,
           stairFootprints: underStair ? stairFootprints : [],
           alignment,
@@ -891,23 +1340,52 @@ const FloorPlanWalls = {
           z1: topZ,
           h: topZ - baseZ,
           touchedRoomIds: roomVolumes
-            .filter((room) =>
-              room.x0 < x1 && room.x1 > x0 &&
-              room.y0 < y1 && room.y1 > y0 &&
-              room.z0 <= topZ && room.z1 >= baseZ,
+            .filter(
+              (room) =>
+                room.x0 < x1 &&
+                room.x1 > x0 &&
+                room.y0 < y1 &&
+                room.y1 > y0 &&
+                room.z0 <= topZ &&
+                room.z1 >= baseZ,
             )
             .map((room) => room.id),
         };
         if (wall.base !== "terrain" && wall.base !== "level") {
-          throw new Error('A base da parede precisa ser "terrain" ou { level: "referência.z0" }');
+          throw new Error(
+            'A base da parede precisa ser "terrain" ou { level: "referência.z0" }',
+          );
         }
-        if (wall.h <= 0) throw new Error("A cota superior da parede precisa ficar acima da base");
-        wall.geometryParts = this.geometryParts(wall).map((part) => ({ ...part, ...scopeFields, roofOnly, undersideLimits }));
+        if (wall.h <= 0)
+          throw new Error(
+            "A cota superior da parede precisa ficar acima da base",
+          );
+        wall.geometryParts = this.geometryParts(wall).map((part) => ({
+          ...part,
+          ...scopeFields,
+          roofOnly,
+          undersideLimits,
+        }));
         if (roofOnly) {
-          const covered = resolvedPoints.slice(0, -1).some((from, i) =>
-            FloorPlanWallGeometry.roofSection([[0, baseZ], [1, baseZ], [1, topZ], [0, topZ]],
-              from, resolvedPoints[i + 1], roofLimits, true).length > 0);
-          if (!covered) throw new Error('A parede com top: "roofs" não encontra nenhum telhado acima da base ao longo do seu caminho');
+          const covered = resolvedPoints.slice(0, -1).some(
+            (from, i) =>
+              FloorPlanWallGeometry.roofSection(
+                [
+                  [0, baseZ],
+                  [1, baseZ],
+                  [1, topZ],
+                  [0, topZ],
+                ],
+                from,
+                resolvedPoints[i + 1],
+                roofLimits,
+                true,
+              ).length > 0,
+          );
+          if (!covered)
+            throw new Error(
+              'A parede com top: "roofs" não encontra nenhum telhado acima da base ao longo do seu caminho',
+            );
         }
         FloorPlanGeometryBox.attach(wall, { compound: true, label: wall.id });
         plan.independentWalls.set(wall.id, wall);
@@ -924,9 +1402,10 @@ const FloorPlanWalls = {
 
     plan.wallRenderParts = [
       ...plan.walls.values(),
-      ...[...plan.independentWalls.values()].flatMap((wall) => wall.geometryParts),
+      ...[...plan.independentWalls.values()].flatMap(
+        (wall) => wall.geometryParts,
+      ),
     ];
-
   },
 };
 

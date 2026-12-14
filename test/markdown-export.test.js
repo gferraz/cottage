@@ -3,22 +3,70 @@ const assert = require("node:assert/strict");
 require("./helpers/load-modules");
 
 test("Markdown includes current project and headroom data in presentation floor order", () => {
-  const upper = { id: "upper", label: "Superior", storey: "upper", z0: 3, rooms: [] };
-  const ground = { id: "ground", label: "Térreo", storey: "ground", z0: 0, rooms: [] };
-  const reference = { area: () => 12, x0: () => 0, y0: () => 0, w: () => 3, l: () => 4 };
-  const rear = { id: "rear", label: "Fundos", storey: "ground", z0: 0.5, rooms: [] };
+  const upper = {
+    id: "upper",
+    label: "Superior",
+    storey: "upper",
+    z0: 3,
+    rooms: [],
+  };
+  const ground = {
+    id: "ground",
+    label: "Térreo",
+    storey: "ground",
+    z0: 0,
+    rooms: [],
+  };
+  const reference = {
+    area: () => 12,
+    x0: () => 0,
+    y0: () => 0,
+    w: () => 3,
+    l: () => 4,
+  };
+  const rear = {
+    id: "rear",
+    label: "Fundos",
+    storey: "ground",
+    z0: 0.5,
+    rooms: [],
+  };
   const asciiFilters = [];
   const loads = [];
   const plan = {
-    currentConfig: { title: "Casa", description: "Projeto atual", style: "Campo" },
-    model: { floors: [upper, ground, rear] }, currentFloorId: "upper", multiFloorMode: true,
+    currentConfig: {
+      title: "Casa",
+      description: "Projeto atual",
+      style: "Campo",
+    },
+    model: { floors: [upper, ground, rear] },
+    currentFloorId: "upper",
+    multiFloorMode: true,
     allRooms: [{ id: "room", label: "Sala", floorId: "ground", reference }],
-    roomElements: [], roomDefinitions: new Map(), roomReferences: new Map(),
-    allRoofs: [], allStairs: [], independentWalls: new Map(), communicationResults: [],
+    roomElements: [],
+    roomDefinitions: new Map(),
+    roomReferences: new Map(),
+    allRoofs: [],
+    allStairs: [],
+    independentWalls: new Map(),
+    communicationResults: [],
     netRoomAreas: new Map([["room", 10]]),
-    headroomResults: new Map([["room", { heightRange: { min: 1.5, max: 3 }, areas: [{ height: 2.1, area: 8 }] }]]),
-    terrainArea: 100, errors: [], warnings: [{ message: "Campo antigo", path: "rooms[0]" }],
-    load(config) { loads.push(config.activeFloor); }, renderMultiFloorUnderlay() {},
+    headroomResults: new Map([
+      [
+        "room",
+        {
+          heightRange: { min: 1.5, max: 3 },
+          areas: [{ height: 2.1, area: 8 }],
+        },
+      ],
+    ]),
+    terrainArea: 100,
+    errors: [],
+    warnings: [{ message: "Campo antigo", path: "rooms[0]" }],
+    load(config) {
+      loads.push(config.activeFloor);
+    },
+    renderMultiFloorUnderlay() {},
     formatMeters: (value) => String(value),
     markdownText: (value) => FloorPlanTextExport.markdownText(null, value),
   };
@@ -32,7 +80,11 @@ test("Markdown includes current project and headroom data in presentation floor 
       asciiFilters.push(options.floorIds);
       return "planta";
     };
-    globalThis.FloorPlanExport = { downloadText: (text) => { output = text; } };
+    globalThis.FloorPlanExport = {
+      downloadText: (text) => {
+        output = text;
+      },
+    };
     FloorPlanTextExport.downloadMarkdown(plan);
     assert.match(output, /Projeto atual/);
     assert.match(output, /Área usada:\*\* 10 m²/);
@@ -40,7 +92,9 @@ test("Markdown includes current project and headroom data in presentation floor 
     assert.match(output, /\| 12 \| 10 \| 1.5 → 3 \| 8 \|/);
     assert.match(output, /Avisos de depreciação/);
     assert.match(output, /Campo antigo \(rooms\[0\]\)/);
-    assert.ok(output.indexOf("## 05.1 — Térreo") < output.indexOf("## 05.3 — Superior"));
+    assert.ok(
+      output.indexOf("## 05.1 — Térreo") < output.indexOf("## 05.3 — Superior"),
+    );
     assert.deepEqual(asciiFilters, [["ground", "rear"], ["upper"]]);
     assert.deepEqual(loads, []);
     assert.equal(plan.multiFloorMode, true);
@@ -51,25 +105,46 @@ test("Markdown includes current project and headroom data in presentation floor 
   }
 });
 
-
 test("ASCII combines split levels of one storey and excludes other storeys", () => {
-  const room = (id, floorId, x) => ({ id, floorId, reference: {
-    id, label: id,
-    x0: () => x, x1: () => x + 4, y0: () => 0, y1: () => 3,
-    wallState: () => "solid",
-  } });
+  const room = (id, floorId, x) => ({
+    id,
+    floorId,
+    reference: {
+      id,
+      label: id,
+      x0: () => x,
+      x1: () => x + 4,
+      y0: () => 0,
+      y1: () => 3,
+      wallState: () => "solid",
+    },
+  });
   const plan = {
-    currentConfig: { floors: [{ id: "front" }, { id: "rear" }, { id: "upper" }] },
+    currentConfig: {
+      floors: [{ id: "front" }, { id: "rear" }, { id: "upper" }],
+    },
     currentFloorId: "upper",
-    allRooms: [room("FRENTE", "front", 0), room("FUNDOS", "rear", 4), room("SUPERIOR", "upper", 100)],
-    allOpenings: [], allWindows: [], openings: [], windows: [],
+    allRooms: [
+      room("FRENTE", "front", 0),
+      room("FUNDOS", "rear", 4),
+      room("SUPERIOR", "upper", 100),
+    ],
+    allOpenings: [],
+    allWindows: [],
+    openings: [],
+    windows: [],
     independentWalls: new Map(),
   };
-  const output = FloorPlanAsciiExport.layout(plan, { floorIds: ["front", "rear"] });
+  const output = FloorPlanAsciiExport.layout(plan, {
+    floorIds: ["front", "rear"],
+  });
   // ASCII uses two character columns per cell.
   assert.match(output, /F R E N T E/);
   assert.match(output, /F U N D O S/);
   assert.doesNotMatch(output, /S U P E R I O R/);
   assert.ok(Math.max(...output.split("\n").map((line) => line.length)) < 70);
-  assert.equal(FloorPlanAsciiExport.layout(plan, { floorIds: ["empty"] }), "(nenhum cômodo carregado)");
+  assert.equal(
+    FloorPlanAsciiExport.layout(plan, { floorIds: ["empty"] }),
+    "(nenhum cômodo carregado)",
+  );
 });

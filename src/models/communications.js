@@ -19,7 +19,8 @@ const FloorPlanCommunications = {
         const second = rooms[otherIndex];
         const firstFloor = first.floor;
         const secondFloor = second.floor;
-        if (firstFloor && secondFloor && firstFloor.id !== secondFloor.id) continue;
+        if (firstFloor && secondFloor && firstFloor.id !== secondFloor.id)
+          continue;
 
         for (const [firstSide, secondSide, orientation] of pairs) {
           if (
@@ -45,23 +46,36 @@ const FloorPlanCommunications = {
           const epsilon = 1e-9;
           const floorZ = Number(firstFloor?.z0 ?? first.z0 ?? 0);
           for (const wall of walls) {
-            if (wall.scopeFloorId && firstFloor && wall.scopeFloorId !== firstFloor.id) continue;
+            if (
+              wall.scopeFloorId &&
+              firstFloor &&
+              wall.scopeFloorId !== firstFloor.id
+            )
+              continue;
             // Somente paredes que alcançam o piso fecham a passagem em planta.
-            if (wall.z0 > floorZ + epsilon || wall.z1 <= floorZ + epsilon) continue;
+            if (wall.z0 > floorZ + epsilon || wall.z1 <= floorZ + epsilon)
+              continue;
             const points = wall.points ?? [];
             for (let segment = 0; segment < points.length - 1; segment += 1) {
               const from = points[segment];
               const to = points[segment + 1];
               const along = orientation === "vertical" ? 1 : 0;
               const across = 1 - along;
-              if (Math.abs(from[across] - to[across]) > epsilon ||
-                Math.abs(from[across] - firstSegment.coordinate) > Math.max(epsilon, (wall.thickness ?? 0) / 2)) continue;
+              if (
+                Math.abs(from[across] - to[across]) > epsilon ||
+                Math.abs(from[across] - firstSegment.coordinate) >
+                  Math.max(epsilon, (wall.thickness ?? 0) / 2)
+              )
+                continue;
               const wallStart = Math.min(from[along], to[along]);
               const wallEnd = Math.max(from[along], to[along]);
               gaps = gaps.flatMap(([a, b]) => {
-                if (wallEnd <= a + epsilon || wallStart >= b - epsilon) return [[a, b]];
-                return [[a, Math.min(b, wallStart)], [Math.max(a, wallEnd), b]]
-                  .filter(([left, right]) => right - left > epsilon);
+                if (wallEnd <= a + epsilon || wallStart >= b - epsilon)
+                  return [[a, b]];
+                return [
+                  [a, Math.min(b, wallStart)],
+                  [Math.max(a, wallEnd), b],
+                ].filter(([left, right]) => right - left > epsilon);
               });
             }
           }
@@ -81,8 +95,14 @@ const FloorPlanCommunications = {
             firstSide,
             secondSide,
             segments: gaps.map(([a, b]) => ({
-              from: orientation === "vertical" ? [firstSegment.coordinate, a, floorZ] : [a, firstSegment.coordinate, floorZ],
-              to: orientation === "vertical" ? [firstSegment.coordinate, b, floorZ] : [b, firstSegment.coordinate, floorZ],
+              from:
+                orientation === "vertical"
+                  ? [firstSegment.coordinate, a, floorZ]
+                  : [a, firstSegment.coordinate, floorZ],
+              to:
+                orientation === "vertical"
+                  ? [firstSegment.coordinate, b, floorZ]
+                  : [b, firstSegment.coordinate, floorZ],
               length: b - a,
             })),
           });
@@ -102,15 +122,21 @@ const FloorPlanCommunications = {
         label: reference.label,
         floor: floor ? { id: floor.id, z0: floor.z0 } : null,
         z0: reference.z0?.() ?? 0,
-        boundaries: Object.fromEntries(sides.map((side) => [side, {
-          ...plan.wallSegment(reference, side),
-          state: reference.wallState(side),
-        }])),
+        boundaries: Object.fromEntries(
+          sides.map((side) => [
+            side,
+            {
+              ...plan.wallSegment(reference, side),
+              state: reference.wallState(side),
+            },
+          ]),
+        ),
       };
     });
     const walls = [...(plan.independentWalls?.values() ?? [])].map((wall) => ({
       points: wall.path?.points ?? [],
-      z0: wall.z0, z1: wall.z1,
+      z0: wall.z0,
+      z1: wall.z1,
       thickness: wall.thickness,
       scopeFloorId: wall.scopeFloorId,
     }));
@@ -118,7 +144,8 @@ const FloorPlanCommunications = {
   },
 
   prepare(plan) {
-    const references = [...plan.allRooms, ...(plan.allStairs ?? [])].filter((room) => !plan.invalidRoomIds?.has(room.id))
+    const references = [...plan.allRooms, ...(plan.allStairs ?? [])]
+      .filter((room) => !plan.invalidRoomIds?.has(room.id))
       .map((room) => room.reference);
     plan.communicationResults = this.fromReferences(plan, references);
     plan.naturalCommunications = plan.communicationResults;

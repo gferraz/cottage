@@ -1,10 +1,18 @@
 const FloorPlanExport = {
   roofMetrics(plan, roof) {
     if (roof.type === "bay-hip") {
-      try { return FloorPlanBayWindow.roofGeometry(plan, roof); } catch { return null; }
+      try {
+        return FloorPlanBayWindow.roofGeometry(plan, roof);
+      } catch {
+        return null;
+      }
     }
     if (roof.type === "shed") {
-      try { return FloorPlanRoofGeometry.shedGeometry(plan, roof); } catch { return null; }
+      try {
+        return FloorPlanRoofGeometry.shedGeometry(plan, roof);
+      } catch {
+        return null;
+      }
     }
     let base;
     try {
@@ -25,18 +33,36 @@ const FloorPlanExport = {
       return null;
     // Historical export policy: use the declared base top, not the ceiling
     // inferred by renderers. Area without eaves.pitch also retains its formula.
-    const baseElevation = roof.z0 !== undefined ? plan.resolve(roof.z0) : base.z1 ? base.z1() : 0;
-    const geometry = FloorPlanRoofGeometry.gableGeometry(plan, roof, { base, z0: baseElevation });
-    const { longitudinal, roofWidth, roofLength, x0, x1, y0, y1,
-      baseSpan, rise, ridgeLength, ridgeX0, ridgeY0, ridgeX1, ridgeY1 } = geometry;
+    const baseElevation =
+      roof.z0 !== undefined ? plan.resolve(roof.z0) : base.z1 ? base.z1() : 0;
+    const geometry = FloorPlanRoofGeometry.gableGeometry(plan, roof, {
+      base,
+      z0: baseElevation,
+    });
+    const {
+      longitudinal,
+      roofWidth,
+      roofLength,
+      x0,
+      x1,
+      y0,
+      y1,
+      baseSpan,
+      rise,
+      ridgeLength,
+      ridgeX0,
+      ridgeY0,
+      ridgeX1,
+      ridgeY1,
+    } = geometry;
     const slopeA = longitudinal ? eave0 : rake0;
     const slopeB = longitudinal ? eave1 : rake1;
-    const surfaceArea = roof.eaves?.pitch !== undefined
-      ? FloorPlanRoofGeometry.surfaceArea(roof, baseSpan, ridgeLength)
-      :
-      (Math.hypot(baseSpan / 2 + slopeA, rise) +
-        Math.hypot(baseSpan / 2 + slopeB, rise)) *
-      ridgeLength;
+    const surfaceArea =
+      roof.eaves?.pitch !== undefined
+        ? FloorPlanRoofGeometry.surfaceArea(roof, baseSpan, ridgeLength)
+        : (Math.hypot(baseSpan / 2 + slopeA, rise) +
+            Math.hypot(baseSpan / 2 + slopeB, rise)) *
+          ridgeLength;
     return {
       base,
       pitch,
@@ -53,7 +79,10 @@ const FloorPlanExport = {
       rise,
       ridgeLength,
       surfaceArea,
-      ridgeX0, ridgeY0, ridgeX1, ridgeY1,
+      ridgeX0,
+      ridgeY0,
+      ridgeX1,
+      ridgeY1,
     };
   },
 
@@ -160,15 +189,28 @@ const FloorPlanExport = {
         const geometry = plan.getRoomGeometry(room.id);
         if (window.FloorPlanBayWindow?.isBay(room)) {
           const faces = FloorPlanBayWindow.faces(geometry.normalizedParts[0]);
-          for (const face of faces.filter(face => face.side !== "back")) {
+          for (const face of faces.filter((face) => face.side !== "back")) {
             const openings = FloorPlanOpenings.forFloor(plan, floor)
-              .filter(opening => opening.bayRoomId === room.id && opening.baySide === face.side)
-              .map(opening => plan.normalizeOpening(opening));
-            const ux = (face.to[0] - face.from[0]) / face.length, uy = (face.to[1] - face.from[1]) / face.length;
-            const segment = (start, end) => line("WALLS", face.from[0] + ux * start, face.from[1] + uy * start,
-              face.from[0] + ux * end, face.from[1] + uy * end);
+              .filter(
+                (opening) =>
+                  opening.bayRoomId === room.id &&
+                  opening.baySide === face.side,
+              )
+              .map((opening) => plan.normalizeOpening(opening));
+            const ux = (face.to[0] - face.from[0]) / face.length,
+              uy = (face.to[1] - face.from[1]) / face.length;
+            const segment = (start, end) =>
+              line(
+                "WALLS",
+                face.from[0] + ux * start,
+                face.from[1] + uy * start,
+                face.from[0] + ux * end,
+                face.from[1] + uy * end,
+              );
             let cursor = 0;
-            for (const opening of openings.sort((a, b) => a.position - b.position)) {
+            for (const opening of openings.sort(
+              (a, b) => a.position - b.position,
+            )) {
               if (opening.position > cursor) segment(cursor, opening.position);
               cursor = Math.max(cursor, opening.position + opening.w);
             }
@@ -207,20 +249,39 @@ const FloorPlanExport = {
           );
         }
       });
-      (plan.allStairs ?? []).filter((entry) => (entry.floorId ?? null) === (floor.id ?? null))
+      (plan.allStairs ?? [])
+        .filter((entry) => (entry.floorId ?? null) === (floor.id ?? null))
         .forEach((entry) => {
           try {
             plan.getRoomGeometry(entry.id).normalizedParts.forEach((part) => {
-              const flight = String(part.classes ?? "").split(/\s+/).includes("stair-flight");
-              const boxes = flight ? FloorPlanGeometry.stairBoxes(part) : [part];
+              const flight = String(part.classes ?? "")
+                .split(/\s+/)
+                .includes("stair-flight");
+              const boxes = flight
+                ? FloorPlanGeometry.stairBoxes(part)
+                : [part];
               boxes.forEach((box) => {
                 line("STAIRS", box.x, box.y, box.x + box.w, box.y);
-                line("STAIRS", box.x + box.w, box.y, box.x + box.w, box.y + box.l);
-                line("STAIRS", box.x + box.w, box.y + box.l, box.x, box.y + box.l);
+                line(
+                  "STAIRS",
+                  box.x + box.w,
+                  box.y,
+                  box.x + box.w,
+                  box.y + box.l,
+                );
+                line(
+                  "STAIRS",
+                  box.x + box.w,
+                  box.y + box.l,
+                  box.x,
+                  box.y + box.l,
+                );
                 line("STAIRS", box.x, box.y + box.l, box.x, box.y);
               });
             });
-          } catch { /* Invalid stair geometry is reported by project validation. */ }
+          } catch {
+            /* Invalid stair geometry is reported by project validation. */
+          }
         });
       FloorPlanOpenings.forFloor(plan, floor).forEach((opening) => {
         if (plan.isVerticalOpening(opening)) return;
@@ -300,21 +361,36 @@ const FloorPlanExport = {
         if (!metrics) return;
         const { x0, x1, y0, y1, ridgeX0, ridgeY0, ridgeX1, ridgeY1 } = metrics;
         if (roof.type === "bay-hip" || roof.eaves?.pitch !== undefined) {
-          const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan, [roof]);
-          const edges = FloorPlanRoofGeometry.surfaceEdges(surfaces.flatMap(entry => entry.polygons));
+          const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan, [
+            roof,
+          ]);
+          const edges = FloorPlanRoofGeometry.surfaceEdges(
+            surfaces.flatMap((entry) => entry.polygons),
+          );
           for (let i = 0; i < edges.length; i += 2) {
-            const a = edges[i], b = edges[i + 1];
+            const a = edges[i],
+              b = edges[i + 1];
             line("ROOFS", a[0], a[1], b[0], b[1], a[2], b[2]);
           }
-          if (roof.label) text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
+          if (roof.label)
+            text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
           return;
         }
         if (roof.type === "shed") {
           metrics.polygon.forEach((point, index) => {
             const next = metrics.polygon[(index + 1) % metrics.polygon.length];
-            line("ROOFS", point[0], point[1], next[0], next[1], point[2], next[2]);
+            line(
+              "ROOFS",
+              point[0],
+              point[1],
+              next[0],
+              next[1],
+              point[2],
+              next[2],
+            );
           });
-          if (roof.label) text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
+          if (roof.label)
+            text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
           return;
         }
         line("ROOFS", x0, y0, x1, y0, metrics.baseElevation);
@@ -386,8 +462,15 @@ const FloorPlanExport = {
             : "DOORS";
       if (type === "window" && feature.diagonal) {
         for (const sign of [-1, 1]) {
-          const ox = -feature.uy * 0.07 * sign, oy = feature.ux * 0.07 * sign;
-          line(layer, x + ox, y + oy, x + feature.ux * w + ox, y + feature.uy * w + oy);
+          const ox = -feature.uy * 0.07 * sign,
+            oy = feature.ux * 0.07 * sign;
+          line(
+            layer,
+            x + ox,
+            y + oy,
+            x + feature.ux * w + ox,
+            y + feature.uy * w + oy,
+          );
         }
         return;
       }
@@ -403,11 +486,18 @@ const FloorPlanExport = {
         return;
       }
       if (type === "opening") return;
-      const { origin, start, finish, sweep } = FloorPlanOpenings.doorSymbol(feature);
-      const cx = x + origin[0], cy = y + origin[1];
+      const { origin, start, finish, sweep } =
+        FloorPlanOpenings.doorSymbol(feature);
+      const cx = x + origin[0],
+        cy = y + origin[1];
       line(layer, cx, cy, x + finish[0], y + finish[1]);
-      const degrees = point => ((Math.atan2(point[1] - origin[1], point[0] - origin[0]) * 180 / Math.PI) + 360) % 360;
-      const a = degrees(start), b = degrees(finish);
+      const degrees = (point) =>
+        ((Math.atan2(point[1] - origin[1], point[0] - origin[0]) * 180) /
+          Math.PI +
+          360) %
+        360;
+      const a = degrees(start),
+        b = degrees(finish);
       arc(layer, cx, cy, w, sweep ? a : b, sweep ? b : a);
     });
 

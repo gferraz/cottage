@@ -1,6 +1,14 @@
 const FloorPlanFacadeElevation = {
   render(plan, facade, index, context) {
-    const { svgNamespace, scale, stairs, rooms, floorHeight, roofLimits, roofSurfaces } = context;
+    const {
+      svgNamespace,
+      scale,
+      stairs,
+      rooms,
+      floorHeight,
+      roofLimits,
+      roofSurfaces,
+    } = context;
 
     const direction = facade.direction || "front";
     const side = ["left", "right"].includes(direction);
@@ -24,21 +32,18 @@ const FloorPlanFacadeElevation = {
           .split(/\s+/)
           .includes("stair-flight"),
     );
-    const edgeValues = (
-      facadeDatumRooms.length ? facadeDatumRooms : rooms
-    ).map((room) =>
-      facadeAxis === "x"
-        ? facadeEdge === "min"
-          ? room.x0()
-          : room.x1()
-        : facadeEdge === "min"
-          ? room.y0()
-          : room.y1(),
+    const edgeValues = (facadeDatumRooms.length ? facadeDatumRooms : rooms).map(
+      (room) =>
+        facadeAxis === "x"
+          ? facadeEdge === "min"
+            ? room.x0()
+            : room.x1()
+          : facadeEdge === "min"
+            ? room.y0()
+            : room.y1(),
     );
     const edge =
-      facadeEdge === "min"
-        ? Math.min(...edgeValues)
-        : Math.max(...edgeValues);
+      facadeEdge === "min" ? Math.min(...edgeValues) : Math.max(...edgeValues);
     const facadeDepth = Number(facade.depth ?? (side ? Infinity : 3));
     const projectedRooms = rooms.filter((room) => {
       const near = side ? room.x0() : room.y0();
@@ -176,10 +181,7 @@ const FloorPlanFacadeElevation = {
       } catch {
         return null;
       }
-      if (
-        !base ||
-        !["longitudinal", "transverse"].includes(roof.orientation)
-      ) {
+      if (!base || !["longitudinal", "transverse"].includes(roof.orientation)) {
         return null;
       }
       const baseZ1 = FloorPlanRoofGeometry.baseCeilingZ(plan, base, 0, floor);
@@ -513,10 +515,7 @@ const FloorPlanFacadeElevation = {
       (floorHeight + padding + facadeDrop + dimensionGap) * scale;
     const dimensionX0 = (facadeMin - min + padding) * scale;
     const dimensionX1 = (facadeMax - min + padding) * scale;
-    const horizontalDimension = document.createElementNS(
-      svgNamespace,
-      "line",
-    );
+    const horizontalDimension = document.createElementNS(svgNamespace, "line");
     horizontalDimension.setAttribute("x1", `${dimensionX0}`);
     horizontalDimension.setAttribute("x2", `${dimensionX1}`);
     horizontalDimension.setAttribute("y1", `${dimensionY}`);
@@ -779,9 +778,7 @@ const FloorPlanFacadeElevation = {
           ? plan.allItems
           : plan.itemElements;
     const itemValue = (item, property) =>
-      typeof item[property] === "function"
-        ? item[property]()
-        : item[property];
+      typeof item[property] === "function" ? item[property]() : item[property];
     facadeItems
       .filter((item) =>
         item.classList
@@ -1251,9 +1248,7 @@ const FloorPlanFacadeElevation = {
     // An open near side can expose the opposite wall, as in the garage.
     // Include those real walls and let the normal depth masks hide covered areas.
     const oppositeWalls = [...(plan.walls?.values() ?? [])]
-      .filter((wall) =>
-        FloorPlanFacadeGeometry.includesWall(wall, facadeWall),
-      )
+      .filter((wall) => FloorPlanFacadeGeometry.includesWall(wall, facadeWall))
       .map((wall) => ({
         ...wall,
         path: { points: [wall.from.slice(0, 2), wall.to.slice(0, 2)] },
@@ -1325,36 +1320,34 @@ const FloorPlanFacadeElevation = {
           ? second.depth - first.depth
           : first.depth - second.depth,
       )
-      .forEach(
-        ({ wall, depth, startBase, endBase, startPoint, endPoint }) => {
-          const polygons = FloorPlanWallGeometry.wallElevation(
-            {
-              sourceRoomIds: wall.sourceRoomIds,
-              from: startPoint,
-              to: endPoint,
-              thickness: wall.thickness,
-              baseStart: wall.base === "terrain" ? wall.baseZ : startBase,
-              baseEnd: wall.base === "terrain" ? wall.baseZ : endBase,
-              top: wall.topZ,
-              terrainReference:
-                wall.base === "terrain" ? plan.terrainReference : null,
-              terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
-              roofOnly: ["roofs", "roof"].includes(wall.top),
-              undersideLimits: wall.undersideLimits,
-              basePlane: wall.basePlane,
-            },
-            roofLimits,
-            side,
-          );
-          if (!polygons.length) return;
-          // Adjacent segments in the same facade plane share one silhouette.
-          // Outlining each separately exposes their internal vertical seam.
-          const key = `${wall.id}:${depth.toFixed(8)}`;
-          if (!independentWallFaces.has(key))
-            independentWallFaces.set(key, { wall, depth, polygons: [] });
-          independentWallFaces.get(key).polygons.push(...polygons);
-        },
-      );
+      .forEach(({ wall, depth, startBase, endBase, startPoint, endPoint }) => {
+        const polygons = FloorPlanWallGeometry.wallElevation(
+          {
+            sourceRoomIds: wall.sourceRoomIds,
+            from: startPoint,
+            to: endPoint,
+            thickness: wall.thickness,
+            baseStart: wall.base === "terrain" ? wall.baseZ : startBase,
+            baseEnd: wall.base === "terrain" ? wall.baseZ : endBase,
+            top: wall.topZ,
+            terrainReference:
+              wall.base === "terrain" ? plan.terrainReference : null,
+            terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
+            roofOnly: ["roofs", "roof"].includes(wall.top),
+            undersideLimits: wall.undersideLimits,
+            basePlane: wall.basePlane,
+          },
+          roofLimits,
+          side,
+        );
+        if (!polygons.length) return;
+        // Adjacent segments in the same facade plane share one silhouette.
+        // Outlining each separately exposes their internal vertical seam.
+        const key = `${wall.id}:${depth.toFixed(8)}`;
+        if (!independentWallFaces.has(key))
+          independentWallFaces.set(key, { wall, depth, polygons: [] });
+        independentWallFaces.get(key).polygons.push(...polygons);
+      });
     independentWallFaces.forEach(({ wall, depth, polygons }) => {
       const face = document.createElementNS(svgNamespace, "path");
       face.setAttribute(
@@ -1386,8 +1379,7 @@ const FloorPlanFacadeElevation = {
         wall.id,
       );
       addFace(depth, [face, outline], true);
-      if (wall.base === "terrain")
-        facadeFaces.at(-1).foundationTop = wall.topZ;
+      if (wall.base === "terrain") facadeFaces.at(-1).foundationTop = wall.topZ;
     });
 
     facadeOpenings.forEach((opening) => {
@@ -1423,9 +1415,7 @@ const FloorPlanFacadeElevation = {
           start,
           start + featureWidth,
           side ? [depth, start] : [start, depth],
-          side
-            ? [depth, start + featureWidth]
-            : [start + featureWidth, depth],
+          side ? [depth, start + featureWidth] : [start + featureWidth, depth],
           z0,
           z0,
           z0 + height,
@@ -1516,7 +1506,8 @@ const FloorPlanFacadeElevation = {
           }
         }
         if (opening.type === "window" && opening.leaves) {
-          const framing = FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
+          const framing =
+            FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
           opening.components.forEach((component, leafIndex) => {
             const leafX = side ? component.y : component.x;
             const normalizedX = (leafX - start) / featureWidth;
@@ -1536,8 +1527,7 @@ const FloorPlanFacadeElevation = {
                 divider.setAttribute("y2", `${y}`);
               } else {
                 const x =
-                  (start - min + padding + normalizedX * featureWidth) *
-                  scale;
+                  (start - min + padding + normalizedX * featureWidth) * scale;
                 divider.setAttribute("x1", `${x}`);
                 divider.setAttribute("x2", `${x}`);
                 divider.setAttribute(
@@ -1635,10 +1625,7 @@ const FloorPlanFacadeElevation = {
           const handle = document.createElementNS(svgNamespace, "line");
           const handleGeometry = FloorPlanOpenings.doorHandle(opening);
           const handleStart = handleGeometry.start;
-          handle.setAttribute(
-            "x1",
-            `${(handleStart - min + padding) * scale}`,
-          );
+          handle.setAttribute("x1", `${(handleStart - min + padding) * scale}`);
           handle.setAttribute(
             "x2",
             `${(handleGeometry.end - min + padding) * scale}`,
@@ -1660,13 +1647,12 @@ const FloorPlanFacadeElevation = {
         const windowHeight = height * scale;
         featureGroup.dataset.windowType =
           opening.leaves?.length === 1 ? opening.leaves[0] : "composite";
-        const framing = FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
+        const framing =
+          FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
         rect.style.stroke = framing.color;
         rect.style.strokeWidth = `${Math.max(1, framing.frame * scale)}`;
         rect.style.vectorEffect = "non-scaling-stroke";
-        for (const { points, kind } of FloorPlanOpenings.windowLines(
-          opening,
-        )) {
+        for (const { points, kind } of FloorPlanOpenings.windowLines(opening)) {
           const [x1, y1, x2, y2] = FloorPlanFacadeGeometry.windowSymbolPoints(
             points,
             kind,
@@ -1688,8 +1674,7 @@ const FloorPlanFacadeElevation = {
               ? "1.5"
               : `${Math.max(1, framing.mullion * scale)}`,
           );
-          if (kind === "opening")
-            line.setAttribute("stroke-dasharray", "4 2");
+          if (kind === "opening") line.setAttribute("stroke-dasharray", "4 2");
           line.setAttribute("pointer-events", "none");
           featureGroup.append(line);
         }
@@ -1775,10 +1760,7 @@ const FloorPlanFacadeElevation = {
           face.classList.add("facade-slab");
           face.dataset.id = slab.key;
           face.setAttribute("x", `${(start - min + padding) * scale}`);
-          face.setAttribute(
-            "y",
-            `${(floorHeight - slab.z + padding) * scale}`,
-          );
+          face.setAttribute("y", `${(floorHeight - slab.z + padding) * scale}`);
           face.setAttribute("width", `${(end - start) * scale}`);
           face.setAttribute("height", `${slab.thickness * scale}`);
           const title = document.createElementNS(svgNamespace, "title");
@@ -1829,12 +1811,11 @@ const FloorPlanFacadeElevation = {
       defs.append(mask);
       face.group.setAttribute("mask", `url(#${maskId})`);
     });
-    FloorPlanFacadeGeometry.depthOrderedFaces(
-      facadeFaces,
-      facadeEdge,
-    ).forEach(({ group }) => {
-      svg.append(group);
-    });
+    FloorPlanFacadeGeometry.depthOrderedFaces(facadeFaces, facadeEdge).forEach(
+      ({ group }) => {
+        svg.append(group);
+      },
+    );
 
     if (plan.terrainReference) {
       if (["front", "rear", "left", "right"].includes(direction)) {
@@ -1854,10 +1835,7 @@ const FloorPlanFacadeElevation = {
       }
       const points = terrainPoints;
       if (points.every(([, z]) => Number.isFinite(z))) {
-        const profileLine = document.createElementNS(
-          svgNamespace,
-          "polyline",
-        );
+        const profileLine = document.createElementNS(svgNamespace, "polyline");
         profileLine.classList.add("facade-terrain-profile");
         profileLine.setAttribute(
           "points",

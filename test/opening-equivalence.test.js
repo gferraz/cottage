@@ -1,15 +1,20 @@
 require("./helpers/load-modules");
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
 globalThis.window = globalThis;
-
 
 function prepare(config) {
   const model = FloorPlanModel.fromConfig(config);
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
-    model, currentConfig: model.config, errors: [], invalidRoomIds: new Set(), partReferenceStack: [],
-    currentFloorHeight: 0, catalog: FloorPlanCatalog, itemTypes: FloorPlanCatalog.items,
+    model,
+    currentConfig: model.config,
+    errors: [],
+    invalidRoomIds: new Set(),
+    partReferenceStack: [],
+    currentFloorHeight: 0,
+    catalog: FloorPlanCatalog,
+    itemTypes: FloorPlanCatalog.items,
   });
   plan.prepareRoomReferences(model.config);
   const entries = [];
@@ -18,25 +23,53 @@ function prepare(config) {
     for (const entry of FloorPlanOpenings.forFloor(plan, floor)) {
       if (plan.isVerticalOpening(entry)) {
         const geometry = plan.normalizeGeometryAtFloor(entry, floor);
-        entries.push({ type: 'vertical', from: entry.from, to: entry.to,
-          x: geometry.x, y: geometry.y, w: geometry.w, l: geometry.l });
+        entries.push({
+          type: "vertical",
+          from: entry.from,
+          to: entry.to,
+          x: geometry.x,
+          y: geometry.y,
+          w: geometry.w,
+          l: geometry.l,
+        });
       } else {
         const geometry = plan.normalizeOpening(entry);
-        entries.push(Object.fromEntries(['type', 'from', 'to', 'x', 'y', 'w', 'h', 'z0', 'wallId', 'position']
-          .map(key => [key, geometry[key]])));
-        assert.equal(FloorPlanParser.location(geometry)?.file, 'plan.json5');
+        entries.push(
+          Object.fromEntries(
+            [
+              "type",
+              "from",
+              "to",
+              "x",
+              "y",
+              "w",
+              "h",
+              "z0",
+              "wallId",
+              "position",
+            ].map((key) => [key, geometry[key]]),
+          ),
+        );
+        assert.equal(FloorPlanParser.location(geometry)?.file, "plan.json5");
       }
     }
   }
   assert.deepEqual(plan.errors, []);
-  return { plan, entries: entries.map(entry => JSON.stringify(entry)).sort() };
+  return {
+    plan,
+    entries: entries.map((entry) => JSON.stringify(entry)).sort(),
+  };
 }
 
 function legacy(value) {
-  if (!value || typeof value !== 'object') return value;
+  if (!value || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map(legacy);
-  const result = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, legacy(child)]));
-  if (['doors', 'windows', 'openings'].some(key => Array.isArray(value[key]))) {
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, legacy(child)]),
+  );
+  if (
+    ["doors", "windows", "openings"].some((key) => Array.isArray(value[key]))
+  ) {
     result.openings = FloorPlanOpenings.collect(value);
     delete result.doors;
     delete result.windows;
@@ -44,150 +77,386 @@ function legacy(value) {
   return FloorPlanParser.copyLocation(value, result);
 }
 
-test('migrated plans retain wall cuts and vertical geometry across every floor', () => {
-  for (const file of ['test/fixtures/archive/cottage-ferraz-cesar.json5', 'plans/examples/parametros-e-aberturas.json5', 'plans/examples/portas-janelas-vaos.json5']) {
-    const source = FloorPlanParser.parse(fs.readFileSync(file, 'utf8'), { filename: 'plan.json5' });
+test("migrated plans retain wall cuts and vertical geometry across every floor", () => {
+  for (const file of [
+    "test/fixtures/archive/cottage-ferraz-cesar.json5",
+    "plans/examples/parametros-e-aberturas.json5",
+    "plans/examples/portas-janelas-vaos.json5",
+  ]) {
+    const source = FloorPlanParser.parse(fs.readFileSync(file, "utf8"), {
+      filename: "plan.json5",
+    });
     const current = prepare(source);
     assert.deepEqual(current.entries, prepare(legacy(source)).entries, file);
-    assert.ok(current.plan.model.warnings.some(w => w.code === 'opening-from'), file);
+    assert.ok(
+      current.plan.model.warnings.some((w) => w.code === "opening-from"),
+      file,
+    );
   }
 });
 
-test('rendered features retain categories and markdown separates doors, windows and voids', () => {
-  const features = ['door', 'window', 'opening'].map((type, index) => ({
-    id: `${type}-id`, type, floorId: 'ground', roomId: 'room', to: 'exterior', wall: 'top', position: index, w: 1, z0: 0, h: 2,
+test("rendered features retain categories and markdown separates doors, windows and voids", () => {
+  const features = ["door", "window", "opening"].map((type, index) => ({
+    id: `${type}-id`,
+    type,
+    floorId: "ground",
+    roomId: "room",
+    to: "exterior",
+    wall: "top",
+    position: index,
+    w: 1,
+    z0: 0,
+    h: 2,
   }));
-  const plan = { allOpenings: [features[0], features[2]], allWindows: [features[1]],
-    markdownText: String, formatMeters: String };
-  assert.deepEqual(FloorPlanOpenings.rendered(plan, { type: 'door' }), [features[0]]);
-  assert.deepEqual(FloorPlanOpenings.rendered(plan, { floor: { id: 'upper' } }), []);
+  const plan = {
+    allOpenings: [features[0], features[2]],
+    allWindows: [features[1]],
+    markdownText: String,
+    formatMeters: String,
+  };
+  assert.deepEqual(FloorPlanOpenings.rendered(plan, { type: "door" }), [
+    features[0],
+  ]);
+  assert.deepEqual(
+    FloorPlanOpenings.rendered(plan, { floor: { id: "upper" } }),
+    [],
+  );
   const lines = [];
-  FloorPlanTextExport.appendOpeningTables(plan, lines, FloorPlanOpenings.rendered(plan), '###');
-  const text = lines.join('\n');
-  for (const label of ['Portas', 'Janelas', 'Vãos']) assert.ok(text.includes(`### ${label}`));
-  assert.ok(text.indexOf('door-id') < text.indexOf('### Janelas'));
-  assert.ok(text.indexOf('window-id') > text.indexOf('### Janelas'));
-  assert.ok(text.indexOf('opening-id') > text.indexOf('### Vãos'));
+  FloorPlanTextExport.appendOpeningTables(
+    plan,
+    lines,
+    FloorPlanOpenings.rendered(plan),
+    "###",
+  );
+  const text = lines.join("\n");
+  for (const label of ["Portas", "Janelas", "Vãos"])
+    assert.ok(text.includes(`### ${label}`));
+  assert.ok(text.indexOf("door-id") < text.indexOf("### Janelas"));
+  assert.ok(text.indexOf("window-id") > text.indexOf("### Janelas"));
+  assert.ok(text.indexOf("opening-id") > text.indexOf("### Vãos"));
 });
 
-test('opening errors display front and rear without changing internal references', () => {
-  const error = { category: 'window', message: 'Opening position is outside wall bedroom.top',
-    opening: { from: 'bedroom.top', wall: 'bottom', dx: 4 } };
+test("opening errors display front and rear without changing internal references", () => {
+  const error = {
+    category: "window",
+    message: "Opening position is outside wall bedroom.top",
+    opening: { from: "bedroom.top", wall: "bottom", dx: 4 },
+  };
   const display = FloorPlanOpenings.errorForDisplay(error);
-  assert.equal(display.message, 'Opening position is outside wall bedroom.front');
-  assert.deepEqual(display.opening, { from: 'bedroom.front', wall: 'rear', dx: 4 });
-  assert.equal(error.opening.from, 'bedroom.top');
-  assert.equal(FloorPlanOpenings.errorForDisplay({ category: 'room', message: 'x', opening: error.opening }).opening.from, 'bedroom.top');
+  assert.equal(
+    display.message,
+    "Opening position is outside wall bedroom.front",
+  );
+  assert.deepEqual(display.opening, {
+    from: "bedroom.front",
+    wall: "rear",
+    dx: 4,
+  });
+  assert.equal(error.opening.from, "bedroom.top");
+  assert.equal(
+    FloorPlanOpenings.errorForDisplay({
+      category: "room",
+      message: "x",
+      opening: error.opening,
+    }).opening.from,
+    "bedroom.top",
+  );
 });
 
-test('opening geometry resolves a door without the rendering module', (t) => {
+test("opening geometry resolves a door without the rendering module", (t) => {
   const previous = globalThis.FloorPlanOpenings;
-  t.after(() => { globalThis.FloorPlanOpenings = previous; });
+  t.after(() => {
+    globalThis.FloorPlanOpenings = previous;
+  });
   globalThis.FloorPlanOpenings = undefined;
-  t.mock.method(FloorPlanWalls, 'resolveRoomSide', () => ({ id: 'room-top' }));
+  t.mock.method(FloorPlanWalls, "resolveRoomSide", () => ({ id: "room-top" }));
   const room = FloorPlanGeometryBox.fromValues({ x: 0, y: 0, w: 4, l: 3 });
-  const plan = { rooms: new Map([['room', room]]), currentConfig: {}, currentFloorHeight: 0,
-    catalog: {}, resolve: value => value,
-    wallSegment: (reference, side) => FloorPlanOpeningGeometry.wallSegment(reference, side) };
-  const result = FloorPlanOpeningGeometry.normalizeOpening(plan, { type: 'door', from: 'room.front' });
-  assert.equal(result.from, 'room.top');
+  const plan = {
+    rooms: new Map([["room", room]]),
+    currentConfig: {},
+    currentFloorHeight: 0,
+    catalog: {},
+    resolve: (value) => value,
+    wallSegment: (reference, side) =>
+      FloorPlanOpeningGeometry.wallSegment(reference, side),
+  };
+  const result = FloorPlanOpeningGeometry.normalizeOpening(plan, {
+    type: "door",
+    from: "room.front",
+  });
+  assert.equal(result.from, "room.top");
   assert.equal(result.w, 0.8);
-  assert.equal(result.wallId, 'room-top');
+  assert.equal(result.wallId, "room-top");
   assert.equal(result.components.length, 4);
 });
 
-test('qualified compound targets use the selected part and keep the owning room as destination', (t) => {
-  t.mock.method(FloorPlanWalls, 'resolveRoomSide', () => ({ id: 'wall' }));
-  const config = FloorPlanParser.parse(JSON.stringify({ z0: 0, ceiling_height: 3, rooms: [
-    { id: 'bedroom', rectangle: [0, 0, 4, 2], doors: [{ wall: 'rear', to: 'hall.part-1' }] },
-    { id: 'hall', parts: [{ rectangle: [2, 2, 3, 4] }, { id: 'wing', rectangle: [0, 4, 3, 5] }] },
-  ] }), { filename: 'plan.json5' });
+test("qualified compound targets use the selected part and keep the owning room as destination", (t) => {
+  t.mock.method(FloorPlanWalls, "resolveRoomSide", () => ({ id: "wall" }));
+  const config = FloorPlanParser.parse(
+    JSON.stringify({
+      z0: 0,
+      ceiling_height: 3,
+      rooms: [
+        {
+          id: "bedroom",
+          rectangle: [0, 0, 4, 2],
+          doors: [{ wall: "rear", to: "hall.part-1" }],
+        },
+        {
+          id: "hall",
+          parts: [
+            { rectangle: [2, 2, 3, 4] },
+            { id: "wing", rectangle: [0, 4, 3, 5] },
+          ],
+        },
+      ],
+    }),
+    { filename: "plan.json5" },
+  );
   const { plan } = prepare(config);
-  const door = plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.part-1', type: 'door' });
-  assert.equal(door.to, 'hall');
-  assert.equal(door.targetPart, 'hall.part-1');
-  assert.ok(Math.abs(door.x - (plan.model.coordinateFrame === 'cartesian' ? 2.1 : -2.9)) < 1e-9);
-  assert.throws(() => plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.missing', type: 'door' }), /Unknown opening target part/);
-  assert.throws(() => plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.part-1', type: 'door', dx: 0 }), /not connected/);
-  assert.throws(() => plan.normalizeOpening({ from: 'bedroom.bottom', to: 'hall.wing', type: 'door' }), /not connected/);
+  const door = plan.normalizeOpening({
+    from: "bedroom.bottom",
+    to: "hall.part-1",
+    type: "door",
+  });
+  assert.equal(door.to, "hall");
+  assert.equal(door.targetPart, "hall.part-1");
+  assert.ok(
+    Math.abs(
+      door.x - (plan.model.coordinateFrame === "cartesian" ? 2.1 : -2.9),
+    ) < 1e-9,
+  );
+  assert.throws(
+    () =>
+      plan.normalizeOpening({
+        from: "bedroom.bottom",
+        to: "hall.missing",
+        type: "door",
+      }),
+    /Unknown opening target part/,
+  );
+  assert.throws(
+    () =>
+      plan.normalizeOpening({
+        from: "bedroom.bottom",
+        to: "hall.part-1",
+        type: "door",
+        dx: 0,
+      }),
+    /not connected/,
+  );
+  assert.throws(
+    () =>
+      plan.normalizeOpening({
+        from: "bedroom.bottom",
+        to: "hall.wing",
+        type: "door",
+      }),
+    /not connected/,
+  );
 });
 
-test('independent windows preserve identity and geometry when moved out of rooms', (t) => {
-  t.mock.method(FloorPlanWalls, 'resolveRoomSide', () => ({ id: 'parede-sala' }));
-  const room = { id: 'sala', pos: [0, 0], size: [6, 4], walls: ['top', 'right', 'bottom', 'left'] };
-  const window = { id: 'janela-sala', from: 'sala.top', w: 1.5, dx: 2 };
-  const source = value => FloorPlanParser.parse(JSON.stringify({ z0: 0, ceiling_height: 3, ...value }), { filename: 'plan.json5' });
+test("independent windows preserve identity and geometry when moved out of rooms", (t) => {
+  t.mock.method(FloorPlanWalls, "resolveRoomSide", () => ({
+    id: "parede-sala",
+  }));
+  const room = {
+    id: "sala",
+    pos: [0, 0],
+    size: [6, 4],
+    walls: ["top", "right", "bottom", "left"],
+  };
+  const window = { id: "janela-sala", from: "sala.top", w: 1.5, dx: 2 };
+  const source = (value) =>
+    FloorPlanParser.parse(
+      JSON.stringify({ z0: 0, ceiling_height: 3, ...value }),
+      { filename: "plan.json5" },
+    );
   const independent = prepare(source({ rooms: [room], windows: [window] }));
-  const local = prepare(source({ rooms: [{ ...room, windows: [{ ...window, from: 'top' }] }] }));
+  const local = prepare(
+    source({ rooms: [{ ...room, windows: [{ ...window, from: "top" }] }] }),
+  );
   assert.deepEqual(independent.entries, local.entries);
-  const normalized = independent.plan.normalizeOpening({ ...window, type: 'window' });
-  assert.equal(normalized.id, 'janela-sala');
-  assert.equal(normalized.element.type, 'window');
-  const composite = independent.plan.normalizeOpening({ ...window, type: 'window', w: 2, leaves: ['fixed', 'sliding', 'sliding', 'fixed'] });
+  const normalized = independent.plan.normalizeOpening({
+    ...window,
+    type: "window",
+  });
+  assert.equal(normalized.id, "janela-sala");
+  assert.equal(normalized.element.type, "window");
+  const composite = independent.plan.normalizeOpening({
+    ...window,
+    type: "window",
+    w: 2,
+    leaves: ["fixed", "sliding", "sliding", "fixed"],
+  });
   assert.equal(composite.components.length, 4);
-  assert.ok(composite.components.every(leaf => Math.abs(leaf.w - 0.5) < 1e-9));
-  assert.deepEqual(composite.components.map(leaf => leaf.leafType), ['fixed', 'sliding', 'sliding', 'fixed']);
-  assert.deepEqual(composite.components.map(leaf => leaf.direction), [undefined, 'left', 'right', undefined]);
+  assert.ok(
+    composite.components.every((leaf) => Math.abs(leaf.w - 0.5) < 1e-9),
+  );
+  assert.deepEqual(
+    composite.components.map((leaf) => leaf.leafType),
+    ["fixed", "sliding", "sliding", "fixed"],
+  );
+  assert.deepEqual(
+    composite.components.map((leaf) => leaf.direction),
+    [undefined, "left", "right", undefined],
+  );
   independent.plan.currentFloorHeight = 3;
-  const relative = independent.plan.normalizeOpening({ ...window, type: 'window',
-    dx: 'sala.w / 2 - 1', dz: '0.5 + 0.4', z0: 9 });
-  assert.deepEqual([relative.x, relative.y, relative.z0, relative.position], [independent.plan.model.coordinateFrame === 'cartesian' ? 2 : -4, 0, 3.9, 2]);
-  const vertical = independent.plan.normalizeOpening({ ...window, from: 'sala.left', type: 'window', dx: 1, dy: 0, dz: 0 });
-  assert.deepEqual([vertical.x, vertical.y, vertical.z0], [independent.plan.model.coordinateFrame === 'cartesian' ? 0 : -6, 1, 3]);
-  assert.throws(() => independent.plan.normalizeOpening({ ...window, type: 'window', dx: 6 }), /outside wall/);
-  assert.throws(() => independent.plan.normalizeOpening({ ...window, type: 'window', dz: NaN }), /z0 must be finite/);
+  const relative = independent.plan.normalizeOpening({
+    ...window,
+    type: "window",
+    dx: "sala.w / 2 - 1",
+    dz: "0.5 + 0.4",
+    z0: 9,
+  });
+  assert.deepEqual(
+    [relative.x, relative.y, relative.z0, relative.position],
+    [
+      independent.plan.model.coordinateFrame === "cartesian" ? 2 : -4,
+      0,
+      3.9,
+      2,
+    ],
+  );
+  const vertical = independent.plan.normalizeOpening({
+    ...window,
+    from: "sala.left",
+    type: "window",
+    dx: 1,
+    dy: 0,
+    dz: 0,
+  });
+  assert.deepEqual(
+    [vertical.x, vertical.y, vertical.z0],
+    [independent.plan.model.coordinateFrame === "cartesian" ? 0 : -6, 1, 3],
+  );
+  assert.throws(
+    () =>
+      independent.plan.normalizeOpening({ ...window, type: "window", dx: 6 }),
+    /outside wall/,
+  );
+  assert.throws(
+    () =>
+      independent.plan.normalizeOpening({ ...window, type: "window", dz: NaN }),
+    /z0 must be finite/,
+  );
 
-  assert.equal(independent.plan.normalizeOpening({ from: 'sala.top', type: 'window' }).id, 'sala-exterior-0');
+  assert.equal(
+    independent.plan.normalizeOpening({ from: "sala.top", type: "window" }).id,
+    "sala-exterior-0",
+  );
 });
 
-test('transom true derives a fixed window from the resolved door on every floor', () => {
-  const { plan } = prepare(FloorPlanParser.parse(JSON.stringify({ floors: [
-    { id: 'ground', z0: 0, ceiling_height: 3, rooms: [
-      { id: 'room', pos: [0, 0], size: [4, 4], walls: 'solid', doors: [
-        { id: 'entry', wall: 'front', w: 0.8, h: 2.1, dx: 0.3, transom: true },
-        { id: 'plain', wall: 'left', transom: false },
-      ] },
-    ] },
-    { id: 'upper', z0: 3, ceiling_height: 3, rooms: [
-      { id: 'bedroom', pos: [0, 0], size: [4, 4], walls: 'solid', doors: [
-        { id: 'upper-entry', wall: 'right', w: 1.2, h: 2, transom: true },
-      ] },
-    ] },
-  ] }), { filename: 'plan.json5' }));
+test("transom true derives a fixed window from the resolved door on every floor", () => {
+  const { plan } = prepare(
+    FloorPlanParser.parse(
+      JSON.stringify({
+        floors: [
+          {
+            id: "ground",
+            z0: 0,
+            ceiling_height: 3,
+            rooms: [
+              {
+                id: "room",
+                pos: [0, 0],
+                size: [4, 4],
+                walls: "solid",
+                doors: [
+                  {
+                    id: "entry",
+                    wall: "front",
+                    w: 0.8,
+                    h: 2.1,
+                    dx: 0.3,
+                    transom: true,
+                  },
+                  { id: "plain", wall: "left", transom: false },
+                ],
+              },
+            ],
+          },
+          {
+            id: "upper",
+            z0: 3,
+            ceiling_height: 3,
+            rooms: [
+              {
+                id: "bedroom",
+                pos: [0, 0],
+                size: [4, 4],
+                walls: "solid",
+                doors: [
+                  {
+                    id: "upper-entry",
+                    wall: "right",
+                    w: 1.2,
+                    h: 2,
+                    transom: true,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+      { filename: "plan.json5" },
+    ),
+  );
   FloorPlanFloorFeatures.prepareGlobalLists(plan, plan.currentConfig);
-  for (const id of ['entry', 'upper-entry']) {
-    const door = plan.allOpenings.find(d => d.id === id);
-    const transom = plan.allWindows.find(w => w.parentDoorId === id);
+  for (const id of ["entry", "upper-entry"]) {
+    const door = plan.allOpenings.find((d) => d.id === id);
+    const transom = plan.allWindows.find((w) => w.parentDoorId === id);
     assert.ok(transom);
     assert.ok(Math.abs(door.void.w - door.w - 0.08) < 1e-9);
     assert.ok(Math.abs(door.void.h - door.h - 0.04) < 1e-9);
-    const axis = door.horizontal ? 'x' : 'y';
+    const axis = door.horizontal ? "x" : "y";
     assert.ok(Math.abs(door[axis] - door.void[axis] - 0.04) < 1e-9);
     assert.equal(door.components.length, 4);
-    for (const key of ['x', 'y', 'w', 'wallId', 'floorId', 'position']) assert.equal(transom[key], door[key]);
+    for (const key of ["x", "y", "w", "wallId", "floorId", "position"])
+      assert.equal(transom[key], door[key]);
     assert.equal(transom.z0, door.void.z1);
     assert.equal(transom.h, door.w / 2);
-    assert.equal(transom.windowType, 'fixed');
+    assert.equal(transom.windowType, "fixed");
     assert.equal(transom.void.w, door.void.w);
-    assert.equal(transom.components.filter(p => p.kind === 'frame').length, 4);
-    const panes = transom.components.filter(p => p.kind === 'glass');
+    assert.equal(
+      transom.components.filter((p) => p.kind === "frame").length,
+      4,
+    );
+    const panes = transom.components.filter((p) => p.kind === "glass");
     assert.equal(panes.length, 2);
     assert.equal(panes[0].w, panes[1].w);
     assert.equal(panes[0].h, door.w / 2);
-    assert.ok(Math.abs(panes[1][axis] - panes[0][axis] - panes[0].w - transom.framing.mullion) < 1e-9);
+    assert.ok(
+      Math.abs(
+        panes[1][axis] - panes[0][axis] - panes[0].w - transom.framing.mullion,
+      ) < 1e-9,
+    );
     assert.equal(transom.components[0].x, door.components[0].x);
     assert.equal(transom.components[0].y, door.components[0].y);
     assert.deepEqual(transom.glazing, { columns: 2, rows: 1 });
-    assert.equal(door.h, id === 'entry' ? 2.1 : 2);
+    assert.equal(door.h, id === "entry" ? 2.1 : 2);
   }
   assert.equal(plan.allWindows.length, 2);
-  assert.throws(() => plan.normalizeOpening({ type: 'door', from: 'room.top', transom: {} }), /transom/);
+  assert.throws(
+    () =>
+      plan.normalizeOpening({ type: "door", from: "room.top", transom: {} }),
+    /transom/,
+  );
 });
 
-
-test('door frame expands the wall cut while preserving the leaf dimensions', () => {
-  const door = { type: 'door', horizontal: true, x: 1, y: 2, w: 0.8, h: 2.1, z0: 0, z1: 2.1,
-    element: { type: 'door', x: 1, y: 2 } };
+test("door frame expands the wall cut while preserving the leaf dimensions", () => {
+  const door = {
+    type: "door",
+    horizontal: true,
+    x: 1,
+    y: 2,
+    w: 0.8,
+    h: 2.1,
+    z0: 0,
+    z1: 2.1,
+    element: { type: "door", x: 1, y: 2 },
+  };
   const parts = FloorPlanOpeningDefinitions.doorComponents(door);
   assert.equal(parts.length, 4);
   assert.equal(parts[0].x, 0.96);

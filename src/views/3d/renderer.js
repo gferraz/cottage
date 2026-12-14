@@ -13,60 +13,129 @@ const FloorPlanFacades3D = {
   nextFloorAbove(plan, floor) {
     const floors = plan.currentConfig?.floors ?? [];
     const candidates = floors.slice(floors.indexOf(floor) + 1);
-    return candidates.find((candidate) => Number(candidate.z0) > Number(floor.z0)
-      && FloorPlanMetrics.floorsOverlap(plan, floor.id, candidate.id));
+    return candidates.find(
+      (candidate) =>
+        Number(candidate.z0) > Number(floor.z0) &&
+        FloorPlanMetrics.floorsOverlap(plan, floor.id, candidate.id),
+    );
   },
 
   floorView(plan) {
     const floors = plan.currentConfig?.floors;
     if (!floors?.length) return plan;
-    if (plan.selectedFloorIds && plan.selectedFloorIds.size !== 1 && plan.selectedFloorIds.size < floors.length) {
-      const selected = floors.filter(floor => plan.selectedFloorIds.has(String(floor.id)));
-      const views = selected.map(floor => this.floorView(Object.assign(Object.create(plan), {
-        selectedFloorIds: null, showAllFloors: false, currentFloorId: floor.id,
-      })));
+    if (
+      plan.selectedFloorIds &&
+      plan.selectedFloorIds.size !== 1 &&
+      plan.selectedFloorIds.size < floors.length
+    ) {
+      const selected = floors.filter((floor) =>
+        plan.selectedFloorIds.has(String(floor.id)),
+      );
+      const views = selected.map((floor) =>
+        this.floorView(
+          Object.assign(Object.create(plan), {
+            selectedFloorIds: null,
+            showAllFloors: false,
+            currentFloorId: floor.id,
+          }),
+        ),
+      );
       const view = Object.create(plan);
-      for (const key of ["allRooms", "allItems", "allOpenings", "allWindows", "wallRenderParts"])
-        view[key] = views.flatMap(entry => entry[key]);
-      view.independentWalls = new Map(views.flatMap((entry, index) =>
-        [...entry.independentWalls].map(([id, wall]) => [`${id}-floor-${index}`, wall])));
+      for (const key of [
+        "allRooms",
+        "allItems",
+        "allOpenings",
+        "allWindows",
+        "wallRenderParts",
+      ])
+        view[key] = views.flatMap((entry) => entry[key]);
+      view.independentWalls = new Map(
+        views.flatMap((entry, index) =>
+          [...entry.independentWalls].map(([id, wall]) => [
+            `${id}-floor-${index}`,
+            wall,
+          ]),
+        ),
+      );
       view.visibleFloorConfigs = selected;
-      view.visibleFloorRanges = views.map(entry => entry.visibleFloorRange);
+      view.visibleFloorRanges = views.map((entry) => entry.visibleFloorRange);
       return view;
     }
     if (plan.showAllFloors && plan.selectedFloorIds?.size !== 1) return plan;
     // Initial visibility may select a different floor from the active one.
     // Match the floor checkboxes, as the 2D view already does.
-    const floorId = plan.selectedFloorIds?.size === 1
-      ? [...plan.selectedFloorIds][0] : plan.currentFloorId;
-    const index = Math.max(0, floors.findIndex((floor) => String(floor.id) === String(floorId)));
+    const floorId =
+      plan.selectedFloorIds?.size === 1
+        ? [...plan.selectedFloorIds][0]
+        : plan.currentFloorId;
+    const index = Math.max(
+      0,
+      floors.findIndex((floor) => String(floor.id) === String(floorId)),
+    );
     const floor = floors[index];
     const z0 = Number(floor.z0);
     const nextFloor = this.nextFloorAbove(plan, floor);
     const z1 = nextFloor ? Number(nextFloor.z0) : Infinity;
-    const inFloor = (entry) => entry.floorId === floor.id || (entry.spansFloors &&
-      Number(entry.z0) <= z1 && Number(entry.z1) > z0);
+    const inFloor = (entry) =>
+      entry.floorId === floor.id ||
+      (entry.spansFloors && Number(entry.z0) <= z1 && Number(entry.z1) > z0);
     const clipWall = (wall) => {
       if (wall.scopeFloorId && wall.scopeFloorId !== floor.id) return [];
-      if (wall.sourceRoomIds?.some(id => plan.roomFloorConfigs?.has(id)
-        || plan.allRooms?.some(room => room.id === id))
-        && !FloorPlanMetrics.wallOverlapsFloor(plan, wall, floor.id)) return [];
-      const ownerFloors = (wall.sourceRoomIds ?? []).map(id => plan.roomFloorConfigs?.get(id)?.id
-        ?? plan.allRooms?.find(room => room.id === id)?.floorId).filter(Boolean);
+      if (
+        wall.sourceRoomIds?.some(
+          (id) =>
+            plan.roomFloorConfigs?.has(id) ||
+            plan.allRooms?.some((room) => room.id === id),
+        ) &&
+        !FloorPlanMetrics.wallOverlapsFloor(plan, wall, floor.id)
+      )
+        return [];
+      const ownerFloors = (wall.sourceRoomIds ?? [])
+        .map(
+          (id) =>
+            plan.roomFloorConfigs?.get(id)?.id ??
+            plan.allRooms?.find((room) => room.id === id)?.floorId,
+        )
+        .filter(Boolean);
       if (ownerFloors.length && !ownerFloors.includes(floor.id)) {
-        if (ownerFloors.some(id => !FloorPlanMetrics.floorsOverlap(plan, id, floor.id))) return [];
+        if (
+          ownerFloors.some(
+            (id) => !FloorPlanMetrics.floorsOverlap(plan, id, floor.id),
+          )
+        )
+          return [];
       }
-      if (!ownerFloors.length && !FloorPlanMetrics.wallOverlapsFloor(plan, wall, floor.id)) return [];
-      const reachesTerrain = wall.base === "terrain" && (index === 0 || wall.scopeFloorId === floor.id
-        || (!wall.scopeFloorId && Number(wall.z1) > z0));
-      const bottom = reachesTerrain ? Number(wall.z0) : Math.max(Number(wall.z0), z0);
+      if (
+        !ownerFloors.length &&
+        !FloorPlanMetrics.wallOverlapsFloor(plan, wall, floor.id)
+      )
+        return [];
+      const reachesTerrain =
+        wall.base === "terrain" &&
+        (index === 0 ||
+          wall.scopeFloorId === floor.id ||
+          (!wall.scopeFloorId && Number(wall.z1) > z0));
+      const bottom = reachesTerrain
+        ? Number(wall.z0)
+        : Math.max(Number(wall.z0), z0);
       const top = Math.min(Number(wall.z1), z1);
       if (top - bottom <= 1e-9) return [];
-      return [{ ...wall, z0: bottom, z1: top, h: top - bottom,
-        from: [wall.from[0], wall.from[1], bottom],
-        to: [wall.to[0], wall.to[1], bottom],
-        ...(wall.pos ? { pos: [wall.pos[0], wall.pos[1], bottom], size: [wall.size[0], wall.size[1], top - bottom] } : {}),
-      }];
+      return [
+        {
+          ...wall,
+          z0: bottom,
+          z1: top,
+          h: top - bottom,
+          from: [wall.from[0], wall.from[1], bottom],
+          to: [wall.to[0], wall.to[1], bottom],
+          ...(wall.pos
+            ? {
+                pos: [wall.pos[0], wall.pos[1], bottom],
+                size: [wall.size[0], wall.size[1], top - bottom],
+              }
+            : {}),
+        },
+      ];
     };
     const view = Object.create(plan);
     view.allRooms = (plan.allRooms ?? []).filter(inFloor);
@@ -74,14 +143,21 @@ const FloorPlanFacades3D = {
     view.allOpenings = (plan.allOpenings ?? []).filter(inFloor);
     view.allWindows = (plan.allWindows ?? []).filter(inFloor);
     view.wallRenderParts = (plan.wallRenderParts ?? []).flatMap(clipWall);
-    view.independentWalls = new Map([...(plan.independentWalls ?? [])].flatMap(([id, wall]) => {
-      if (wall.scopeFloorId && wall.scopeFloorId !== floor.id) return [];
-      const reachesTerrain = wall.base === "terrain" && (index === 0 || wall.scopeFloorId === floor.id
-        || (!wall.scopeFloorId && Number(wall.topZ) > z0));
-      const bottom = reachesTerrain ? wall.z0 : Math.max(wall.z0, z0);
-      const top = Math.min(wall.topZ, z1);
-      return top - bottom > 1e-9 ? [[id, { ...wall, z0: bottom, topZ: top }]] : [];
-    }));
+    view.independentWalls = new Map(
+      [...(plan.independentWalls ?? [])].flatMap(([id, wall]) => {
+        if (wall.scopeFloorId && wall.scopeFloorId !== floor.id) return [];
+        const reachesTerrain =
+          wall.base === "terrain" &&
+          (index === 0 ||
+            wall.scopeFloorId === floor.id ||
+            (!wall.scopeFloorId && Number(wall.topZ) > z0));
+        const bottom = reachesTerrain ? wall.z0 : Math.max(wall.z0, z0);
+        const top = Math.min(wall.topZ, z1);
+        return top - bottom > 1e-9
+          ? [[id, { ...wall, z0: bottom, topZ: top }]]
+          : [];
+      }),
+    );
     view.visibleFloor = floor;
     view.visibleFloorRange = [z0, z1];
     return view;
@@ -90,12 +166,17 @@ const FloorPlanFacades3D = {
   visibilityView(source) {
     const plan = Object.create(this.floorView(source));
     if (source.showItems === false) plan.allItems = [];
-    const stairIds = new Set((source.allStairs ?? []).map(entry => entry.id));
-    const stairWall = wall => wall.sourceRoomIds?.length && wall.sourceRoomIds.every(id => stairIds.has(id));
+    const stairIds = new Set((source.allStairs ?? []).map((entry) => entry.id));
+    const stairWall = (wall) =>
+      wall.sourceRoomIds?.length &&
+      wall.sourceRoomIds.every((id) => stairIds.has(id));
     plan.wallRenderParts = [
-      ...(plan.wallRenderParts ?? []).filter(wall => !stairWall(wall)),
-      ...(source.wallRenderParts ?? []).filter(wall => stairWall(wall)
-        && wall.sourceRoomIds.some(id => !source.hiddenStairs?.has(id))),
+      ...(plan.wallRenderParts ?? []).filter((wall) => !stairWall(wall)),
+      ...(source.wallRenderParts ?? []).filter(
+        (wall) =>
+          stairWall(wall) &&
+          wall.sourceRoomIds.some((id) => !source.hiddenStairs?.has(id)),
+      ),
     ];
     return plan;
   },
@@ -127,20 +208,32 @@ const FloorPlanFacades3D = {
     const finite = (...values) => values.every(Number.isFinite);
     const reportInvalid = (kind, id, error) => {
       const detail = error ? `: ${error.message || String(error)}` : ".";
-      plan.errors.push({ category: "presentation", id, message: `Fachada 3D: geometria ignorada em ${kind}${detail}`, source: "facade-3d" });
+      plan.errors.push({
+        category: "presentation",
+        id,
+        message: `Fachada 3D: geometria ignorada em ${kind}${detail}`,
+        source: "facade-3d",
+      });
     };
     const width = Math.max(container.clientWidth || 900, 480);
     const height = 840;
     const floors = plan.currentConfig?.floors ?? [plan.currentConfig];
     const terrainProfile = plan.terrainReference;
-    const buildingOffsetX = Number.parseFloat(
-      getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
-    ) || 0;
-    const buildingOffsetY = Number.parseFloat(
-      getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
-    ) || 0;
-    const hasTerrainProfile = terrainProfile &&
-      FloorPlanTerrainGeometry.elevationAt(terrainProfile, buildingOffsetX, buildingOffsetY) !== null;
+    const buildingOffsetX =
+      Number.parseFloat(
+        getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
+      ) || 0;
+    const buildingOffsetY =
+      Number.parseFloat(
+        getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
+      ) || 0;
+    const hasTerrainProfile =
+      terrainProfile &&
+      FloorPlanTerrainGeometry.elevationAt(
+        terrainProfile,
+        buildingOffsetX,
+        buildingOffsetY,
+      ) !== null;
     const facadeSide = direction === "front" ? "top" : "bottom";
     const isStairFlight = (definition) =>
       String(definition?.classes || "")
@@ -163,8 +256,10 @@ const FloorPlanFacades3D = {
           ? Math.min(Math.max(0, nextZ0 - floorZ0), wallMaxHeight)
           : wallMaxHeight;
         const nominal = reference.nominalGeometry;
-        const x0 = nominal.x, x1 = nominal.x + nominal.w;
-        const y0 = nominal.y, y1 = nominal.y + nominal.l;
+        const x0 = nominal.x,
+          x1 = nominal.x + nominal.w;
+        const y0 = nominal.y,
+          y1 = nominal.y + nominal.l;
         // Keep the renderer's legacy floor-level fallback for simple rooms.
         const z0 = definition?.parts?.length ? nominal.z0 : floorZ0;
         const z1 = definition?.parts?.length ? nominal.z1 : z0;
@@ -184,28 +279,68 @@ const FloorPlanFacades3D = {
 
     const stairFlights = [];
     const stairLandings = [];
-    floors.filter((floor) => plan.visibleFloorConfigs ? plan.visibleFloorConfigs.includes(floor)
-      : !plan.visibleFloor || floor === plan.visibleFloor).forEach((floor) => {
-      (floor?.rooms ?? []).forEach((definition) => {
-        const parts = plan.getRoomGeometry(definition.id).normalizedParts;
-        const stairParts = parts.filter((part) => isStairFlight(part) ||
-          String(part.classes || "").split(/\s+/).includes("stair-landing"));
-        const range = FloorPlanGeometry.stairGradientRange(Number(floor.z0 ?? 0), stairParts);
-        stairFlights.push(...stairParts.filter(isStairFlight).map((part) => ({ ...part, stairGradient: range })));
-        stairLandings.push(...stairParts.filter((part) =>
-          String(part.classes || "").split(/\s+/).includes("stair-landing"),
-        ).map((part) => ({ ...part, stairGradient: range })));
+    floors
+      .filter((floor) =>
+        plan.visibleFloorConfigs
+          ? plan.visibleFloorConfigs.includes(floor)
+          : !plan.visibleFloor || floor === plan.visibleFloor,
+      )
+      .forEach((floor) => {
+        (floor?.rooms ?? []).forEach((definition) => {
+          const parts = plan.getRoomGeometry(definition.id).normalizedParts;
+          const stairParts = parts.filter(
+            (part) =>
+              isStairFlight(part) ||
+              String(part.classes || "")
+                .split(/\s+/)
+                .includes("stair-landing"),
+          );
+          const range = FloorPlanGeometry.stairGradientRange(
+            Number(floor.z0 ?? 0),
+            stairParts,
+          );
+          stairFlights.push(
+            ...stairParts
+              .filter(isStairFlight)
+              .map((part) => ({ ...part, stairGradient: range })),
+          );
+          stairLandings.push(
+            ...stairParts
+              .filter((part) =>
+                String(part.classes || "")
+                  .split(/\s+/)
+                  .includes("stair-landing"),
+              )
+              .map((part) => ({ ...part, stairGradient: range })),
+          );
+        });
       });
-    });
 
     for (const entry of plan.visibleStairs?.() ?? plan.allStairs ?? []) {
-      if (plan.hiddenStairs?.has(entry.id) || plan.invalidRoomIds?.has(entry.id)) continue;
+      if (
+        plan.hiddenStairs?.has(entry.id) ||
+        plan.invalidRoomIds?.has(entry.id)
+      )
+        continue;
       const geometry = plan.getRoomGeometry(entry.id);
       const parts = geometry.normalizedParts;
-      const range = FloorPlanGeometry.stairGradientRange(Number(entry.floor?.z0 ?? 0), parts);
-      const projected = parts.map(part => ({ ...part, stairGradient: range, projectedStair: true }));
+      const range = FloorPlanGeometry.stairGradientRange(
+        Number(entry.floor?.z0 ?? 0),
+        parts,
+      );
+      const projected = parts.map((part) => ({
+        ...part,
+        stairGradient: range,
+        projectedStair: true,
+      }));
       stairFlights.push(...projected.filter(isStairFlight));
-      stairLandings.push(...projected.filter(part => String(part.classes || "").split(/\s+/).includes("stair-landing")));
+      stairLandings.push(
+        ...projected.filter((part) =>
+          String(part.classes || "")
+            .split(/\s+/)
+            .includes("stair-landing"),
+        ),
+      );
     }
 
     if (plan.visibleFloorRange || plan.visibleFloorRanges) {
@@ -213,40 +348,59 @@ const FloorPlanFacades3D = {
       for (const parts of [stairFlights, stairLandings]) {
         for (let i = parts.length - 1; i >= 0; i -= 1) {
           const part = parts[i];
-          if (!part.projectedStair && !ranges.some(([bottom, top]) => part.z0 < top && part.z1 >= bottom)) parts.splice(i, 1);
+          if (
+            !part.projectedStair &&
+            !ranges.some(([bottom, top]) => part.z0 < top && part.z1 >= bottom)
+          )
+            parts.splice(i, 1);
         }
       }
     }
 
-    const boundsSources = [...rooms, ...[...stairFlights, ...stairLandings].map((part) => ({
-      x0: () => part.x, x1: () => part.x + part.w,
-      y0: () => part.y, y1: () => part.y + part.l,
-      z0: () => part.z0, z1: () => part.z1,
-    }))];
+    const boundsSources = [
+      ...rooms,
+      ...[...stairFlights, ...stairLandings].map((part) => ({
+        x0: () => part.x,
+        x1: () => part.x + part.w,
+        y0: () => part.y,
+        y1: () => part.y + part.l,
+        z0: () => part.z0,
+        z1: () => part.z1,
+      })),
+    ];
     for (const path of plan.allPaths ?? []) {
       if (path.visible === false) continue;
-      const zs = path.points.map(([x, y, z]) => path.followsTerrain
-        ? FloorPlanTerrainGeometry.elevationAt(terrainProfile, x + buildingOffsetX, y + buildingOffsetY) ?? 0 : z);
+      const zs = path.points.map(([x, y, z]) =>
+        path.followsTerrain
+          ? (FloorPlanTerrainGeometry.elevationAt(
+              terrainProfile,
+              x + buildingOffsetX,
+              y + buildingOffsetY,
+            ) ?? 0)
+          : z,
+      );
       boundsSources.push({
-        x0: () => Math.min(...path.points.map(p => p[0])),
-        x1: () => Math.max(...path.points.map(p => p[0])),
-        y0: () => Math.min(...path.points.map(p => p[1])),
-        y1: () => Math.max(...path.points.map(p => p[1])),
+        x0: () => Math.min(...path.points.map((p) => p[0])),
+        x1: () => Math.max(...path.points.map((p) => p[0])),
+        y0: () => Math.min(...path.points.map((p) => p[1])),
+        y1: () => Math.max(...path.points.map((p) => p[1])),
         z0: () => Math.min(...zs) - path.thickness,
         z1: () => Math.max(...zs) + path.height,
       });
     }
     if (!boundsSources.length && plan.showRoofs) {
-      for (const { polygons } of FloorPlanRoofGeometry.intersectingSurfaces(plan)) {
+      for (const { polygons } of FloorPlanRoofGeometry.intersectingSurfaces(
+        plan,
+      )) {
         const points = polygons.flat();
         if (!points.length) continue;
         boundsSources.push({
-          x0: () => Math.min(...points.map(point => point[0])),
-          x1: () => Math.max(...points.map(point => point[0])),
-          y0: () => Math.min(...points.map(point => point[1])),
-          y1: () => Math.max(...points.map(point => point[1])),
-          z0: () => Math.min(...points.map(point => point[2])),
-          z1: () => Math.max(...points.map(point => point[2])),
+          x0: () => Math.min(...points.map((point) => point[0])),
+          x1: () => Math.max(...points.map((point) => point[0])),
+          y0: () => Math.min(...points.map((point) => point[1])),
+          y1: () => Math.max(...points.map((point) => point[1])),
+          z0: () => Math.min(...points.map((point) => point[2])),
+          z1: () => Math.max(...points.map((point) => point[2])),
         });
       }
     }
@@ -264,7 +418,14 @@ const FloorPlanFacades3D = {
         z0: Math.min(bounds.z0, room.z0()),
         z1: Math.max(bounds.z1, room.z1()),
       }),
-      { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z0: Infinity, z1: -Infinity },
+      {
+        x0: Infinity,
+        x1: -Infinity,
+        y0: Infinity,
+        y1: -Infinity,
+        z0: Infinity,
+        z1: -Infinity,
+      },
     );
     const drawingBounds = { ...roomBounds };
     (plan.independentWalls || new Map()).forEach((wall) => {
@@ -272,10 +433,15 @@ const FloorPlanFacades3D = {
       drawingBounds.x1 = Math.max(drawingBounds.x1, wall.x1());
       let baseZ = wall.z0;
       if (wall.base === "terrain" && hasTerrainProfile) {
-        const surface = FloorPlanTerrainGeometry.surface(terrainProfile,
+        const surface = FloorPlanTerrainGeometry.surface(
+          terrainProfile,
           { x0: wall.x0(), x1: wall.x1(), y0: wall.y0(), y1: wall.y1() },
-          { x: buildingOffsetX, y: buildingOffsetY });
-        baseZ = Math.max(baseZ, Math.min(...surface.vertices.filter((_, index) => index % 3 === 2)));
+          { x: buildingOffsetX, y: buildingOffsetY },
+        );
+        baseZ = Math.max(
+          baseZ,
+          Math.min(...surface.vertices.filter((_, index) => index % 3 === 2)),
+        );
       }
       drawingBounds.z0 = Math.min(drawingBounds.z0, baseZ);
       drawingBounds.z1 = Math.max(drawingBounds.z1, wall.topZ);
@@ -284,11 +450,17 @@ const FloorPlanFacades3D = {
     });
     [...stairFlights, ...stairLandings].forEach((stair) => {
       drawingBounds.x0 = Math.min(drawingBounds.x0, Number(stair.x));
-      drawingBounds.x1 = Math.max(drawingBounds.x1, Number(stair.x) + Number(stair.w));
+      drawingBounds.x1 = Math.max(
+        drawingBounds.x1,
+        Number(stair.x) + Number(stair.w),
+      );
       drawingBounds.z0 = Math.min(drawingBounds.z0, Number(stair.z0));
       drawingBounds.z1 = Math.max(drawingBounds.z1, Number(stair.z1));
       drawingBounds.y0 = Math.min(drawingBounds.y0, Number(stair.y));
-      drawingBounds.y1 = Math.max(drawingBounds.y1, Number(stair.y) + Number(stair.l));
+      drawingBounds.y1 = Math.max(
+        drawingBounds.y1,
+        Number(stair.y) + Number(stair.l),
+      );
     });
     (plan.showRoofs ? plan.allRoofs || [] : []).forEach((roof) => {
       if (roof.type === "shed") {
@@ -300,7 +472,9 @@ const FloorPlanFacades3D = {
           drawingBounds.y1 = Math.max(drawingBounds.y1, geometry.y1);
           drawingBounds.z0 = Math.min(drawingBounds.z0, geometry.minZ);
           drawingBounds.z1 = Math.max(drawingBounds.z1, geometry.peakZ);
-        } catch { /* A validação do telhado apresenta o erro. */ }
+        } catch {
+          /* A validação do telhado apresenta o erro. */
+        }
         return;
       }
       if (roof.type !== "gable") return;
@@ -395,17 +569,26 @@ const FloorPlanFacades3D = {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);
     renderer.domElement.className = "facade-3d-canvas";
-    renderer.domElement.setAttribute("aria-label", "Modelo arquitetônico 3D; use as setas e os controles de zoom");
+    renderer.domElement.setAttribute(
+      "aria-label",
+      "Modelo arquitetônico 3D; use as setas e os controles de zoom",
+    );
     renderer.domElement.tabIndex = 0;
     container.append(renderer.domElement);
 
     const wallMaterial = new THREE.MeshLambertMaterial({
-      color: getComputedStyle(plan.root).getPropertyValue("--theme-wall-fill").trim() || "#e8dfd1",
+      color:
+        getComputedStyle(plan.root)
+          .getPropertyValue("--theme-wall-fill")
+          .trim() || "#e8dfd1",
       side: THREE.DoubleSide,
     });
     const wallLineMaterial = new THREE.LineBasicMaterial({ color: "#30302d" });
     const roofMaterial = new THREE.MeshLambertMaterial({
-      color: getComputedStyle(plan.root).getPropertyValue("--theme-roof-surface").trim() || "#b45c3d",
+      color:
+        getComputedStyle(plan.root)
+          .getPropertyValue("--theme-roof-surface")
+          .trim() || "#b45c3d",
       transparent: true,
       opacity: 0.55,
       side: THREE.DoubleSide,
@@ -418,7 +601,7 @@ const FloorPlanFacades3D = {
     const windowMaterial = new THREE.MeshLambertMaterial({
       color: "#b9d5e5",
       transparent: true,
-      opacity: 0.40,
+      opacity: 0.4,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -434,7 +617,8 @@ const FloorPlanFacades3D = {
       ...plan.currentConfig,
       solar: {
         ...plan.currentConfig.solar,
-        season: plan.solarSeason ?? plan.currentConfig.solar?.season ?? "equinox",
+        season:
+          plan.solarSeason ?? plan.currentConfig.solar?.season ?? "equinox",
         time: plan.solarTime ?? plan.currentConfig.solar?.time ?? "12:00",
       },
     };
@@ -460,10 +644,12 @@ const FloorPlanFacades3D = {
         .filter(([, room]) => room.type === "outdoor")
         .map(([id]) => String(id)),
     );
-    const externalOpenings = FloorPlanOpenings.rendered(plan).filter((opening) => {
-      const target = String(opening.to || "exterior").split(".")[0];
-      return target === "exterior" || outdoorIds.has(target);
-    });
+    const externalOpenings = FloorPlanOpenings.rendered(plan).filter(
+      (opening) => {
+        const target = String(opening.to || "exterior").split(".")[0];
+        return target === "exterior" || outdoorIds.has(target);
+      },
+    );
     const openingsByWall = new Map();
     FloorPlanOpenings.rendered(plan).forEach((opening) => {
       if (!opening.wallId) return;
@@ -497,7 +683,7 @@ const FloorPlanFacades3D = {
       finite,
       reportInvalid,
     };
-    const hasPaths = plan.allPaths?.some(path => path.visible !== false);
+    const hasPaths = plan.allPaths?.some((path) => path.visible !== false);
     const showTerrain = plan.selectedFloorIds?.size !== 0;
     if (showTerrain || hasPaths) {
       const surface = FloorPlan3DSite.render(context, showTerrain);
@@ -512,13 +698,19 @@ const FloorPlanFacades3D = {
     const updateCamera = () => {
       positionCamera();
       renderer.render(scene, camera);
-      plan.facade3dCameraControls?.querySelectorAll("button[data-camera-action]").forEach((button) => {
-        button.disabled =
-          (button.dataset.cameraAction === "elevation-up" && cameraState.elevation === 90) ||
-          (button.dataset.cameraAction === "elevation-down" && cameraState.elevation === 0) ||
-          (button.dataset.cameraAction === "zoom-in" && cameraState.zoom >= 2.5) ||
-          (button.dataset.cameraAction === "zoom-out" && cameraState.zoom <= 0.65);
-      });
+      plan.facade3dCameraControls
+        ?.querySelectorAll("button[data-camera-action]")
+        .forEach((button) => {
+          button.disabled =
+            (button.dataset.cameraAction === "elevation-up" &&
+              cameraState.elevation === 90) ||
+            (button.dataset.cameraAction === "elevation-down" &&
+              cameraState.elevation === 0) ||
+            (button.dataset.cameraAction === "zoom-in" &&
+              cameraState.zoom >= 2.5) ||
+            (button.dataset.cameraAction === "zoom-out" &&
+              cameraState.zoom <= 0.65);
+        });
     };
     container._updateFacadeCamera = updateCamera;
     container._captureFacadeImage = () => {
@@ -534,7 +726,7 @@ const FloorPlanFacades3D = {
         "+": "zoom-in",
         "=": "zoom-in",
         "-": "zoom-out",
-        "_": "zoom-out",
+        _: "zoom-out",
       };
       const action = keyboardActions[event.key];
       if (!action) return;

@@ -19,8 +19,10 @@ const FloorPlanRoomGeometry = {
       w: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).w(),
       l: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).l(),
       area: () => FloorPlanRoomGeometry.getRoomGeometry(plan, id).area(),
-      wallState: (side) => FloorPlanRoomGeometry.getRoomGeometry(plan, id).wallState(side),
-      hasWall: (side) => FloorPlanRoomGeometry.getRoomGeometry(plan, id).hasWall(side),
+      wallState: (side) =>
+        FloorPlanRoomGeometry.getRoomGeometry(plan, id).wallState(side),
+      hasWall: (side) =>
+        FloorPlanRoomGeometry.getRoomGeometry(plan, id).hasWall(side),
       get normalizedParts() {
         return FloorPlanRoomGeometry.getRoomGeometry(plan, id).normalizedParts;
       },
@@ -44,20 +46,30 @@ const FloorPlanRoomGeometry = {
   normalizeParts(plan, parts) {
     const owner = parts[0]?.id && plan.partOwners?.get(parts[0].id);
     const parent = owner && plan.roomDefinitions?.get(owner);
-    if (parent && FloorPlanStairPath.isPath(parent)) return FloorPlanRoomGeometry.getRoomGeometry(plan, owner).normalizedParts;
+    if (parent && FloorPlanStairPath.isPath(parent))
+      return FloorPlanRoomGeometry.getRoomGeometry(plan, owner).normalizedParts;
     const localReferences = new Map();
     const scoped = FloorPlanGeometry.inContext(plan, {
-      partScopes: [...FloorPlanGeometry.context(plan).partScopes, localReferences],
+      partScopes: [
+        ...FloorPlanGeometry.context(plan).partScopes,
+        localReferences,
+      ],
     });
     const geometries = new Map();
     const pending = new Set();
     const geometryAt = (index) => {
       if (geometries.has(index)) return geometries.get(index);
       const part = parts[index];
-      if (pending.has(index)) throw new Error(`Referência circular entre partes: ${part.id || index + 1}`);
+      if (pending.has(index))
+        throw new Error(
+          `Referência circular entre partes: ${part.id || index + 1}`,
+        );
       pending.add(index);
       try {
-        const geometry = { ...scoped.normalizeGeometry(part), id: part.id || `part-${index + 1}` };
+        const geometry = {
+          ...scoped.normalizeGeometry(part),
+          id: part.id || `part-${index + 1}`,
+        };
         geometries.set(index, geometry);
         return geometry;
       } finally {
@@ -66,7 +78,10 @@ const FloorPlanRoomGeometry = {
     };
     parts.forEach((part, index) => {
       const id = part.id || `part-${index + 1}`;
-      const reference = FloorPlanGeometryBox.fromGeometry(() => geometryAt(index), { label: id });
+      const reference = FloorPlanGeometryBox.fromGeometry(
+        () => geometryAt(index),
+        { label: id },
+      );
       localReferences.set(id, reference);
     });
     return parts.map((_, index) => geometryAt(index));
@@ -75,10 +90,7 @@ const FloorPlanRoomGeometry = {
   getRoomGeometry(plan, id) {
     if (id === undefined || id === null || String(id).trim() === "") {
       const knownIds = [...(plan.roomDefinitions?.keys() ?? [])].join(", ");
-      const caller = new Error().stack
-        ?.split("\n")
-        .slice(2, 5)
-        .join(" <- ");
+      const caller = new Error().stack?.split("\n").slice(2, 5).join(" <- ");
       throw new Error(
         `Missing room reference ID while resolving geometry. Known room IDs: ${knownIds || "none"}. Call chain: ${caller || "unavailable"}`,
       );
@@ -94,19 +106,24 @@ const FloorPlanRoomGeometry = {
       const room = plan.roomDefinitions.get(id);
       const owningFloor = plan.roomFloorConfigs?.get(id);
       const scoped = FloorPlanGeometry.inContext(plan, {
-        ...(owningFloor ? {
-          floorZ: Number(owningFloor.z0 ?? 0),
-          floorX: plan.resolve(owningFloor.x0 ?? 0), floorY: plan.resolve(owningFloor.y0 ?? 0),
-          floorId: owningFloor.id ?? null,
-        } : {}),
+        ...(owningFloor
+          ? {
+              floorZ: Number(owningFloor.z0 ?? 0),
+              floorX: plan.resolve(owningFloor.x0 ?? 0),
+              floorY: plan.resolve(owningFloor.y0 ?? 0),
+              floorId: owningFloor.id ?? null,
+            }
+          : {}),
         itemReferences: false,
       });
-      const { normalizedParts, nominalGeometry } = FloorPlanGeometryDomain.normalizeRoomGeometry(scoped, room);
+      const { normalizedParts, nominalGeometry } =
+        FloorPlanGeometryDomain.normalizeRoomGeometry(scoped, room);
       if (plan.stairDefinitions?.has(id)) {
         for (const part of normalizedParts) {
           const classes = String(part.classes ?? "").split(/\s+/);
           if (classes.includes("stair-flight")) {
-            if (!(part.h > 0)) throw new Error("Lance de escada precisa ter altura positiva");
+            if (!(part.h > 0))
+              throw new Error("Lance de escada precisa ter altura positiva");
             FloorPlanGeometry.stairSteps(part);
           } else if (classes.includes("stair-landing") && part.h !== 0) {
             throw new Error("Patamar de escada precisa ter altura zero");
@@ -115,18 +132,40 @@ const FloorPlanRoomGeometry = {
       }
       const compound = Boolean(room.parts?.length);
       const walls = plan.normalizeWalls(room.walls);
-      const reference = FloorPlanGeometryBox.fromGeometry(nominalGeometry, { compound, label: id });
+      const reference = FloorPlanGeometryBox.fromGeometry(nominalGeometry, {
+        compound,
+        label: id,
+      });
       Object.assign(reference, {
         nominalGeometry,
         normalizedParts,
         // Compatibility projection: analyses still expect axis-aligned XY parts.
-        geometryParts: normalizedParts.map(({ x, y, w, l, polygon }) => ({ x, y, w, l, ...(polygon ? { polygon } : {}) })),
-        area: () => normalizedParts.reduce((total, part) => total + (part.polygon ? FloorPlanGeometryOperations.area(part.polygon) : part.w * part.l), 0),
+        geometryParts: normalizedParts.map(({ x, y, w, l, polygon }) => ({
+          x,
+          y,
+          w,
+          l,
+          ...(polygon ? { polygon } : {}),
+        })),
+        area: () =>
+          normalizedParts.reduce(
+            (total, part) =>
+              total +
+              (part.polygon
+                ? FloorPlanGeometryOperations.area(part.polygon)
+                : part.w * part.l),
+            0,
+          ),
         wallState: (side) => walls[side],
         hasWall: (side) => walls[side] === "solid",
-        partReferences: new Map(compound ? normalizedParts.map((part) => [part.id,
-          FloorPlanGeometryBox.fromGeometry(part, { label: part.id }),
-        ]) : []),
+        partReferences: new Map(
+          compound
+            ? normalizedParts.map((part) => [
+                part.id,
+                FloorPlanGeometryBox.fromGeometry(part, { label: part.id }),
+              ])
+            : [],
+        ),
       });
       plan.roomGeometryCache.set(id, reference);
       return reference;

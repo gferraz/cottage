@@ -3,7 +3,10 @@ const FloorPlanLayerView = {
     const rooms = [...plan.roomElements, ...plan.stairElements];
     // Projected stairs belong to another floor; their layer graph has already
     // been resolved against the source rooms in the prepared project.
-    const localRooms = rooms.filter(room => room.dataset.kind !== "stair" && room.dataset.spanningStair !== "true");
+    const localRooms = rooms.filter(
+      (room) =>
+        room.dataset.kind !== "stair" && room.dataset.spanningStair !== "true",
+    );
     const analysis = FloorPlanOverlapAnalysis.analyze({
       rooms: localRooms.map((room) => ({
         id: room.dataset.id,
@@ -12,7 +15,11 @@ const FloorPlanLayerView = {
         overlapTargets: room.allowedOverlaps,
         overlayTargets: room.allowedOverlays,
         parts: room.geometryParts.map((part) => ({
-          id: part.id, x: part.x, y: part.y, w: part.w, l: part.l,
+          id: part.id,
+          x: part.x,
+          y: part.y,
+          w: part.w,
+          l: part.l,
           overlapTargets: part.overlapTargets,
           overlayTargets: part.overlayTargets,
         })),
@@ -23,26 +30,46 @@ const FloorPlanLayerView = {
       })),
     });
     plan.errors = [
-      ...plan.errors.filter((error) => !["collision", "overlap"].includes(error.category)),
+      ...plan.errors.filter(
+        (error) => !["collision", "overlap"].includes(error.category),
+      ),
       ...analysis.errors,
     ];
     rooms.forEach((room) => {
-      const projected = room.dataset.kind === "stair" || room.dataset.spanningStair === "true";
+      const projected =
+        room.dataset.kind === "stair" || room.dataset.spanningStair === "true";
       const index = localRooms.indexOf(room);
-      room.classList.remove("room-overlap", "room-overlap-above", "room-overlap-below");
-      if (analysis.collidingRooms.has(index)) room.classList.add("room-overlap");
+      room.classList.remove(
+        "room-overlap",
+        "room-overlap-above",
+        "room-overlap-below",
+      );
+      if (analysis.collidingRooms.has(index))
+        room.classList.add("room-overlap");
       room.geometryParts.forEach((part) => {
         const key = FloorPlanOverlapAnalysis.partKey(room.dataset.id, part.id);
         if (!key) return;
-        const layer = (projected ? plan.stairSourceLayers?.get(key) : analysis.layers.get(key)) ?? 0;
+        const layer =
+          (projected
+            ? plan.stairSourceLayers?.get(key)
+            : analysis.layers.get(key)) ?? 0;
         const element = part.element || room;
         element.dataset.layer = String(layer);
         element.style.setProperty("--layer", layer);
       });
-      room.dataset.layer = String(projected
-        ? Math.max(0, ...room.geometryParts.map(part => plan.stairSourceLayers?.get(
-          FloorPlanOverlapAnalysis.partKey(room.dataset.id, part.id)) ?? 0))
-        : analysis.roomLayers[index]);
+      room.dataset.layer = String(
+        projected
+          ? Math.max(
+              0,
+              ...room.geometryParts.map(
+                (part) =>
+                  plan.stairSourceLayers?.get(
+                    FloorPlanOverlapAnalysis.partKey(room.dataset.id, part.id),
+                  ) ?? 0,
+              ),
+            )
+          : analysis.roomLayers[index],
+      );
       // Compound parts share their parent's stacking context. Raise that
       // context as well, so a later floor cannot cover the staircase.
       room.style.setProperty("--layer", room.dataset.layer);
@@ -53,7 +80,10 @@ const FloorPlanLayerView = {
       item.dataset.layer = String(layer);
       item.style.setProperty("--layer", layer);
     });
-    plan.maxLayer = Math.max(analysis.maxLayer, ...rooms.map(room => Number(room.dataset.layer)));
+    plan.maxLayer = Math.max(
+      analysis.maxLayer,
+      ...rooms.map((room) => Number(room.dataset.layer)),
+    );
     plan.updateLayerVisibility();
     return analysis;
   },
@@ -67,7 +97,8 @@ const FloorPlanLayerView = {
     }
     plan.layerCutoff =
       plan.layerCutoff === null || plan.layerCutoff === "above-zero"
-        ? plan.maxLayer - 1 : plan.layerCutoff - 1;
+        ? plan.maxLayer - 1
+        : plan.layerCutoff - 1;
     if (plan.layerCutoff < 0) plan.layerCutoff = null;
     plan.updateLayerVisibility();
   },
@@ -97,7 +128,10 @@ const FloorPlanLayerView = {
       const visible = Boolean(plan.currentConfig && plan.maxLayer > 0);
       const container = plan.layerOptions.closest(".layer-selector");
       container?.toggleAttribute("hidden", !visible);
-      if (visible && plan.layerOptions.childElementCount !== plan.maxLayer + 2) {
+      if (
+        visible &&
+        plan.layerOptions.childElementCount !== plan.maxLayer + 2
+      ) {
         plan.layerOptions.replaceChildren();
         const options = [
           { value: "all", label: "Todas" },
@@ -132,7 +166,9 @@ const FloorPlanLayerView = {
     if (plan.showAllFloors) {
       if (plan.multiFloorSwitch) {
         plan.multiFloorSwitch.hidden = true;
-        plan.multiFloorSwitch.closest(".visibility-switch")?.setAttribute("hidden", "");
+        plan.multiFloorSwitch
+          .closest(".visibility-switch")
+          ?.setAttribute("hidden", "");
       }
       plan.updateVisibilityHeading();
       return;
@@ -155,7 +191,10 @@ const FloorPlanLayerView = {
       );
       const activeFloorId = activeFloor?.id;
       const verticalOpeningGeometries = [];
-      const verticalOpenings = FloorPlanOpenings.verticalForFloor(plan, activeFloor)
+      const verticalOpenings = FloorPlanOpenings.verticalForFloor(
+        plan,
+        activeFloor,
+      )
         .filter((opening) => plan.isVerticalOpening(opening))
         .filter((opening) =>
           [opening.from, opening.to].includes(activeFloorId),
@@ -297,8 +336,11 @@ const FloorPlanLayerView = {
     }
     if (plan.multiFloorSwitch) {
       plan.multiFloorSwitch.hidden = !lowerFloors.length;
-      plan.multiFloorSwitch.checked = plan.multiFloorMode && lowerFloors.length > 0;
-      plan.multiFloorSwitch.closest(".visibility-switch")?.toggleAttribute("hidden", !lowerFloors.length);
+      plan.multiFloorSwitch.checked =
+        plan.multiFloorMode && lowerFloors.length > 0;
+      plan.multiFloorSwitch
+        .closest(".visibility-switch")
+        ?.toggleAttribute("hidden", !lowerFloors.length);
     }
     plan.updateVisibilityHeading();
   },

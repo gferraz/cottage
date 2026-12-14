@@ -1,6 +1,8 @@
 const FloorPlanLayers = {
   isLayerVisible(layer, cutoff) {
-    return cutoff === "above-zero" ? layer > 0 : cutoff === null || layer <= cutoff;
+    return cutoff === "above-zero"
+      ? layer > 0
+      : cutoff === null || layer <= cutoff;
   },
 
   calculateRoomArea(plan) {

@@ -1,50 +1,104 @@
 const FloorPlanMetrics = {
   buildingEnvelope(plan) {
-    const bounds = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity };
+    const bounds = {
+      x0: Infinity,
+      y0: Infinity,
+      z0: Infinity,
+      x1: -Infinity,
+      y1: -Infinity,
+      z1: -Infinity,
+    };
     const add = (x0, y0, z0, x1, y1, z1) => {
       if (![x0, y0, z0, x1, y1, z1].every(Number.isFinite)) return;
-      bounds.x0 = Math.min(bounds.x0, x0); bounds.x1 = Math.max(bounds.x1, x1);
-      bounds.y0 = Math.min(bounds.y0, y0); bounds.y1 = Math.max(bounds.y1, y1);
-      bounds.z0 = Math.min(bounds.z0, z0); bounds.z1 = Math.max(bounds.z1, z1);
+      bounds.x0 = Math.min(bounds.x0, x0);
+      bounds.x1 = Math.max(bounds.x1, x1);
+      bounds.y0 = Math.min(bounds.y0, y0);
+      bounds.y1 = Math.max(bounds.y1, y1);
+      bounds.z0 = Math.min(bounds.z0, z0);
+      bounds.z1 = Math.max(bounds.z1, z1);
     };
-    const floors = plan.model?.floors ?? plan.currentConfig?.floors ?? [plan.currentConfig ?? {}];
+    const floors = plan.model?.floors ??
+      plan.currentConfig?.floors ?? [plan.currentConfig ?? {}];
     for (const entry of [...(plan.allRooms ?? []), ...(plan.allStairs ?? [])]) {
       const geometry = plan.getRoomGeometry(entry.id);
-      const floor = floors.find((item) => item.id === entry.floorId) ?? entry.floor ?? {};
+      const floor =
+        floors.find((item) => item.id === entry.floorId) ?? entry.floor ?? {};
       for (const part of geometry?.normalizedParts ?? []) {
         const z0 = Number(part.z0 ?? floor.z0 ?? 0);
         const ceiling = Number(floor.h ?? 0);
         const partTop = Number(part.z1 ?? z0);
-        const z1 = partTop > z0 ? partTop : z0 + (plan.stairDefinitions?.has(entry.id) ? 0 : ceiling);
+        const z1 =
+          partTop > z0
+            ? partTop
+            : z0 + (plan.stairDefinitions?.has(entry.id) ? 0 : ceiling);
         add(part.x, part.y, z0, part.x + part.w, part.y + part.l, z1);
       }
     }
     for (const slab of plan.allSlabs ?? []) {
       for (const part of slab.parts ?? []) {
         const z1 = Number(slab.z0 ?? 0);
-        add(part.x, part.y, z1 - Number(slab.thickness ?? 0), part.x + part.w, part.y + part.l, z1);
+        add(
+          part.x,
+          part.y,
+          z1 - Number(slab.thickness ?? 0),
+          part.x + part.w,
+          part.y + part.l,
+          z1,
+        );
       }
     }
     for (const wall of plan.independentWalls?.values() ?? []) {
-      add(wall.x0(), wall.y0(), Number(wall.z0), wall.x1(), wall.y1(), Number(wall.topZ));
+      add(
+        wall.x0(),
+        wall.y0(),
+        Number(wall.z0),
+        wall.x1(),
+        wall.y1(),
+        Number(wall.topZ),
+      );
     }
     for (const roof of plan.allRoofs ?? []) {
       try {
         if (roof.type === "bay-hip") {
-          for (const surface of FloorPlanRoofGeometry.intersectingSurfaces(plan, [roof])) {
-            for (const point of surface.polygons.flat()) add(point[0], point[1], point[2], point[0], point[1], point[2]);
+          for (const surface of FloorPlanRoofGeometry.intersectingSurfaces(
+            plan,
+            [roof],
+          )) {
+            for (const point of surface.polygons.flat())
+              add(point[0], point[1], point[2], point[0], point[1], point[2]);
           }
         } else {
-          const geometry = roof.type === "shed" ? FloorPlanRoofs.shedGeometry(plan, roof)
-            : roof.type === "gable" ? FloorPlanRoofGeometry.gableGeometry(plan, roof) : null;
-          if (geometry) add(geometry.x0, geometry.y0, geometry.minZ, geometry.x1, geometry.y1, geometry.peakZ);
+          const geometry =
+            roof.type === "shed"
+              ? FloorPlanRoofs.shedGeometry(plan, roof)
+              : roof.type === "gable"
+                ? FloorPlanRoofGeometry.gableGeometry(plan, roof)
+                : null;
+          if (geometry)
+            add(
+              geometry.x0,
+              geometry.y0,
+              geometry.minZ,
+              geometry.x1,
+              geometry.y1,
+              geometry.peakZ,
+            );
         }
-      } catch { /* Invalid geometry is reported by the project's validation. */ }
+      } catch {
+        /* Invalid geometry is reported by the project's validation. */
+      }
     }
     if (!Number.isFinite(bounds.x0)) return null;
-    const floorElevations = floors.map((floor) => Number(floor.z0 ?? 0)).filter(Number.isFinite);
+    const floorElevations = floors
+      .map((floor) => Number(floor.z0 ?? 0))
+      .filter(Number.isFinite);
     if (floorElevations.length) bounds.z0 = Math.min(...floorElevations);
-    return { ...bounds, width: bounds.x1 - bounds.x0, length: bounds.y1 - bounds.y0, height: bounds.z1 - bounds.z0 };
+    return {
+      ...bounds,
+      width: bounds.x1 - bounds.x0,
+      length: bounds.y1 - bounds.y0,
+      height: bounds.z1 - bounds.z0,
+    };
   },
 
   netRoomArea(plan, id) {
@@ -57,20 +111,28 @@ const FloorPlanMetrics = {
 
   floorsOverlap(plan, firstId, secondId) {
     if (firstId === secondId) return true;
-    const footprint = (id) => (plan.allSlabs ?? []).filter((slab) => slab.floorId === id)
-      .flatMap((slab) => slab.parts);
-    const first = footprint(firstId), second = footprint(secondId);
+    const footprint = (id) =>
+      (plan.allSlabs ?? [])
+        .filter((slab) => slab.floorId === id)
+        .flatMap((slab) => slab.parts);
+    const first = footprint(firstId),
+      second = footprint(secondId);
     if (!first.length || !second.length) return true;
-    return first.some((a) => second.some((b) =>
-      Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1e-8 &&
-      Math.min(a.y + a.l, b.y + b.l) - Math.max(a.y, b.y) > 1e-8));
+    return first.some((a) =>
+      second.some(
+        (b) =>
+          Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1e-8 &&
+          Math.min(a.y + a.l, b.y + b.l) - Math.max(a.y, b.y) > 1e-8,
+      ),
+    );
   },
 
   wallOverlapsFloor(plan, wall, floorId) {
     if (!wall.sourceRoomIds?.length) return true;
     return wall.sourceRoomIds.some((id) => {
-      const sourceId = plan.roomFloorConfigs?.get(id)?.id
-        ?? plan.allRooms?.find((room) => room.id === id)?.floorId;
+      const sourceId =
+        plan.roomFloorConfigs?.get(id)?.id ??
+        plan.allRooms?.find((room) => room.id === id)?.floorId;
       return !sourceId || this.floorsOverlap(plan, sourceId, floorId);
     });
   },
@@ -92,12 +154,16 @@ const FloorPlanMetrics = {
     const referenceId = plan.model?.config?.building?.reference;
     if (referenceId) {
       const reference = plan.references?.get(referenceId);
-      if (!reference) throw new Error(`Unknown building placement reference: ${referenceId}`);
-      const x0 = reference.x0(), y0 = reference.y0();
-      const x1 = reference.x1(), y1 = reference.y1();
+      if (!reference)
+        throw new Error(`Unknown building placement reference: ${referenceId}`);
+      const x0 = reference.x0(),
+        y0 = reference.y0();
+      const x1 = reference.x1(),
+        y1 = reference.y1();
       return { x0, y0, x1, y1, width: x1 - x0, height: y1 - y0 };
     }
-    const referenceRooms = plan.model?.floors?.flatMap((floor) => floor.rooms ?? []) ?? [];
+    const referenceRooms =
+      plan.model?.floors?.flatMap((floor) => floor.rooms ?? []) ?? [];
     const geometries = referenceRooms
       .map((room) =>
         room.id && plan.roomDefinitions?.has(room.id)
@@ -136,24 +202,29 @@ const FloorPlanMetrics = {
         overlapTargets: plan.normalizeOverlapTargets(definition.overlaps),
         parts: geometry.normalizedParts.map((part) => ({
           ...part,
-          overlapTargets: plan.normalizeOverlapTargets(part.overlaps ?? definition.overlaps),
+          overlapTargets: plan.normalizeOverlapTargets(
+            part.overlaps ?? definition.overlaps,
+          ),
         })),
       };
     };
     const rooms = [...plan.roomDefinitions.entries()]
-      .filter(([roomId]) => !plan.invalidRoomIds?.has(roomId) && !plan.stairDefinitions?.has(roomId))
+      .filter(
+        ([roomId]) =>
+          !plan.invalidRoomIds?.has(roomId) &&
+          !plan.stairDefinitions?.has(roomId),
+      )
       .map(([roomId]) => describeRoom(roomId));
     const room = rooms.find((entry) => entry.id === id);
     if (!room) return 0;
     const items = (plan.allItems ?? []).map((item) => ({
-      x: item.x, y: item.y, w: item.w, l: item.l,
+      x: item.x,
+      y: item.y,
+      w: item.w,
+      l: item.l,
       overlapTargets: plan.normalizeOverlapTargets(item.overlaps),
     }));
-    return FloorPlanModel.calculateNetRoomArea(
-      room,
-      rooms,
-      items,
-    );
+    return FloorPlanModel.calculateNetRoomArea(room, rooms, items);
   },
 
   subtractRectangles(rectangle, cutters) {
@@ -210,7 +281,15 @@ const FloorPlanMetrics = {
   },
 
   roofTypeLabel(type) {
-    return { gable: "duas águas", shed: "uma água", "bay-hip": "três águas (bay window)" }[type] || type || "—";
+    return (
+      {
+        gable: "duas águas",
+        shed: "uma água",
+        "bay-hip": "três águas (bay window)",
+      }[type] ||
+      type ||
+      "—"
+    );
   },
 
   roofOrientationLabel(orientation) {

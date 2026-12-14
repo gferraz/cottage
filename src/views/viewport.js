@@ -1,7 +1,10 @@
 const FloorPlanViewport = {
   // The historical view reverses both screen axes; the Cartesian view reverses Y.
   originAfterDrag(origin, dx, dy, scale, frame = "legacy") {
-    return [origin[0] + (frame === "cartesian" ? -dx : dx) / scale, origin[1] + dy / scale];
+    return [
+      origin[0] + (frame === "cartesian" ? -dx : dx) / scale,
+      origin[1] + dy / scale,
+    ];
   },
 
   configure(plan, viewport) {
@@ -22,7 +25,9 @@ const FloorPlanViewport = {
     }
     plan.viewport = { size, origin };
     plan.viewportTerrainOffset = [0, 0];
-    if (plan.root.dataset) plan.root.dataset.coordinateFrame = plan.model?.coordinateFrame ?? "legacy";
+    if (plan.root.dataset)
+      plan.root.dataset.coordinateFrame =
+        plan.model?.coordinateFrame ?? "legacy";
     plan.root.style.setProperty("--viewport-width", size[0]);
     plan.root.style.setProperty("--viewport-height", size[1]);
     plan.root.style.setProperty("--viewport-origin-x", origin[0]);
@@ -55,12 +60,16 @@ const FloorPlanViewport = {
     const [width] = plan.viewport.size;
     const availableWidth =
       plan.root.parentElement?.getBoundingClientRect?.().width ||
-      plan.root.parentElement?.clientWidth || width * plan.viewportScale;
+      plan.root.parentElement?.clientWidth ||
+      width * plan.viewportScale;
     plan.viewportScale = Math.max(1, availableWidth / width);
     plan.root.style.setProperty("--m", `${plan.viewportScale}px`);
     this.updateSummary(plan);
-    if (previousScale !== plan.viewportScale && plan.facadeDefinitions?.length
-        && plan.facadeLayer?.querySelector(".facade-view")) {
+    if (
+      previousScale !== plan.viewportScale &&
+      plan.facadeDefinitions?.length &&
+      plan.facadeLayer?.querySelector(".facade-view")
+    ) {
       plan.renderFacades(plan.facadeDefinitions);
     }
   },
@@ -69,7 +78,9 @@ const FloorPlanViewport = {
     if (!plan.viewportSummary) return;
     const [width, height] = plan.viewport.size;
     const offset = plan.viewportTerrainOffset ?? [0, 0];
-    const [originX, originY] = plan.viewport.origin.map((value, index) => value - offset[index]);
+    const [originX, originY] = plan.viewport.origin.map(
+      (value, index) => value - offset[index],
+    );
     plan.viewportSummary.textContent = `Viewport: ${plan.formatMeters(width)}m × ${plan.formatMeters(height)}m · origem (${plan.formatMeters(originX)}, ${plan.formatMeters(originY)})m · escala ${plan.viewportScale.toFixed(2)} px/m`;
   },
 
@@ -90,7 +101,13 @@ const FloorPlanViewport = {
     if (!plan.pointerPan || event.pointerId !== plan.pointerPan.id) return;
     const dx = event.clientX - plan.pointerPan.x;
     const dy = event.clientY - plan.pointerPan.y;
-    const origin = this.originAfterDrag(plan.pointerPan.origin, dx, dy, plan.viewportScale, plan.model?.coordinateFrame);
+    const origin = this.originAfterDrag(
+      plan.pointerPan.origin,
+      dx,
+      dy,
+      plan.viewportScale,
+      plan.model?.coordinateFrame,
+    );
     plan.viewport.origin[0] = origin[0];
     plan.viewport.origin[1] = origin[1];
     plan.root.style.setProperty("--viewport-origin-x", plan.viewport.origin[0]);

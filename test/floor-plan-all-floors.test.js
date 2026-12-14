@@ -1,138 +1,247 @@
 require("./helpers/load-modules");
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
 globalThis.window = globalThis;
 const appContext = {
-  window: {}, FloorPlanGeometry: globalThis.FloorPlanGeometry,
+  window: {},
+  FloorPlanGeometry: globalThis.FloorPlanGeometry,
   FloorPlanVisibilityControls: globalThis.FloorPlanVisibilityControls,
   FloorPlanSolarCameraControls: globalThis.FloorPlanSolarCameraControls,
   FloorPlanViewRendering: globalThis.FloorPlanViewRendering,
-  FloorPlanOpenings: globalThis.FloorPlanOpenings, FloorPlanItems: { items: (_plan, floor) => floor.items ?? [] },
-  FloorPlanWallView: { renderIndependentWalls(plan) { plan.independentRendered = true; } },
-  FloorPlanWalls: globalThis.FloorPlanWalls, FloorPlanMetrics: globalThis.FloorPlanMetrics,
+  FloorPlanOpenings: globalThis.FloorPlanOpenings,
+  FloorPlanItems: { items: (_plan, floor) => floor.items ?? [] },
+  FloorPlanWallView: {
+    renderIndependentWalls(plan) {
+      plan.independentRendered = true;
+    },
+  },
+  FloorPlanWalls: globalThis.FloorPlanWalls,
+  FloorPlanMetrics: globalThis.FloorPlanMetrics,
 };
 appContext.FloorPlanViewRendering = vm.runInNewContext(
-  `${fs.readFileSync('src/views/plan-rendering.js', 'utf8')}\nFloorPlanViewRendering;`, appContext,
+  `${fs.readFileSync("src/views/plan-rendering.js", "utf8")}\nFloorPlanViewRendering;`,
+  appContext,
 );
-const FloorPlan = vm.runInNewContext(`${fs.readFileSync('src/main.js', 'utf8')}\nFloorPlan;`, appContext);
+const FloorPlan = vm.runInNewContext(
+  `${fs.readFileSync("src/main.js", "utf8")}\nFloorPlan;`,
+  appContext,
+);
 function fixture(showAllFloors) {
-  const config = { floors: [
-    { id: 'ground', z0: 0, rooms: [{ id: 'office' }], items: [{ id: 'bed' }], doors: [{ id: 'door' }] },
-    { id: 'upper', z0: 3, rooms: [{ id: 'bedroom' }], items: [{ id: 'desk' }], windows: [{ id: 'window' }] },
-  ] };
+  const config = {
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        rooms: [{ id: "office" }],
+        items: [{ id: "bed" }],
+        doors: [{ id: "door" }],
+      },
+      {
+        id: "upper",
+        z0: 3,
+        rooms: [{ id: "bedroom" }],
+        items: [{ id: "desk" }],
+        windows: [{ id: "window" }],
+      },
+    ],
+  };
   const calls = [];
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
-    showAllFloors, currentFloorId: 'upper', currentFloorHeight: 3, errors: [],
-    roomDefinitions: new Map(config.floors.flatMap(floor => floor.rooms.map(room => [room.id, room]))),
-    addRoom(room) { this.roomElements.push({ id: room.id, floor: this.currentFloorId, dataset: {} }); },
-    addSpanningStairs() { calls.push('spanning'); },
-    addVisibleVerticalOpenings() { calls.push('projection'); },
-    updateOverlaps() {
-      assert.equal(new Set(this.roomElements.map(room => room.floor)).size, 1);
-      this.errors = this.errors.filter(error => error.category !== 'collision');
-      this.errors.push({ category: 'collision', id: this.currentFloorId });
+    showAllFloors,
+    currentFloorId: "upper",
+    currentFloorHeight: 3,
+    errors: [],
+    roomDefinitions: new Map(
+      config.floors.flatMap((floor) =>
+        floor.rooms.map((room) => [room.id, room]),
+      ),
+    ),
+    addRoom(room) {
+      this.roomElements.push({
+        id: room.id,
+        floor: this.currentFloorId,
+        dataset: {},
+      });
     },
-    renderWallsForFloor(floor) { calls.push(floor.id); },
-    addZones() {}, visibleZones() { return []; },
-    addItem(item) { this.itemElements.push({ ...item, dataset: {} }); },
-    roomOpenings() { return []; }, isVerticalOpening() { return false; },
-    addOpening(opening) { this.openings.push(opening); }, addWindow() {},
+    addSpanningStairs() {
+      calls.push("spanning");
+    },
+    addVisibleVerticalOpenings() {
+      calls.push("projection");
+    },
+    updateOverlaps() {
+      assert.equal(
+        new Set(this.roomElements.map((room) => room.floor)).size,
+        1,
+      );
+      this.errors = this.errors.filter(
+        (error) => error.category !== "collision",
+      );
+      this.errors.push({ category: "collision", id: this.currentFloorId });
+    },
+    renderWallsForFloor(floor) {
+      calls.push(floor.id);
+    },
+    addZones() {},
+    visibleZones() {
+      return [];
+    },
+    addItem(item) {
+      this.itemElements.push({ ...item, dataset: {} });
+    },
+    roomOpenings() {
+      return [];
+    },
+    isVerticalOpening() {
+      return false;
+    },
+    addOpening(opening) {
+      this.openings.push(opening);
+    },
+    addWindow() {},
   });
   return { plan, config, calls };
 }
 
-test('all floors render rooms, furniture and openings while validating each floor separately', () => {
+test("all floors render rooms, furniture and openings while validating each floor separately", () => {
   const { plan, config, calls } = fixture(true);
   plan.renderPlanFloors(config, config.floors[1]);
-  assert.equal(plan.roomElements.map(room => room.id).join(','), 'office,bedroom');
-  assert.equal(plan.itemElements.map(item => item.id).join(','), 'bed,desk');
-  assert.equal(plan.openings.map(opening => opening.id).join(','), 'door,window');
-  assert.equal(plan.roomElements[0].dataset.floorId, 'ground');
-  assert.equal(plan.errors.map(error => error.id).join(','), 'ground,upper');
-  assert.deepEqual(calls, ['ground', 'projection', 'upper', 'projection']);
-  assert.equal(plan.currentFloorId, 'upper');
+  assert.equal(
+    plan.roomElements.map((room) => room.id).join(","),
+    "office,bedroom",
+  );
+  assert.equal(plan.itemElements.map((item) => item.id).join(","), "bed,desk");
+  assert.equal(
+    plan.openings.map((opening) => opening.id).join(","),
+    "door,window",
+  );
+  assert.equal(plan.roomElements[0].dataset.floorId, "ground");
+  assert.equal(plan.errors.map((error) => error.id).join(","), "ground,upper");
+  assert.deepEqual(calls, ["ground", "projection", "upper", "projection"]);
+  assert.equal(plan.currentFloorId, "upper");
   assert.equal(plan.currentFloorHeight, 3);
   assert.equal(plan.independentRendered, true);
 });
 
-test('single floor keeps its existing stairs and vertical opening projections', () => {
+test("single floor keeps its existing stairs and vertical opening projections", () => {
   const { plan, config, calls } = fixture(false);
   plan.renderPlanFloors(config, config.floors[1]);
-  assert.equal(plan.roomElements.map(room => room.id).join(','), 'bedroom');
-  assert.equal(plan.itemElements.map(item => item.id).join(','), 'desk');
-  assert.deepEqual(calls, ['spanning', 'upper', 'projection']);
+  assert.equal(plan.roomElements.map((room) => room.id).join(","), "bedroom");
+  assert.equal(plan.itemElements.map((item) => item.id).join(","), "desk");
+  assert.deepEqual(calls, ["spanning", "upper", "projection"]);
 });
 
-test('first-class stairs render in their scoped floor without becoming rooms', () => {
+test("first-class stairs render in their scoped floor without becoming rooms", () => {
   const { plan, config } = fixture(true);
   plan.allStairs = [
-    { id: 'entry', floorId: 'ground', stair: { id: 'entry' } },
-    { id: 'upper-flight', floorId: 'upper', stair: { id: 'upper-flight' } },
-    { id: 'invalid', floorId: 'upper', stair: { id: 'invalid' } },
+    { id: "entry", floorId: "ground", stair: { id: "entry" } },
+    { id: "upper-flight", floorId: "upper", stair: { id: "upper-flight" } },
+    { id: "invalid", floorId: "upper", stair: { id: "invalid" } },
   ];
-  plan.invalidRoomIds = new Set(['invalid']);
+  plan.invalidRoomIds = new Set(["invalid"]);
   plan.addRoom = function (stair) {
     if (!stair.firstClassStair) {
-      this.roomElements.push({ id: stair.id, floor: this.currentFloorId, dataset: {} });
+      this.roomElements.push({
+        id: stair.id,
+        floor: this.currentFloorId,
+        dataset: {},
+      });
       return;
     }
     assert.equal(stair.firstClassStair, true);
     this.stairElements.push({ id: stair.id, dataset: {} });
   };
   plan.renderPlanFloors(config, config.floors[1]);
-  assert.equal(plan.roomElements.map(room => room.id).join(','), 'office,bedroom');
-  assert.equal(plan.stairElements.map(stair => `${stair.id}:${stair.dataset.floorId}`).join(','), 'entry:ground,upper-flight:upper');
+  assert.equal(
+    plan.roomElements.map((room) => room.id).join(","),
+    "office,bedroom",
+  );
+  assert.equal(
+    plan.stairElements
+      .map((stair) => `${stair.id}:${stair.dataset.floorId}`)
+      .join(","),
+    "entry:ground,upper-flight:upper",
+  );
 });
 
-test('stairs remain visible without their floors and individual selection never changes floor selection', () => {
+test("stairs remain visible without their floors and individual selection never changes floor selection", () => {
   const { plan, config } = fixture(true);
   plan.selectedFloorIds = new Set();
   plan.allStairs = [
-    { id: 'entry', floorId: 'ground', floor: config.floors[0], stair: { id: 'entry' } },
-    { id: 'access', floorId: 'upper', floor: config.floors[1], stair: { id: 'access' } },
+    {
+      id: "entry",
+      floorId: "ground",
+      floor: config.floors[0],
+      stair: { id: "entry" },
+    },
+    {
+      id: "access",
+      floorId: "upper",
+      floor: config.floors[1],
+      stair: { id: "access" },
+    },
   ];
-  plan.addRoom = function(stair) {
+  plan.addRoom = function (stair) {
     if (!stair.firstClassStair) {
-      this.roomElements.push({ id: stair.id, floor: this.currentFloorId, dataset: {} });
+      this.roomElements.push({
+        id: stair.id,
+        floor: this.currentFloorId,
+        dataset: {},
+      });
       return;
     }
-    assert.equal(stair.derived, !this.selectedFloorIds.has(this.currentFloorId));
+    assert.equal(
+      stair.derived,
+      !this.selectedFloorIds.has(this.currentFloorId),
+    );
     this.stairElements.push({ id: stair.id, dataset: {} });
   };
   plan.currentConfig = config;
   plan.updateOverlaps = () => {};
-  plan.renderView = function(options = {}) {
-    if (options.selectedFloorIds) this.selectedFloorIds = options.selectedFloorIds;
+  plan.renderView = function (options = {}) {
+    if (options.selectedFloorIds)
+      this.selectedFloorIds = options.selectedFloorIds;
     this.renderPlanFloors(config, config.floors[0]);
   };
   plan.renderView();
   assert.equal(plan.roomElements.length, 0);
   assert.equal(plan.itemElements.length, 0);
-  assert.equal(plan.stairElements.map(entry => entry.id).join(','), 'entry,access');
+  assert.equal(
+    plan.stairElements.map((entry) => entry.id).join(","),
+    "entry,access",
+  );
   const selection = plan.selectedFloorIds;
-  plan.toggleStairs(['access'], false);
-  assert.equal(plan.stairElements.map(entry => entry.id).join(','), 'entry');
+  plan.toggleStairs(["access"], false);
+  assert.equal(plan.stairElements.map((entry) => entry.id).join(","), "entry");
   assert.equal(plan.selectedFloorIds, selection);
-  plan.toggleStairs(['entry'], false);
+  plan.toggleStairs(["entry"], false);
   assert.equal(plan.stairElements.length, 0);
-  plan.toggleStairs(['entry', 'access'], true);
+  plan.toggleStairs(["entry", "access"], true);
   assert.equal(plan.stairElements.length, 2);
-  plan.toggleFloor('__all_floors__', false);
+  plan.toggleFloor("__all_floors__", false);
   assert.equal(plan.hiddenStairs.size, 2);
-  plan.toggleFloor('__all_floors__', true);
+  plan.toggleFloor("__all_floors__", true);
   assert.equal(plan.hiddenStairs.size, 0);
 });
 
-test('independent selections render exactly the requested floors, including none', () => {
+test("independent selections render exactly the requested floors, including none", () => {
   const { plan, config } = fixture(true);
-  config.floors.push({ id: 'roof', z0: 6, rooms: [{ id: 'attic' }], items: [] });
-  plan.roomDefinitions.set('attic', config.floors[2].rooms[0]);
-  plan.selectedFloorIds = new Set(['ground', 'roof']);
+  config.floors.push({
+    id: "roof",
+    z0: 6,
+    rooms: [{ id: "attic" }],
+    items: [],
+  });
+  plan.roomDefinitions.set("attic", config.floors[2].rooms[0]);
+  plan.selectedFloorIds = new Set(["ground", "roof"]);
   plan.renderPlanFloors(config, config.floors[0]);
-  assert.equal(plan.roomElements.map(room => room.id).join(','), 'office,attic');
-  assert.equal(plan.itemElements.map(item => item.id).join(','), 'bed');
+  assert.equal(
+    plan.roomElements.map((room) => room.id).join(","),
+    "office,attic",
+  );
+  assert.equal(plan.itemElements.map((item) => item.id).join(","), "bed");
   plan.selectedFloorIds.clear();
   plan.renderPlanFloors(config, config.floors[0]);
   assert.equal(plan.roomElements.length, 0);
@@ -140,52 +249,96 @@ test('independent selections render exactly the requested floors, including none
   assert.equal(plan.openings.length, 0);
 });
 
-test('combined upper sectors draw a vertical opening once on its source floor', () => {
-  const opening = { from: 'upper-rear', to: 'ground', rectangle: [0, 0, 2, 3] };
-  const config = { floors: [
-    { id: 'ground' }, { id: 'upper-front' }, { id: 'upper-rear', openings: [opening] },
-  ] };
+test("combined upper sectors draw a vertical opening once on its source floor", () => {
+  const opening = { from: "upper-rear", to: "ground", rectangle: [0, 0, 2, 3] };
+  const config = {
+    floors: [
+      { id: "ground" },
+      { id: "upper-front" },
+      { id: "upper-rear", openings: [opening] },
+    ],
+  };
   const rendered = [];
   const plan = {
-    showAllFloors: true, errors: [], isVerticalOpening: () => true,
+    showAllFloors: true,
+    errors: [],
+    isVerticalOpening: () => true,
     addVerticalOpening: (value, floor) => rendered.push([value, floor.id]),
   };
   for (const floor of config.floors)
     FloorPlanOpeningView.addVisibleVerticalOpenings(plan, config, floor);
-  assert.deepEqual(rendered, [[{ ...opening, type: 'opening' }, 'upper-rear']]);
+  assert.deepEqual(rendered, [[{ ...opening, type: "opening" }, "upper-rear"]]);
 });
 
-test('combined floors clip projected stairs to the opening without adding lower-floor duplicates', () => {
-  const stair = { style: {}, x0: () => 0, y0: () => 0, w: () => 5, l: () => 2.4 };
+test("combined floors clip projected stairs to the opening without adding lower-floor duplicates", () => {
+  const stair = {
+    style: {},
+    x0: () => 0,
+    y0: () => 0,
+    w: () => 5,
+    l: () => 2.4,
+  };
   let projections = 0;
   const plan = {
-    currentConfig: { floors: [{ id: 'ground', z0: 0 }, { id: 'upper', z0: 3 }] },
+    currentConfig: {
+      floors: [
+        { id: "ground", z0: 0 },
+        { id: "upper", z0: 3 },
+      ],
+    },
     showAllFloors: true,
     normalizeGeometryAtFloor: () => ({ x: 0, y: 0, w: 3, l: 2.4 }),
     add: () => ({ dataset: {} }),
     root: { querySelectorAll: () => [stair] },
-    clipProjection: (...args) => FloorPlanOpeningView.clipProjection(plan, ...args),
-    renderLowerFloorProjection: () => { projections++; },
+    clipProjection: (...args) =>
+      FloorPlanOpeningView.clipProjection(plan, ...args),
+    renderLowerFloorProjection: () => {
+      projections++;
+    },
   };
-  FloorPlanOpeningView.addVerticalOpening(plan,
-    { from: 'upper', to: 'ground' }, { id: 'upper' });
-  assert.equal(stair.style.clipPath, "inset(calc(0 * var(--m)) calc(2 * var(--m)) calc(0 * var(--m)) calc(0 * var(--m)))");
+  FloorPlanOpeningView.addVerticalOpening(
+    plan,
+    { from: "upper", to: "ground" },
+    { id: "upper" },
+  );
+  assert.equal(
+    stair.style.clipPath,
+    "inset(calc(0 * var(--m)) calc(2 * var(--m)) calc(0 * var(--m)) calc(0 * var(--m)))",
+  );
   assert.equal(projections, 0);
 });
 
-test('configured visibility initializes selections and resets session overrides', () => {
+test("configured visibility initializes selections and resets session overrides", () => {
   const plan = Object.create(FloorPlan.prototype);
-  plan.currentConfig = { floors: [{ id: 'shown' }, { id: 'hidden', visible: false }, { id: 'explicit', visible: true }] };
-  plan.allRoofs = [{ id: 'roof-a', visible: false }, { id: 'roof-b', visible: true }];
-  plan.allSlabs = [{ key: 'shown:a', visible: false }, { key: 'shown:b' }];
-  plan.allStairs = [{ id: 'entry', stair: { visible: false } }, { id: 'access', stair: {} }];
+  plan.currentConfig = {
+    floors: [
+      { id: "shown" },
+      { id: "hidden", visible: false },
+      { id: "explicit", visible: true },
+    ],
+  };
+  plan.allRoofs = [
+    { id: "roof-a", visible: false },
+    { id: "roof-b", visible: true },
+  ];
+  plan.allSlabs = [{ key: "shown:a", visible: false }, { key: "shown:b" }];
+  plan.allStairs = [
+    { id: "entry", stair: { visible: false } },
+    { id: "access", stair: {} },
+  ];
   plan.resetVisibility();
-  assert.deepEqual([...plan.selectedFloorIds], ['shown', 'explicit']);
-  assert.deepEqual([...plan.hiddenRoofs], ['roof-a']);
-  assert.deepEqual([...plan.hiddenSlabs], ['shown:a']);
+  assert.deepEqual([...plan.selectedFloorIds], ["shown", "explicit"]);
+  assert.deepEqual([...plan.hiddenRoofs], ["roof-a"]);
+  assert.deepEqual([...plan.hiddenSlabs], ["shown:a"]);
   assert.equal(plan.showRoofs, true);
-  assert.equal([...plan.hiddenStairs].join(','), 'entry');
-  assert.equal(plan.visibleStairs().map(entry => entry.id).join(','), 'access');
+  assert.equal([...plan.hiddenStairs].join(","), "entry");
+  assert.equal(
+    plan
+      .visibleStairs()
+      .map((entry) => entry.id)
+      .join(","),
+    "access",
+  );
   plan.selectedFloorIds.clear();
   plan.hiddenSlabs.clear();
   plan.hiddenRoofs.clear();

@@ -2,20 +2,28 @@
 const FloorPlanCoordinateAdapters = {
   cartesian: {
     coordinateFrame: "cartesian",
-    normalize(config) { return FloorPlanParser.cloneWithMetadata(config); },
+    normalize(config) {
+      return FloorPlanParser.cloneWithMetadata(config);
+    },
   },
   legacy: {
     coordinateFrame: "cartesian",
-    normalize(config) { return FloorPlanLegacyCoordinateReflection.reflectX(config); },
+    normalize(config) {
+      return FloorPlanLegacyCoordinateReflection.reflectX(config);
+    },
   },
   // Named adapters remain available for migration tests.
   cartesianDirect: {
     coordinateFrame: "cartesian",
-    normalize(config) { return FloorPlanParser.cloneWithMetadata(config); },
+    normalize(config) {
+      return FloorPlanParser.cloneWithMetadata(config);
+    },
   },
   legacyToCartesian: {
     coordinateFrame: "cartesian",
-    normalize(config) { return FloorPlanLegacyCoordinateReflection.reflectX(config); },
+    normalize(config) {
+      return FloorPlanLegacyCoordinateReflection.reflectX(config);
+    },
   },
 };
 
@@ -26,26 +34,35 @@ const FloorPlanCoordinates = {
 
   internalWall(value) {
     return typeof value === "string"
-      ? value.replace(/(^|\.)(front|rear)$/, (_, prefix, side) => prefix + ({ front: "top", rear: "bottom" }[side]))
+      ? value.replace(
+          /(^|\.)(front|rear)$/,
+          (_, prefix, side) => prefix + { front: "top", rear: "bottom" }[side],
+        )
       : value;
   },
 
   publicWall(value) {
     return typeof value === "string"
-      ? value.replace(/(^|\.)(top|bottom)$/, (_, prefix, side) => prefix + ({ top: "front", bottom: "rear" }[side]))
+      ? value.replace(
+          /(^|\.)(top|bottom)$/,
+          (_, prefix, side) => prefix + { top: "front", bottom: "rear" }[side],
+        )
       : value;
   },
 
   readState(config) {
     const normalized = Boolean(config[this.normalizedKey]);
-    const system = config[this.normalizedKey] ?? config.coordinate_system ?? "cartesian";
-    if (!["cartesian", "legacy"].includes(system)) throw new Error(`Sistema de coordenadas desconhecido: ${system}`);
+    const system =
+      config[this.normalizedKey] ?? config.coordinate_system ?? "cartesian";
+    if (!["cartesian", "legacy"].includes(system))
+      throw new Error(`Sistema de coordenadas desconhecido: ${system}`);
     return { system, normalized };
   },
 
   adapterFor(state) {
     const adapter = FloorPlanCoordinateAdapters[state.system];
-    if (!adapter) throw new Error(`Sistema de coordenadas desconhecido: ${state.system}`);
+    if (!adapter)
+      throw new Error(`Sistema de coordenadas desconhecido: ${state.system}`);
     return adapter;
   },
 
@@ -76,8 +93,14 @@ const FloorPlanCoordinates = {
   },
 
   markNormalized(config, state, frame = "legacy") {
-    Object.defineProperty(config, this.normalizedKey, { value: state.system, configurable: true });
-    Object.defineProperty(config, this.frameKey, { value: frame, configurable: true });
+    Object.defineProperty(config, this.normalizedKey, {
+      value: state.system,
+      configurable: true,
+    });
+    Object.defineProperty(config, this.frameKey, {
+      value: frame,
+      configurable: true,
+    });
     return config;
   },
   reflectX(config, catalog) {

@@ -12,10 +12,7 @@
   },
   "properties": {
     "coordinate_system": {
-      "enum": [
-        "cartesian",
-        "legacy"
-      ],
+      "enum": ["cartesian", "legacy"],
       "description": "cartesian é o padrão: X cresce para a direita e Y para os fundos. legacy identifica o referencial anterior, com X espelhado, e está depreciado. Terreno e implantação usam o referencial cartesiano comum."
     },
     "$schema": {
@@ -99,9 +96,7 @@
                       ]
                     }
                   },
-                  "required": [
-                    "level"
-                  ],
+                  "required": ["level"],
                   "additionalProperties": false,
                   "deprecated": true
                 }
@@ -143,9 +138,7 @@
                       ]
                     }
                   },
-                  "required": [
-                    "level"
-                  ],
+                  "required": ["level"],
                   "additionalProperties": false,
                   "deprecated": true
                 },
@@ -178,10 +171,7 @@
           "type": "object",
           "properties": {
             "type": {
-              "enum": [
-                "gable",
-                "shed"
-              ]
+              "enum": ["gable", "shed"]
             },
             "pitch": {
               "anyOf": [
@@ -247,12 +237,7 @@
               ]
             },
             "slope": {
-              "enum": [
-                "top",
-                "right",
-                "bottom",
-                "left"
-              ],
+              "enum": ["top", "right", "bottom", "left"],
               "description": "Caimento do shed; longitudinal: left/right; transverse: top/bottom."
             },
             "thickness": {
@@ -568,7 +553,10 @@
             },
             "leaves": {
               "type": "array",
-              "items": { "type": "string", "enum": ["fixed", "sliding", "casement", "awning", "tilt"] },
+              "items": {
+                "type": "string",
+                "enum": ["fixed", "sliding", "casement", "awning", "tilt"]
+              },
               "minItems": 1,
               "maxItems": 32
             },
@@ -616,24 +604,13 @@
             },
             "type": {
               "type": "string",
-              "enum": [
-                "fixed",
-                "casement",
-                "sliding",
-                "awning",
-                "tilt"
-              ],
+              "enum": ["fixed", "casement", "sliding", "awning", "tilt"],
               "deprecated": true,
               "description": "Legado: use leaves para definir o movimento de cada folha."
             },
             "direction": {
               "type": "string",
-              "enum": [
-                "left",
-                "right",
-                "up",
-                "down"
-              ]
+              "enum": ["left", "right", "up", "down"]
             },
             "framing": {
               "type": "object",
@@ -683,10 +660,7 @@
           "description": "Padrões para escadas e suas partes. Valores explícitos prevalecem.",
           "properties": {
             "kind": {
-              "enum": [
-                "flight",
-                "landing"
-              ],
+              "enum": ["flight", "landing"],
               "default": "flight",
               "description": "flight representa um lance; landing representa um patamar plano."
             },
@@ -696,10 +670,7 @@
               "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
             },
             "orientation": {
-              "enum": [
-                "longitudinal",
-                "transverse"
-              ]
+              "enum": ["longitudinal", "transverse"]
             },
             "color": {
               "type": "string"
@@ -712,14 +683,7 @@
                 {
                   "type": "array",
                   "items": {
-                    "enum": [
-                      "top",
-                      "front",
-                      "right",
-                      "bottom",
-                      "rear",
-                      "left"
-                    ]
+                    "enum": ["top", "front", "right", "bottom", "rear", "left"]
                   }
                 },
                 {
@@ -763,9 +727,7 @@
                       ]
                     }
                   },
-                  "required": [
-                    "level"
-                  ],
+                  "required": ["level"],
                   "additionalProperties": false,
                   "deprecated": true
                 },
@@ -776,9 +738,7 @@
               ]
             },
             "type": {
-              "enum": [
-                "solid-flared"
-              ],
+              "enum": ["solid-flared"],
               "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
             },
             "steps": {
@@ -914,14 +874,40 @@
               "required": ["x", "rows"],
               "additionalProperties": false,
               "properties": {
-                "x": { "type": "array", "minItems": 2, "items": { "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1 }] } },
-                "rows": {
-                  "type": "array", "minItems": 2,
+                "x": {
+                  "type": "array",
+                  "minItems": 2,
                   "items": {
-                    "type": "object", "required": ["y", "z"], "additionalProperties": false,
+                    "anyOf": [
+                      { "type": "number" },
+                      { "type": "string", "minLength": 1 }
+                    ]
+                  }
+                },
+                "rows": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "type": "object",
+                    "required": ["y", "z"],
+                    "additionalProperties": false,
                     "properties": {
-                      "y": { "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1 }] },
-                      "z": { "type": "array", "minItems": 1, "items": { "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1 }] } }
+                      "y": {
+                        "anyOf": [
+                          { "type": "number" },
+                          { "type": "string", "minLength": 1 }
+                        ]
+                      },
+                      "z": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "anyOf": [
+                            { "type": "number" },
+                            { "type": "string", "minLength": 1 }
+                          ]
+                        }
+                      }
                     }
                   }
                 }
@@ -938,7 +924,11 @@
                 "additionalProperties": false,
                 "properties": {
                   "x": { "type": "number" },
-                  "profile": { "type": "array", "minItems": 2, "items": { "$ref": "#/definitions/terrain-profile-y" } }
+                  "profile": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": { "$ref": "#/definitions/terrain-profile-y" }
+                  }
                 }
               }
             },
@@ -964,9 +954,7 @@
               "description": "Áreas niveladas na cota inferior da referência, em coordenadas da edificação.",
               "items": {
                 "type": "object",
-                "required": [
-                  "reference"
-                ],
+                "required": ["reference"],
                 "additionalProperties": false,
                 "properties": {
                   "reference": {
@@ -1094,8 +1082,8 @@
           "minLength": 1
         }
       ],
-              "deprecated": true,
-              "description": "Depreciado; use h."
+      "deprecated": true,
+      "description": "Depreciado; use h."
     },
     "rooms": {
       "type": "array",
@@ -1187,25 +1175,24 @@
     "coordinateValue": {
       "anyOf": [
         { "type": "number" },
-        { "type": "string", "minLength": 1, "description": "Número, referência geométrica ou expressão com params.nome." }
+        {
+          "type": "string",
+          "minLength": 1,
+          "description": "Número, referência geométrica ou expressão com params.nome."
+        }
       ]
     },
     "pathPoint": {
       "type": "array",
       "items": {
-        "type": [
-          "number",
-          "string"
-        ]
+        "type": ["number", "string"]
       },
       "minItems": 2,
       "maxItems": 3
     },
     "path": {
       "type": "object",
-      "required": [
-        "id"
-      ],
+      "required": ["id"],
       "oneOf": [
         { "required": ["edges"] },
         { "required": ["edge"], "properties": { "type": { "const": "fence" } } }
@@ -1220,11 +1207,7 @@
           "type": "string"
         },
         "type": {
-          "enum": [
-            "driveway",
-            "sidewalk",
-            "fence"
-          ]
+          "enum": ["driveway", "sidewalk", "fence"]
         },
         "color": {
           "type": "string"
@@ -1233,10 +1216,7 @@
           "type": "boolean"
         },
         "z0": {
-          "type": [
-            "number",
-            "string"
-          ]
+          "type": ["number", "string"]
         },
         "thickness": {
           "anyOf": [
@@ -1250,10 +1230,7 @@
           ]
         },
         "height": {
-          "anyOf": [
-            { "type": "number", "minimum": 0 },
-            { "type": "string" }
-          ],
+          "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "string" }],
           "description": "Altura acima da superfície do terreno, usada por cercas."
         },
         "edge": {
@@ -1265,10 +1242,7 @@
         },
         "edges": {
           "type": "object",
-          "required": [
-            "a",
-            "b"
-          ],
+          "required": ["a", "b"],
           "additionalProperties": false,
           "properties": {
             "a": {
@@ -1291,10 +1265,7 @@
     },
     "terrain-profile-x": {
       "type": "object",
-      "required": [
-        "x",
-        "z"
-      ],
+      "required": ["x", "z"],
       "additionalProperties": false,
       "properties": {
         "id": {
@@ -1312,10 +1283,7 @@
     },
     "terrain-profile-y": {
       "type": "object",
-      "required": [
-        "y",
-        "z"
-      ],
+      "required": ["y", "z"],
       "additionalProperties": false,
       "properties": {
         "id": {
@@ -1545,10 +1513,7 @@
           "type": "boolean"
         },
         "orientation": {
-          "enum": [
-            "longitudinal",
-            "transverse"
-          ]
+          "enum": ["longitudinal", "transverse"]
         },
         "copy": {
           "type": "string",
@@ -1561,9 +1526,7 @@
           "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
         },
         "type": {
-          "enum": [
-            "solid-flared"
-          ],
+          "enum": ["solid-flared"],
           "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
         },
         "steps": {
@@ -1597,82 +1560,52 @@
       "allOf": [
         {
           "if": {
-            "required": [
-              "copy"
-            ]
+            "required": ["copy"]
           },
           "then": {
             "not": {
               "anyOf": [
                 {
-                  "required": [
-                    "from"
-                  ]
+                  "required": ["from"]
                 },
                 {
-                  "required": [
-                    "to"
-                  ]
+                  "required": ["to"]
                 },
                 {
-                  "required": [
-                    "pos"
-                  ]
+                  "required": ["pos"]
                 },
                 {
-                  "required": [
-                    "size"
-                  ]
+                  "required": ["size"]
                 },
                 {
-                  "required": [
-                    "rectangle"
-                  ]
+                  "required": ["rectangle"]
                 },
                 {
-                  "required": [
-                    "inset"
-                  ]
+                  "required": ["inset"]
                 },
                 {
-                  "required": [
-                    "outset"
-                  ]
+                  "required": ["outset"]
                 },
                 {
-                  "required": [
-                    "x"
-                  ]
+                  "required": ["x"]
                 },
                 {
-                  "required": [
-                    "y"
-                  ]
+                  "required": ["y"]
                 },
                 {
-                  "required": [
-                    "w"
-                  ]
+                  "required": ["w"]
                 },
                 {
-                  "required": [
-                    "l"
-                  ]
+                  "required": ["l"]
                 },
                 {
-                  "required": [
-                    "z0"
-                  ]
+                  "required": ["z0"]
                 },
                 {
-                  "required": [
-                    "h"
-                  ]
+                  "required": ["h"]
                 },
                 {
-                  "required": [
-                    "parts"
-                  ]
+                  "required": ["parts"]
                 }
               ]
             }
@@ -1923,24 +1856,14 @@
           "type": "boolean"
         },
         "orientation": {
-          "enum": [
-            "longitudinal",
-            "transverse"
-          ]
+          "enum": ["longitudinal", "transverse"]
         },
         "walls": {
           "anyOf": [
             {
               "type": "array",
               "items": {
-                "enum": [
-                  "top",
-                  "front",
-                  "right",
-                  "bottom",
-                  "rear",
-                  "left"
-                ]
+                "enum": ["top", "front", "right", "bottom", "rear", "left"]
               }
             },
             {
@@ -2028,9 +1951,7 @@
                   ]
                 }
               },
-              "required": [
-                "level"
-              ],
+              "required": ["level"],
               "additionalProperties": false,
               "deprecated": true
             },
@@ -2093,10 +2014,24 @@
             {
               "type": "object",
               "properties": {
-                "pitch": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 90, "default": 30 },
+                "pitch": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 90,
+                  "default": 30
+                },
                 "eave": { "type": "number", "minimum": 0, "default": 0.15 },
-                "thickness": { "type": "number", "minimum": 0, "default": 0.12 },
-                "clearance": { "type": "number", "minimum": 0, "default": 0.2, "description": "Faixa vertical entre o topo da janela mais alta e o apoio da cobertura, em metros." }
+                "thickness": {
+                  "type": "number",
+                  "minimum": 0,
+                  "default": 0.12
+                },
+                "clearance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "default": 0.2,
+                  "description": "Faixa vertical entre o topo da janela mais alta e o apoio da cobertura, em metros."
+                }
               },
               "additionalProperties": false
             }
@@ -2104,12 +2039,7 @@
         },
         "facing": {
           "type": "string",
-          "enum": [
-            "front",
-            "rear",
-            "left",
-            "right"
-          ],
+          "enum": ["front", "rear", "left", "right"],
           "default": "front"
         },
         "angle": {
@@ -2120,88 +2050,56 @@
           "description": "Ângulo das laterais em relação à frente do bay window, em graus."
         }
       },
-      "required": [
-        "id"
-      ],
+      "required": ["id"],
       "allOf": [
         {
           "if": {
-            "required": [
-              "copy"
-            ]
+            "required": ["copy"]
           },
           "then": {
             "not": {
               "anyOf": [
                 {
-                  "required": [
-                    "from"
-                  ]
+                  "required": ["from"]
                 },
                 {
-                  "required": [
-                    "to"
-                  ]
+                  "required": ["to"]
                 },
                 {
-                  "required": [
-                    "pos"
-                  ]
+                  "required": ["pos"]
                 },
                 {
-                  "required": [
-                    "size"
-                  ]
+                  "required": ["size"]
                 },
                 {
-                  "required": [
-                    "rectangle"
-                  ]
+                  "required": ["rectangle"]
                 },
                 {
-                  "required": [
-                    "inset"
-                  ]
+                  "required": ["inset"]
                 },
                 {
-                  "required": [
-                    "outset"
-                  ]
+                  "required": ["outset"]
                 },
                 {
-                  "required": [
-                    "x"
-                  ]
+                  "required": ["x"]
                 },
                 {
-                  "required": [
-                    "y"
-                  ]
+                  "required": ["y"]
                 },
                 {
-                  "required": [
-                    "w"
-                  ]
+                  "required": ["w"]
                 },
                 {
-                  "required": [
-                    "l"
-                  ]
+                  "required": ["l"]
                 },
                 {
-                  "required": [
-                    "z0"
-                  ]
+                  "required": ["z0"]
                 },
                 {
-                  "required": [
-                    "h"
-                  ]
+                  "required": ["h"]
                 },
                 {
-                  "required": [
-                    "parts"
-                  ]
+                  "required": ["parts"]
                 }
               ]
             }
@@ -2220,7 +2118,11 @@
         "chairs": {
           "oneOf": [
             { "type": "integer", "const": 0, "deprecated": true },
-            { "type": "array", "uniqueItems": true, "items": { "enum": ["front", "rear", "left", "right"] } }
+            {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["front", "rear", "left", "right"] }
+            }
           ],
           "description": "Em table, selecione os lados da planta; use [] para desativar. Omita para distribuição automática. 0 está depreciado."
         },
@@ -2235,12 +2137,7 @@
           "properties": {
             "side": {
               "type": "string",
-              "enum": [
-                "left",
-                "right",
-                "both",
-                "none"
-              ],
+              "enum": ["left", "right", "both", "none"],
               "description": "Use none para não criar criados-mudos. Lado antes da rotação da cama. Padrão: right para twin-bed; both para queen-bed."
             },
             "w": {
@@ -2461,10 +2358,7 @@
           "type": "boolean"
         },
         "orientation": {
-          "enum": [
-            "longitudinal",
-            "transverse"
-          ]
+          "enum": ["longitudinal", "transverse"]
         },
         "type": {
           "type": "string"
@@ -2511,92 +2405,59 @@
         },
         "burners": {
           "type": "integer",
-          "enum": [
-            4,
-            6
-          ],
+          "enum": [4, 6],
           "description": "Número de bocas do fogão (type: range). Padrão: 4."
         }
       },
       "allOf": [
         {
           "if": {
-            "required": [
-              "copy"
-            ]
+            "required": ["copy"]
           },
           "then": {
             "not": {
               "anyOf": [
                 {
-                  "required": [
-                    "from"
-                  ]
+                  "required": ["from"]
                 },
                 {
-                  "required": [
-                    "to"
-                  ]
+                  "required": ["to"]
                 },
                 {
-                  "required": [
-                    "pos"
-                  ]
+                  "required": ["pos"]
                 },
                 {
-                  "required": [
-                    "size"
-                  ]
+                  "required": ["size"]
                 },
                 {
-                  "required": [
-                    "rectangle"
-                  ]
+                  "required": ["rectangle"]
                 },
                 {
-                  "required": [
-                    "inset"
-                  ]
+                  "required": ["inset"]
                 },
                 {
-                  "required": [
-                    "outset"
-                  ]
+                  "required": ["outset"]
                 },
                 {
-                  "required": [
-                    "x"
-                  ]
+                  "required": ["x"]
                 },
                 {
-                  "required": [
-                    "y"
-                  ]
+                  "required": ["y"]
                 },
                 {
-                  "required": [
-                    "w"
-                  ]
+                  "required": ["w"]
                 },
                 {
-                  "required": [
-                    "l"
-                  ]
+                  "required": ["l"]
                 },
                 {
-                  "required": [
-                    "z0"
-                  ]
+                  "required": ["z0"]
                 },
                 {
-                  "required": [
-                    "h"
-                  ]
+                  "required": ["h"]
                 },
                 {
-                  "required": [
-                    "parts"
-                  ]
+                  "required": ["parts"]
                 }
               ]
             }
@@ -2719,14 +2580,10 @@
       "additionalProperties": false,
       "anyOf": [
         {
-          "required": [
-            "wall"
-          ]
+          "required": ["wall"]
         },
         {
-          "required": [
-            "from"
-          ]
+          "required": ["from"]
         }
       ]
     },
@@ -2930,10 +2787,7 @@
           ]
         }
       },
-      "required": [
-        "id",
-        "z0"
-      ],
+      "required": ["id", "z0"],
       "additionalProperties": false
     },
     "roof": {
@@ -3149,16 +3003,10 @@
           "description": "Visibilidade inicial. Os seletores permitem alterá-la durante a sessão."
         },
         "orientation": {
-          "enum": [
-            "longitudinal",
-            "transverse"
-          ]
+          "enum": ["longitudinal", "transverse"]
         },
         "type": {
-          "enum": [
-            "gable",
-            "shed"
-          ]
+          "enum": ["gable", "shed"]
         },
         "pitch": {
           "anyOf": [
@@ -3430,10 +3278,7 @@
                   "type": "boolean"
                 },
                 "orientation": {
-                  "enum": [
-                    "longitudinal",
-                    "transverse"
-                  ]
+                  "enum": ["longitudinal", "transverse"]
                 },
                 "copy": {
                   "type": "string",
@@ -3446,9 +3291,7 @@
                   "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
                 },
                 "type": {
-                  "enum": [
-                    "solid-flared"
-                  ],
+                  "enum": ["solid-flared"],
                   "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
                 },
                 "steps": {
@@ -3482,82 +3325,52 @@
               "allOf": [
                 {
                   "if": {
-                    "required": [
-                      "copy"
-                    ]
+                    "required": ["copy"]
                   },
                   "then": {
                     "not": {
                       "anyOf": [
                         {
-                          "required": [
-                            "from"
-                          ]
+                          "required": ["from"]
                         },
                         {
-                          "required": [
-                            "to"
-                          ]
+                          "required": ["to"]
                         },
                         {
-                          "required": [
-                            "pos"
-                          ]
+                          "required": ["pos"]
                         },
                         {
-                          "required": [
-                            "size"
-                          ]
+                          "required": ["size"]
                         },
                         {
-                          "required": [
-                            "rectangle"
-                          ]
+                          "required": ["rectangle"]
                         },
                         {
-                          "required": [
-                            "inset"
-                          ]
+                          "required": ["inset"]
                         },
                         {
-                          "required": [
-                            "outset"
-                          ]
+                          "required": ["outset"]
                         },
                         {
-                          "required": [
-                            "x"
-                          ]
+                          "required": ["x"]
                         },
                         {
-                          "required": [
-                            "y"
-                          ]
+                          "required": ["y"]
                         },
                         {
-                          "required": [
-                            "w"
-                          ]
+                          "required": ["w"]
                         },
                         {
-                          "required": [
-                            "l"
-                          ]
+                          "required": ["l"]
                         },
                         {
-                          "required": [
-                            "z0"
-                          ]
+                          "required": ["z0"]
                         },
                         {
-                          "required": [
-                            "h"
-                          ]
+                          "required": ["h"]
                         },
                         {
-                          "required": [
-                            "parts"
-                          ]
+                          "required": ["parts"]
                         }
                       ]
                     }
@@ -3587,12 +3400,7 @@
           "description": "Reutiliza os limites retangulares e a extensão vertical do objeto referenciado. Não herda aparência nem aberturas."
         },
         "slope": {
-          "enum": [
-            "top",
-            "right",
-            "bottom",
-            "left"
-          ],
+          "enum": ["top", "right", "bottom", "left"],
           "description": "Caimento do shed; longitudinal: left/right; transverse: top/bottom."
         },
         "clip_intersections": {
@@ -3678,82 +3486,52 @@
       "allOf": [
         {
           "if": {
-            "required": [
-              "copy"
-            ]
+            "required": ["copy"]
           },
           "then": {
             "not": {
               "anyOf": [
                 {
-                  "required": [
-                    "from"
-                  ]
+                  "required": ["from"]
                 },
                 {
-                  "required": [
-                    "to"
-                  ]
+                  "required": ["to"]
                 },
                 {
-                  "required": [
-                    "pos"
-                  ]
+                  "required": ["pos"]
                 },
                 {
-                  "required": [
-                    "size"
-                  ]
+                  "required": ["size"]
                 },
                 {
-                  "required": [
-                    "rectangle"
-                  ]
+                  "required": ["rectangle"]
                 },
                 {
-                  "required": [
-                    "inset"
-                  ]
+                  "required": ["inset"]
                 },
                 {
-                  "required": [
-                    "outset"
-                  ]
+                  "required": ["outset"]
                 },
                 {
-                  "required": [
-                    "x"
-                  ]
+                  "required": ["x"]
                 },
                 {
-                  "required": [
-                    "y"
-                  ]
+                  "required": ["y"]
                 },
                 {
-                  "required": [
-                    "w"
-                  ]
+                  "required": ["w"]
                 },
                 {
-                  "required": [
-                    "l"
-                  ]
+                  "required": ["l"]
                 },
                 {
-                  "required": [
-                    "z0"
-                  ]
+                  "required": ["z0"]
                 },
                 {
-                  "required": [
-                    "h"
-                  ]
+                  "required": ["h"]
                 },
                 {
-                  "required": [
-                    "parts"
-                  ]
+                  "required": ["parts"]
                 }
               ]
             }
@@ -3797,11 +3575,9 @@
                   ]
                 }
               },
-              "required": [
-                "level"
-              ],
+              "required": ["level"],
               "additionalProperties": false,
-                  "deprecated": true
+              "deprecated": true
             }
           ]
         },
@@ -3841,9 +3617,7 @@
                   ]
                 }
               },
-              "required": [
-                "level"
-              ],
+              "required": ["level"],
               "additionalProperties": false,
               "deprecated": true
             },
@@ -3928,9 +3702,7 @@
               "minItems": 2
             }
           },
-          "required": [
-            "points"
-          ],
+          "required": ["points"],
           "additionalProperties": false
         },
         "scope": {
@@ -3940,11 +3712,7 @@
         },
         "alignment": {
           "type": "string",
-          "enum": [
-            "inside",
-            "center",
-            "outside"
-          ],
+          "enum": ["inside", "center", "outside"],
           "description": "Alinhamento na borda da escada indicada por top. Padrão: inside sob escadas; center nas demais paredes."
         },
         "inset": {
@@ -3961,37 +3729,24 @@
           "description": "Recuo adicional em metros para dentro da escada. Aceita expressão. Padrão: 0; exige top referenciando escada."
         }
       },
-      "required": [
-        "id"
-      ],
+      "required": ["id"],
       "additionalProperties": false,
       "oneOf": [
         {
-          "required": [
-            "from",
-            "to"
-          ],
+          "required": ["from", "to"],
           "not": {
-            "required": [
-              "path"
-            ]
+            "required": ["path"]
           }
         },
         {
-          "required": [
-            "path"
-          ],
+          "required": ["path"],
           "not": {
             "anyOf": [
               {
-                "required": [
-                  "from"
-                ]
+                "required": ["from"]
               },
               {
-                "required": [
-                  "to"
-                ]
+                "required": ["to"]
               }
             ]
           }
@@ -4033,9 +3788,7 @@
           "description": "Desconto vertical em metros para estrutura/forro; padrão 0."
         }
       },
-      "required": [
-        "under"
-      ],
+      "required": ["under"],
       "additionalProperties": false
     },
     "door": {
@@ -4102,17 +3855,11 @@
           "description": "Parede local (front, rear, left, right) ou referência qualificada como quarto.front. Tem prioridade sobre from."
         },
         "hinge": {
-          "enum": [
-            "start",
-            "end"
-          ],
+          "enum": ["start", "end"],
           "default": "start"
         },
         "opens": {
-          "enum": [
-            "inside",
-            "outside"
-          ],
+          "enum": ["inside", "outside"],
           "default": "inside"
         },
         "angle": {
@@ -4131,14 +3878,10 @@
       "additionalProperties": false,
       "anyOf": [
         {
-          "required": [
-            "wall"
-          ]
+          "required": ["wall"]
         },
         {
-          "required": [
-            "from"
-          ]
+          "required": ["from"]
         }
       ]
     },
@@ -4152,17 +3895,15 @@
         },
         "direction": {
           "type": "string",
-          "enum": [
-            "left",
-            "right",
-            "up",
-            "down"
-          ],
+          "enum": ["left", "right", "up", "down"],
           "description": "Direção de movimento da folha deslizante."
         },
         "leaves": {
           "type": "array",
-          "items": { "type": "string", "enum": ["fixed", "sliding", "casement", "awning", "tilt"] },
+          "items": {
+            "type": "string",
+            "enum": ["fixed", "sliding", "casement", "awning", "tilt"]
+          },
           "minItems": 1,
           "maxItems": 32,
           "description": "Folhas da janela; cada item define se a folha é fixed, sliding, casement, awning ou tilt."
@@ -4265,13 +4006,7 @@
         },
         "type": {
           "type": "string",
-          "enum": [
-            "fixed",
-            "casement",
-            "sliding",
-            "awning",
-            "tilt"
-          ],
+          "enum": ["fixed", "casement", "sliding", "awning", "tilt"],
           "deprecated": true,
           "description": "Legado: use leaves para definir o movimento de cada folha."
         },
@@ -4285,14 +4020,10 @@
       "additionalProperties": false,
       "anyOf": [
         {
-          "required": [
-            "wall"
-          ]
+          "required": ["wall"]
         },
         {
-          "required": [
-            "from"
-          ]
+          "required": ["from"]
         }
       ]
     },
@@ -4477,13 +4208,7 @@
         },
         "type": {
           "type": "string",
-          "enum": [
-            "fixed",
-            "casement",
-            "sliding",
-            "awning",
-            "tilt"
-          ],
+          "enum": ["fixed", "casement", "sliding", "awning", "tilt"],
           "description": "Tipo de abertura. Na coleção windows, a categoria já é determinada pela coleção."
         },
         "wall": {
@@ -4495,14 +4220,10 @@
       "required": [],
       "anyOf": [
         {
-          "required": [
-            "wall"
-          ]
+          "required": ["wall"]
         },
         {
-          "required": [
-            "from"
-          ]
+          "required": ["from"]
         }
       ]
     },
@@ -4594,23 +4315,15 @@
             {
               "oneOf": [
                 {
-                  "required": [
-                    "x0"
-                  ],
+                  "required": ["x0"],
                   "not": {
-                    "required": [
-                      "x1"
-                    ]
+                    "required": ["x1"]
                   }
                 },
                 {
-                  "required": [
-                    "x1"
-                  ],
+                  "required": ["x1"],
                   "not": {
-                    "required": [
-                      "x0"
-                    ]
+                    "required": ["x0"]
                   }
                 }
               ]
@@ -4618,33 +4331,22 @@
             {
               "oneOf": [
                 {
-                  "required": [
-                    "y0"
-                  ],
+                  "required": ["y0"],
                   "not": {
-                    "required": [
-                      "y1"
-                    ]
+                    "required": ["y1"]
                   }
                 },
                 {
-                  "required": [
-                    "y1"
-                  ],
+                  "required": ["y1"],
                   "not": {
-                    "required": [
-                      "y0"
-                    ]
+                    "required": ["y0"]
                   }
                 }
               ]
             },
             {
               "not": {
-                "required": [
-                  "z0",
-                  "z1"
-                ]
+                "required": ["z0", "z1"]
               }
             }
           ],
@@ -4861,24 +4563,14 @@
           "type": "boolean"
         },
         "orientation": {
-          "enum": [
-            "longitudinal",
-            "transverse"
-          ]
+          "enum": ["longitudinal", "transverse"]
         },
         "walls": {
           "anyOf": [
             {
               "type": "array",
               "items": {
-                "enum": [
-                  "top",
-                  "front",
-                  "right",
-                  "bottom",
-                  "rear",
-                  "left"
-                ]
+                "enum": ["top", "front", "right", "bottom", "rear", "left"]
               }
             },
             {
@@ -4971,9 +4663,7 @@
                   ]
                 }
               },
-              "required": [
-                "level"
-              ],
+              "required": ["level"],
               "additionalProperties": false,
               "deprecated": true
             },
@@ -5003,10 +4693,7 @@
           }
         },
         "kind": {
-          "enum": [
-            "flight",
-            "landing"
-          ],
+          "enum": ["flight", "landing"],
           "default": "flight",
           "description": "flight representa um lance; landing representa um patamar plano."
         },
@@ -5016,9 +4703,7 @@
           "description": "ID do pavimento de origem da escada global. Define o contexto de elevação e o filtro de piso."
         },
         "type": {
-          "enum": [
-            "solid-flared"
-          ],
+          "enum": ["solid-flared"],
           "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
         },
         "steps": {
@@ -5095,96 +4780,61 @@
           "description": "Profundidade do piso do degrau em metros."
         }
       },
-      "required": [
-        "id"
-      ],
+      "required": ["id"],
       "allOf": [
         {
           "not": {
-            "required": [
-              "anchor",
-              "pos"
-            ]
+            "required": ["anchor", "pos"]
           }
         },
         {
           "if": {
-            "required": [
-              "copy"
-            ]
+            "required": ["copy"]
           },
           "then": {
             "not": {
               "anyOf": [
                 {
-                  "required": [
-                    "from"
-                  ]
+                  "required": ["from"]
                 },
                 {
-                  "required": [
-                    "to"
-                  ]
+                  "required": ["to"]
                 },
                 {
-                  "required": [
-                    "pos"
-                  ]
+                  "required": ["pos"]
                 },
                 {
-                  "required": [
-                    "size"
-                  ]
+                  "required": ["size"]
                 },
                 {
-                  "required": [
-                    "rectangle"
-                  ]
+                  "required": ["rectangle"]
                 },
                 {
-                  "required": [
-                    "inset"
-                  ]
+                  "required": ["inset"]
                 },
                 {
-                  "required": [
-                    "outset"
-                  ]
+                  "required": ["outset"]
                 },
                 {
-                  "required": [
-                    "x"
-                  ]
+                  "required": ["x"]
                 },
                 {
-                  "required": [
-                    "y"
-                  ]
+                  "required": ["y"]
                 },
                 {
-                  "required": [
-                    "w"
-                  ]
+                  "required": ["w"]
                 },
                 {
-                  "required": [
-                    "l"
-                  ]
+                  "required": ["l"]
                 },
                 {
-                  "required": [
-                    "z0"
-                  ]
+                  "required": ["z0"]
                 },
                 {
-                  "required": [
-                    "h"
-                  ]
+                  "required": ["h"]
                 },
                 {
-                  "required": [
-                    "parts"
-                  ]
+                  "required": ["parts"]
                 }
               ]
             }
@@ -5416,10 +5066,7 @@
           "type": "boolean"
         },
         "orientation": {
-          "enum": [
-            "longitudinal",
-            "transverse"
-          ]
+          "enum": ["longitudinal", "transverse"]
         },
         "copy": {
           "type": "string",
@@ -5432,10 +5079,7 @@
           "description": "Número de espelhos do lance. Desenha risers - 1 pisadas; a última subida termina no piso ou patamar."
         },
         "kind": {
-          "enum": [
-            "flight",
-            "landing"
-          ],
+          "enum": ["flight", "landing"],
           "default": "flight",
           "description": "flight representa um lance; landing representa um patamar plano."
         },
@@ -5444,14 +5088,7 @@
             {
               "type": "array",
               "items": {
-                "enum": [
-                  "top",
-                  "front",
-                  "right",
-                  "bottom",
-                  "rear",
-                  "left"
-                ]
+                "enum": ["top", "front", "right", "bottom", "rear", "left"]
               }
             },
             {
@@ -5495,9 +5132,7 @@
                   ]
                 }
               },
-              "required": [
-                "level"
-              ],
+              "required": ["level"],
               "additionalProperties": false,
               "deprecated": true
             },
@@ -5508,9 +5143,7 @@
           ]
         },
         "type": {
-          "enum": [
-            "solid-flared"
-          ],
+          "enum": ["solid-flared"],
           "description": "Blocos sólidos sobrepostos até a varanda; o inferior envolve os superiores. Inclui a pisada superior."
         },
         "steps": {
@@ -5583,12 +5216,7 @@
           "description": "Profundidade do piso do degrau em metros."
         },
         "direction": {
-          "enum": [
-            "+x",
-            "-x",
-            "+y",
-            "-y"
-          ],
+          "enum": ["+x", "-x", "+y", "-y"],
           "description": "Sentido do percurso; obrigatório em lances e patamares de retorno."
         },
         "run": {
@@ -5608,82 +5236,52 @@
       "allOf": [
         {
           "if": {
-            "required": [
-              "copy"
-            ]
+            "required": ["copy"]
           },
           "then": {
             "not": {
               "anyOf": [
                 {
-                  "required": [
-                    "from"
-                  ]
+                  "required": ["from"]
                 },
                 {
-                  "required": [
-                    "to"
-                  ]
+                  "required": ["to"]
                 },
                 {
-                  "required": [
-                    "pos"
-                  ]
+                  "required": ["pos"]
                 },
                 {
-                  "required": [
-                    "size"
-                  ]
+                  "required": ["size"]
                 },
                 {
-                  "required": [
-                    "rectangle"
-                  ]
+                  "required": ["rectangle"]
                 },
                 {
-                  "required": [
-                    "inset"
-                  ]
+                  "required": ["inset"]
                 },
                 {
-                  "required": [
-                    "outset"
-                  ]
+                  "required": ["outset"]
                 },
                 {
-                  "required": [
-                    "x"
-                  ]
+                  "required": ["x"]
                 },
                 {
-                  "required": [
-                    "y"
-                  ]
+                  "required": ["y"]
                 },
                 {
-                  "required": [
-                    "w"
-                  ]
+                  "required": ["w"]
                 },
                 {
-                  "required": [
-                    "l"
-                  ]
+                  "required": ["l"]
                 },
                 {
-                  "required": [
-                    "z0"
-                  ]
+                  "required": ["z0"]
                 },
                 {
-                  "required": [
-                    "h"
-                  ]
+                  "required": ["h"]
                 },
                 {
-                  "required": [
-                    "parts"
-                  ]
+                  "required": ["parts"]
                 }
               ]
             }
@@ -5836,25 +5434,16 @@
             "additionalProperties": false,
             "anyOf": [
               {
-                "required": [
-                  "rectangle"
-                ]
+                "required": ["rectangle"]
               },
               {
-                "required": [
-                  "inset"
-                ]
+                "required": ["inset"]
               },
               {
-                "required": [
-                  "outset"
-                ]
+                "required": ["outset"]
               },
               {
-                "required": [
-                  "pos",
-                  "size"
-                ]
+                "required": ["pos", "size"]
               }
             ]
           }
@@ -5864,30 +5453,19 @@
       "description": "Recorte na laje proprietária, com geometria retangular ou parts para a união de retângulos. A cota vem do piso da laje; não usa from/to.",
       "anyOf": [
         {
-          "required": [
-            "rectangle"
-          ]
+          "required": ["rectangle"]
         },
         {
-          "required": [
-            "inset"
-          ]
+          "required": ["inset"]
         },
         {
-          "required": [
-            "outset"
-          ]
+          "required": ["outset"]
         },
         {
-          "required": [
-            "parts"
-          ]
+          "required": ["parts"]
         },
         {
-          "required": [
-            "pos",
-            "size"
-          ]
+          "required": ["pos", "size"]
         }
       ]
     },

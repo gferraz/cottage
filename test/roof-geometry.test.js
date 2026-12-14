@@ -3,13 +3,30 @@ const assert = require("node:assert/strict");
 require("./helpers/load-modules");
 
 const geometry = FloorPlanRoofGeometry;
-const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8,
-  `${actual} != ${expected}`);
-const base = FloorPlanGeometryBox.fromValues({ x: -4, y: 2, w: 4, l: 6, z0: 3, h: 0 });
-const plan = { references: new Map([["base", base]]), resolve: Number,
-  currentConfig: { floors: [{ id: "upper", z0: 3, h: 2.5 }] } };
-const definition = (orientation) => ({ type: "gable", orientation, base: "base", pitch: 45,
-  eaves: { left: 0.5, right: 1 }, rake: [0.2, 0.4], z0: 5.5 });
+const close = (actual, expected) =>
+  assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
+const base = FloorPlanGeometryBox.fromValues({
+  x: -4,
+  y: 2,
+  w: 4,
+  l: 6,
+  z0: 3,
+  h: 0,
+});
+const plan = {
+  references: new Map([["base", base]]),
+  resolve: Number,
+  currentConfig: { floors: [{ id: "upper", z0: 3, h: 2.5 }] },
+};
+const definition = (orientation) => ({
+  type: "gable",
+  orientation,
+  base: "base",
+  pitch: 45,
+  eaves: { left: 0.5, right: 1 },
+  rake: [0.2, 0.4],
+  z0: 5.5,
+});
 
 for (const orientation of ["longitudinal", "transverse"]) {
   test(`${orientation} gable shares planes and ridge while distinguishing wall and intersection footprints`, () => {
@@ -34,12 +51,29 @@ for (const orientation of ["longitudinal", "transverse"]) {
     ]);
     for (const [index, polygon] of full.polygons.entries()) {
       const [a, b, c, d] = full.slopes[index];
-      polygon.forEach(([x, y, z]) => close(a * x + b * y + c * z + d, 0));
+      polygon.forEach(([x, y, z]) => {
+        close(a * x + b * y + c * z + d, 0);
+      });
     }
     const [limit] = FloorPlanWalls.roofLimits({ ...plan, allRoofs: [roof] });
-    assert.deepEqual(limit, { peakZ: contact.peakZ, bounds: contact.bounds, slopes: contact.slopes });
+    assert.deepEqual(limit, {
+      peakZ: contact.peakZ,
+      bounds: contact.bounds,
+      slopes: contact.slopes,
+    });
     const metrics = FloorPlanExport.roofMetrics(plan, roof);
-    for (const key of ["x0", "x1", "y0", "y1", "rise", "ridgeLength", "ridgeX0", "ridgeX1", "ridgeY0", "ridgeY1"]) {
+    for (const key of [
+      "x0",
+      "x1",
+      "y0",
+      "y1",
+      "rise",
+      "ridgeLength",
+      "ridgeX0",
+      "ridgeX1",
+      "ridgeY0",
+      "ridgeY1",
+    ]) {
       close(metrics[key], full[key]);
     }
     assert.deepEqual(roof, original);
@@ -53,9 +87,17 @@ test("roof geometry and headroom run without loading a roof renderer", () => {
     assert.equal(globalThis.FloorPlanRoofs, undefined);
     const roof = definition("longitudinal");
     const surfaces = geometry.intersectingSurfaces(plan, [roof]);
-    const result = FloorPlanHeadroom.calculate([{ x: -4, y: 2, w: 4, l: 6 }], surfaces, 3, [], [2.5]);
+    const result = FloorPlanHeadroom.calculate(
+      [{ x: -4, y: 2, w: 4, l: 6 }],
+      surfaces,
+      3,
+      [],
+      [2.5],
+    );
     close(result[0].area, 24);
-    assert.ok(geometry.solidSurface(surfaces[0].polygons, 0.12).faces.length > 2);
+    assert.ok(
+      geometry.solidSurface(surfaces[0].polygons, 0.12).faces.length > 2,
+    );
   } finally {
     globalThis.FloorPlanRoofs = renderer;
   }
@@ -66,8 +108,11 @@ test("render geometry and exports preserve their distinct inherited elevation po
   close(geometry.gableGeometry(plan, roof).z0, 3);
   close(FloorPlanExport.roofMetrics(plan, roof).baseElevation, 3);
   const zeroBase = FloorPlanGeometryBox.fromValues({ x: 0, y: 0, w: 4, l: 6 });
-  const ground = { ...plan, references: new Map([["base", zeroBase]]),
-    currentConfig: { h: 2.5 } };
+  const ground = {
+    ...plan,
+    references: new Map([["base", zeroBase]]),
+    currentConfig: { h: 2.5 },
+  };
   close(geometry.gableGeometry(ground, roof).z0, 2.5);
   close(FloorPlanExport.roofMetrics(ground, roof).baseElevation, 0);
 });
@@ -81,6 +126,8 @@ test("eave slope changes patches without changing wall-contact planes or nominal
   surfaces[0].polygons.flat().forEach(([x, , z]) => {
     close(z, 5.5 + Math.min(Math.max(0, x + 4), Math.max(0, -x)));
   });
-  assert.deepEqual(FloorPlanWalls.roofLimits({ ...plan, allRoofs: [roof] }),
-    FloorPlanWalls.roofLimits({ ...plan, allRoofs: [flared] }));
+  assert.deepEqual(
+    FloorPlanWalls.roofLimits({ ...plan, allRoofs: [roof] }),
+    FloorPlanWalls.roofLimits({ ...plan, allRoofs: [flared] }),
+  );
 });

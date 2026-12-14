@@ -1,6 +1,8 @@
 const FloorPlanFacadeGeometry = {
   reflectsFront(direction, frame = "legacy") {
-    return direction === "rear" || (direction === "front" && frame !== "cartesian");
+    return (
+      direction === "rear" || (direction === "front" && frame !== "cartesian")
+    );
   },
   // SVG uses a rightward X axis; this boundary keeps the current front view
   // projection and its text readable without changing model coordinates.
@@ -11,17 +13,20 @@ const FloorPlanFacadeGeometry = {
   frontLabelProjection(x, transform = "", anchor = "start") {
     return {
       transform: `${transform} translate(${2 * x} 0) scale(-1 1)`.trim(),
-      anchor: anchor === "middle" ? anchor : anchor === "start" ? "end" : "start",
+      anchor:
+        anchor === "middle" ? anchor : anchor === "start" ? "end" : "start",
     };
   },
 
   viewportWidth(direction, configuredWidth, span, padding) {
     return direction === "left" || direction === "right"
-      ? Math.max(configuredWidth, span + 2 * padding) : configuredWidth;
+      ? Math.max(configuredWidth, span + 2 * padding)
+      : configuredWidth;
   },
 
   windowSymbolPoints(points, kind, direction, frame) {
-    if (kind !== "opening" || direction !== "front" || frame !== "cartesian") return points;
+    if (kind !== "opening" || direction !== "front" || frame !== "cartesian")
+      return points;
     const [x1, y1, x2, y2] = points;
     return [1 - x1, y1, 1 - x2, y2];
   },
@@ -29,46 +34,78 @@ const FloorPlanFacadeGeometry = {
   depthOrderedFaces(faces, facadeEdge) {
     const direction = facadeEdge === "min" ? 1 : -1;
     // Stable ties preserve the order: surface, outline, then openings.
-    return [...faces].sort((first, second) => direction * (second.depth - first.depth));
+    return [...faces].sort(
+      (first, second) => direction * (second.depth - first.depth),
+    );
   },
 
   occludingFaces(face, faces, facadeEdge) {
     const direction = facadeEdge === "min" ? 1 : -1;
     return faces.filter((other) => {
       if (!other.occluder || other === face) return false;
-      const sameSlabLevel = face.slabZ !== undefined && other.foundationTop !== undefined &&
+      const sameSlabLevel =
+        face.slabZ !== undefined &&
+        other.foundationTop !== undefined &&
         Math.abs(face.slabZ - other.foundationTop) < 1e-7;
       if (sameSlabLevel) return false;
-      const foundationUnderSlab = face.foundationTop !== undefined && other.slabZ !== undefined &&
+      const foundationUnderSlab =
+        face.foundationTop !== undefined &&
+        other.slabZ !== undefined &&
         Math.abs(face.foundationTop - other.slabZ) < 1e-7;
-      return foundationUnderSlab || direction * (face.depth - other.depth) > 0.01;
+      return (
+        foundationUnderSlab || direction * (face.depth - other.depth) > 0.01
+      );
     });
   },
 
-  roofWithinDepth(geometry, { side, facadeEdge, edge, depth, explicitDepth, coversProjectedWall }) {
+  roofWithinDepth(
+    geometry,
+    { side, facadeEdge, edge, depth, explicitDepth, coversProjectedWall },
+  ) {
     const near = side ? geometry.x0 : geometry.y0;
     const far = side ? geometry.x1 : geometry.y1;
-    const reaches = facadeEdge === "min" ? near <= edge + depth : far >= edge - depth;
+    const reaches =
+      facadeEdge === "min" ? near <= edge + depth : far >= edge - depth;
     // Recessed lateral bays still project beyond the building silhouette.
-    return reaches || coversProjectedWall || Boolean(geometry.bayRoomId && !explicitDepth);
+    return (
+      reaches ||
+      coversProjectedWall ||
+      Boolean(geometry.bayRoomId && !explicitDepth)
+    );
   },
 
   includesWall(wall, facadeWall) {
-    return Boolean(wall.bayFace) || wall.sourceSides?.every((source) => source.side !== facadeWall);
+    return (
+      Boolean(wall.bayFace) ||
+      wall.sourceSides?.every((source) => source.side !== facadeWall)
+    );
   },
 
   slabProjection(parts, side, facadeEdge) {
     const strips = [];
     for (const part of parts) {
-      const polygon = part.polygon ?? [[part.x, part.y], [part.x + part.w, part.y],
-        [part.x + part.w, part.y + part.l], [part.x, part.y + part.l]];
+      const polygon = part.polygon ?? [
+        [part.x, part.y],
+        [part.x + part.w, part.y],
+        [part.x + part.w, part.y + part.l],
+        [part.x, part.y + part.l],
+      ];
       for (let i = 0; i < polygon.length; i++) {
-        const a = polygon[i], b = polygon[(i + 1) % polygon.length];
-        const start = side ? a[1] : a[0], end = side ? b[1] : b[0];
+        const a = polygon[i],
+          b = polygon[(i + 1) % polygon.length];
+        const start = side ? a[1] : a[0],
+          end = side ? b[1] : b[0];
         if (Math.abs(end - start) < 1e-8) continue;
-        const depthA = side ? a[0] : a[1], depthB = side ? b[0] : b[1];
-        strips.push({ start: Math.min(start, end), end: Math.max(start, end),
-          depth: facadeEdge === "min" ? Math.min(depthA, depthB) : Math.max(depthA, depthB) });
+        const depthA = side ? a[0] : a[1],
+          depthB = side ? b[0] : b[1];
+        strips.push({
+          start: Math.min(start, end),
+          end: Math.max(start, end),
+          depth:
+            facadeEdge === "min"
+              ? Math.min(depthA, depthB)
+              : Math.max(depthA, depthB),
+        });
       }
     }
     return strips;
@@ -79,9 +116,13 @@ const FloorPlanFacadeGeometry = {
       const axis = side ? 0 : 1;
       return (wall.from[axis] + wall.to[axis]) / 2;
     }
-    return opening.diagonal ? side
-      ? opening.x + opening.ux * opening.w / 2 : opening.y + opening.uy * opening.w / 2
-      : side ? opening.x : opening.y;
+    return opening.diagonal
+      ? side
+        ? opening.x + (opening.ux * opening.w) / 2
+        : opening.y + (opening.uy * opening.w) / 2
+      : side
+        ? opening.x
+        : opening.y;
   },
 };
 

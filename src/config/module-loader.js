@@ -11,10 +11,12 @@ window.FloorPlanModulesReady = (async () => {
     script.src = new URL(entry.src, sourceRoot).href;
     script.async = false;
     await new Promise((resolve, reject) => {
-      script.onload = () => window.FloorPlanBootstrap?.error
-        ? reject(window.FloorPlanBootstrap.error)
-        : resolve();
-      script.onerror = () => reject(new Error(`Application module failed to load: ${entry.src}`));
+      script.onload = () =>
+        window.FloorPlanBootstrap?.error
+          ? reject(window.FloorPlanBootstrap.error)
+          : resolve();
+      script.onerror = () =>
+        reject(new Error(`Application module failed to load: ${entry.src}`));
       document.head.append(script);
     });
   }

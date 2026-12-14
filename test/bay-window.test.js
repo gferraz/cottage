@@ -1,143 +1,252 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-require('./helpers/load-modules');
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+require("./helpers/load-modules");
 
-window.FloorPlanWindowLibrary = FloorPlanParser.parse(fs.readFileSync('test/fixtures/lib/windows.json5', 'utf8'));
+window.FloorPlanWindowLibrary = FloorPlanParser.parse(
+  fs.readFileSync("test/fixtures/lib/windows.json5", "utf8"),
+);
 const create = (bay = {}) => {
-  const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
-  plan.prepareProject({ floors: [{ id: 'ground', z0: 0.45, ceiling_height: 3, rooms: [
-    { id: 'living', pos: [0, 0.6], size: [4, 4], walls: 'solid' },
-    { id: 'bay', type: 'bay-window', pos: [0.8, 0], size: [2.4, 0.6], ...bay },
-  ] }] });
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    floors: [
+      {
+        id: "ground",
+        z0: 0.45,
+        ceiling_height: 3,
+        rooms: [
+          { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
+          {
+            id: "bay",
+            type: "bay-window",
+            pos: [0.8, 0],
+            size: [2.4, 0.6],
+            ...bay,
+          },
+        ],
+      },
+    ],
+  });
   return plan;
 };
 
-test('bay window generates exact floor area, three windows and a full-height shared opening', () => {
+test("bay window generates exact floor area, three windows and a full-height shared opening", () => {
   const plan = create();
   assert.deepEqual(plan.errors, []);
   assert.deepEqual([...plan.preparedProject.floorErrors.values()].flat(), []);
-  const bay = plan.getRoomGeometry('bay');
+  const bay = plan.getRoomGeometry("bay");
   assert.ok(Math.abs(bay.area() - 1.08) < 1e-8);
-  assert.ok(Math.abs(plan.netRoomAreas.get('bay') - 1.08) < 1e-8);
+  assert.ok(Math.abs(plan.netRoomAreas.get("bay") - 1.08) < 1e-8);
   assert.equal(bay.w(), 2.4);
   assert.equal(bay.normalizedParts[0].polygon.length, 4);
-  assert.equal([...plan.walls.values()].filter(wall => wall.sourceRoomIds.includes('bay')).length, 3);
+  assert.equal(
+    [...plan.walls.values()].filter((wall) =>
+      wall.sourceRoomIds.includes("bay"),
+    ).length,
+    3,
+  );
   assert.equal(plan.allWindows.length, 3);
-  assert.equal(plan.allWindows.filter(window => window.diagonal).length, 2);
-  const opening = plan.allOpenings.find(opening => opening.id === 'bay-opening-back');
-  assert.equal(opening.to, 'living');
+  assert.equal(plan.allWindows.filter((window) => window.diagonal).length, 2);
+  const opening = plan.allOpenings.find(
+    (opening) => opening.id === "bay-opening-back",
+  );
+  assert.equal(opening.to, "living");
   assert.equal(opening.z0, 0.45);
   assert.equal(opening.h, 3);
   assert.ok(Math.abs(opening.w - 2.4) < 1e-8);
-  const cuts = FloorPlanWallGeometry.coincidentOpeningCuts(plan.walls.get('living-top'), [opening]);
+  const cuts = FloorPlanWallGeometry.coincidentOpeningCuts(
+    plan.walls.get("living-top"),
+    [opening],
+  );
   assert.equal(cuts.length, 1);
   assert.equal(cuts[0].element, null);
-  const slabArea = plan.allSlabs[0].parts.reduce((sum, part) => sum + FloorPlanGeometryOperations.area(FloorPlanGeometryOperations.footprint(part)), 0);
+  const slabArea = plan.allSlabs[0].parts.reduce(
+    (sum, part) =>
+      sum +
+      FloorPlanGeometryOperations.area(
+        FloorPlanGeometryOperations.footprint(part),
+      ),
+    0,
+  );
   assert.ok(Math.abs(slabArea - 17.08) < 1e-8);
 });
 
-test('bay geometry supports all orientations and angles measured from the facade', () => {
-  for (const facing of ['front', 'rear', 'left', 'right']) {
-    const side = facing === 'left' || facing === 'right';
-    const plan = create({ facing, size: side ? [0.6, 2.4] : [2.4, 0.6], angle: 60 });
-    assert.equal(plan.invalidRoomIds.has('bay'), false);
+test("bay geometry supports all orientations and angles measured from the facade", () => {
+  for (const facing of ["front", "rear", "left", "right"]) {
+    const side = facing === "left" || facing === "right";
+    const plan = create({
+      facing,
+      size: side ? [0.6, 2.4] : [2.4, 0.6],
+      angle: 60,
+    });
+    assert.equal(plan.invalidRoomIds.has("bay"), false);
     const expected = 2.4 * 0.6 - 0.36 / Math.tan(Math.PI / 3);
-    assert.ok(Math.abs(plan.getRoomGeometry('bay').area() - expected) < 1e-8);
+    assert.ok(Math.abs(plan.getRoomGeometry("bay").area() - expected) < 1e-8);
   }
-  for (const angle of [0, 90, -1]) assert.equal(create({ angle }).invalidRoomIds.has('bay'), true);
-  assert.equal(create({ size: [1, 0.6] }).invalidRoomIds.has('bay'), true);
+  for (const angle of [0, 90, -1])
+    assert.equal(create({ angle }).invalidRoomIds.has("bay"), true);
+  assert.equal(create({ size: [1, 0.6] }).invalidRoomIds.has("bay"), true);
 });
 
-test('window list overrides each generated face and validates dimensions', () => {
-  const plan = create({ windows: [{ from: 'front', model: 'cottage-fixed', h: 1, dz: 0.7, glazing: { columns: 2, rows: 1 } }] });
-  const front = plan.allWindows.find(window => window.baySide === 'front');
-  assert.equal(front.windowType, 'fixed');
+test("window list overrides each generated face and validates dimensions", () => {
+  const plan = create({
+    windows: [
+      {
+        from: "front",
+        model: "cottage-fixed",
+        h: 1,
+        dz: 0.7,
+        glazing: { columns: 2, rows: 1 },
+      },
+    ],
+  });
+  const front = plan.allWindows.find((window) => window.baySide === "front");
+  assert.equal(front.windowType, "fixed");
   assert.ok(Math.abs(front.z0 - 1.15) < 1e-8);
   assert.equal(front.h, 1);
   assert.deepEqual(front.glazing, { columns: 2, rows: 1 });
   assert.equal(plan.allWindows.length, 3);
-  const invalid = create({ windows: [{ from: 'front', w: 5 }] });
-  assert.ok([...invalid.preparedProject.floorErrors.values()].flat().some(error => /fora da face/.test(error.message)));
+  const invalid = create({ windows: [{ from: "front", w: 5 }] });
+  assert.ok(
+    [...invalid.preparedProject.floorErrors.values()]
+      .flat()
+      .some((error) => /fora da face/.test(error.message)),
+  );
 });
 
-test('empty corners of a bay envelope do not collide or contribute floor area', () => {
+test("empty corners of a bay envelope do not collide or contribute floor area", () => {
   const plan = create();
-  const part = plan.getRoomGeometry('bay').normalizedParts[0];
+  const part = plan.getRoomGeometry("bay").normalizedParts[0];
   const corner = { x: 0.8, y: 0, w: 0.1, l: 0.1 };
-  const result = FloorPlanOverlapAnalysis.analyze({ rooms: [
-    { id: 'bay', parts: [part] }, { id: 'corner', parts: [corner] },
-  ] });
+  const result = FloorPlanOverlapAnalysis.analyze({
+    rooms: [
+      { id: "bay", parts: [part] },
+      { id: "corner", parts: [corner] },
+    ],
+  });
   assert.deepEqual(result.errors, []);
 });
 
-test('cottage suite bay prepares on the right side with a shared opening', () => {
-  const plan = Object.assign(Object.create(FloorPlan.prototype), { catalog: FloorPlanCatalog });
-  plan.prepareProject(FloorPlanParser.parse(fs.readFileSync('test/fixtures/cottage-left-living.json5', 'utf8')));
+test("cottage suite bay prepares on the right side with a shared opening", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject(
+    FloorPlanParser.parse(
+      fs.readFileSync("test/fixtures/cottage-left-living.json5", "utf8"),
+    ),
+  );
   assert.deepEqual(plan.errors, []);
   const errors = [...plan.preparedProject.floorErrors.values()].flat();
-  assert.deepEqual(errors.filter(error => error.opening?.bayRoomId === 'bay-suite'), []);
-  assert.equal(plan.allWindows.filter(window => window.roomId === 'bay-suite').length, 3);
-  assert.equal(plan.allOpenings.find(opening => opening.id === 'bay-suite-opening-back').to, 'master-bedroom');
+  assert.deepEqual(
+    errors.filter((error) => error.opening?.bayRoomId === "bay-suite"),
+    [],
+  );
+  assert.equal(
+    plan.allWindows.filter((window) => window.roomId === "bay-suite").length,
+    3,
+  );
+  assert.equal(
+    plan.allOpenings.find((opening) => opening.id === "bay-suite-opening-back")
+      .to,
+    "master-bedroom",
+  );
 });
 
-test('optional roof generates three planes, exterior eaves and a high edge at the house', () => {
+test("optional roof generates three planes, exterior eaves and a high edge at the house", () => {
   assert.equal(create().allRoofs.length, 0);
   assert.equal(create({ roof: false }).allRoofs.length, 0);
-  for (const facing of ['front', 'rear', 'left', 'right']) {
-    const side = ['left', 'right'].includes(facing);
-    const plan = create({ facing, size: side ? [0.6, 2.4] : [2.4, 0.6], roof: true });
+  for (const facing of ["front", "rear", "left", "right"]) {
+    const side = ["left", "right"].includes(facing);
+    const plan = create({
+      facing,
+      size: side ? [0.6, 2.4] : [2.4, 0.6],
+      roof: true,
+    });
     assert.deepEqual(plan.errors, []);
     const [roof] = plan.allRoofs;
-    assert.equal(roof.id, 'bay-roof');
-    assert.equal(roof.floorId, 'ground');
+    assert.equal(roof.id, "bay-roof");
+    assert.equal(roof.floorId, "ground");
     assert.equal(roof.thickness, 0.12);
     const g = FloorPlanBayWindow.roofGeometry(plan, roof);
     assert.equal(g.polygons.length, 3);
     // Facade depth filtering needs the nominal support span, without eaves.
-    const nominal = plan.getRoomGeometry('bay').nominalGeometry;
-    assert.deepEqual([g.baseX0, g.baseX1, g.baseY0, g.baseY1],
-      [nominal.x, nominal.x + nominal.w, nominal.y, nominal.y + nominal.l]);
+    const nominal = plan.getRoomGeometry("bay").nominalGeometry;
+    assert.deepEqual(
+      [g.baseX0, g.baseX1, g.baseY0, g.baseY1],
+      [nominal.x, nominal.x + nominal.w, nominal.y, nominal.y + nominal.l],
+    );
     assert.ok(Math.abs(g.z0 - 2.75) < 1e-8);
     assert.ok(Math.abs(g.peakZ - g.z0 - 0.6 * Math.tan(Math.PI / 6)) < 1e-8);
     assert.ok(Math.abs(g.minZ - g.z0 + 0.15 * Math.tan(Math.PI / 6)) < 1e-8);
-    const footprint = plan.getRoomGeometry('bay').normalizedParts[0].polygon;
+    const footprint = plan.getRoomGeometry("bay").normalizedParts[0].polygon;
     for (const point of g.polygons.flat()) {
       const normal = g.nominalBounds[3];
-      assert.ok(normal[0] * point[0] + normal[1] * point[1] + normal[3] <= 1e-8, 'no overhang through the house');
+      assert.ok(
+        normal[0] * point[0] + normal[1] * point[1] + normal[3] <= 1e-8,
+        "no overhang through the house",
+      );
     }
-    const roofArea = g.polygons.reduce((sum, polygon) => sum + FloorPlanGeometryOperations.area(polygon), 0);
+    const roofArea = g.polygons.reduce(
+      (sum, polygon) => sum + FloorPlanGeometryOperations.area(polygon),
+      0,
+    );
     assert.ok(roofArea > FloorPlanGeometryOperations.area(footprint));
-    assert.ok(Math.abs(g.surfaceArea - roofArea / Math.cos(Math.PI / 6)) < 1e-8);
+    assert.ok(
+      Math.abs(g.surfaceArea - roofArea / Math.cos(Math.PI / 6)) < 1e-8,
+    );
     const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan);
     assert.equal(surfaces[0].polygons.length, 3);
-    const walls = [...plan.walls.values()].filter(wall => wall.sourceRoomIds.includes('bay'));
-    assert.ok(walls.every(wall => wall.undersideLimits.length === 1));
-    assert.ok(walls.every(wall => Math.abs(wall.z1 - g.peakZ) < 1e-8));
+    const walls = [...plan.walls.values()].filter((wall) =>
+      wall.sourceRoomIds.includes("bay"),
+    );
+    assert.ok(walls.every((wall) => wall.undersideLimits.length === 1));
+    assert.ok(walls.every((wall) => Math.abs(wall.z1 - g.peakZ) < 1e-8));
     // The connecting opening fits below the low roof edge.
-    assert.ok(Math.abs(plan.allOpenings.find(opening => opening.baySide === 'back').h - 2.3) < 1e-8);
-    assert.ok(plan.allWindows.every(window => window.z1 < g.z0));
+    assert.ok(
+      Math.abs(
+        plan.allOpenings.find((opening) => opening.baySide === "back").h - 2.3,
+      ) < 1e-8,
+    );
+    assert.ok(plan.allWindows.every((window) => window.z1 < g.z0));
   }
 });
 
-test('roof custom values control slopes, eaves and thickness and survive reload without duplicates', () => {
+test("roof custom values control slopes, eaves and thickness and survive reload without duplicates", () => {
   const plan = create({ roof: { pitch: 40, eave: 0, thickness: 0.08 } });
   const [roof] = plan.allRoofs;
   const g = FloorPlanBayWindow.roofGeometry(plan, roof);
   assert.equal(roof.thickness, 0.08);
-  assert.ok(Math.abs(g.rise - 0.6 * Math.tan(40 * Math.PI / 180)) < 1e-8);
-  const area = g.polygons.reduce((sum, polygon) => sum + FloorPlanGeometryOperations.area(polygon), 0);
+  assert.ok(Math.abs(g.rise - 0.6 * Math.tan((40 * Math.PI) / 180)) < 1e-8);
+  const area = g.polygons.reduce(
+    (sum, polygon) => sum + FloorPlanGeometryOperations.area(polygon),
+    0,
+  );
   assert.ok(Math.abs(area - 1.08) < 1e-8);
   const prepared = FloorPlanModel.fromConfig(plan.currentConfig);
   assert.equal(prepared.floors[0].roofs.length, 1);
-  assert.equal(prepared.floors[0].roofs[0].id, 'bay-roof');
-  for (const roof of [null, [], 'yes', { pitch: 0 }, { pitch: 90 }, { eave: -0.1 }, { thickness: -1 }, { clearance: -0.1 }]) {
-    assert.equal(create({ roof }).invalidRoomIds.has('bay'), true, JSON.stringify(roof));
+  assert.equal(prepared.floors[0].roofs[0].id, "bay-roof");
+  for (const roof of [
+    null,
+    [],
+    "yes",
+    { pitch: 0 },
+    { pitch: 90 },
+    { eave: -0.1 },
+    { thickness: -1 },
+    { clearance: -0.1 },
+  ]) {
+    assert.equal(
+      create({ roof }).invalidRoomIds.has("bay"),
+      true,
+      JSON.stringify(roof),
+    );
   }
 });
 
-
-test('bay roof exports exact metrics and diagonal roof edges to DXF', () => {
+test("bay roof exports exact metrics and diagonal roof edges to DXF", () => {
   const plan = create({ roof: true });
   const [roof] = plan.allRoofs;
   const metrics = FloorPlanExport.roofMetrics(plan, roof);
@@ -147,57 +256,121 @@ test('bay roof exports exact metrics and diagonal roof edges to DXF', () => {
   assert.match(dxf, /ROOFS/);
   assert.doesNotMatch(dxf, /NaN|Infinity/);
   const g = FloorPlanBayWindow.roofGeometry(plan, roof);
-  for (const wall of [...plan.walls.values()].filter(wall => wall.bayFace)) {
+  for (const wall of [...plan.walls.values()].filter((wall) => wall.bayFace)) {
     let faces;
-    if (wall.axis === 'path') {
-      const dx = wall.to[0] - wall.from[0], dy = wall.to[1] - wall.from[1], length = Math.hypot(dx, dy);
-      faces = FloorPlanWallGeometry.boxFaces(0, -wall.thickness / 2, wall.z0, length, wall.thickness / 2, wall.z1)
-        .map(face => face.map(([x, y, z]) => [wall.from[0] + x * dx / length - y * dy / length,
-          wall.from[1] + x * dy / length + y * dx / length, z]));
-    } else faces = FloorPlanWallGeometry.boxFaces(wall.x, wall.y, wall.z0, wall.x + wall.w, wall.y + wall.l, wall.z1);
-    const solids = FloorPlanWallGeometry.wallSolids(faces, [], false, wall.undersideLimits);
+    if (wall.axis === "path") {
+      const dx = wall.to[0] - wall.from[0],
+        dy = wall.to[1] - wall.from[1],
+        length = Math.hypot(dx, dy);
+      faces = FloorPlanWallGeometry.boxFaces(
+        0,
+        -wall.thickness / 2,
+        wall.z0,
+        length,
+        wall.thickness / 2,
+        wall.z1,
+      ).map((face) =>
+        face.map(([x, y, z]) => [
+          wall.from[0] + (x * dx) / length - (y * dy) / length,
+          wall.from[1] + (x * dy) / length + (y * dx) / length,
+          z,
+        ]),
+      );
+    } else
+      faces = FloorPlanWallGeometry.boxFaces(
+        wall.x,
+        wall.y,
+        wall.z0,
+        wall.x + wall.w,
+        wall.y + wall.l,
+        wall.z1,
+      );
+    const solids = FloorPlanWallGeometry.wallSolids(
+      faces,
+      [],
+      false,
+      wall.undersideLimits,
+    );
     assert.ok(solids.length);
     for (const vertex of solids.flat(2)) {
-      for (const [a, b, c, d] of g.slopes) assert.ok(a * vertex[0] + b * vertex[1] + c * vertex[2] + d < 1e-7);
+      for (const [a, b, c, d] of g.slopes)
+        assert.ok(a * vertex[0] + b * vertex[1] + c * vertex[2] + d < 1e-7);
     }
   }
 });
 
-
-test('roof follows the highest installed window with configurable clearance and a matching opening', () => {
-  const plan = create({ roof: { clearance: 0.25 }, windows: [
-    { from: 'front', dz: 1.1, h: 1.4 },
-    { from: 'left', z0: 1.3, h: 1 },
-  ] });
+test("roof follows the highest installed window with configurable clearance and a matching opening", () => {
+  const plan = create({
+    roof: { clearance: 0.25 },
+    windows: [
+      { from: "front", dz: 1.1, h: 1.4 },
+      { from: "left", z0: 1.3, h: 1 },
+    ],
+  });
   const geometry = FloorPlanBayWindow.roofGeometry(plan, plan.allRoofs[0]);
-  const highest = Math.max(...plan.allWindows.map(window => window.z1));
+  const highest = Math.max(...plan.allWindows.map((window) => window.z1));
   assert.ok(Math.abs(geometry.z0 - highest - 0.25) < 1e-8);
   assert.ok(Math.abs(geometry.z0 - 3.2) < 1e-8);
-  const opening = plan.allOpenings.find(opening => opening.baySide === 'back');
+  const opening = plan.allOpenings.find(
+    (opening) => opening.baySide === "back",
+  );
   assert.ok(Math.abs(opening.z1 - geometry.z0) < 1e-8);
   assert.ok(opening.h < 3);
   const clear = create({ roof: { clearance: 0 } });
   const roof = FloorPlanBayWindow.roofGeometry(clear, clear.allRoofs[0]);
-  assert.ok(Math.abs(roof.z0 - Math.max(...clear.allWindows.map(window => window.z1))) < 1e-8);
+  assert.ok(
+    Math.abs(
+      roof.z0 - Math.max(...clear.allWindows.map((window) => window.z1)),
+    ) < 1e-8,
+  );
 });
 
-
-test('low bay roof leaves the parent wall above the connecting opening at full height', () => {
+test("low bay roof leaves the parent wall above the connecting opening at full height", () => {
   const plan = create({ roof: true });
-  const wall = plan.walls.get('living-top');
-  const opening = plan.allOpenings.find(opening => opening.baySide === 'back');
+  const wall = plan.walls.get("living-top");
+  const opening = plan.allOpenings.find(
+    (opening) => opening.baySide === "back",
+  );
   assert.ok(opening.z1 < wall.z1);
   const roofs = FloorPlanWalls.roofLimits(plan);
-  assert.equal(roofs[0].bayRoomId, 'bay');
+  assert.equal(roofs[0].bayRoomId, "bay");
   const parentLimits = FloorPlanWallGeometry.roofLimitsForWall(roofs, wall);
   assert.deepEqual(parentLimits, []);
-  const faces = FloorPlanWallGeometry.boxFaces(wall.x, wall.y, opening.z1,
-    wall.x + wall.w, wall.y + wall.l, wall.z1);
-  assert.deepEqual(FloorPlanWallGeometry.wallSolids(faces, parentLimits, false, wall.undersideLimits), [faces]);
-  const elevation = FloorPlanWallGeometry.wallElevation({ from: wall.from, to: wall.to, thickness: wall.thickness,
-    baseStart: opening.z1, baseEnd: opening.z1, top: wall.z1, sourceRoomIds: wall.sourceRoomIds }, roofs, false);
-  const area = elevation.reduce((sum, polygon) => sum + FloorPlanGeometryOperations.area(polygon), 0);
+  const faces = FloorPlanWallGeometry.boxFaces(
+    wall.x,
+    wall.y,
+    opening.z1,
+    wall.x + wall.w,
+    wall.y + wall.l,
+    wall.z1,
+  );
+  assert.deepEqual(
+    FloorPlanWallGeometry.wallSolids(
+      faces,
+      parentLimits,
+      false,
+      wall.undersideLimits,
+    ),
+    [faces],
+  );
+  const elevation = FloorPlanWallGeometry.wallElevation(
+    {
+      from: wall.from,
+      to: wall.to,
+      thickness: wall.thickness,
+      baseStart: opening.z1,
+      baseEnd: opening.z1,
+      top: wall.z1,
+      sourceRoomIds: wall.sourceRoomIds,
+    },
+    roofs,
+    false,
+  );
+  const area = elevation.reduce(
+    (sum, polygon) => sum + FloorPlanGeometryOperations.area(polygon),
+    0,
+  );
   assert.ok(Math.abs(area - wall.w * (wall.z1 - opening.z1)) < 1e-7);
-  for (const own of [...plan.walls.values()].filter(wall => wall.bayFace))
+  for (const own of [...plan.walls.values()].filter((wall) => wall.bayFace))
     assert.equal(FloorPlanWallGeometry.roofLimitsForWall(roofs, own).length, 1);
 });

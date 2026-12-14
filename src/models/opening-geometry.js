@@ -1,10 +1,11 @@
 const FloorPlanOpeningGeometry = {
   normalizeOpening(plan, opening) {
-    if (opening.bayRoomId) return FloorPlanBayWindow.normalizeOpening(plan, opening);
-    const reference = FloorPlanCoordinates.internalWall(String(opening.wall ?? opening.from ?? ""));
-    const match = reference
-      .trim()
-      .match(/^(.+)\.(top|left|right|bottom)$/);
+    if (opening.bayRoomId)
+      return FloorPlanBayWindow.normalizeOpening(plan, opening);
+    const reference = FloorPlanCoordinates.internalWall(
+      String(opening.wall ?? opening.from ?? ""),
+    );
+    const match = reference.trim().match(/^(.+)\.(top|left|right|bottom)$/);
     if (!match)
       throw new Error(`Invalid opening wall reference: ${opening.from}`);
 
@@ -12,13 +13,18 @@ const FloorPlanOpeningGeometry = {
     const room = plan.rooms.get(roomId);
     if (!room) {
       const config = plan.currentConfig ?? {};
-      const roofs = [...(config.roofs ?? []), ...(config.floors ?? []).flatMap((floor) => floor.roofs ?? [])];
+      const roofs = [
+        ...(config.roofs ?? []),
+        ...(config.floors ?? []).flatMap((floor) => floor.roofs ?? []),
+      ];
       const roof = roofs.find((candidate) => candidate.id === roomId);
-      const surfaceError = roof && FloorPlanValidation.roofOpeningSurfaceError(roof, wall);
+      const surfaceError =
+        roof && FloorPlanValidation.roofOpeningSurfaceError(roof, wall);
       if (surfaceError) throw new Error(surfaceError);
       throw new Error(`Unknown opening room reference: ${roomId}`);
     }
-    const targetReference = String(opening.to ?? "exterior").trim() || "exterior";
+    const targetReference =
+      String(opening.to ?? "exterior").trim() || "exterior";
     let target = targetReference;
     let targetPart = null;
     if (target !== "exterior" && !plan.rooms?.has(target)) {
@@ -26,7 +32,8 @@ const FloorPlanOpeningGeometry = {
       const owner = match && plan.rooms?.get(match[1]);
       if (!owner) throw new Error(`Unknown opening target: ${targetReference}`);
       targetPart = owner.partReferences?.get(match[2]);
-      if (!targetPart) throw new Error(`Unknown opening target part: ${targetReference}`);
+      if (!targetPart)
+        throw new Error(`Unknown opening target part: ${targetReference}`);
       target = match[1];
     }
 
@@ -41,7 +48,11 @@ const FloorPlanOpeningGeometry = {
     if (!(type in defaults))
       throw new Error(`Unsupported opening type: ${type}`);
 
-    if (type === "door" && opening.transom !== undefined && typeof opening.transom !== "boolean") {
+    if (
+      type === "door" &&
+      opening.transom !== undefined &&
+      typeof opening.transom !== "boolean"
+    ) {
       throw new Error("transom deve ser true ou false");
     }
     const horizontal = wall === "top" || wall === "bottom";
@@ -51,16 +62,37 @@ const FloorPlanOpeningGeometry = {
     let targetRoom = null;
     const sourceWall = plan.wallSegment(room, wall);
     const segment = (geometry, side) => {
-      const x0 = typeof geometry.x0 === "function" ? geometry.x0() : geometry.x0 ?? geometry.x;
-      const y0 = typeof geometry.y0 === "function" ? geometry.y0() : geometry.y0 ?? geometry.y;
-      const x1 = typeof geometry.x1 === "function" ? geometry.x1() : geometry.x1 ?? x0 + geometry.w;
-      const y1 = typeof geometry.y1 === "function" ? geometry.y1() : geometry.y1 ?? y0 + geometry.l;
+      const x0 =
+        typeof geometry.x0 === "function"
+          ? geometry.x0()
+          : (geometry.x0 ?? geometry.x);
+      const y0 =
+        typeof geometry.y0 === "function"
+          ? geometry.y0()
+          : (geometry.y0 ?? geometry.y);
+      const x1 =
+        typeof geometry.x1 === "function"
+          ? geometry.x1()
+          : (geometry.x1 ?? x0 + geometry.w);
+      const y1 =
+        typeof geometry.y1 === "function"
+          ? geometry.y1()
+          : (geometry.y1 ?? y0 + geometry.l);
       const horizontalSide = side === "top" || side === "bottom";
       return {
-        coordinate: horizontalSide ? (side === "top" ? y0 : y1) : (side === "left" ? x0 : x1),
+        coordinate: horizontalSide
+          ? side === "top"
+            ? y0
+            : y1
+          : side === "left"
+            ? x0
+            : x1,
         start: horizontalSide ? x0 : y0,
         end: horizontalSide ? x1 : y1,
-        x0, x1, y0, y1,
+        x0,
+        x1,
+        y0,
+        y1,
       };
     };
     const oppositeWall = {
@@ -71,28 +103,39 @@ const FloorPlanOpeningGeometry = {
     }[wall];
     if (target !== "exterior") {
       targetRoom = targetPart ?? plan.rooms.get(target);
-      const targetParts = targetPart ? [targetPart] : targetRoom.normalizedParts ?? [targetRoom];
-      sharedIntervals = targetParts.flatMap((part) => {
-        const targetWall = segment(part, oppositeWall);
-        if (Math.abs(sourceWall.coordinate - targetWall.coordinate) >= 1e-9) return [];
-        const start = Math.max(sourceWall.start, targetWall.start);
-        const end = Math.min(sourceWall.end, targetWall.end);
-        return end > start ? [[start, end]] : [];
-      }).sort((a, b) => a[0] - b[0]).reduce((merged, [start, end]) => {
-        const previous = merged.at(-1);
-        if (previous && start <= previous[1] + 1e-9) previous[1] = Math.max(previous[1], end);
-        else merged.push([start, end]);
-        return merged;
-      }, []);
+      const targetParts = targetPart
+        ? [targetPart]
+        : (targetRoom.normalizedParts ?? [targetRoom]);
+      sharedIntervals = targetParts
+        .flatMap((part) => {
+          const targetWall = segment(part, oppositeWall);
+          if (Math.abs(sourceWall.coordinate - targetWall.coordinate) >= 1e-9)
+            return [];
+          const start = Math.max(sourceWall.start, targetWall.start);
+          const end = Math.min(sourceWall.end, targetWall.end);
+          return end > start ? [[start, end]] : [];
+        })
+        .sort((a, b) => a[0] - b[0])
+        .reduce((merged, [start, end]) => {
+          const previous = merged.at(-1);
+          if (previous && start <= previous[1] + 1e-9)
+            previous[1] = Math.max(previous[1], end);
+          else merged.push([start, end]);
+          return merged;
+        }, []);
     }
 
     const sharedLength = sharedIntervals.length
       ? Math.max(...sharedIntervals.map(([start, end]) => end - start))
       : wallLength;
-    const configDefaults = type === "window" ? FloorPlanOpeningDefinitions.windowDefaults(plan, opening) : {};
-    const leaves = type === "window"
-      ? FloorPlanOpeningDefinitions.windowLeaves(configDefaults.leaves)
-      : null;
+    const configDefaults =
+      type === "window"
+        ? FloorPlanOpeningDefinitions.windowDefaults(plan, opening)
+        : {};
+    const leaves =
+      type === "window"
+        ? FloorPlanOpeningDefinitions.windowLeaves(configDefaults.leaves)
+        : null;
     const arrangement = configDefaults.arrangement ?? "side-by-side";
     const width = Number(
       opening.w !== undefined || opening.length !== undefined
@@ -108,16 +151,19 @@ const FloorPlanOpeningGeometry = {
         `Opening is wider than the shared wall segment ${opening.from}`,
       );
 
-    const relativePosition = opening.dx ?? (horizontal
-      ? opening.position ?? opening.x
-      : opening.dy ?? opening.position ?? opening.y);
+    const relativePosition =
+      opening.dx ??
+      (horizontal
+        ? (opening.position ?? opening.x)
+        : (opening.dy ?? opening.position ?? opening.y));
     const hasPosition = relativePosition !== undefined;
     const position = hasPosition
       ? plan.resolve(relativePosition)
       : sharedIntervals.length
         ? (() => {
-            const [start, end] = sharedIntervals.find(([a, b]) => b - a >= width - 1e-9)
-              ?? sharedIntervals[0];
+            const [start, end] =
+              sharedIntervals.find(([a, b]) => b - a >= width - 1e-9) ??
+              sharedIntervals[0];
             return start - wallStart + (end - start - width) / 2;
           })()
         : (wallLength - width) / 2;
@@ -129,19 +175,30 @@ const FloorPlanOpeningGeometry = {
       const openingStart = wallStart + position;
       const openingEnd = openingStart + width;
       if (sharedIntervals.length) {
-        if (!sharedIntervals.some(([start, end]) => openingStart >= start - 1e-9 && openingEnd <= end + 1e-9)) {
+        if (
+          !sharedIntervals.some(
+            ([start, end]) =>
+              openingStart >= start - 1e-9 && openingEnd <= end + 1e-9,
+          )
+        ) {
           throw new Error(`Room ${target} is not connected to ${opening.from}`);
         }
       } else {
         const epsilon = 1e-9;
-        const targetParts = targetPart ? [targetPart] : targetRoom.normalizedParts ?? [targetRoom];
+        const targetParts = targetPart
+          ? [targetPart]
+          : (targetRoom.normalizedParts ?? [targetRoom]);
         const targetContainsOpening = targetParts.some((part) => {
           const { x0, x1, y0, y1 } = segment(part, oppositeWall);
           return horizontal
-            ? sourceWall.coordinate >= y0 - epsilon && sourceWall.coordinate <= y1 + epsilon &&
-              openingStart >= x0 - epsilon && openingEnd <= x1 + epsilon
-            : sourceWall.coordinate >= x0 - epsilon && sourceWall.coordinate <= x1 + epsilon &&
-              openingStart >= y0 - epsilon && openingEnd <= y1 + epsilon;
+            ? sourceWall.coordinate >= y0 - epsilon &&
+                sourceWall.coordinate <= y1 + epsilon &&
+                openingStart >= x0 - epsilon &&
+                openingEnd <= x1 + epsilon
+            : sourceWall.coordinate >= x0 - epsilon &&
+                sourceWall.coordinate <= x1 + epsilon &&
+                openingStart >= y0 - epsilon &&
+                openingEnd <= y1 + epsilon;
         });
         if (!targetContainsOpening) {
           throw new Error(
@@ -152,8 +209,10 @@ const FloorPlanOpeningGeometry = {
     }
 
     // IDs describe the physical Cartesian offset, independent of the model frame.
-    const authoredPosition = horizontal && plan.model?.coordinateFrame === "legacy"
-      ? wallLength - width - position : position;
+    const authoredPosition =
+      horizontal && plan.model?.coordinateFrame === "legacy"
+        ? wallLength - width - position
+        : position;
     const shift = hasPosition ? Math.round(authoredPosition * 100 + 1e-9) : 0;
     const id = opening.id || `${roomId}-${target}-${shift}`;
     const openingDefaults = verticalDefaults[type] || {};
@@ -162,8 +221,8 @@ const FloorPlanOpeningGeometry = {
       opening.dz !== undefined
         ? floorZ0 + plan.resolve(opening.dz)
         : opening.z0 === undefined
-        ? floorZ0 + plan.resolve(openingDefaults.z0 ?? 0)
-        : plan.resolve(opening.z0);
+          ? floorZ0 + plan.resolve(openingDefaults.z0 ?? 0)
+          : plan.resolve(opening.z0);
     const height = plan.resolve(opening.h ?? openingDefaults.h ?? 2.1);
     if (![z0, height].every(Number.isFinite) || height <= 0) {
       throw new Error(
@@ -172,8 +231,17 @@ const FloorPlanOpeningGeometry = {
     }
     const normalized = {
       ...opening,
-      ...(type === "door" ? FloorPlanOpeningDefinitions.doorAppearance(opening) : {}),
-      ...(type === "window" ? FloorPlanOpeningDefinitions.windowAppearance({ ...configDefaults, ...opening, leaves, arrangement }) : {}),
+      ...(type === "door"
+        ? FloorPlanOpeningDefinitions.doorAppearance(opening)
+        : {}),
+      ...(type === "window"
+        ? FloorPlanOpeningDefinitions.windowAppearance({
+            ...configDefaults,
+            ...opening,
+            leaves,
+            arrangement,
+          })
+        : {}),
       id,
       from: reference,
       to: target,
@@ -199,7 +267,12 @@ const FloorPlanOpeningGeometry = {
       z1: z0 + height,
       h: height,
     };
-    const wallObject = FloorPlanWalls.resolveRoomSide(plan, roomId, wall, normalized);
+    const wallObject = FloorPlanWalls.resolveRoomSide(
+      plan,
+      roomId,
+      wall,
+      normalized,
+    );
     normalized.wallId = wallObject.id;
     normalized.wallSegment = wallObject.pathSegment ?? null;
     const openingGeometry = {
@@ -232,7 +305,8 @@ const FloorPlanOpeningGeometry = {
         h: height + frame,
         z1: normalized.z1 + frame,
       };
-      normalized.components = FloorPlanOpeningDefinitions.doorComponents(normalized);
+      normalized.components =
+        FloorPlanOpeningDefinitions.doorComponents(normalized);
     }
     if (type === "window" && leaves) {
       const leafWidth = width / leaves.length;
@@ -240,18 +314,40 @@ const FloorPlanOpeningGeometry = {
       normalized.components = leaves.map((leaf, index) => ({
         ...openingGeometry,
         ...(arrangement === "stacked"
-          ? { z0: normalized.z0 + (leaves.length - 1 - index) * leafHeight, h: leafHeight,
-              z1: normalized.z0 + (leaves.length - index) * leafHeight, w: width }
-          : { [horizontal ? "x" : "y"]: (horizontal ? normalized.x : normalized.y) + index * leafWidth,
-              w: leafWidth, h: height, z1: normalized.z1 }),
+          ? {
+              z0: normalized.z0 + (leaves.length - 1 - index) * leafHeight,
+              h: leafHeight,
+              z1: normalized.z0 + (leaves.length - index) * leafHeight,
+              w: width,
+            }
+          : {
+              [horizontal ? "x" : "y"]:
+                (horizontal ? normalized.x : normalized.y) + index * leafWidth,
+              w: leafWidth,
+              h: height,
+              z1: normalized.z1,
+            }),
         kind: "glass",
         leafType: leaf,
         type: "window",
-        direction: leaf === "sliding"
-          ? arrangement === "stacked"
-            ? (leaves.length === 1 ? (configDefaults.direction ?? "up") : leaves.slice(0, index).includes("fixed") ? "up" : leaves.slice(index + 1).includes("fixed") ? "down" : index < leaves.length / 2 ? "down" : "up")
-            : (leaves.length === 1 ? (configDefaults.direction ?? "right") : index < leaves.length / 2 ? "left" : "right")
-          : undefined,
+        direction:
+          leaf === "sliding"
+            ? arrangement === "stacked"
+              ? leaves.length === 1
+                ? (configDefaults.direction ?? "up")
+                : leaves.slice(0, index).includes("fixed")
+                  ? "up"
+                  : leaves.slice(index + 1).includes("fixed")
+                    ? "down"
+                    : index < leaves.length / 2
+                      ? "down"
+                      : "up"
+              : leaves.length === 1
+                ? (configDefaults.direction ?? "right")
+                : index < leaves.length / 2
+                  ? "left"
+                  : "right"
+            : undefined,
       }));
       normalized.leaves = leaves;
       normalized.arrangement = arrangement;
@@ -259,7 +355,9 @@ const FloorPlanOpeningGeometry = {
     FloorPlanGeometryBox.attach(normalized, {
       label: normalized.id,
     });
-    return window.FloorPlanParser?.copyLocation(opening, normalized) ?? normalized;
+    return (
+      window.FloorPlanParser?.copyLocation(opening, normalized) ?? normalized
+    );
   },
 
   wallSegment(plan, room, wall) {
@@ -280,9 +378,15 @@ const FloorPlanOpeningGeometry = {
           ? plan.normalizeGeometry(room)
           : room;
     const x0 = typeof geometry.x0 === "function" ? geometry.x0() : geometry.x;
-    const x1 = typeof geometry.x1 === "function" ? geometry.x1() : geometry.x + geometry.w;
+    const x1 =
+      typeof geometry.x1 === "function"
+        ? geometry.x1()
+        : geometry.x + geometry.w;
     const y0 = typeof geometry.y0 === "function" ? geometry.y0() : geometry.y;
-    const y1 = typeof geometry.y1 === "function" ? geometry.y1() : geometry.y + geometry.l;
+    const y1 =
+      typeof geometry.y1 === "function"
+        ? geometry.y1()
+        : geometry.y + geometry.l;
     const horizontal = wall === "top" || wall === "bottom";
     return {
       coordinate: horizontal

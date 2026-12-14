@@ -29,22 +29,64 @@ const FloorPlanReferences = {
     plan.errors.push(...collected.errors);
     plan.stairDefinitions = new Map();
     const owners = config.floors ? [config, ...config.floors] : [config];
-    const nonStairIds = new Set(owners.flatMap(owner => [
-      ...(owner === config && config.floors ? [] : [owner.id]),
-      ...["walls", "roofs", "items", "zones", "guides"].flatMap(key =>
-        (Array.isArray(owner[key]) ? owner[key] : []).map(object => object.id)),
-    ]).filter(Boolean));
+    const nonStairIds = new Set(
+      owners
+        .flatMap((owner) => [
+          ...(owner === config && config.floors ? [] : [owner.id]),
+          ...["walls", "roofs", "items", "zones", "guides"].flatMap((key) =>
+            (Array.isArray(owner[key]) ? owner[key] : []).map(
+              (object) => object.id,
+            ),
+          ),
+        ])
+        .filter(Boolean),
+    );
     for (const { stair, floor } of plan.model?.stairs ?? []) {
-      const fail = message => plan.errors.push({ category: "stair", id: stair.id, opening: stair, message });
-      if (stair.kind !== undefined && !["flight", "landing"].includes(stair.kind)) { fail(`Tipo de escada inválido: ${stair.kind}`); continue; }
-      if (!stair.id) { fail("Escada sem id global"); continue; }
-      if (FloorPlanValidation.isReservedId(stair.id)) { fail(`ID reservado: ${stair.id}`); continue; }
-      if (plan.roomDefinitions.has(stair.id) || nonStairIds.has(stair.id)) { fail(`ID global duplicado: ${stair.id}`); continue; }
-      if (!floor) { fail(`Piso de escada desconhecido: ${stair.scope}`); continue; }
-      const invalidKind = (stair.parts ?? []).find(part => part.kind !== undefined && !["flight", "landing"].includes(part.kind));
-      if (invalidKind) { fail(`Tipo de parte de escada inválido: ${invalidKind.kind}`); continue; }
-      const invalidPart = (stair.parts ?? []).find(part => part.id && FloorPlanValidation.isReservedId(part.id));
-      if (invalidPart) { fail(`Parte com ID reservado: ${invalidPart.id}`); continue; }
+      const fail = (message) =>
+        plan.errors.push({
+          category: "stair",
+          id: stair.id,
+          opening: stair,
+          message,
+        });
+      if (
+        stair.kind !== undefined &&
+        !["flight", "landing"].includes(stair.kind)
+      ) {
+        fail(`Tipo de escada inválido: ${stair.kind}`);
+        continue;
+      }
+      if (!stair.id) {
+        fail("Escada sem id global");
+        continue;
+      }
+      if (FloorPlanValidation.isReservedId(stair.id)) {
+        fail(`ID reservado: ${stair.id}`);
+        continue;
+      }
+      if (plan.roomDefinitions.has(stair.id) || nonStairIds.has(stair.id)) {
+        fail(`ID global duplicado: ${stair.id}`);
+        continue;
+      }
+      if (!floor) {
+        fail(`Piso de escada desconhecido: ${stair.scope}`);
+        continue;
+      }
+      const invalidKind = (stair.parts ?? []).find(
+        (part) =>
+          part.kind !== undefined && !["flight", "landing"].includes(part.kind),
+      );
+      if (invalidKind) {
+        fail(`Tipo de parte de escada inválido: ${invalidKind.kind}`);
+        continue;
+      }
+      const invalidPart = (stair.parts ?? []).find(
+        (part) => part.id && FloorPlanValidation.isReservedId(part.id),
+      );
+      if (invalidPart) {
+        fail(`Parte com ID reservado: ${invalidPart.id}`);
+        continue;
+      }
       plan.stairDefinitions.set(stair.id, stair);
       plan.roomDefinitions.set(stair.id, stair);
       plan.roomFloorConfigs.set(stair.id, floor);
@@ -194,7 +236,6 @@ const FloorPlanReferences = {
     const globalGuides = config.floors ? (config.guides ?? []) : [];
     return [...globalGuides, ...(floorConfig.guides ?? [])];
   },
-
 };
 
 window.FloorPlanReferences = FloorPlanReferences;
