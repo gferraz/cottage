@@ -2,7 +2,8 @@ class FloorPlan {
   /**
    * Cria a fachada da planta e conecta os elementos da interface.
    * @param {Object} options Opções e referências aos elementos HTML da aplicação.
-   * @param {HTMLElement} options.root Elemento que recebe o desenho da planta.
+   * @param {Object} options.dom Referências aos elementos HTML da aplicação.
+   * @param {HTMLElement} options.dom.root Elemento que recebe o desenho da planta.
    * @param {Object|null} [options.catalog] Catálogo de tipos e cores reutilizáveis.
    * @param {number} [options.scale=56] Escala inicial em pixels por metro.
    */
@@ -16,64 +17,16 @@ class FloorPlan {
     this.bindFileInput();
   }
 
-  initState({
-    root,
-    catalog = null,
-    terrainLayer = null,
-    guidesLayer = null,
-    facadeLayer = null,
-    secondaryFacadeLayer = null,
-    facade3dLayer = null,
-    facade3dCameraControls = null,
-    solarSeasonSelect = null,
-    solarTimeDisplay = null,
-    solarTimePrevious = null,
-    solarTimeNext = null,
-    viewportSummary = null,
-    titleElement = null,
-    floorOptions = null,
-    downloadButton = null,
-    markdownButton = null,
-    dxfButton = null,
-    multiFloorSwitch = null,
-    roofSwitch = null,
-    headroomSwitch = null,
-    itemsSwitch = null,
-    visibilityHeading = null,
-    jsonInput = null,
-    layerOptions = null,
-    scale = 56,
-  }) {
-    this.root = root;
+  initState({ dom = {}, catalog = null, scale = 56 }) {
+    Object.assign(this, dom);
     this.catalog = catalog ||
       window.FloorPlanCatalog || { colors: {}, items: {}, openings: {} };
-    this.terrainLayer = terrainLayer;
-    this.guidesLayer = guidesLayer;
-    this.facadeLayer = facadeLayer;
-    this.secondaryFacadeLayer = secondaryFacadeLayer;
-    this.facade3dLayer = facade3dLayer;
-    this.facade3dCameraControls = facade3dCameraControls;
     this.facade3dCamera = { azimuthStep: 0, elevation: 30, zoom: 1 };
-    this.solarSeasonSelect = solarSeasonSelect;
-    this.solarTimeDisplay = solarTimeDisplay;
-    this.solarTimePrevious = solarTimePrevious;
-    this.solarTimeNext = solarTimeNext;
-    this.solarSeason = solarSeasonSelect?.value || "equinox";
+    this.solarSeason = this.solarSeasonSelect?.value || "equinox";
     this.solarTime =
-      solarTimeDisplay?.value || solarTimeDisplay?.textContent || "12:00";
-    this.viewportSummary = viewportSummary;
-    this.titleElement = titleElement;
-    this.floorOptions = floorOptions;
-    this.downloadButton = downloadButton;
-    this.markdownButton = markdownButton;
-    this.dxfButton = dxfButton;
-    this.multiFloorSwitch = multiFloorSwitch;
-    this.roofSwitch = roofSwitch;
-    this.headroomSwitch = headroomSwitch;
-    this.itemsSwitch = itemsSwitch;
-    this.visibilityHeading = visibilityHeading;
-    this.jsonInput = jsonInput;
-    this.layerOptions = layerOptions;
+      this.solarTimeDisplay?.value ||
+      this.solarTimeDisplay?.textContent ||
+      "12:00";
     this.roomArea = 0;
     this.roomCount = 0;
     this.rooms = new Map();

@@ -108,7 +108,11 @@ test("app bootstrap constructs FloorPlan and registers the keyboard shortcut", (
   const state = bootApp();
   assert.ok(state.calls.floor);
   assert.equal(state.window.floor, state.calls.floor);
-  assert.equal(state.calls.options.root, state.elements.get("#floor-plan"));
+  assert.equal(state.calls.options.dom.root, state.elements.get("#floor-plan"));
+  assert.equal(
+    state.calls.options.dom.terrainLayer,
+    state.elements.get("#terrain-layer"),
+  );
   assert.equal(state.calls.options.catalog, state.window.FloorPlanCatalog);
   assert.ok(state.documentListeners.has("keydown"));
   assert.deepEqual(state.alerts, []);
