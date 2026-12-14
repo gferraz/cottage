@@ -76,7 +76,7 @@ const FloorPlanTextExport = {
       .replaceAll("\n", " ");
   },
 
-  downloadMarkdown(plan, filename = "planta-layout.md") {
+  async downloadMarkdown(plan, filename = "planta-layout.md") {
     if (!plan.currentConfig) {
       if (typeof window !== "undefined") {
         window.FloorPlanBootstrap?.report(
@@ -88,6 +88,11 @@ const FloorPlanTextExport = {
         );
       }
       return;
+    }
+
+    if (typeof plan.ensureHeightAnalysis === "function") {
+      plan.ensureHeightAnalysis();
+      plan.updateSummary?.();
     }
 
     const lines = [`# ${plan.currentConfig.title || "Layout da planta"}`];

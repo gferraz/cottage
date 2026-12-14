@@ -24,12 +24,50 @@ const FloorPlanVisibilityControls = {
       plan.renderFacade3D();
     });
     if (plan.headroomSwitch) {
-      plan.headroomSwitch.checked = true;
+      plan.headroomSwitch.checked = false;
+      plan.root.classList.add("hide-headroom");
       plan.headroomSwitch.addEventListener("change", () => {
-        plan.root.classList.toggle(
-          "hide-headroom",
-          !plan.headroomSwitch.checked,
-        );
+        if (!plan.headroomSwitch.checked) {
+          plan.root.classList.add("hide-headroom");
+          return;
+        }
+        if (plan.heightAnalysisReady) {
+          plan.root.classList.remove("hide-headroom");
+          return;
+        }
+        const label = plan.headroomSwitch.closest(".visibility-switch");
+        const status = label?.querySelector("[data-headroom-status]");
+        plan.headroomSwitch.disabled = true;
+        plan.headroomSwitch.setAttribute("aria-busy", "true");
+        if (status) status.textContent = "calculando…";
+        window.setTimeout(() => {
+          try {
+            plan.ensureHeightAnalysis();
+            const startedAt = performance.now();
+            FloorPlanHeadroomView.render(plan);
+            FloorPlanStairHeadroomView.render(plan);
+            FloorPlanStairHeadroomView.renderOutlines(plan);
+            plan.updateLayerVisibility();
+            plan.updateSummary();
+            const duration = performance.now() - startedAt;
+            window.FloorPlanSession?.record?.("renderização das faixas de alturas", duration);
+            console.info(`[floor-plan timing] renderização das faixas de alturas: ${duration.toFixed(2)} ms`);
+            plan.root.classList.remove("hide-headroom");
+          } catch (error) {
+            plan.headroomSwitch.checked = false;
+            plan.root.classList.add("hide-headroom");
+            if (status) status.textContent = "erro ao calcular";
+            window.FloorPlanBootstrap?.report?.(error, {
+              title: "Falha ao calcular as faixas de alturas",
+              message: error.message,
+            });
+          } finally {
+            plan.headroomSwitch.disabled = false;
+            plan.headroomSwitch.removeAttribute("aria-busy");
+            if (status && status.textContent === "calculando…")
+              status.textContent = "";
+          }
+        }, 0);
       });
     }
     if (plan.roofSwitch) {

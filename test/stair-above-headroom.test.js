@@ -280,6 +280,7 @@ test("office clearance includes stair undersides without a roof or slab", () => 
     catalog: FloorPlanCatalog,
   });
   plan.prepareProject(source);
+  plan.ensureHeightAnalysis();
   const result = plan.headroomResults.get("office");
   assert.ok(Math.abs(result.covered.area - 3.12) < 1e-8);
   assert.ok(

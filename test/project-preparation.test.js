@@ -57,6 +57,9 @@ test("project preparation resolves model data and analyses without constructing 
     ["room", "room", "ground"],
   );
   assert.equal(plan.roomReferences.get("room").dataset, undefined);
+  assert.equal(plan.headroomResults.size, 0);
+  assert.equal(plan.heightAnalysisReady, false);
+  plan.ensureHeightAnalysis();
   assert.equal(plan.headroomResults.size, 2);
   assert.equal(plan.allSlabs.length, 2);
   assert.deepEqual(config, original);
@@ -378,6 +381,7 @@ test("headroom preparation does not depend on its view module", (t) => {
   globalThis.FloorPlanHeadroomView = undefined;
   const plan = newPlan();
   const prepared = plan.prepareProject(source());
+  plan.ensureHeightAnalysis();
   assert.ok(prepared.analyses.headroom.has("room"));
   assert.ok(prepared.analyses.headroom.has("upstairs"));
 });
@@ -508,6 +512,7 @@ test("both cottage studies prepare all domain data and floor validation without 
         fs.readFileSync(path.join(__dirname, "..", file), "utf8"),
       ),
     );
+    plan.ensureHeightAnalysis();
     assert.deepEqual(prepared.errors, [], file);
     assert.deepEqual([...prepared.floorErrors.values()].flat(), [], file);
     assert.equal(plan.headroomResults.size, plan.roomDefinitions.size);
@@ -787,6 +792,7 @@ test("singular slab takes precedence over legacy arrays and keeps cartesian open
 test("prepared project exposes domain analyses for consumers independently of the view", () => {
   const plan = newPlan();
   const prepared = plan.prepareProject(source());
+  plan.ensureHeightAnalysis();
   assert.equal(prepared.analyses.slabs, plan.allSlabs);
   assert.equal(prepared.analyses.headroom, plan.headroomResults);
   assert.equal(prepared.analyses.communications, plan.communicationResults);

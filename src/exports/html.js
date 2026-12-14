@@ -81,6 +81,11 @@ const FloorPlanHtmlExport = {
       return;
     }
 
+    if (typeof plan.ensureHeightAnalysis === "function") {
+      plan.ensureHeightAnalysis();
+      plan.updateSummary?.();
+    }
+
     if (!plan.facade3dActivated) plan.activateFacade3D();
     const hasFacade3DCanvas = Boolean(
       plan.facade3dLayer?.querySelector("canvas.facade-3d-canvas"),

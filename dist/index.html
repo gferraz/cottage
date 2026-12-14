@@ -2899,8 +2899,9 @@ body:has(.hide-headroom) #comfort-legend {
         <span>Itens</span>
       </label>
       <label class="visibility-switch" hidden>
-        <input id="show-headroom" type="checkbox" checked />
+        <input id="show-headroom" type="checkbox" />
         <span>Faixas de alturas</span>
+        <small data-headroom-status aria-live="polite"></small>
       </label>
       <label class="visibility-switch" hidden>
         <input id="show-multi-floor" type="checkbox" />
@@ -14977,7 +14978,7 @@ const FloorPlanHeadroomAnalysis = {
       .filter((polygon) => this.area(polygon) > 1e-10);
     const ceiling = Math.max(
       0,
-      ...surfaces.flatMap((entry) => entry.polygons.flat()).map((point) => point[2] - floorZ),
+      ...overhead.flat().map((point) => point[2] - floorZ),
     );
     return {
       overhead,
@@ -15507,7 +15508,7 @@ const FloorPlanHeadroom = {
       ...FloorPlanHeadroomAnalysis.slabSurfaces(plan.allSlabs),
       ...FloorPlanHeadroomAnalysis.stairSurfaces(rooms),
     ]);
-    plan.headroomResults = measure("análise por cômodo", () => new Map(
+    const results = measure("análise por cômodo", () => new Map(
       rooms.map((room) => {
         const deductions = measure("deduções e superfícies por cômodo", () =>
           FloorPlanRoomArea.deductionsFor(room, rooms, items, {
@@ -15536,6 +15537,9 @@ const FloorPlanHeadroom = {
         ];
       }),
     ));
+    plan.headroomResults ??= new Map();
+    plan.headroomResults.clear();
+    results.forEach((result, id) => plan.headroomResults.set(id, result));
     for (const [name, duration] of phaseTimes)
       console.info(`[floor-plan headroom] ${name}: ${duration.toFixed(2)} ms`);
     for (const [name, counts] of phaseCounts)
@@ -19421,12 +19425,50 @@ const FloorPlanVisibilityControls = {
       plan.renderFacade3D();
     });
     if (plan.headroomSwitch) {
-      plan.headroomSwitch.checked = true;
+      plan.headroomSwitch.checked = false;
+      plan.root.classList.add("hide-headroom");
       plan.headroomSwitch.addEventListener("change", () => {
-        plan.root.classList.toggle(
-          "hide-headroom",
-          !plan.headroomSwitch.checked,
-        );
+        if (!plan.headroomSwitch.checked) {
+          plan.root.classList.add("hide-headroom");
+          return;
+        }
+        if (plan.heightAnalysisReady) {
+          plan.root.classList.remove("hide-headroom");
+          return;
+        }
+        const label = plan.headroomSwitch.closest(".visibility-switch");
+        const status = label?.querySelector("[data-headroom-status]");
+        plan.headroomSwitch.disabled = true;
+        plan.headroomSwitch.setAttribute("aria-busy", "true");
+        if (status) status.textContent = "calculando…";
+        window.setTimeout(() => {
+          try {
+            plan.ensureHeightAnalysis();
+            const startedAt = performance.now();
+            FloorPlanHeadroomView.render(plan);
+            FloorPlanStairHeadroomView.render(plan);
+            FloorPlanStairHeadroomView.renderOutlines(plan);
+            plan.updateLayerVisibility();
+            plan.updateSummary();
+            const duration = performance.now() - startedAt;
+            window.FloorPlanSession?.record?.("renderização das faixas de alturas", duration);
+            console.info(`[floor-plan timing] renderização das faixas de alturas: ${duration.toFixed(2)} ms`);
+            plan.root.classList.remove("hide-headroom");
+          } catch (error) {
+            plan.headroomSwitch.checked = false;
+            plan.root.classList.add("hide-headroom");
+            if (status) status.textContent = "erro ao calcular";
+            window.FloorPlanBootstrap?.report?.(error, {
+              title: "Falha ao calcular as faixas de alturas",
+              message: error.message,
+            });
+          } finally {
+            plan.headroomSwitch.disabled = false;
+            plan.headroomSwitch.removeAttribute("aria-busy");
+            if (status && status.textContent === "calculando…")
+              status.textContent = "";
+          }
+        }, 0);
       });
     }
     if (plan.roofSwitch) {
@@ -20932,7 +20974,7 @@ const FloorPlanTextExport = {
       .replaceAll("\n", " ");
   },
 
-  downloadMarkdown(plan, filename = "planta-layout.md") {
+  async downloadMarkdown(plan, filename = "planta-layout.md") {
     if (!plan.currentConfig) {
       if (typeof window !== "undefined") {
         window.FloorPlanBootstrap?.report(
@@ -20944,6 +20986,11 @@ const FloorPlanTextExport = {
         );
       }
       return;
+    }
+
+    if (typeof plan.ensureHeightAnalysis === "function") {
+      plan.ensureHeightAnalysis();
+      plan.updateSummary?.();
     }
 
     const lines = [`# ${plan.currentConfig.title || "Layout da planta"}`];
@@ -23899,6 +23946,11 @@ const FloorPlanHtmlExport = {
       return;
     }
 
+    if (typeof plan.ensureHeightAnalysis === "function") {
+      plan.ensureHeightAnalysis();
+      plan.updateSummary?.();
+    }
+
     if (!plan.facade3dActivated) plan.activateFacade3D();
     const hasFacade3DCanvas = Boolean(
       plan.facade3dLayer?.querySelector("canvas.facade-3d-canvas"),
@@ -25092,6 +25144,10 @@ const FloorPlanProject = {
     );
     const config = model.config;
     plan.preparedProject = null;
+    plan.headroomResults = new Map();
+    plan.stairHeadroomResults = [];
+    if (plan.headroomSwitch) plan.headroomSwitch.checked = false;
+    plan.root?.classList.add("hide-headroom");
     plan.model = model;
     plan.currentConfig = config;
     plan.currentFloorHeight ??= 0;
@@ -25173,7 +25229,6 @@ const FloorPlanProject = {
           : FloorPlanPaths.prepare(plan, config.paths);
       plan.allSlabs = FloorPlanSlabs.collect(plan);
     });
-    measure("análise de pé-direito", () => FloorPlanHeadroom.prepare(plan));
     measure("comunicações entre cômodos", () =>
       FloorPlanCommunications.prepare(plan),
     );
@@ -25194,26 +25249,11 @@ const FloorPlanProject = {
       ...FloorPlanRoofGeometry.intersectingSurfaces(plan),
       ...FloorPlanHeadroomAnalysis.slabSurfaces(plan.allSlabs),
     ]);
-    const floorRegions = measure("regiões dos pavimentos", () => FloorPlanStairHeadroom.floorRegions(
-      plan.allRooms
-        .filter((room) => !plan.invalidRoomIds.has(room.id))
-        .map((room) => ({
-          floorId: room.floorId,
-          parts: plan.getRoomGeometry(room.id).normalizedParts,
-        })),
-    ));
-    measure("pé-direito das escadas", () => {
-      plan.stairHeadroomResults = FloorPlanStairHeadroom.analyze(
-        stairParts,
-        model.floors,
-        overheadSurfaces,
-        floorRegions,
-      );
-      plan.stairAboveHeadroom = FloorPlanStairHeadroom.above(
-        stairParts,
-        overheadSurfaces,
-      );
-    });
+    plan.stairAboveHeadroom = measure("alturas de degraus", () =>
+      FloorPlanStairHeadroom.above(stairParts, overheadSurfaces),
+    );
+    plan.heightAnalysisContext = { stairParts, overheadSurfaces };
+    plan.heightAnalysisReady = false;
     plan.preparedProject = {
       model,
       references: new Map(plan.references),
@@ -25233,6 +25273,41 @@ const FloorPlanProject = {
       },
     };
     return plan.preparedProject;
+  },
+
+  prepareHeightAnalysis(plan) {
+    if (plan.heightAnalysisReady) return plan.headroomResults;
+    const startedAt = performance.now();
+    const context = plan.heightAnalysisContext;
+    const floorRegions = FloorPlanStairHeadroom.floorRegions(
+      plan.allRooms
+        .filter((room) => !plan.invalidRoomIds.has(room.id))
+        .map((room) => ({
+          floorId: room.floorId,
+          parts: plan.getRoomGeometry(room.id).normalizedParts,
+        })),
+    );
+    const stairResults = FloorPlanStairHeadroom.analyze(
+      context.stairParts,
+      plan.model.floors,
+      context.overheadSurfaces,
+      floorRegions,
+    );
+    FloorPlanHeadroom.prepare(plan);
+    plan.stairHeadroomResults.splice(
+      0,
+      plan.stairHeadroomResults.length,
+      ...stairResults,
+    );
+    plan.preparedProject.analyses.headroom = plan.headroomResults;
+    plan.preparedProject.analyses.stairHeadroom = plan.stairHeadroomResults;
+    plan.heightAnalysisReady = true;
+    const duration = performance.now() - startedAt;
+    console.info(
+      `[floor-plan timing] análise de pé-direito sob demanda: ${duration.toFixed(2)} ms`,
+    );
+    window.FloorPlanSession?.record?.("análise de pé-direito sob demanda", duration);
+    return plan.headroomResults;
   },
 
   restoreReferences(plan) {
@@ -26133,6 +26208,10 @@ const FloorPlanSession = {
       console.info(`[floor-plan timing] ${name}: ${duration.toFixed(2)} ms`);
     }
   },
+  record(name, duration) {
+    this.measurements.push({ name, duration });
+    if (this.measurements.length > 100) this.measurements.shift();
+  },
   selectFloor(plan, id) {
     const floors = plan.currentConfig?.floors;
     if (!Array.isArray(floors)) return plan;
@@ -26315,7 +26394,7 @@ const FloorPlanSession = {
       plan.errors.push({ category: "presentation", message: error.message });
     }
     plan.renderPlanFloors(config, floorConfig);
-    FloorPlanStairHeadroomView.render(plan);
+    if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
     FloorPlanStairAccessView.render(plan);
     plan.updateLayerVisibility();
     plan.renderMultiFloorUnderlay(floorConfig);
@@ -26329,8 +26408,10 @@ const FloorPlanSession = {
     FloorPlanPathView.render(plan);
     const visibleRoofs = plan.allRoofs;
     plan.renderRoofs(visibleRoofs);
-    FloorPlanHeadroomView.render(plan);
-    FloorPlanStairHeadroomView.renderOutlines(plan);
+    if (plan.heightAnalysisReady) {
+      FloorPlanHeadroomView.render(plan);
+      FloorPlanStairHeadroomView.renderOutlines(plan);
+    }
     if (plan.roofSwitch) {
       const hasRoofs = plan.allRoofs.length > 0;
       plan.roofSwitch.hidden = !hasRoofs;
@@ -27021,6 +27102,10 @@ class FloorPlan {
 
   prepareProject(config, options) {
     return FloorPlanProject.prepare(this, config, options);
+  }
+
+  ensureHeightAnalysis() {
+    return FloorPlanProject.prepareHeightAnalysis(this);
   }
 
   visibleFloors(config = this.currentConfig) {

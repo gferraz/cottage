@@ -86,7 +86,7 @@ const FloorPlanHeadroom = {
       ...FloorPlanHeadroomAnalysis.slabSurfaces(plan.allSlabs),
       ...FloorPlanHeadroomAnalysis.stairSurfaces(rooms),
     ]);
-    plan.headroomResults = measure("análise por cômodo", () => new Map(
+    const results = measure("análise por cômodo", () => new Map(
       rooms.map((room) => {
         const deductions = measure("deduções e superfícies por cômodo", () =>
           FloorPlanRoomArea.deductionsFor(room, rooms, items, {
@@ -115,6 +115,9 @@ const FloorPlanHeadroom = {
         ];
       }),
     ));
+    plan.headroomResults ??= new Map();
+    plan.headroomResults.clear();
+    results.forEach((result, id) => plan.headroomResults.set(id, result));
     for (const [name, duration] of phaseTimes)
       console.info(`[floor-plan headroom] ${name}: ${duration.toFixed(2)} ms`);
     for (const [name, counts] of phaseCounts)

@@ -100,7 +100,7 @@ const FloorPlanHeadroomAnalysis = {
       .filter((polygon) => this.area(polygon) > 1e-10);
     const ceiling = Math.max(
       0,
-      ...surfaces.flatMap((entry) => entry.polygons.flat()).map((point) => point[2] - floorZ),
+      ...overhead.flat().map((point) => point[2] - floorZ),
     );
     return {
       overhead,

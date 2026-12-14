@@ -16,6 +16,10 @@ const FloorPlanSession = {
       console.info(`[floor-plan timing] ${name}: ${duration.toFixed(2)} ms`);
     }
   },
+  record(name, duration) {
+    this.measurements.push({ name, duration });
+    if (this.measurements.length > 100) this.measurements.shift();
+  },
   selectFloor(plan, id) {
     const floors = plan.currentConfig?.floors;
     if (!Array.isArray(floors)) return plan;
@@ -198,7 +202,7 @@ const FloorPlanSession = {
       plan.errors.push({ category: "presentation", message: error.message });
     }
     plan.renderPlanFloors(config, floorConfig);
-    FloorPlanStairHeadroomView.render(plan);
+    if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
     FloorPlanStairAccessView.render(plan);
     plan.updateLayerVisibility();
     plan.renderMultiFloorUnderlay(floorConfig);
@@ -212,8 +216,10 @@ const FloorPlanSession = {
     FloorPlanPathView.render(plan);
     const visibleRoofs = plan.allRoofs;
     plan.renderRoofs(visibleRoofs);
-    FloorPlanHeadroomView.render(plan);
-    FloorPlanStairHeadroomView.renderOutlines(plan);
+    if (plan.heightAnalysisReady) {
+      FloorPlanHeadroomView.render(plan);
+      FloorPlanStairHeadroomView.renderOutlines(plan);
+    }
     if (plan.roofSwitch) {
       const hasRoofs = plan.allRoofs.length > 0;
       plan.roofSwitch.hidden = !hasRoofs;

@@ -631,6 +631,10 @@ class FloorPlan {
     return FloorPlanProject.prepare(this, config, options);
   }
 
+  ensureHeightAnalysis() {
+    return FloorPlanProject.prepareHeightAnalysis(this);
+  }
+
   visibleFloors(config = this.currentConfig) {
     return FloorPlanVisibilityControls.visibleFloors(this, config);
   }

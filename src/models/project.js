@@ -16,6 +16,10 @@ const FloorPlanProject = {
     );
     const config = model.config;
     plan.preparedProject = null;
+    plan.headroomResults = new Map();
+    plan.stairHeadroomResults = [];
+    if (plan.headroomSwitch) plan.headroomSwitch.checked = false;
+    plan.root?.classList.add("hide-headroom");
     plan.model = model;
     plan.currentConfig = config;
     plan.currentFloorHeight ??= 0;
@@ -97,7 +101,6 @@ const FloorPlanProject = {
           : FloorPlanPaths.prepare(plan, config.paths);
       plan.allSlabs = FloorPlanSlabs.collect(plan);
     });
-    measure("análise de pé-direito", () => FloorPlanHeadroom.prepare(plan));
     measure("comunicações entre cômodos", () =>
       FloorPlanCommunications.prepare(plan),
     );
@@ -118,26 +121,11 @@ const FloorPlanProject = {
       ...FloorPlanRoofGeometry.intersectingSurfaces(plan),
       ...FloorPlanHeadroomAnalysis.slabSurfaces(plan.allSlabs),
     ]);
-    const floorRegions = measure("regiões dos pavimentos", () => FloorPlanStairHeadroom.floorRegions(
-      plan.allRooms
-        .filter((room) => !plan.invalidRoomIds.has(room.id))
-        .map((room) => ({
-          floorId: room.floorId,
-          parts: plan.getRoomGeometry(room.id).normalizedParts,
-        })),
-    ));
-    measure("pé-direito das escadas", () => {
-      plan.stairHeadroomResults = FloorPlanStairHeadroom.analyze(
-        stairParts,
-        model.floors,
-        overheadSurfaces,
-        floorRegions,
-      );
-      plan.stairAboveHeadroom = FloorPlanStairHeadroom.above(
-        stairParts,
-        overheadSurfaces,
-      );
-    });
+    plan.stairAboveHeadroom = measure("alturas de degraus", () =>
+      FloorPlanStairHeadroom.above(stairParts, overheadSurfaces),
+    );
+    plan.heightAnalysisContext = { stairParts, overheadSurfaces };
+    plan.heightAnalysisReady = false;
     plan.preparedProject = {
       model,
       references: new Map(plan.references),
@@ -157,6 +145,41 @@ const FloorPlanProject = {
       },
     };
     return plan.preparedProject;
+  },
+
+  prepareHeightAnalysis(plan) {
+    if (plan.heightAnalysisReady) return plan.headroomResults;
+    const startedAt = performance.now();
+    const context = plan.heightAnalysisContext;
+    const floorRegions = FloorPlanStairHeadroom.floorRegions(
+      plan.allRooms
+        .filter((room) => !plan.invalidRoomIds.has(room.id))
+        .map((room) => ({
+          floorId: room.floorId,
+          parts: plan.getRoomGeometry(room.id).normalizedParts,
+        })),
+    );
+    const stairResults = FloorPlanStairHeadroom.analyze(
+      context.stairParts,
+      plan.model.floors,
+      context.overheadSurfaces,
+      floorRegions,
+    );
+    FloorPlanHeadroom.prepare(plan);
+    plan.stairHeadroomResults.splice(
+      0,
+      plan.stairHeadroomResults.length,
+      ...stairResults,
+    );
+    plan.preparedProject.analyses.headroom = plan.headroomResults;
+    plan.preparedProject.analyses.stairHeadroom = plan.stairHeadroomResults;
+    plan.heightAnalysisReady = true;
+    const duration = performance.now() - startedAt;
+    console.info(
+      `[floor-plan timing] análise de pé-direito sob demanda: ${duration.toFixed(2)} ms`,
+    );
+    window.FloorPlanSession?.record?.("análise de pé-direito sob demanda", duration);
+    return plan.headroomResults;
   },
 
   restoreReferences(plan) {

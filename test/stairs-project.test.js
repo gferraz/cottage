@@ -71,6 +71,7 @@ test("independent stairs preserve room area and headroom with or without old ove
   source.floors[0].stairs[0].from = [1, 0, 0];
   source.floors[0].stairs[0].to = [2.2, 3, 3];
   const plain = prepare(source);
+  plain.ensureHeightAnalysis();
   assert.deepEqual(plain.errors, []);
   assert.equal(plain.netRoomAreas.get("room"), 16);
   assert.equal(plain.netRoomAreas.has("access"), false);
@@ -82,6 +83,7 @@ test("independent stairs preserve room area and headroom with or without old ove
   source.floors[0].stairs[0].overlaps = ["room"];
   source.floors[0].stairs[0].overlays = ["unknown"];
   const legacy = prepare(source);
+  legacy.ensureHeightAnalysis();
   assert.deepEqual(legacy.errors, []);
   assert.equal(legacy.netRoomAreas.get("room"), 16);
   assert.equal(legacy.stairSourceLayers.get("access.access"), layer);
