@@ -17461,7 +17461,7 @@ const FloorPlanWalls = {
       .map((corner) => Number(corner.z))
       .filter(Number.isFinite);
     const terrainMinimumZ = Math.min(groundLevel, ...terrainElevations);
-    let stairLimits;
+    let stairLimits = null;
     (config.walls ?? []).forEach((definition) => {
       try {
         const defaults = config.config?.walls ?? {};
@@ -17694,17 +17694,14 @@ const FloorPlanWalls = {
               baseZ,
             )
           : [];
+        if (automaticTop && stairLimits === null)
+          stairLimits = this.independentStairLimits(plan);
         const automaticLimits = automaticTop
           ? [
-              ...this.limitsAboveBase(
-                stairLimits || this.independentStairLimits(plan),
-                baseZ,
-              ),
+              ...this.limitsAboveBase(stairLimits, baseZ),
               ...this.overheadSlabLimits(plan, floors, baseZ),
             ]
           : [];
-        if (automaticTop && stairLimits === null)
-          stairLimits = this.independentStairLimits(plan);
         wall.geometryParts = this.geometryParts(wall).map((part) => {
           const [x, y] = part.from;
           const dx = part.to[0] - x;

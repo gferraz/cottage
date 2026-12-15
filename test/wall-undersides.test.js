@@ -1163,6 +1163,41 @@ test("independent wall segments are automatically capped under stairs and preser
   assert.equal(Math.max(...fixed.solids.flat(2).map(([, , z]) => z)), 3);
 });
 
+test("independent stair limits are cached for automatic walls even when empty", (t) => {
+  const original = walls.independentStairLimits;
+  let calls = 0;
+  walls.independentStairLimits = () => {
+    calls += 1;
+    return [];
+  };
+  t.after(() => {
+    walls.independentStairLimits = original;
+  });
+  const config = {
+    floors: [{ id: "ground", z0: 0, h: 3, rooms: [] }],
+    walls: [
+      { id: "automatic-a", base: { level: 0 }, from: [0, 0], to: [4, 0] },
+      { id: "automatic-b", base: { level: 0 }, from: [0, 1], to: [4, 1] },
+    ],
+  };
+  const plan = {
+    currentConfig: config,
+    catalog: { walls: { thickness: 0.12 } },
+    references: new Map(),
+    roomDefinitions: new Map(),
+    invalidRoomIds: new Set(),
+    errors: [],
+    allRoofs: [],
+    resolve: Number,
+  };
+
+  walls.normalizeRoomWalls(plan, config);
+
+  assert.equal(calls, 1);
+  assert.deepEqual(plan.errors, []);
+  assert.equal(plan.independentWalls.size, 2);
+});
+
 test("automatic wall height reaches the first overhead solid above nominal height", () => {
   const geometry = FloorPlanWallGeometry;
   const limit = (start, end, z) => ({
