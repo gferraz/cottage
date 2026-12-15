@@ -6,18 +6,22 @@ const FloorPlanAsciiExport = {
       .filter(
         (entry) => !selectedFloors || selectedFloors.has(entry.floorId ?? null),
       )
-      .map((entry) => entry.reference || entry);
-    const bounds = rooms.length
+      .map((entry) => ({
+        room: entry.reference || entry,
+        showLabel: entry.unused !== true && entry.reference?.unused !== true,
+      }));
+    const roomGeometries = rooms.map(({ room }) => room);
+    const bounds = roomGeometries.length
       ? {
-          x0: Math.min(...rooms.map((room) => room.x0())),
-          x1: Math.max(...rooms.map((room) => room.x1())),
-          y0: Math.min(...rooms.map((room) => room.y0())),
+          x0: Math.min(...roomGeometries.map((room) => room.x0())),
+          x1: Math.max(...roomGeometries.map((room) => room.x1())),
+          y0: Math.min(...roomGeometries.map((room) => room.y0())),
           width:
-            Math.max(...rooms.map((room) => room.x1())) -
-            Math.min(...rooms.map((room) => room.x0())),
+            Math.max(...roomGeometries.map((room) => room.x1())) -
+            Math.min(...roomGeometries.map((room) => room.x0())),
           height:
-            Math.max(...rooms.map((room) => room.y1())) -
-            Math.min(...rooms.map((room) => room.y0())),
+            Math.max(...roomGeometries.map((room) => room.y1())) -
+            Math.min(...roomGeometries.map((room) => room.y0())),
         }
       : null;
     if (!bounds) return "(nenhum cômodo carregado)";
@@ -77,7 +81,7 @@ const FloorPlanAsciiExport = {
       15: "┼ ",
     };
 
-    rooms.forEach((room) => {
+    rooms.forEach(({ room, showLabel }) => {
       const left = column(room.x1());
       const right = column(room.x0());
       const top = row(room.y0());
@@ -101,6 +105,7 @@ const FloorPlanAsciiExport = {
       vertical(left, walls.right);
       vertical(right, walls.left);
 
+      if (!showLabel) return;
       const label = (room.label || room.id || "Cômodo").toUpperCase();
       const labelRow = Math.min(
         bottom - 1,
@@ -163,7 +168,7 @@ const FloorPlanAsciiExport = {
       });
     });
 
-    const roomById = new Map(rooms.map((room) => [room.id, room]));
+    const roomById = new Map(roomGeometries.map((room) => [room.id, room]));
     FloorPlanOpenings.rendered(plan, { active: !selectedFloors })
       .filter(
         (entry) =>
@@ -173,12 +178,13 @@ const FloorPlanAsciiExport = {
       .forEach((opening) => {
         const room = roomById.get(opening.roomId);
         if (!room) return;
+        const sourceWall = opening.wall;
         const wall =
-          opening.wall === "left"
+          sourceWall === "left"
             ? "right"
-            : opening.wall === "right"
+            : sourceWall === "right"
               ? "left"
-              : opening.wall;
+              : sourceWall;
         const start = opening.position;
         const end = start + opening.w;
         const horizontal = wall === "top" || wall === "bottom";
@@ -194,7 +200,7 @@ const FloorPlanAsciiExport = {
           : Math.round((startPoint + end - bounds.y0) / step);
         const fixed = horizontal
           ? row(wall === "top" ? room.y0() : room.y1())
-          : column(wall === "left" ? room.x0() : room.x1());
+          : column(sourceWall === "left" ? room.x0() : room.x1());
         for (let position = from; position <= to; position += 1) {
           if (horizontal) {
             grid[fixed][position].mask = 0;

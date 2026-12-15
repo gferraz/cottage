@@ -97,7 +97,7 @@ test("Markdown includes current project and headroom data in presentation floor 
     assert.ok(
       output.indexOf("## 05.1 — Térreo") < output.indexOf("## 05.2 — Superior"),
     );
-    assert.deepEqual(asciiFilters, [["ground"], ["rear"], ["upper"]]);
+    assert.deepEqual(asciiFilters, [["ground", "rear"], ["upper"]]);
     assert.equal((output.match(/```text/g) ?? []).length, 2);
     assert.deepEqual(loads, []);
     assert.equal(plan.multiFloorMode, true);
@@ -108,9 +108,10 @@ test("Markdown includes current project and headroom data in presentation floor 
   }
 });
 
-test("ASCII filters floors and mirrors the horizontal axis", () => {
-  const room = (id, floorId, x) => ({
+test("ASCII combines floors by storey, mirrors the horizontal axis, and hides unused labels", () => {
+  const room = (id, floorId, x, unused = false) => ({
     id,
+    unused,
     floorId,
     reference: {
       id,
@@ -131,6 +132,7 @@ test("ASCII filters floors and mirrors the horizontal axis", () => {
       room("FRENTE", "front", 0),
       room("FUNDOS", "rear", 4),
       room("SUPERIOR", "upper", 100),
+      room("UNUSED", "front", 0, true),
     ],
     allOpenings: [],
     allWindows: [],
@@ -145,6 +147,7 @@ test("ASCII filters floors and mirrors the horizontal axis", () => {
   assert.match(output, /F R E N T E/);
   assert.match(output, /F U N D O S/);
   assert.doesNotMatch(output, /S U P E R I O R/);
+  assert.doesNotMatch(output, /U N U S E D/);
   assert.ok(Math.max(...output.split("\n").map((line) => line.length)) < 70);
 
   const oriented = FloorPlanAsciiExport.layout(
@@ -190,4 +193,42 @@ test("ASCII filters floors and mirrors the horizontal axis", () => {
     FloorPlanAsciiExport.layout(plan, { floorIds: ["empty"] }),
     "(nenhum cômodo carregado)",
   );
+});
+
+test("ASCII keeps a vertical opening on its source wall after mirroring", () => {
+  const room = {
+    id: "sala",
+    label: "Sala",
+    x0: () => 0,
+    x1: () => 4,
+    y0: () => 0,
+    y1: () => 4,
+    wallState: () => "solid",
+  };
+  const plan = {
+    currentConfig: { floors: [{ id: "ground" }] },
+    allRooms: [{ id: "sala", floorId: "ground", reference: room }],
+    independentWalls: new Map(),
+  };
+  const originalRendered = FloorPlanOpenings.rendered;
+  try {
+    FloorPlanOpenings.rendered = () => [
+      {
+        type: "door",
+        roomId: "sala",
+        floorId: "ground",
+        wall: "right",
+        position: 1,
+        w: 1,
+      },
+    ];
+    const output = FloorPlanAsciiExport.layout(plan, {
+      floorIds: ["ground"],
+    });
+    const doorRow = output.split("\n")[4];
+    assert.match(doorRow, /^└─/);
+    assert.match(doorRow, /│$/);
+  } finally {
+    FloorPlanOpenings.rendered = originalRendered;
+  }
 });

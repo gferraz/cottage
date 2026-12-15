@@ -237,15 +237,9 @@ const FloorPlanTextExport = {
     }
     const asciiByStorey = storeys.map((storey) => ({
       label: storey.label,
-      layout: storey.floors
-        .map((floor) => {
-          const label = floor.label || floor.id || storey.label;
-          const diagram = FloorPlanAsciiExport.layout(plan, {
-            floorIds: [floor.id ?? null],
-          });
-          return `── ${label} ──\n${diagram}`;
-        })
-        .join("\n\n"),
+      layout: FloorPlanAsciiExport.layout(plan, {
+        floorIds: storey.floorIds,
+      }),
     }));
     const independentWalls = [...(plan.independentWalls?.values() ?? [])];
     const appendIndependentWalls = (floorWallEntries) => {
