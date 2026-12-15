@@ -415,7 +415,7 @@ const FloorPlanWalls = {
       : [];
   },
 
-  roofLimits(plan, config = null) {
+  roofLimits(plan, config = null, includeEaves = false) {
     const roofs = config
       ? [
           ...(config.roofs ?? []),
@@ -457,14 +457,14 @@ const FloorPlanWalls = {
       try {
         const { peakZ, bounds, slopes, x0, x1, y0, y1, pitchTangent, z0 } =
           FloorPlanRoofGeometry.gableGeometry(plan, roof, {
-            includeEaves: false,
+            includeEaves,
           });
         if (
           ![x0, x1, y0, y1, pitchTangent, z0].every(Number.isFinite) ||
           pitchTangent < 0
         )
           return [];
-        return [{ peakZ, bounds, slopes }];
+        return [{ peakZ, bounds, slopes, ...(includeEaves ? { z0 } : {}) }];
       } catch {
         return [];
       }
@@ -1024,6 +1024,7 @@ const FloorPlanWalls = {
           const existing = signatures.get(signature);
           if (existing) {
             existing.undersideLimits.push(...undersideLimits);
+            existing.automaticTop &&= definition.top === undefined;
             if (existing.state !== state) {
               plan.errors.push({
                 category: "wall",
@@ -1079,6 +1080,7 @@ const FloorPlanWalls = {
               : undefined,
             undersideLimits: [...undersideLimits],
             roofOnly,
+            automaticTop: definition.top === undefined,
             touchedRoomIds: [],
             signature,
           };
@@ -1095,6 +1097,8 @@ const FloorPlanWalls = {
       }
     });
 
+    const roofLimits = this.roofLimits(plan, config);
+    const overheadRoofs = this.roofLimits(plan, config, true);
     const epsilon = 1e-9;
     plan.walls.forEach((wall) => {
       const [x0, y0, z0] = wall.pos;
@@ -1102,6 +1106,28 @@ const FloorPlanWalls = {
       const x1 = x0 + w;
       const y1 = y0 + l;
       const z1 = z0 + h;
+      if (wall.state === "solid") {
+        const roofs = FloorPlanWallGeometry.roofLimitsForWall(roofLimits, wall);
+        const automaticRoofs = wall.automaticTop
+          ? FloorPlanWallGeometry.roofLimitsForWall(overheadRoofs, wall).map((roof) => ({
+              ...roof,
+              bounds: [
+                ...roof.bounds,
+                ...(roof.z0 >= z0 - 1e-8 ? [] : roof.slopes).map(([a, b, c, d]) => [
+                  a, b, 0, d + c * (z0 + 1e-8),
+                ]),
+              ],
+            }))
+          : [];
+        wall.solids = FloorPlanWallGeometry.wallSolids(
+          FloorPlanWallGeometry.boxFaces(x0, y0, z0, x1, y1, z1),
+          wall.automaticTop ? [] : roofs,
+          wall.roofOnly,
+          [...wall.undersideLimits, ...automaticRoofs],
+          wall.thickness,
+          wall.basePlane,
+        );
+      }
       wall.touchedRoomIds = roomVolumes
         .filter(
           (room) =>
@@ -1144,7 +1170,6 @@ const FloorPlanWalls = {
       .map((corner) => Number(corner.z))
       .filter(Number.isFinite);
     const terrainMinimumZ = Math.min(groundLevel, ...terrainElevations);
-    const roofLimits = this.roofLimits(plan, config);
     (config.walls ?? []).forEach((definition) => {
       try {
         const defaults = config.config?.walls ?? {};

@@ -250,7 +250,22 @@ const FloorPlan3DWalls = {
               ]),
             )
           : faces;
-        const solids = FloorPlanWallGeometry.wallSolids(
+        const axis = alongX ? 0 : 1;
+        const origin = alongX ? x0 : y0;
+        const planes = [
+          axis === 0 ? [-1, 0, 0, origin + start] : [0, -1, 0, origin + start],
+          axis === 0 ? [1, 0, 0, -origin - end] : [0, 1, 0, -origin - end],
+          [0, 0, -1, z0 + low],
+          [0, 0, 1, -z0 - high],
+        ];
+        const solids = wall.solids
+          ? wall.solids.map((solid) => planes.reduce(
+              (piece, plane) => piece.length
+                ? FloorPlanWallGeometry.clipSolid(piece, plane)
+                : piece,
+              solid,
+            )).filter((solid) => solid.length)
+          : FloorPlanWallGeometry.wallSolids(
           worldFaces,
           roofLimits,
           wall.roofOnly,

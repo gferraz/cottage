@@ -1060,11 +1060,14 @@ const FloorPlanFacadeElevation = {
       const roomId = String(room.dataset.id || "");
       const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
         candidate.sourceSides?.some(
-          (source) => source.roomId === roomId && source.side === facadeWall,
+          (source) => source.roomId === roomId &&
+            source.side === facadeWall &&
+            (compoundPart ? source.partId === geometry.id : !source.partId),
         ),
       );
       const polygons = FloorPlanWallGeometry.wallElevation(
         {
+          solids: wall?.solids,
           sourceRoomIds: wall?.sourceRoomIds ?? [roomId],
           from: side ? [depth, start] : [start, depth],
           to: side ? [depth, end] : [end, depth],
@@ -1323,6 +1326,7 @@ const FloorPlanFacadeElevation = {
       .forEach(({ wall, depth, startBase, endBase, startPoint, endPoint }) => {
         const polygons = FloorPlanWallGeometry.wallElevation(
           {
+            solids: wall.solids,
             sourceRoomIds: wall.sourceRoomIds,
             from: startPoint,
             to: endPoint,

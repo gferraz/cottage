@@ -1040,3 +1040,17 @@ test("legacy terrain placement is converted once while preserving the source", (
   reload.prepareProject(plan.currentConfig);
   assert.deepEqual(reload.currentConfig.building.position, position);
 });
+
+test("the cottage right knee wall is capped in the prepared model", () => {
+  const plan = newPlan();
+  plan.prepareProject(
+    FloorPlanParser.parse(fs.readFileSync("plans/cottage-left-living.json5", "utf8")),
+  );
+  const wall = plan.walls.get("knee-front-right2-right");
+  assert.ok(wall.solids.length > 0);
+  const roof = plan.allRoofs.find(({ id }) => id === "transversal-roof");
+  const roofBase = plan.resolve(roof.z0);
+  const vertices = wall.solids.flat(2);
+  assert.ok(wall.z1 > roofBase);
+  assert.ok(vertices.every(([, , z]) => z <= roofBase + 1e-8));
+});

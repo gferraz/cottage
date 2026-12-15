@@ -513,6 +513,7 @@ const FloorPlanWallGeometry = {
       terrainReference,
       terrainOffset,
       sourceRoomIds,
+      solids: preparedSolids,
     },
     roofs,
     side,
@@ -537,7 +538,7 @@ const FloorPlanWallGeometry = {
         z === baseStart && x === length ? baseEnd : z,
       ]),
     );
-    const solids = this.wallSolids(
+    const solids = preparedSolids ?? this.wallSolids(
       faces,
       this.roofLimitsForWall(roofs, { sourceRoomIds }),
       roofOnly,
