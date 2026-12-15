@@ -76,6 +76,130 @@ const FloorPlanTextExport = {
       .replaceAll("\n", " ");
   },
 
+  planSvg(plan, filename, storeys) {
+    if (typeof document === "undefined" || !storeys.length) return null;
+    const floors = plan.currentConfig.floors ?? [plan.currentConfig];
+    const site = document.querySelector("#floor-plan");
+    if (!site || typeof XMLSerializer === "undefined") return null;
+    const original = {
+      activeFloor: Math.max(
+        0,
+        floors.findIndex((floor) => floor.id === plan.currentFloorId),
+      ),
+      showAllFloors: plan.showAllFloors,
+      selectedFloorIds: plan.selectedFloorIds
+        ? new Set(plan.selectedFloorIds)
+        : null,
+      multiFloorMode: plan.multiFloorMode,
+      layerCutoff: plan.layerCutoff,
+    };
+    const panels = [];
+    const namespace = "http://www.w3.org/1999/xhtml";
+    const serializer = new XMLSerializer();
+    const width = site.offsetWidth || site.getBoundingClientRect().width;
+    const height = site.offsetHeight || site.getBoundingClientRect().height;
+    if (!(width > 0 && height > 0)) return null;
+
+    try {
+      storeys.forEach((storey, index) => {
+        const selected = new Set(
+          storey.floorIds
+            .filter((id) => id !== null && id !== undefined)
+            .map(String),
+        );
+        const activeFloor = Math.max(
+          0,
+          floors.findIndex((floor) => selected.has(String(floor.id))),
+        );
+        plan.renderView({
+          activeFloor,
+          selectedFloorIds: selected,
+          showAllFloors: selected.size !== 1,
+        });
+        const liveSite = document.querySelector("#floor-plan");
+        const snapshot = liveSite.cloneNode(true);
+        window.FloorPlanHtmlExport?.namespaceSvgReferences(
+          snapshot,
+          `markdown-storey-${index + 1}`,
+        );
+        snapshot.style.width = `${width}px`;
+        snapshot.style.height = `${height}px`;
+        snapshot.style.margin = "0";
+        const wrapper = document.createElementNS(namespace, "div");
+        wrapper.setAttribute("xmlns", namespace);
+        wrapper.setAttribute(
+          "style",
+          `display:block;width:${width}px;height:${height}px`,
+        );
+        wrapper.append(snapshot);
+        panels.push({
+          label: storey.label,
+          content: serializer.serializeToString(wrapper),
+        });
+      });
+    } finally {
+      plan.renderView({
+        activeFloor: original.activeFloor,
+        showAllFloors: original.showAllFloors,
+        selectedFloorIds: original.selectedFloorIds,
+      });
+      plan.multiFloorMode = original.multiFloorMode;
+      plan.layerCutoff = original.layerCutoff;
+      plan.updateLayerVisibility();
+      plan.renderMultiFloorUnderlay();
+    }
+
+    const styles = [...document.styleSheets]
+      .flatMap((sheet) => {
+        try {
+          return [...sheet.cssRules].map((rule) => rule.cssText);
+        } catch {
+          return [];
+        }
+      })
+      .join("\n")
+      .replaceAll("]]>", "]]]]><![CDATA[>");
+    const margin = 24;
+    const headingHeight = 34;
+    const panelHeight = height + headingHeight + margin;
+    const svgHeight = margin + panels.length * panelHeight;
+    const panelMarkup = panels
+      .map((panel, index) => {
+        const y = margin + index * panelHeight;
+        const label = String(panel.label ?? "Pavimento")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;");
+        return `<text x="${margin}" y="${y + 22}" class="storey-title">${label}</text><foreignObject x="${margin}" y="${y + headingHeight}" width="${width}" height="${height}">${panel.content}</foreignObject>`;
+      })
+      .join("\n");
+    return {
+      filename,
+      content: `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${width + margin * 2}px" height="${svgHeight}px" viewBox="0 0 ${width + margin * 2} ${svgHeight}" role="img" aria-label="Plantas baixas por pavimento"><style><![CDATA[${styles}\n.storey-title{font:600 18px system-ui,sans-serif;fill:#263746}]]></style><rect width="100%" height="100%" fill="#fff"/>${panelMarkup}\n</svg>`,
+    };
+  },
+
+  downloadPlanSvg(plan, filename = "planta-baixa.svg") {
+    if (!plan.currentConfig) {
+      window.FloorPlanBootstrap?.report(
+        new Error("Carregue uma planta antes de exportar a imagem."),
+        {
+          title: "Nenhuma planta carregada",
+          message: "Carregue uma planta antes de exportar a imagem.",
+        },
+      );
+      return;
+    }
+    const storeys = FloorPlanModel.presentationStoreys(plan);
+    const svg = this.planSvg(plan, filename, storeys);
+    if (!svg) return;
+    FloorPlanExport.downloadText(
+      svg.content,
+      svg.filename,
+      "image/svg+xml;charset=utf-8",
+    );
+  },
+
   terrainSides(config) {
     const terrain = config?.terrain;
     const order = terrain?.boundary_order ?? [];

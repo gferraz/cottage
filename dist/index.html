@@ -1614,6 +1614,7 @@ p {
 #load-example,
 #download-html,
 #download-markdown,
+#download-svg,
 #download-dxf,
 #multi-floor-button {
   margin: 0 0 16px;
@@ -1628,10 +1629,23 @@ p {
   width: 100%;
   text-align: left;
 }
+#download-svg {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0 32px 12px auto;
+  padding: 6px 10px;
+  text-align: center;
+}
+.floor-plan-headroom-switch {
+  flex: 0 1 auto;
+  margin: 0 0 12px auto;
+  font-size: 13px;
+}
 #load-json:hover,
 #load-example:hover,
 #download-html:hover,
 #download-markdown:hover,
+#download-svg:hover,
 #download-dxf:hover,
 #multi-floor-button:hover:not(:disabled) {
   background: var(--theme-button-hover);
@@ -2413,6 +2427,7 @@ p {
   #load-json,
   #download-html,
   #download-markdown,
+  #download-svg,
   #download-dxf,
   .visibility-switch,
   .floor-selector,
@@ -2933,11 +2948,6 @@ body:has(.hide-headroom) #comfort-legend {
         <span>Itens</span>
       </label>
       <label class="visibility-switch" hidden>
-        <input id="show-headroom" type="checkbox" />
-        <span>Faixas de alturas</span>
-        <small data-headroom-status aria-live="polite"></small>
-      </label>
-      <label class="visibility-switch" hidden>
         <input id="show-multi-floor" type="checkbox" />
         <span>Multi-pisos</span>
       </label>
@@ -2946,6 +2956,12 @@ body:has(.hide-headroom) #comfort-legend {
     <details class="plan-layout" id="floor-plan-section" name="project-sections" open aria-labelledby="floor-plan-title">
       <summary class="projection-accordion-heading">
         <h2 id="floor-plan-title">Planta baixa</h2>
+        <label class="visibility-switch floor-plan-headroom-switch" hidden>
+          <input id="show-headroom" type="checkbox" />
+          <span>Faixas de alturas</span>
+          <small data-headroom-status aria-live="polite"></small>
+        </label>
+        <button id="download-svg" type="button">↓ SVG</button>
       </summary>
       <p id="viewport-summary" class="viewport-summary">Viewport não carregado.</p>
       <p id="comfort-legend" class="comfort-legend" hidden>
@@ -8895,12 +8911,8 @@ window.FloorPlanTerrainGeometry = FloorPlanTerrainGeometry;
 
 
 const FloorPlanTerrain = {
-  compassPosition(site, viewport, building) {
+  compassPosition(site, viewport, coordinateFrame = "legacy") {
     const radius = 1.6;
-    const limit = (low, high) =>
-      low + radius <= high - radius
-        ? [low + radius, high - radius]
-        : [(low + high) / 2];
     const bounds = viewport
       ? {
           x0: Math.max(site.x0, viewport.origin[0]),
@@ -8910,18 +8922,14 @@ const FloorPlanTerrain = {
         }
       : site;
     if (bounds.x0 > bounds.x1 || bounds.y0 > bounds.y1) return null;
-    const candidates = limit(bounds.x0, bounds.x1).flatMap((x) =>
-      limit(bounds.y0, bounds.y1).map((y) => ({ x, y })),
-    );
-    if (!building) return candidates[0];
-    const distance = ({ x, y }) =>
-      Math.hypot(
-        Math.max(building.x0 - x, x - building.x1, 0),
-        Math.max(building.y0 - y, y - building.y1, 0),
-      );
-    return candidates.reduce((best, candidate) =>
-      distance(candidate) > distance(best) ? candidate : best,
-    );
+    // Match the viewport's lower-right screen corner after the plan transform.
+    return {
+      x:
+        coordinateFrame === "cartesian"
+          ? Math.min(bounds.x0 + radius, bounds.x1 - radius)
+          : Math.max(bounds.x0 + radius, bounds.x1 - radius),
+      y: Math.max(bounds.y0 + radius, bounds.y1 - radius),
+    };
   },
 
   clear(plan) {
@@ -9220,40 +9228,14 @@ const FloorPlanTerrain = {
       y0: minY + offsetY,
       y1: maxY + offsetY,
     };
-    let building;
-    try {
-      const reference = plan.buildingReferenceBounds?.();
-      const position = plan.model?.config?.building?.position;
-      if (
-        reference &&
-        position &&
-        [position.x, position.y].every(Number.isFinite)
-      ) {
-        const translation = FloorPlanTerrainGeometry.buildingTranslation(
-          { x: offsetX, y: offsetY },
-          position,
-          reference,
-        );
-        building = {
-          x0: reference.x0 + translation.x,
-          x1: reference.x1 + translation.x,
-          y0: reference.y0 + translation.y,
-          y1: reference.y1 + translation.y,
-        };
-      } else if (reference && !position) {
-        building = {
-          x0: reference.x0 + offsetX,
-          x1: reference.x1 + offsetX,
-          y0: reference.y0 + offsetY,
-          y1: reference.y1 + offsetY,
-        };
-      }
-    } catch {
-      /* Placement errors are reported separately. */
-    }
-    const center = this.compassPosition(site, plan.viewport, building) ?? {
-      x: width - 2.4,
-      y: 4.5,
+    const coordinateFrame = plan.model?.coordinateFrame ?? "legacy";
+    const center = this.compassPosition(
+      site,
+      plan.viewport,
+      coordinateFrame,
+    ) ?? {
+      x: coordinateFrame === "cartesian" ? site.x0 + 1.6 : site.x1 - 1.6,
+      y: site.y1 - 1.6,
     };
     const northBaseX = center.x;
     const northBaseY = center.y;
@@ -21038,6 +21020,130 @@ const FloorPlanTextExport = {
       .replaceAll("\n", " ");
   },
 
+  planSvg(plan, filename, storeys) {
+    if (typeof document === "undefined" || !storeys.length) return null;
+    const floors = plan.currentConfig.floors ?? [plan.currentConfig];
+    const site = document.querySelector("#floor-plan");
+    if (!site || typeof XMLSerializer === "undefined") return null;
+    const original = {
+      activeFloor: Math.max(
+        0,
+        floors.findIndex((floor) => floor.id === plan.currentFloorId),
+      ),
+      showAllFloors: plan.showAllFloors,
+      selectedFloorIds: plan.selectedFloorIds
+        ? new Set(plan.selectedFloorIds)
+        : null,
+      multiFloorMode: plan.multiFloorMode,
+      layerCutoff: plan.layerCutoff,
+    };
+    const panels = [];
+    const namespace = "http://www.w3.org/1999/xhtml";
+    const serializer = new XMLSerializer();
+    const width = site.offsetWidth || site.getBoundingClientRect().width;
+    const height = site.offsetHeight || site.getBoundingClientRect().height;
+    if (!(width > 0 && height > 0)) return null;
+
+    try {
+      storeys.forEach((storey, index) => {
+        const selected = new Set(
+          storey.floorIds
+            .filter((id) => id !== null && id !== undefined)
+            .map(String),
+        );
+        const activeFloor = Math.max(
+          0,
+          floors.findIndex((floor) => selected.has(String(floor.id))),
+        );
+        plan.renderView({
+          activeFloor,
+          selectedFloorIds: selected,
+          showAllFloors: selected.size !== 1,
+        });
+        const liveSite = document.querySelector("#floor-plan");
+        const snapshot = liveSite.cloneNode(true);
+        window.FloorPlanHtmlExport?.namespaceSvgReferences(
+          snapshot,
+          `markdown-storey-${index + 1}`,
+        );
+        snapshot.style.width = `${width}px`;
+        snapshot.style.height = `${height}px`;
+        snapshot.style.margin = "0";
+        const wrapper = document.createElementNS(namespace, "div");
+        wrapper.setAttribute("xmlns", namespace);
+        wrapper.setAttribute(
+          "style",
+          `display:block;width:${width}px;height:${height}px`,
+        );
+        wrapper.append(snapshot);
+        panels.push({
+          label: storey.label,
+          content: serializer.serializeToString(wrapper),
+        });
+      });
+    } finally {
+      plan.renderView({
+        activeFloor: original.activeFloor,
+        showAllFloors: original.showAllFloors,
+        selectedFloorIds: original.selectedFloorIds,
+      });
+      plan.multiFloorMode = original.multiFloorMode;
+      plan.layerCutoff = original.layerCutoff;
+      plan.updateLayerVisibility();
+      plan.renderMultiFloorUnderlay();
+    }
+
+    const styles = [...document.styleSheets]
+      .flatMap((sheet) => {
+        try {
+          return [...sheet.cssRules].map((rule) => rule.cssText);
+        } catch {
+          return [];
+        }
+      })
+      .join("\n")
+      .replaceAll("]]>", "]]]]><![CDATA[>");
+    const margin = 24;
+    const headingHeight = 34;
+    const panelHeight = height + headingHeight + margin;
+    const svgHeight = margin + panels.length * panelHeight;
+    const panelMarkup = panels
+      .map((panel, index) => {
+        const y = margin + index * panelHeight;
+        const label = String(panel.label ?? "Pavimento")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;");
+        return `<text x="${margin}" y="${y + 22}" class="storey-title">${label}</text><foreignObject x="${margin}" y="${y + headingHeight}" width="${width}" height="${height}">${panel.content}</foreignObject>`;
+      })
+      .join("\n");
+    return {
+      filename,
+      content: `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${width + margin * 2}px" height="${svgHeight}px" viewBox="0 0 ${width + margin * 2} ${svgHeight}" role="img" aria-label="Plantas baixas por pavimento"><style><![CDATA[${styles}\n.storey-title{font:600 18px system-ui,sans-serif;fill:#263746}]]></style><rect width="100%" height="100%" fill="#fff"/>${panelMarkup}\n</svg>`,
+    };
+  },
+
+  downloadPlanSvg(plan, filename = "planta-baixa.svg") {
+    if (!plan.currentConfig) {
+      window.FloorPlanBootstrap?.report(
+        new Error("Carregue uma planta antes de exportar a imagem."),
+        {
+          title: "Nenhuma planta carregada",
+          message: "Carregue uma planta antes de exportar a imagem.",
+        },
+      );
+      return;
+    }
+    const storeys = FloorPlanModel.presentationStoreys(plan);
+    const svg = this.planSvg(plan, filename, storeys);
+    if (!svg) return;
+    FloorPlanExport.downloadText(
+      svg.content,
+      svg.filename,
+      "image/svg+xml;charset=utf-8",
+    );
+  },
+
   terrainSides(config) {
     const terrain = config?.terrain;
     const order = terrain?.boundary_order ?? [];
@@ -24173,7 +24279,7 @@ const FloorPlanHtmlExport = {
 
     exportedDocument
       .querySelectorAll(
-        ".plan-controls, .solar-controls, .facade-3d-controls, #json-file, #load-json, #layer-button, #download-html, #download-markdown, #download-dxf, #show-roofs, #show-multi-floor, #floor-select, .floor-selector, .visibility-heading, .visibility-switch, #terrain-compass-rose-data",
+        ".plan-controls, .solar-controls, .facade-3d-controls, #json-file, #load-json, #layer-button, #download-html, #download-markdown, #download-svg, #download-dxf, #show-roofs, #show-multi-floor, #floor-select, .floor-selector, .visibility-heading, .visibility-switch, #terrain-compass-rose-data",
       )
       .forEach((element) => {
         element.remove();
@@ -24248,15 +24354,22 @@ const FloorPlanExportControls = {
       plan.dxfButton.addEventListener("click", () =>
         FloorPlanExport.downloadDxf(plan),
       );
+    if (plan.svgButton)
+      plan.svgButton.addEventListener("click", () =>
+        FloorPlanTextExport.downloadPlanSvg(plan),
+      );
     this.setVisible(plan, false);
   },
 
   setVisible(plan, visible) {
-    [plan.downloadButton, plan.markdownButton, plan.dxfButton].forEach(
-      (button) => {
-        if (button) button.hidden = !visible;
-      },
-    );
+    [
+      plan.downloadButton,
+      plan.markdownButton,
+      plan.svgButton,
+      plan.dxfButton,
+    ].forEach((button) => {
+      if (button) button.hidden = !visible;
+    });
   },
 };
 
@@ -27465,6 +27578,7 @@ const floor = new FloorPlan({
     floorOptions: document.querySelector("#floor-options"),
     downloadButton: document.querySelector("#download-html"),
     markdownButton: document.querySelector("#download-markdown"),
+    svgButton: document.querySelector("#download-svg"),
     dxfButton: document.querySelector("#download-dxf"),
     multiFloorSwitch: document.querySelector("#show-multi-floor"),
     roofSwitch: document.querySelector("#show-roofs"),

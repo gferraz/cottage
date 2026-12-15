@@ -1479,6 +1479,7 @@ p {
 #load-example,
 #download-html,
 #download-markdown,
+#download-svg,
 #download-dxf,
 #multi-floor-button {
   margin: 0 0 16px;
@@ -1493,10 +1494,23 @@ p {
   width: 100%;
   text-align: left;
 }
+#download-svg {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0 32px 12px auto;
+  padding: 6px 10px;
+  text-align: center;
+}
+.floor-plan-headroom-switch {
+  flex: 0 1 auto;
+  margin: 0 0 12px auto;
+  font-size: 13px;
+}
 #load-json:hover,
 #load-example:hover,
 #download-html:hover,
 #download-markdown:hover,
+#download-svg:hover,
 #download-dxf:hover,
 #multi-floor-button:hover:not(:disabled) {
   background: var(--theme-button-hover);
@@ -2278,6 +2292,7 @@ p {
   #load-json,
   #download-html,
   #download-markdown,
+  #download-svg,
   #download-dxf,
   .visibility-switch,
   .floor-selector,

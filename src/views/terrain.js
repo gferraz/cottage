@@ -1,10 +1,6 @@
 const FloorPlanTerrain = {
-  compassPosition(site, viewport, building) {
+  compassPosition(site, viewport, coordinateFrame = "legacy") {
     const radius = 1.6;
-    const limit = (low, high) =>
-      low + radius <= high - radius
-        ? [low + radius, high - radius]
-        : [(low + high) / 2];
     const bounds = viewport
       ? {
           x0: Math.max(site.x0, viewport.origin[0]),
@@ -14,18 +10,14 @@ const FloorPlanTerrain = {
         }
       : site;
     if (bounds.x0 > bounds.x1 || bounds.y0 > bounds.y1) return null;
-    const candidates = limit(bounds.x0, bounds.x1).flatMap((x) =>
-      limit(bounds.y0, bounds.y1).map((y) => ({ x, y })),
-    );
-    if (!building) return candidates[0];
-    const distance = ({ x, y }) =>
-      Math.hypot(
-        Math.max(building.x0 - x, x - building.x1, 0),
-        Math.max(building.y0 - y, y - building.y1, 0),
-      );
-    return candidates.reduce((best, candidate) =>
-      distance(candidate) > distance(best) ? candidate : best,
-    );
+    // Match the viewport's lower-right screen corner after the plan transform.
+    return {
+      x:
+        coordinateFrame === "cartesian"
+          ? Math.min(bounds.x0 + radius, bounds.x1 - radius)
+          : Math.max(bounds.x0 + radius, bounds.x1 - radius),
+      y: Math.max(bounds.y0 + radius, bounds.y1 - radius),
+    };
   },
 
   clear(plan) {
@@ -324,40 +316,14 @@ const FloorPlanTerrain = {
       y0: minY + offsetY,
       y1: maxY + offsetY,
     };
-    let building;
-    try {
-      const reference = plan.buildingReferenceBounds?.();
-      const position = plan.model?.config?.building?.position;
-      if (
-        reference &&
-        position &&
-        [position.x, position.y].every(Number.isFinite)
-      ) {
-        const translation = FloorPlanTerrainGeometry.buildingTranslation(
-          { x: offsetX, y: offsetY },
-          position,
-          reference,
-        );
-        building = {
-          x0: reference.x0 + translation.x,
-          x1: reference.x1 + translation.x,
-          y0: reference.y0 + translation.y,
-          y1: reference.y1 + translation.y,
-        };
-      } else if (reference && !position) {
-        building = {
-          x0: reference.x0 + offsetX,
-          x1: reference.x1 + offsetX,
-          y0: reference.y0 + offsetY,
-          y1: reference.y1 + offsetY,
-        };
-      }
-    } catch {
-      /* Placement errors are reported separately. */
-    }
-    const center = this.compassPosition(site, plan.viewport, building) ?? {
-      x: width - 2.4,
-      y: 4.5,
+    const coordinateFrame = plan.model?.coordinateFrame ?? "legacy";
+    const center = this.compassPosition(
+      site,
+      plan.viewport,
+      coordinateFrame,
+    ) ?? {
+      x: coordinateFrame === "cartesian" ? site.x0 + 1.6 : site.x1 - 1.6,
+      y: site.y1 - 1.6,
     };
     const northBaseX = center.x;
     const northBaseY = center.y;

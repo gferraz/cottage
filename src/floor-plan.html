@@ -223,11 +223,6 @@
         <span>Itens</span>
       </label>
       <label class="visibility-switch" hidden>
-        <input id="show-headroom" type="checkbox" />
-        <span>Faixas de alturas</span>
-        <small data-headroom-status aria-live="polite"></small>
-      </label>
-      <label class="visibility-switch" hidden>
         <input id="show-multi-floor" type="checkbox" />
         <span>Multi-pisos</span>
       </label>
@@ -236,6 +231,12 @@
     <details class="plan-layout" id="floor-plan-section" name="project-sections" open aria-labelledby="floor-plan-title">
       <summary class="projection-accordion-heading">
         <h2 id="floor-plan-title">Planta baixa</h2>
+        <label class="visibility-switch floor-plan-headroom-switch" hidden>
+          <input id="show-headroom" type="checkbox" />
+          <span>Faixas de alturas</span>
+          <small data-headroom-status aria-live="polite"></small>
+        </label>
+        <button id="download-svg" type="button">↓ SVG</button>
       </summary>
       <p id="viewport-summary" class="viewport-summary">Viewport não carregado.</p>
       <p id="comfort-legend" class="comfort-legend" hidden>
