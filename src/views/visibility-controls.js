@@ -55,8 +55,13 @@ const FloorPlanVisibilityControls = {
             plan.updateLayerVisibility();
             plan.updateSummary();
             const duration = performance.now() - startedAt;
-            window.FloorPlanSession?.record?.("renderização das faixas de alturas", duration);
-            console.info(`[floor-plan timing] renderização das faixas de alturas: ${duration.toFixed(2)} ms`);
+            window.FloorPlanSession?.record?.(
+              "renderização das faixas de alturas",
+              duration,
+            );
+            console.info(
+              `[floor-plan timing] renderização das faixas de alturas: ${duration.toFixed(2)} ms`,
+            );
             plan.root.classList.remove("hide-headroom");
           } catch (error) {
             plan.headroomSwitch.checked = false;

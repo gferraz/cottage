@@ -342,22 +342,38 @@ const FloorPlanTextExport = {
       other: "Outros",
     };
     const roomTypeCounts = new Map();
-    floors.forEach((floor) =>
+    floors.forEach((floor) => {
       (floor.rooms ?? []).forEach((room) => {
         if (
-          !room.id || room.unused === true || room.type === "bay-window" ||
+          !room.id ||
+          room.unused === true ||
+          room.type === "bay-window" ||
           plan.roomDefinitions.get(room.id) !== room ||
-          String(room.classes ?? "").split(/\s+/).includes("stair-flight")
-        ) return;
-        const type = String(room.type ?? "").trim().toLowerCase();
+          String(room.classes ?? "")
+            .split(/\s+/)
+            .includes("stair-flight")
+        )
+          return;
+        const type = String(room.type ?? "")
+          .trim()
+          .toLowerCase();
         roomTypeCounts.set(type, (roomTypeCounts.get(type) ?? 0) + 1);
-      }),
-    );
+      });
+    });
     if (roomTypeCounts.size) {
       lines.push("", "### Programa de cômodos", "");
       [...roomTypeCounts.entries()]
-        .sort((a, b) => (roomTypeLabels[a[0]] ?? a[0] ?? "Sem tipo").localeCompare(roomTypeLabels[b[0]] ?? b[0] ?? "Sem tipo", "pt-BR"))
-        .forEach(([type, count]) => lines.push(`- ${plan.markdownText(roomTypeLabels[type] ?? (type || "Sem tipo"))}: ${String(count).padStart(2, "0")}`));
+        .sort((a, b) =>
+          (roomTypeLabels[a[0]] ?? a[0] ?? "Sem tipo").localeCompare(
+            roomTypeLabels[b[0]] ?? b[0] ?? "Sem tipo",
+            "pt-BR",
+          ),
+        )
+        .forEach(([type, count]) => {
+          lines.push(
+            `- ${plan.markdownText(roomTypeLabels[type] ?? (type || "Sem tipo"))}: ${String(count).padStart(2, "0")}`,
+          );
+        });
     }
     const asciiByStorey = storeys.map((storey) => ({
       label: storey.label,
@@ -426,23 +442,23 @@ const FloorPlanTextExport = {
 
     storeys.forEach((floor, floorIndex) => {
       const floorName = floor.label || `Pavimento ${floorIndex + 1}`;
-      const floorRooms = rooms.filter(
-        (entry) => floor.floorIds.includes(entry.floorId ?? null),
+      const floorRooms = rooms.filter((entry) =>
+        floor.floorIds.includes(entry.floorId ?? null),
       );
-      const floorOpenings = openings.filter(
-        (opening) => floor.floorIds.includes(opening.floorId ?? null),
+      const floorOpenings = openings.filter((opening) =>
+        floor.floorIds.includes(opening.floorId ?? null),
       );
-      const floorWindows = windows.filter(
-        (window) => floor.floorIds.includes(window.floorId ?? null),
+      const floorWindows = windows.filter((window) =>
+        floor.floorIds.includes(window.floorId ?? null),
       );
-      const floorRoofs = roofs.filter(
-        (roof) => floor.floorIds.includes(roof.floorId ?? null),
+      const floorRoofs = roofs.filter((roof) =>
+        floor.floorIds.includes(roof.floorId ?? null),
       );
-      const floorWalls = independentWalls.filter(
-        (wall) =>
-          floor.floorIds.includes(
-            floors[FloorPlanModel.independentWallFloorIndex(wall, floors)]?.id ?? null,
-          ),
+      const floorWalls = independentWalls.filter((wall) =>
+        floor.floorIds.includes(
+          floors[FloorPlanModel.independentWallFloorIndex(wall, floors)]?.id ??
+            null,
+        ),
       );
 
       lines.push(
@@ -504,8 +520,8 @@ const FloorPlanTextExport = {
       this.appendStairTable(
         plan,
         lines,
-        (plan.allStairs ?? []).filter(
-          (entry) => floor.floorIds.includes(entry.floorId ?? null),
+        (plan.allStairs ?? []).filter((entry) =>
+          floor.floorIds.includes(entry.floorId ?? null),
         ),
       );
       appendIndependentWalls(floorWalls);
@@ -520,8 +536,8 @@ const FloorPlanTextExport = {
       );
 
       const floorCommunications = plan.communicationResults
-        ? plan.communicationResults.filter(
-            (entry) => (entry.floorId ?? null) === (floor.id ?? null),
+        ? plan.communicationResults.filter((entry) =>
+            floor.floorIds.includes(entry.floorId ?? null),
           )
         : FloorPlanCommunications.fromReferences(
             plan,

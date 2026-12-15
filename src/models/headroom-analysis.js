@@ -95,7 +95,12 @@ const FloorPlanHeadroomAnalysis = {
         );
       })
       .map((polygon) =>
-        FloorPlanGeometryOperations.clipPolygon(polygon, [0, 0, -1, floorZ + 1e-8]),
+        FloorPlanGeometryOperations.clipPolygon(polygon, [
+          0,
+          0,
+          -1,
+          floorZ + 1e-8,
+        ]),
       )
       .filter((polygon) => this.area(polygon) > 1e-10);
     const ceiling = Math.max(
@@ -117,7 +122,13 @@ const FloorPlanHeadroomAnalysis = {
     return { ...prepared, footprints: this.union(footprintPolygons) };
   },
 
-  regionHeightRange(polygons, surfaces, floorZ, prepared = null, onProfile = null) {
+  regionHeightRange(
+    polygons,
+    surfaces,
+    floorZ,
+    prepared = null,
+    onProfile = null,
+  ) {
     const area = polygons.reduce((sum, polygon) => sum + this.area(polygon), 0);
     const parts = polygons.map((polygon) => ({ polygon }));
     const context = prepared ? this.withParts(prepared, parts) : null;
@@ -193,7 +204,8 @@ const FloorPlanHeadroomAnalysis = {
     // Use the same intersected underside polygons as the 3D roof. Thickness
     // grows above this reference surface, as in solidSurface(). Retained lower
     // roofs (clip_intersections: false / rake extensions) also limit clearance.
-    const context = prepared ?? this.prepareCalculation(parts, surfaces, floorZ);
+    const context =
+      prepared ?? this.prepareCalculation(parts, surfaces, floorZ);
     return this.calculatePrepared(
       context.overhead,
       floorZ,
@@ -261,12 +273,25 @@ const FloorPlanHeadroomAnalysis = {
     });
   },
 
-  heightRange(room, surfaces, deductions, covered, prepared = null, onProfile = null) {
+  heightRange(
+    room,
+    surfaces,
+    deductions,
+    covered,
+    prepared = null,
+    onProfile = null,
+  ) {
     if (covered.area <= 1e-8) return null;
-    const context = prepared ?? this.prepareCalculation(room.parts, surfaces, room.z0);
+    const context =
+      prepared ?? this.prepareCalculation(room.parts, surfaces, room.z0);
     const { ceiling } = context;
     const areaByHeight = new Map();
-    const profile = { requests: 0, calculations: 0, cacheHits: 0, calculationMs: 0 };
+    const profile = {
+      requests: 0,
+      calculations: 0,
+      cacheHits: 0,
+      calculationMs: 0,
+    };
     const areaAt = (height) => {
       profile.requests += 1;
       if (areaByHeight.has(height)) {
@@ -324,27 +349,38 @@ const FloorPlanHeadroomAnalysis = {
       }
     };
     const prepared = this.prepareCalculation(room.parts, surfaces, room.z0);
-    const rangeProfile = { requests: 0, calculations: 0, cacheHits: 0, calculationMs: 0 };
+    const rangeProfile = {
+      requests: 0,
+      calculations: 0,
+      cacheHits: 0,
+      calculationMs: 0,
+    };
     const recordRangeProfile = (profile) => {
       for (const key of Object.keys(rangeProfile))
         rangeProfile[key] += profile[key];
     };
-    const areas = measure("faixas de altura", () => this.calculate(
-      room.parts,
-      surfaces,
-      room.z0,
-      deductions,
-      thresholds,
-      prepared,
-    ));
-    const covered = measure("área coberta", () => this.calculate(
-      room.parts,
-      surfaces,
-      room.z0,
-      deductions,
-      [0],
-      prepared,
-    )[0]);
+    const areas = measure("faixas de altura", () =>
+      this.calculate(
+        room.parts,
+        surfaces,
+        room.z0,
+        deductions,
+        thresholds,
+        prepared,
+      ),
+    );
+    const covered = measure(
+      "área coberta",
+      () =>
+        this.calculate(
+          room.parts,
+          surfaces,
+          room.z0,
+          deductions,
+          [0],
+          prepared,
+        )[0],
+    );
     const cumulative = [covered, ...areas];
     const bands = cumulative.map(({ height, polygons }, index) => {
       const region = measure("subtração geométrica das faixas", () => {
@@ -357,7 +393,13 @@ const FloorPlanHeadroomAnalysis = {
         region.reduce((sum, polygon) => sum + this.area(polygon), 0),
       );
       const heightRange = measure("intervalo vertical de cada faixa", () =>
-        this.regionHeightRange(region, surfaces, room.z0, prepared, recordRangeProfile),
+        this.regionHeightRange(
+          region,
+          surfaces,
+          room.z0,
+          prepared,
+          recordRangeProfile,
+        ),
       );
       const labelPosition = measure("posição dos rótulos das faixas", () => {
         const largest = region.reduce(
@@ -375,9 +417,15 @@ const FloorPlanHeadroomAnalysis = {
       });
       return { height, polygons: region, area, heightRange, labelPosition };
     });
-    const heightRange = measure(
-      "intervalo vertical por busca binária",
-      () => this.heightRange(room, surfaces, deductions, covered, prepared, recordRangeProfile),
+    const heightRange = measure("intervalo vertical por busca binária", () =>
+      this.heightRange(
+        room,
+        surfaces,
+        deductions,
+        covered,
+        prepared,
+        recordRangeProfile,
+      ),
     );
     onMeasure?.("consultas de intervalo vertical", 0, rangeProfile);
     return {

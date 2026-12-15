@@ -108,6 +108,105 @@ test("Markdown includes current project and headroom data in presentation floor 
   }
 });
 
+test("Markdown assigns precomputed communications to their grouped storeys", async () => {
+  const upper = {
+    id: "upper",
+    label: "Superior",
+    storey: "upper",
+    z0: 3,
+    rooms: [],
+  };
+  const groundA = {
+    id: "ground-a",
+    label: "Térreo frente",
+    storey: "ground",
+    z0: 0,
+    rooms: [],
+  };
+  const groundB = {
+    id: "ground-b",
+    label: "Térreo fundos",
+    storey: "ground",
+    z0: 0,
+    rooms: [],
+  };
+  const reference = {
+    area: () => 12,
+    x0: () => 0,
+    y0: () => 0,
+    w: () => 3,
+    l: () => 4,
+  };
+  const communications = [
+    {
+      id: "ground-link",
+      floorId: "ground-b",
+      firstLabel: "Sala",
+      secondLabel: "Varanda",
+      length: 2,
+      orientation: "Norte",
+    },
+    {
+      id: "upper-link",
+      floorId: "upper",
+      firstLabel: "Quarto",
+      secondLabel: "Sacada",
+      length: 1,
+      orientation: "Leste",
+    },
+  ];
+  let output = "";
+  const plan = {
+    currentConfig: { floors: [groundA, groundB, upper] },
+    model: { floors: [groundA, groundB, upper] },
+    currentFloorId: "ground-a",
+    multiFloorMode: true,
+    allRooms: [{ id: "room", label: "Sala", floorId: "ground-a", reference }],
+    allSlabs: [],
+    roomElements: [],
+    roomDefinitions: new Map(),
+    roomReferences: new Map(),
+    allRoofs: [],
+    allStairs: [],
+    independentWalls: new Map(),
+    communicationResults: communications,
+    netRoomAreas: new Map(),
+    headroomResults: new Map(),
+    terrainArea: 0,
+    errors: [],
+    warnings: [],
+    formatMeters: String,
+    getRoomGeometry: () => ({ normalizedParts: [] }),
+    markdownText: (_value) => String(_value ?? ""),
+  };
+  const originalRendered = FloorPlanOpenings.rendered;
+  const originalAscii = FloorPlanAsciiExport.layout;
+  const originalExport = globalThis.FloorPlanExport;
+  try {
+    FloorPlanOpenings.rendered = () => [];
+    FloorPlanAsciiExport.layout = () => "planta";
+    globalThis.FloorPlanExport = {
+      downloadText: (text) => {
+        output = text;
+      },
+    };
+    await FloorPlanTextExport.downloadMarkdown(plan);
+    const groundSection = output.slice(
+      output.indexOf("## 05.1 — Térreo"),
+      output.indexOf("## 05.2 — Superior"),
+    );
+    const upperSection = output.slice(output.indexOf("## 05.2 — Superior"));
+    assert.match(groundSection, /ground-link/);
+    assert.doesNotMatch(groundSection, /upper-link/);
+    assert.match(upperSection, /upper-link/);
+    assert.doesNotMatch(upperSection, /ground-link/);
+  } finally {
+    FloorPlanOpenings.rendered = originalRendered;
+    FloorPlanAsciiExport.layout = originalAscii;
+    globalThis.FloorPlanExport = originalExport;
+  }
+});
+
 test("ASCII combines floors by storey, mirrors the horizontal axis, and hides unused labels", () => {
   const room = (id, floorId, x, unused = false) => ({
     id,
@@ -186,9 +285,7 @@ test("ASCII combines floors by storey, mirrors the horizontal axis, and hides un
     },
     { floorIds: ["front"] },
   );
-  assert.ok(
-    oriented.indexOf("D I R") < oriented.indexOf("E S Q"),
-  );
+  assert.ok(oriented.indexOf("D I R") < oriented.indexOf("E S Q"));
   assert.equal(
     FloorPlanAsciiExport.layout(plan, { floorIds: ["empty"] }),
     "(nenhum cômodo carregado)",

@@ -83,32 +83,36 @@ const FloorPlanProject = {
         config.terrain.grading,
       );
     measure("validação da geometria dos lances", () => {
-    for (const { stair } of model.stairs) {
-      if (
-        !FloorPlanStairPath.isPath(stair) ||
-        plan.invalidRoomIds.has(stair.id)
-      )
-        continue;
-      const flights = plan
-        .getRoomGeometry(stair.id)
-        .normalizedParts.filter((part) => part.kind === "flight");
-      const rises = flights.map(
-        (part) => FloorPlanGeometry.stairSteps(part).rise,
-      );
-      if (rises.some((rise) => Math.abs(rise - rises[0]) > 1e-7))
-        plan.warnings.push({
-          code: "stair-path-risers",
-          path: stair.id,
-          message: `Escada ${stair.id}: os lances têm alturas de espelho diferentes (${flights.map((part, i) => `${part.id}: ${(rises[i] * 100).toFixed(2)} cm`).join("; ")}). Ajuste as cotas ou risers para uniformizar.`,
-        });
-    }
+      for (const { stair } of model.stairs) {
+        if (
+          !FloorPlanStairPath.isPath(stair) ||
+          plan.invalidRoomIds.has(stair.id)
+        )
+          continue;
+        const flights = plan
+          .getRoomGeometry(stair.id)
+          .normalizedParts.filter((part) => part.kind === "flight");
+        const rises = flights.map(
+          (part) => FloorPlanGeometry.stairSteps(part).rise,
+        );
+        if (rises.some((rise) => Math.abs(rise - rises[0]) > 1e-7))
+          plan.warnings.push({
+            code: "stair-path-risers",
+            path: stair.id,
+            message: `Escada ${stair.id}: os lances têm alturas de espelho diferentes (${flights.map((part, i) => `${part.id}: ${(rises[i] * 100).toFixed(2)} cm`).join("; ")}). Ajuste as cotas ou risers para uniformizar.`,
+          });
+      }
     });
-    const floorFeatures = measure("itens, aberturas e zonas", () => new Map(
-      model.floors.map((floor) => [
-        floor,
-        FloorPlanFloorFeatures.prepareFloorFeatures(plan, floor),
-      ]),
-    ));
+    const floorFeatures = measure(
+      "itens, aberturas e zonas",
+      () =>
+        new Map(
+          model.floors.map((floor) => [
+            floor,
+            FloorPlanFloorFeatures.prepareFloorFeatures(plan, floor),
+          ]),
+        ),
+    );
     const floorErrors = new Map(
       [...floorFeatures].map(([floor, features]) => [floor, features.errors]),
     );
@@ -124,18 +128,23 @@ const FloorPlanProject = {
     measure("comunicações entre cômodos", () =>
       FloorPlanCommunications.prepare(plan),
     );
-    const stairParts = measure("coleta das partes de escada", () => [...plan.allRooms, ...(plan.allStairs ?? [])]
-      .filter((room) => !plan.invalidRoomIds.has(room.id))
-      .flatMap((room) => plan.getRoomGeometry(room.id).normalizedParts));
+    const stairParts = measure("coleta das partes de escada", () =>
+      [...plan.allRooms, ...(plan.allStairs ?? [])]
+        .filter((room) => !plan.invalidRoomIds.has(room.id))
+        .flatMap((room) => plan.getRoomGeometry(room.id).normalizedParts),
+    );
     measure("conectividade e zonas de acesso das escadas", () => {
       plan.stairConnectivity = FloorPlanStairConnectivity.analyze(
         stairParts,
         model.floors,
       );
       plan.stairSourceLayers = FloorPlanStairHeadroom.sourceLayers(plan);
-      plan.derivedZones = FloorPlanStairAccess.generate(plan.stairConnectivity, {
-        depth: config.stair_access_depth ?? 1.2,
-      });
+      plan.derivedZones = FloorPlanStairAccess.generate(
+        plan.stairConnectivity,
+        {
+          depth: config.stair_access_depth ?? 1.2,
+        },
+      );
     });
     const overheadSurfaces = measure("coleta de superfícies superiores", () => [
       ...FloorPlanRoofGeometry.intersectingSurfaces(plan),
@@ -198,7 +207,10 @@ const FloorPlanProject = {
     console.info(
       `[floor-plan timing] análise de pé-direito sob demanda: ${duration.toFixed(2)} ms`,
     );
-    window.FloorPlanSession?.record?.("análise de pé-direito sob demanda", duration);
+    window.FloorPlanSession?.record?.(
+      "análise de pé-direito sob demanda",
+      duration,
+    );
     return plan.headroomResults;
   },
 

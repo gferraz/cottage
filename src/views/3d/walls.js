@@ -212,7 +212,10 @@ const FloorPlan3DWalls = {
     const cuts = [
       ...new Set([0, length, ...holes.flatMap((hole) => [hole.x0, hole.x1])]),
     ].sort((a, b) => a - b);
-    const solidHeight = Math.max(height, ...(wall.solids ?? []).flat(2).map((point) => point[2] - z0));
+    const solidHeight = Math.max(
+      height,
+      ...(wall.solids ?? []).flat(2).map((point) => point[2] - z0),
+    );
     const vertices = [];
     const wallSolids = [];
     const slabVertices = new Map();
@@ -234,21 +237,26 @@ const FloorPlan3DWalls = {
         const uy = diagonal ? Math.sin(angle) : Number(!alongX);
         const origin = diagonal
           ? wall.from[0] * ux + wall.from[1] * uy
-          : alongX ? x0 : y0;
+          : alongX
+            ? x0
+            : y0;
         const planes = [
           [-ux, -uy, 0, origin + start],
           [ux, uy, 0, -origin - end],
           [0, 0, -1, z0 + low],
           [0, 0, 1, -z0 - high],
         ];
-        const solids = (wall.solids ?? []).map((solid) =>
-          planes.reduce(
-            (piece, plane) => piece.length
-              ? FloorPlanWallGeometry.clipSolid(piece, plane)
-              : piece,
-            solid,
-          ),
-        ).filter((solid) => solid.length);
+        const solids = (wall.solids ?? [])
+          .map((solid) =>
+            planes.reduce(
+              (piece, plane) =>
+                piece.length
+                  ? FloorPlanWallGeometry.clipSolid(piece, plane)
+                  : piece,
+              solid,
+            ),
+          )
+          .filter((solid) => solid.length);
         const visibleSolids =
           wall.base === "terrain"
             ? solids.flatMap((solid) =>

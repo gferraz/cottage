@@ -310,12 +310,20 @@ const FloorPlanWallGeometry = {
     return roofOnly ? result : [...result, ...uncovered];
   },
 
-  automaticWallSolids(makeFaces, nominalTop, limits, thickness, basePlane, roofs = []) {
+  automaticWallSolids(
+    makeFaces,
+    nominalTop,
+    limits,
+    thickness,
+    basePlane,
+    roofs = [],
+  ) {
     const nominal = makeFaces(nominalTop);
     const vertices = nominal.flat();
-    const overlapsWall = (limit) => limit.bounds.every(
-      ([a, b, c, d]) => vertices.some(([x, y, z]) => a * x + b * y + c * z + d <= 1e-8),
-    );
+    const overlapsWall = (limit) =>
+      limit.bounds.every(([a, b, c, d]) =>
+        vertices.some(([x, y, z]) => a * x + b * y + c * z + d <= 1e-8),
+      );
     const overheadLimits = limits
       .map((limit) => this.wallContactLimit(limit, nominal, thickness))
       .filter(overlapsWall);
@@ -326,13 +334,23 @@ const FloorPlanWallGeometry = {
 
     const top = Math.max(nominalTop, ...candidates.map((limit) => limit.peakZ));
     const covered = this.roofSolids(makeFaces(top), candidates, true);
-    const uncovered = this.roofSolids(nominal, candidates.map((limit) => ({
-      bounds: limit.bounds,
-      slopes: [[0, 0, 1, Number.MAX_SAFE_INTEGER]],
-    })));
+    const uncovered = this.roofSolids(
+      nominal,
+      candidates.map((limit) => ({
+        bounds: limit.bounds,
+        slopes: [[0, 0, 1, Number.MAX_SAFE_INTEGER]],
+      })),
+    );
     // Intersect with the union below the roofs before applying separate solids.
     return [...covered, ...uncovered].flatMap((solid) =>
-      this.wallSolids(solid, overheadRoofs, false, overheadLimits, thickness, basePlane),
+      this.wallSolids(
+        solid,
+        overheadRoofs,
+        false,
+        overheadLimits,
+        thickness,
+        basePlane,
+      ),
     );
   },
 
@@ -569,15 +587,22 @@ const FloorPlanWallGeometry = {
         z === baseStart && x === length ? baseEnd : z,
       ]),
     );
-    const solids = preparedSolids ?? this.wallSolids(
-      faces,
-      this.roofLimitsForWall(roofs, { sourceRoomIds }),
-      roofOnly,
-      undersideLimits,
-      thickness,
-      basePlane,
+    const solids =
+      preparedSolids ??
+      this.wallSolids(
+        faces,
+        this.roofLimitsForWall(roofs, { sourceRoomIds }),
+        roofOnly,
+        undersideLimits,
+        thickness,
+        basePlane,
+      );
+    return this.projectWallSolids(
+      solids,
+      side,
+      terrainReference,
+      terrainOffset,
     );
-    return this.projectWallSolids(solids, side, terrainReference, terrainOffset);
   },
 
   projectWallSolids(solids, side, terrainReference, terrainOffset) {

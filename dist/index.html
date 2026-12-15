@@ -2925,6 +2925,22 @@ body:has(.hide-headroom) #comfort-legend {
         <button id="download-dxf" type="button">↓ DXF</button>
       </fieldset>
     </nav>
+    <script>
+      document.querySelector(".project-navigation")?.addEventListener("click", (event) => {
+        const link = event.target.closest("a[href^='#']");
+        if (!link) return;
+        const target = document.querySelector(link.getAttribute("href"));
+        const accordion = target?.closest("details");
+        if (accordion) accordion.open = true;
+      });
+      const openHashTarget = () => {
+        const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        const accordion = target?.closest("details");
+        if (accordion) accordion.open = true;
+      };
+      window.addEventListener("hashchange", openHashTarget);
+      openHashTarget();
+    </script>
     <div class="plan-controls">
       <fieldset class="floor-selector" id="floor-selector" hidden>
         <legend>Visibilidade:</legend>
@@ -9521,14 +9537,8 @@ window.FloorPlanFacadeGeometry = FloorPlanFacadeGeometry;
 
 const FloorPlanFacadeElevation = {
   render(plan, facade, index, context) {
-    const {
-      svgNamespace,
-      scale,
-      stairs,
-      rooms,
-      floorHeight,
-      roofSurfaces,
-    } = context;
+    const { svgNamespace, scale, stairs, rooms, floorHeight, roofSurfaces } =
+      context;
 
     const direction = facade.direction || "front";
     const side = ["left", "right"].includes(direction);
@@ -10528,14 +10538,22 @@ const FloorPlanFacadeElevation = {
       const roomId = String(room.dataset.id || "");
       const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
         candidate.sourceSides?.some(
-          (source) => source.roomId === roomId &&
+          (source) =>
+            source.roomId === roomId &&
             source.side === facadeWall &&
             (compoundPart ? source.partId === geometry.id : !source.partId),
         ),
       );
       const polygons = wall?.solids
         ? FloorPlanWallGeometry.projectWallSolids(wall.solids, side)
-        : [[[start, base], [end, base], [end, top], [start, top]]];
+        : [
+            [
+              [start, base],
+              [end, base],
+              [end, top],
+              [start, top],
+            ],
+          ];
       const path = polygons
         .map(
           (polygon) =>
@@ -10734,7 +10752,8 @@ const FloorPlanFacadeElevation = {
       )
       .forEach(({ wall, depth, segmentIndex }) => {
         const solids = wall.geometryParts
-          ? wall.geometryParts.find((part) => part.pathSegment === segmentIndex)?.solids
+          ? wall.geometryParts.find((part) => part.pathSegment === segmentIndex)
+              ?.solids
           : wall.solids;
         const polygons = FloorPlanWallGeometry.projectWallSolids(
           solids ?? [],
@@ -10811,19 +10830,37 @@ const FloorPlanFacadeElevation = {
       const clip = document.createElementNS(svgNamespace, "clipPath");
       clip.id = clipId;
       const clipShape = document.createElementNS(svgNamespace, "path");
-      const openingWall = plan.walls?.get(opening.wallId) ??
-        plan.independentWalls?.get(opening.wallId)?.geometryParts?.find(
-          (part) => part.pathSegment === opening.wallSegment,
-        );
+      const openingWall =
+        plan.walls?.get(opening.wallId) ??
+        plan.independentWalls
+          ?.get(opening.wallId)
+          ?.geometryParts?.find(
+            (part) => part.pathSegment === opening.wallSegment,
+          );
       const openingPolygons = openingWall?.solids
         ? FloorPlanWallGeometry.projectWallSolids(openingWall.solids, side)
-        : [[[start, z0], [start + featureWidth, z0],
-            [start + featureWidth, z0 + height], [start, z0 + height]]];
-      clipShape.setAttribute("d", openingPolygons.map((polygon) =>
-        polygon.map(([coordinate, z], i) =>
-          `${i ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
-        ).join(" ") + " Z",
-      ).join(" "));
+        : [
+            [
+              [start, z0],
+              [start + featureWidth, z0],
+              [start + featureWidth, z0 + height],
+              [start, z0 + height],
+            ],
+          ];
+      clipShape.setAttribute(
+        "d",
+        openingPolygons
+          .map(
+            (polygon) =>
+              polygon
+                .map(
+                  ([coordinate, z], i) =>
+                    `${i ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
+                )
+                .join(" ") + " Z",
+          )
+          .join(" "),
+      );
       clip.append(clipShape);
       svg.append(clip);
       const featureGroup = document.createElementNS(svgNamespace, "g");
@@ -11929,7 +11966,10 @@ const FloorPlan3DWalls = {
     const cuts = [
       ...new Set([0, length, ...holes.flatMap((hole) => [hole.x0, hole.x1])]),
     ].sort((a, b) => a - b);
-    const solidHeight = Math.max(height, ...(wall.solids ?? []).flat(2).map((point) => point[2] - z0));
+    const solidHeight = Math.max(
+      height,
+      ...(wall.solids ?? []).flat(2).map((point) => point[2] - z0),
+    );
     const vertices = [];
     const wallSolids = [];
     const slabVertices = new Map();
@@ -11951,21 +11991,26 @@ const FloorPlan3DWalls = {
         const uy = diagonal ? Math.sin(angle) : Number(!alongX);
         const origin = diagonal
           ? wall.from[0] * ux + wall.from[1] * uy
-          : alongX ? x0 : y0;
+          : alongX
+            ? x0
+            : y0;
         const planes = [
           [-ux, -uy, 0, origin + start],
           [ux, uy, 0, -origin - end],
           [0, 0, -1, z0 + low],
           [0, 0, 1, -z0 - high],
         ];
-        const solids = (wall.solids ?? []).map((solid) =>
-          planes.reduce(
-            (piece, plane) => piece.length
-              ? FloorPlanWallGeometry.clipSolid(piece, plane)
-              : piece,
-            solid,
-          ),
-        ).filter((solid) => solid.length);
+        const solids = (wall.solids ?? [])
+          .map((solid) =>
+            planes.reduce(
+              (piece, plane) =>
+                piece.length
+                  ? FloorPlanWallGeometry.clipSolid(piece, plane)
+                  : piece,
+              solid,
+            ),
+          )
+          .filter((solid) => solid.length);
         const visibleSolids =
           wall.base === "terrain"
             ? solids.flatMap((solid) =>
@@ -14868,7 +14913,12 @@ const FloorPlanHeadroomAnalysis = {
         );
       })
       .map((polygon) =>
-        FloorPlanGeometryOperations.clipPolygon(polygon, [0, 0, -1, floorZ + 1e-8]),
+        FloorPlanGeometryOperations.clipPolygon(polygon, [
+          0,
+          0,
+          -1,
+          floorZ + 1e-8,
+        ]),
       )
       .filter((polygon) => this.area(polygon) > 1e-10);
     const ceiling = Math.max(
@@ -14890,7 +14940,13 @@ const FloorPlanHeadroomAnalysis = {
     return { ...prepared, footprints: this.union(footprintPolygons) };
   },
 
-  regionHeightRange(polygons, surfaces, floorZ, prepared = null, onProfile = null) {
+  regionHeightRange(
+    polygons,
+    surfaces,
+    floorZ,
+    prepared = null,
+    onProfile = null,
+  ) {
     const area = polygons.reduce((sum, polygon) => sum + this.area(polygon), 0);
     const parts = polygons.map((polygon) => ({ polygon }));
     const context = prepared ? this.withParts(prepared, parts) : null;
@@ -14966,7 +15022,8 @@ const FloorPlanHeadroomAnalysis = {
     // Use the same intersected underside polygons as the 3D roof. Thickness
     // grows above this reference surface, as in solidSurface(). Retained lower
     // roofs (clip_intersections: false / rake extensions) also limit clearance.
-    const context = prepared ?? this.prepareCalculation(parts, surfaces, floorZ);
+    const context =
+      prepared ?? this.prepareCalculation(parts, surfaces, floorZ);
     return this.calculatePrepared(
       context.overhead,
       floorZ,
@@ -15034,12 +15091,25 @@ const FloorPlanHeadroomAnalysis = {
     });
   },
 
-  heightRange(room, surfaces, deductions, covered, prepared = null, onProfile = null) {
+  heightRange(
+    room,
+    surfaces,
+    deductions,
+    covered,
+    prepared = null,
+    onProfile = null,
+  ) {
     if (covered.area <= 1e-8) return null;
-    const context = prepared ?? this.prepareCalculation(room.parts, surfaces, room.z0);
+    const context =
+      prepared ?? this.prepareCalculation(room.parts, surfaces, room.z0);
     const { ceiling } = context;
     const areaByHeight = new Map();
-    const profile = { requests: 0, calculations: 0, cacheHits: 0, calculationMs: 0 };
+    const profile = {
+      requests: 0,
+      calculations: 0,
+      cacheHits: 0,
+      calculationMs: 0,
+    };
     const areaAt = (height) => {
       profile.requests += 1;
       if (areaByHeight.has(height)) {
@@ -15097,27 +15167,38 @@ const FloorPlanHeadroomAnalysis = {
       }
     };
     const prepared = this.prepareCalculation(room.parts, surfaces, room.z0);
-    const rangeProfile = { requests: 0, calculations: 0, cacheHits: 0, calculationMs: 0 };
+    const rangeProfile = {
+      requests: 0,
+      calculations: 0,
+      cacheHits: 0,
+      calculationMs: 0,
+    };
     const recordRangeProfile = (profile) => {
       for (const key of Object.keys(rangeProfile))
         rangeProfile[key] += profile[key];
     };
-    const areas = measure("faixas de altura", () => this.calculate(
-      room.parts,
-      surfaces,
-      room.z0,
-      deductions,
-      thresholds,
-      prepared,
-    ));
-    const covered = measure("área coberta", () => this.calculate(
-      room.parts,
-      surfaces,
-      room.z0,
-      deductions,
-      [0],
-      prepared,
-    )[0]);
+    const areas = measure("faixas de altura", () =>
+      this.calculate(
+        room.parts,
+        surfaces,
+        room.z0,
+        deductions,
+        thresholds,
+        prepared,
+      ),
+    );
+    const covered = measure(
+      "área coberta",
+      () =>
+        this.calculate(
+          room.parts,
+          surfaces,
+          room.z0,
+          deductions,
+          [0],
+          prepared,
+        )[0],
+    );
     const cumulative = [covered, ...areas];
     const bands = cumulative.map(({ height, polygons }, index) => {
       const region = measure("subtração geométrica das faixas", () => {
@@ -15130,7 +15211,13 @@ const FloorPlanHeadroomAnalysis = {
         region.reduce((sum, polygon) => sum + this.area(polygon), 0),
       );
       const heightRange = measure("intervalo vertical de cada faixa", () =>
-        this.regionHeightRange(region, surfaces, room.z0, prepared, recordRangeProfile),
+        this.regionHeightRange(
+          region,
+          surfaces,
+          room.z0,
+          prepared,
+          recordRangeProfile,
+        ),
       );
       const labelPosition = measure("posição dos rótulos das faixas", () => {
         const largest = region.reduce(
@@ -15148,9 +15235,15 @@ const FloorPlanHeadroomAnalysis = {
       });
       return { height, polygons: region, area, heightRange, labelPosition };
     });
-    const heightRange = measure(
-      "intervalo vertical por busca binária",
-      () => this.heightRange(room, surfaces, deductions, covered, prepared, recordRangeProfile),
+    const heightRange = measure("intervalo vertical por busca binária", () =>
+      this.heightRange(
+        room,
+        surfaces,
+        deductions,
+        covered,
+        prepared,
+        recordRangeProfile,
+      ),
     );
     onMeasure?.("consultas de intervalo vertical", 0, rangeProfile);
     return {
@@ -15372,75 +15465,87 @@ const FloorPlanHeadroom = {
         phaseTimes.set(name, (phaseTimes.get(name) ?? 0) + duration);
       }
     };
-    const rooms = measure("preparo de cômodos e polígonos", () => [...plan.roomDefinitions.entries()]
-      .filter(([id]) => !plan.invalidRoomIds?.has(id))
-      .map(([id, definition]) => {
-        const reference = plan.getRoomGeometry(id);
-        return {
-          id,
-          independentStair: plan.stairDefinitions?.has(id) ?? false,
-          floorId: plan.roomFloorConfigs.get(id)?.id,
-          z0: reference.z0(),
-          overlapTargets: plan.normalizeOverlapTargets(definition.overlaps),
-          parts: reference.normalizedParts.map((part) => ({
-            ...part,
-            overlapTargets: plan.normalizeOverlapTargets(
-              part.overlaps ?? definition.overlaps,
-            ),
-          })),
-        };
-      }));
-    const items = measure("preparo de itens", () => plan.allItems.map((item) => ({
-      x: item.x,
-      y: item.y,
-      w: item.w,
-      l: item.l,
-      floorId: item.floorId,
-      overlapTargets: plan.normalizeOverlapTargets(item.overlaps),
-    })));
+    const rooms = measure("preparo de cômodos e polígonos", () =>
+      [...plan.roomDefinitions.entries()]
+        .filter(([id]) => !plan.invalidRoomIds?.has(id))
+        .map(([id, definition]) => {
+          const reference = plan.getRoomGeometry(id);
+          return {
+            id,
+            independentStair: plan.stairDefinitions?.has(id) ?? false,
+            floorId: plan.roomFloorConfigs.get(id)?.id,
+            z0: reference.z0(),
+            overlapTargets: plan.normalizeOverlapTargets(definition.overlaps),
+            parts: reference.normalizedParts.map((part) => ({
+              ...part,
+              overlapTargets: plan.normalizeOverlapTargets(
+                part.overlaps ?? definition.overlaps,
+              ),
+            })),
+          };
+        }),
+    );
+    const items = measure("preparo de itens", () =>
+      plan.allItems.map((item) => ({
+        x: item.x,
+        y: item.y,
+        w: item.w,
+        l: item.l,
+        floorId: item.floorId,
+        overlapTargets: plan.normalizeOverlapTargets(item.overlaps),
+      })),
+    );
     const surfaces = measure("coleta de telhados, lajes e escadas", () => [
       ...FloorPlanRoofGeometry.intersectingSurfaces(plan),
       ...FloorPlanHeadroomAnalysis.slabSurfaces(plan.allSlabs),
       ...FloorPlanHeadroomAnalysis.stairSurfaces(rooms),
     ]);
-    const results = measure("análise por cômodo", () => new Map(
-      rooms.map((room) => {
-        const deductions = measure("deduções e superfícies por cômodo", () =>
-          FloorPlanRoomArea.deductionsFor(room, rooms, items, {
-            sameFloor: true,
+    const results = measure(
+      "análise por cômodo",
+      () =>
+        new Map(
+          rooms.map((room) => {
+            const deductions = measure(
+              "deduções e superfícies por cômodo",
+              () =>
+                FloorPlanRoomArea.deductionsFor(room, rooms, items, {
+                  sameFloor: true,
+                }),
+            );
+            const overhead = surfaces.filter(
+              (surface) => surface.ownerId !== room.id,
+            );
+            return [
+              room.id,
+              FloorPlanHeadroomAnalysis.analyzeRoom(
+                room,
+                overhead,
+                deductions,
+                this.thresholds,
+                (phase, duration, details) => {
+                  const key = `  ${phase}`;
+                  phaseTimes.set(key, (phaseTimes.get(key) ?? 0) + duration);
+                  if (details) {
+                    const counts = phaseCounts.get(key) ?? {};
+                    for (const [name, value] of Object.entries(details))
+                      counts[name] = (counts[name] ?? 0) + value;
+                    phaseCounts.set(key, counts);
+                  }
+                },
+              ),
+            ];
           }),
-        );
-        const overhead = surfaces.filter((surface) => surface.ownerId !== room.id);
-        return [
-          room.id,
-          FloorPlanHeadroomAnalysis.analyzeRoom(
-            room,
-            overhead,
-            deductions,
-            this.thresholds,
-            (phase, duration, details) => {
-              const key = `  ${phase}`;
-              phaseTimes.set(key, (phaseTimes.get(key) ?? 0) + duration);
-              if (details) {
-                const counts = phaseCounts.get(key) ?? {};
-                for (const [name, value] of Object.entries(details))
-                  counts[name] = (counts[name] ?? 0) + value;
-                phaseCounts.set(key, counts);
-              }
-            },
-          ),
-        ];
-      }),
-    ));
+        ),
+    );
     plan.headroomResults ??= new Map();
     plan.headroomResults.clear();
-    results.forEach((result, id) => plan.headroomResults.set(id, result));
+    results.forEach((result, id) => {
+      plan.headroomResults.set(id, result);
+    });
     for (const [name, duration] of phaseTimes)
       console.info(`[floor-plan headroom] ${name}: ${duration.toFixed(2)} ms`);
     for (const [name, counts] of phaseCounts)
-      console.info(
-        `[floor-plan headroom] ${name}: ${JSON.stringify(counts)}`,
-      );
+      console.info(`[floor-plan headroom] ${name}: ${JSON.stringify(counts)}`);
     return plan.headroomResults;
   },
 };
@@ -15759,12 +15864,20 @@ const FloorPlanWallGeometry = {
     return roofOnly ? result : [...result, ...uncovered];
   },
 
-  automaticWallSolids(makeFaces, nominalTop, limits, thickness, basePlane, roofs = []) {
+  automaticWallSolids(
+    makeFaces,
+    nominalTop,
+    limits,
+    thickness,
+    basePlane,
+    roofs = [],
+  ) {
     const nominal = makeFaces(nominalTop);
     const vertices = nominal.flat();
-    const overlapsWall = (limit) => limit.bounds.every(
-      ([a, b, c, d]) => vertices.some(([x, y, z]) => a * x + b * y + c * z + d <= 1e-8),
-    );
+    const overlapsWall = (limit) =>
+      limit.bounds.every(([a, b, c, d]) =>
+        vertices.some(([x, y, z]) => a * x + b * y + c * z + d <= 1e-8),
+      );
     const overheadLimits = limits
       .map((limit) => this.wallContactLimit(limit, nominal, thickness))
       .filter(overlapsWall);
@@ -15775,13 +15888,23 @@ const FloorPlanWallGeometry = {
 
     const top = Math.max(nominalTop, ...candidates.map((limit) => limit.peakZ));
     const covered = this.roofSolids(makeFaces(top), candidates, true);
-    const uncovered = this.roofSolids(nominal, candidates.map((limit) => ({
-      bounds: limit.bounds,
-      slopes: [[0, 0, 1, Number.MAX_SAFE_INTEGER]],
-    })));
+    const uncovered = this.roofSolids(
+      nominal,
+      candidates.map((limit) => ({
+        bounds: limit.bounds,
+        slopes: [[0, 0, 1, Number.MAX_SAFE_INTEGER]],
+      })),
+    );
     // Intersect with the union below the roofs before applying separate solids.
     return [...covered, ...uncovered].flatMap((solid) =>
-      this.wallSolids(solid, overheadRoofs, false, overheadLimits, thickness, basePlane),
+      this.wallSolids(
+        solid,
+        overheadRoofs,
+        false,
+        overheadLimits,
+        thickness,
+        basePlane,
+      ),
     );
   },
 
@@ -16018,15 +16141,22 @@ const FloorPlanWallGeometry = {
         z === baseStart && x === length ? baseEnd : z,
       ]),
     );
-    const solids = preparedSolids ?? this.wallSolids(
-      faces,
-      this.roofLimitsForWall(roofs, { sourceRoomIds }),
-      roofOnly,
-      undersideLimits,
-      thickness,
-      basePlane,
+    const solids =
+      preparedSolids ??
+      this.wallSolids(
+        faces,
+        this.roofLimitsForWall(roofs, { sourceRoomIds }),
+        roofOnly,
+        undersideLimits,
+        thickness,
+        basePlane,
+      );
+    return this.projectWallSolids(
+      solids,
+      side,
+      terrainReference,
+      terrainOffset,
     );
-    return this.projectWallSolids(solids, side, terrainReference, terrainOffset);
   },
 
   projectWallSolids(solids, side, terrainReference, terrainOffset) {
@@ -16915,15 +17045,17 @@ const FloorPlanWalls = {
   },
 
   limitsAboveBase(limits, baseZ) {
-    return limits.filter((limit) => limit.peakZ > baseZ + 1e-8).map((limit) => ({
-      ...limit,
-      bounds: [
-        ...limit.bounds,
-        ...(limit.z0 >= baseZ - 1e-8 ? [] : limit.slopes).map(([a, b, c, d]) => [
-          a, b, 0, d + c * (baseZ + 1e-8),
-        ]),
-      ],
-    }));
+    return limits
+      .filter((limit) => limit.peakZ > baseZ + 1e-8)
+      .map((limit) => ({
+        ...limit,
+        bounds: [
+          ...limit.bounds,
+          ...(limit.z0 >= baseZ - 1e-8 ? [] : limit.slopes).map(
+            ([a, b, c, d]) => [a, b, 0, d + c * (baseZ + 1e-8)],
+          ),
+        ],
+      }));
   },
 
   independentStairLimits(plan) {
@@ -16932,7 +17064,9 @@ const FloorPlanWalls = {
       if (plan.invalidRoomIds.has(id)) return;
       const parts = FloorPlanStairPath.isPath(definition)
         ? plan.getRoomGeometry(id).normalizedParts
-        : definition.parts?.length ? definition.parts : [definition];
+        : definition.parts?.length
+          ? definition.parts
+          : [definition];
       for (const part of parts) {
         if (/\bstair-(flight|landing)\b/.test(part.classes ?? ""))
           ids.push(part.id ?? id);
@@ -17263,12 +17397,20 @@ const FloorPlanWalls = {
           FloorPlanWallGeometry.boxFaces(x0, y0, z0, x1, y1, top);
         wall.solids = wall.automaticTop
           ? FloorPlanWallGeometry.automaticWallSolids(
-              makeFaces, z1, wall.undersideLimits,
-              wall.thickness, wall.basePlane, automaticRoofs,
+              makeFaces,
+              z1,
+              wall.undersideLimits,
+              wall.thickness,
+              wall.basePlane,
+              automaticRoofs,
             )
           : FloorPlanWallGeometry.wallSolids(
-              makeFaces(z1), roofs, wall.roofOnly, wall.undersideLimits,
-              wall.thickness, wall.basePlane,
+              makeFaces(z1),
+              roofs,
+              wall.roofOnly,
+              wall.undersideLimits,
+              wall.thickness,
+              wall.basePlane,
             );
       }
       wall.touchedRoomIds = roomVolumes
@@ -17448,12 +17590,16 @@ const FloorPlanWalls = {
           );
         }
         const automaticTop = definition.top === undefined;
-        const defaultFloor = floors.find((floor) => floor.id === scopeFields.scopeFloorId) ??
-          floors.find((floor) => Math.abs(Number(floor.z0 ?? 0) - baseZ) < 1e-8) ??
+        const defaultFloor =
+          floors.find((floor) => floor.id === scopeFields.scopeFloorId) ??
+          floors.find(
+            (floor) => Math.abs(Number(floor.z0 ?? 0) - baseZ) < 1e-8,
+          ) ??
           floors[0];
-        const defaultTop = automaticTop && base === "level"
-          ? baseZ + Number(defaultFloor.h ?? 0)
-          : groundLevel;
+        const defaultTop =
+          automaticTop && base === "level"
+            ? baseZ + Number(defaultFloor.h ?? 0)
+            : groundLevel;
         const topZ = roofOnly
           ? Math.max(...roofLimits.map((roof) => roof.peakZ))
           : plan.resolve(
@@ -17545,12 +17691,14 @@ const FloorPlanWalls = {
         const automaticLimits = automaticTop
           ? [
               ...this.limitsAboveBase(
-                stairLimits ??= this.independentStairLimits(plan),
+                stairLimits || this.independentStairLimits(plan),
                 baseZ,
               ),
               ...this.overheadSlabLimits(plan, floors, baseZ),
             ]
           : [];
+        if (automaticTop && stairLimits === null)
+          stairLimits = this.independentStairLimits(plan);
         wall.geometryParts = this.geometryParts(wall).map((part) => {
           const [x, y] = part.from;
           const dx = part.to[0] - x;
@@ -17558,19 +17706,36 @@ const FloorPlanWalls = {
           const length = Math.hypot(dx, dy);
           const ux = dx / length;
           const uy = dy / length;
-          const makeFaces = (top) => FloorPlanWallGeometry.boxFaces(
-            0, -thickness / 2, part.z0, length, thickness / 2, top,
-          ).map((face) => face.map(([along, across, z]) => [
-            x + ux * along - uy * across,
-            y + uy * along + ux * across,
-            z,
-          ]));
+          const makeFaces = (top) =>
+            FloorPlanWallGeometry.boxFaces(
+              0,
+              -thickness / 2,
+              part.z0,
+              length,
+              thickness / 2,
+              top,
+            ).map((face) =>
+              face.map(([along, across, z]) => [
+                x + ux * along - uy * across,
+                y + uy * along + ux * across,
+                z,
+              ]),
+            );
           const solids = automaticTop
             ? FloorPlanWallGeometry.automaticWallSolids(
-                makeFaces, part.z1, automaticLimits, thickness, undefined, automaticRoofs,
+                makeFaces,
+                part.z1,
+                automaticLimits,
+                thickness,
+                undefined,
+                automaticRoofs,
               )
             : FloorPlanWallGeometry.wallSolids(
-                makeFaces(part.z1), roofLimits, roofOnly, undersideLimits, thickness,
+                makeFaces(part.z1),
+                roofLimits,
+                roofOnly,
+                undersideLimits,
+                thickness,
               );
           return { ...part, ...scopeFields, roofOnly, undersideLimits, solids };
         });
@@ -19482,8 +19647,13 @@ const FloorPlanVisibilityControls = {
             plan.updateLayerVisibility();
             plan.updateSummary();
             const duration = performance.now() - startedAt;
-            window.FloorPlanSession?.record?.("renderização das faixas de alturas", duration);
-            console.info(`[floor-plan timing] renderização das faixas de alturas: ${duration.toFixed(2)} ms`);
+            window.FloorPlanSession?.record?.(
+              "renderização das faixas de alturas",
+              duration,
+            );
+            console.info(
+              `[floor-plan timing] renderização das faixas de alturas: ${duration.toFixed(2)} ms`,
+            );
             plan.root.classList.remove("hide-headroom");
           } catch (error) {
             plan.headroomSwitch.checked = false;
@@ -21288,22 +21458,38 @@ const FloorPlanTextExport = {
       other: "Outros",
     };
     const roomTypeCounts = new Map();
-    floors.forEach((floor) =>
+    floors.forEach((floor) => {
       (floor.rooms ?? []).forEach((room) => {
         if (
-          !room.id || room.unused === true || room.type === "bay-window" ||
+          !room.id ||
+          room.unused === true ||
+          room.type === "bay-window" ||
           plan.roomDefinitions.get(room.id) !== room ||
-          String(room.classes ?? "").split(/\s+/).includes("stair-flight")
-        ) return;
-        const type = String(room.type ?? "").trim().toLowerCase();
+          String(room.classes ?? "")
+            .split(/\s+/)
+            .includes("stair-flight")
+        )
+          return;
+        const type = String(room.type ?? "")
+          .trim()
+          .toLowerCase();
         roomTypeCounts.set(type, (roomTypeCounts.get(type) ?? 0) + 1);
-      }),
-    );
+      });
+    });
     if (roomTypeCounts.size) {
       lines.push("", "### Programa de cômodos", "");
       [...roomTypeCounts.entries()]
-        .sort((a, b) => (roomTypeLabels[a[0]] ?? a[0] ?? "Sem tipo").localeCompare(roomTypeLabels[b[0]] ?? b[0] ?? "Sem tipo", "pt-BR"))
-        .forEach(([type, count]) => lines.push(`- ${plan.markdownText(roomTypeLabels[type] ?? (type || "Sem tipo"))}: ${String(count).padStart(2, "0")}`));
+        .sort((a, b) =>
+          (roomTypeLabels[a[0]] ?? a[0] ?? "Sem tipo").localeCompare(
+            roomTypeLabels[b[0]] ?? b[0] ?? "Sem tipo",
+            "pt-BR",
+          ),
+        )
+        .forEach(([type, count]) => {
+          lines.push(
+            `- ${plan.markdownText(roomTypeLabels[type] ?? (type || "Sem tipo"))}: ${String(count).padStart(2, "0")}`,
+          );
+        });
     }
     const asciiByStorey = storeys.map((storey) => ({
       label: storey.label,
@@ -21372,23 +21558,23 @@ const FloorPlanTextExport = {
 
     storeys.forEach((floor, floorIndex) => {
       const floorName = floor.label || `Pavimento ${floorIndex + 1}`;
-      const floorRooms = rooms.filter(
-        (entry) => floor.floorIds.includes(entry.floorId ?? null),
+      const floorRooms = rooms.filter((entry) =>
+        floor.floorIds.includes(entry.floorId ?? null),
       );
-      const floorOpenings = openings.filter(
-        (opening) => floor.floorIds.includes(opening.floorId ?? null),
+      const floorOpenings = openings.filter((opening) =>
+        floor.floorIds.includes(opening.floorId ?? null),
       );
-      const floorWindows = windows.filter(
-        (window) => floor.floorIds.includes(window.floorId ?? null),
+      const floorWindows = windows.filter((window) =>
+        floor.floorIds.includes(window.floorId ?? null),
       );
-      const floorRoofs = roofs.filter(
-        (roof) => floor.floorIds.includes(roof.floorId ?? null),
+      const floorRoofs = roofs.filter((roof) =>
+        floor.floorIds.includes(roof.floorId ?? null),
       );
-      const floorWalls = independentWalls.filter(
-        (wall) =>
-          floor.floorIds.includes(
-            floors[FloorPlanModel.independentWallFloorIndex(wall, floors)]?.id ?? null,
-          ),
+      const floorWalls = independentWalls.filter((wall) =>
+        floor.floorIds.includes(
+          floors[FloorPlanModel.independentWallFloorIndex(wall, floors)]?.id ??
+            null,
+        ),
       );
 
       lines.push(
@@ -21450,8 +21636,8 @@ const FloorPlanTextExport = {
       this.appendStairTable(
         plan,
         lines,
-        (plan.allStairs ?? []).filter(
-          (entry) => floor.floorIds.includes(entry.floorId ?? null),
+        (plan.allStairs ?? []).filter((entry) =>
+          floor.floorIds.includes(entry.floorId ?? null),
         ),
       );
       appendIndependentWalls(floorWalls);
@@ -21466,8 +21652,8 @@ const FloorPlanTextExport = {
       );
 
       const floorCommunications = plan.communicationResults
-        ? plan.communicationResults.filter(
-            (entry) => (entry.floorId ?? null) === (floor.id ?? null),
+        ? plan.communicationResults.filter((entry) =>
+            floor.floorIds.includes(entry.floorId ?? null),
           )
         : FloorPlanCommunications.fromReferences(
             plan,
@@ -25479,32 +25665,36 @@ const FloorPlanProject = {
         config.terrain.grading,
       );
     measure("validação da geometria dos lances", () => {
-    for (const { stair } of model.stairs) {
-      if (
-        !FloorPlanStairPath.isPath(stair) ||
-        plan.invalidRoomIds.has(stair.id)
-      )
-        continue;
-      const flights = plan
-        .getRoomGeometry(stair.id)
-        .normalizedParts.filter((part) => part.kind === "flight");
-      const rises = flights.map(
-        (part) => FloorPlanGeometry.stairSteps(part).rise,
-      );
-      if (rises.some((rise) => Math.abs(rise - rises[0]) > 1e-7))
-        plan.warnings.push({
-          code: "stair-path-risers",
-          path: stair.id,
-          message: `Escada ${stair.id}: os lances têm alturas de espelho diferentes (${flights.map((part, i) => `${part.id}: ${(rises[i] * 100).toFixed(2)} cm`).join("; ")}). Ajuste as cotas ou risers para uniformizar.`,
-        });
-    }
+      for (const { stair } of model.stairs) {
+        if (
+          !FloorPlanStairPath.isPath(stair) ||
+          plan.invalidRoomIds.has(stair.id)
+        )
+          continue;
+        const flights = plan
+          .getRoomGeometry(stair.id)
+          .normalizedParts.filter((part) => part.kind === "flight");
+        const rises = flights.map(
+          (part) => FloorPlanGeometry.stairSteps(part).rise,
+        );
+        if (rises.some((rise) => Math.abs(rise - rises[0]) > 1e-7))
+          plan.warnings.push({
+            code: "stair-path-risers",
+            path: stair.id,
+            message: `Escada ${stair.id}: os lances têm alturas de espelho diferentes (${flights.map((part, i) => `${part.id}: ${(rises[i] * 100).toFixed(2)} cm`).join("; ")}). Ajuste as cotas ou risers para uniformizar.`,
+          });
+      }
     });
-    const floorFeatures = measure("itens, aberturas e zonas", () => new Map(
-      model.floors.map((floor) => [
-        floor,
-        FloorPlanFloorFeatures.prepareFloorFeatures(plan, floor),
-      ]),
-    ));
+    const floorFeatures = measure(
+      "itens, aberturas e zonas",
+      () =>
+        new Map(
+          model.floors.map((floor) => [
+            floor,
+            FloorPlanFloorFeatures.prepareFloorFeatures(plan, floor),
+          ]),
+        ),
+    );
     const floorErrors = new Map(
       [...floorFeatures].map(([floor, features]) => [floor, features.errors]),
     );
@@ -25520,18 +25710,23 @@ const FloorPlanProject = {
     measure("comunicações entre cômodos", () =>
       FloorPlanCommunications.prepare(plan),
     );
-    const stairParts = measure("coleta das partes de escada", () => [...plan.allRooms, ...(plan.allStairs ?? [])]
-      .filter((room) => !plan.invalidRoomIds.has(room.id))
-      .flatMap((room) => plan.getRoomGeometry(room.id).normalizedParts));
+    const stairParts = measure("coleta das partes de escada", () =>
+      [...plan.allRooms, ...(plan.allStairs ?? [])]
+        .filter((room) => !plan.invalidRoomIds.has(room.id))
+        .flatMap((room) => plan.getRoomGeometry(room.id).normalizedParts),
+    );
     measure("conectividade e zonas de acesso das escadas", () => {
       plan.stairConnectivity = FloorPlanStairConnectivity.analyze(
         stairParts,
         model.floors,
       );
       plan.stairSourceLayers = FloorPlanStairHeadroom.sourceLayers(plan);
-      plan.derivedZones = FloorPlanStairAccess.generate(plan.stairConnectivity, {
-        depth: config.stair_access_depth ?? 1.2,
-      });
+      plan.derivedZones = FloorPlanStairAccess.generate(
+        plan.stairConnectivity,
+        {
+          depth: config.stair_access_depth ?? 1.2,
+        },
+      );
     });
     const overheadSurfaces = measure("coleta de superfícies superiores", () => [
       ...FloorPlanRoofGeometry.intersectingSurfaces(plan),
@@ -25594,7 +25789,10 @@ const FloorPlanProject = {
     console.info(
       `[floor-plan timing] análise de pé-direito sob demanda: ${duration.toFixed(2)} ms`,
     );
-    window.FloorPlanSession?.record?.("análise de pé-direito sob demanda", duration);
+    window.FloorPlanSession?.record?.(
+      "análise de pé-direito sob demanda",
+      duration,
+    );
     return plan.headroomResults;
   },
 
@@ -26655,84 +26853,92 @@ const FloorPlanSession = {
       throw new Error("floor.z0 precisa ser numérico");
     }
     this.measure("controles e metadados", () => {
-    plan.renderVisibilityOptions();
-    const title = config.title || "Estudo da planta";
-    if (plan.titleElement) plan.titleElement.textContent = title;
-    if (typeof document !== "undefined") document.title = title;
-    document.querySelector("#project-overview")?.removeAttribute("hidden");
+      plan.renderVisibilityOptions();
+      const title = config.title || "Estudo da planta";
+      if (plan.titleElement) plan.titleElement.textContent = title;
+      if (typeof document !== "undefined") document.title = title;
+      document.querySelector("#project-overview")?.removeAttribute("hidden");
     });
     this.measure("limpeza e restauração", () => {
-    plan.clearView();
-    FloorPlanProject.restoreReferences(plan);
-    plan.errors = [
-      ...plan.preparedProject.errors,
-      ...plan
-        .visibleFloors()
-        .filter((floor) => floor !== floorConfig)
-        .flatMap((floor) => plan.preparedProject.floorErrors.get(floor) ?? []),
-    ];
-    plan.warnings = plan.preparedProject.warnings;
-    plan.hiddenSlabs ??= new Set();
-    FloorPlanSlabs.updateList(plan);
+      plan.clearView();
+      FloorPlanProject.restoreReferences(plan);
+      plan.errors = [
+        ...plan.preparedProject.errors,
+        ...plan
+          .visibleFloors()
+          .filter((floor) => floor !== floorConfig)
+          .flatMap(
+            (floor) => plan.preparedProject.floorErrors.get(floor) ?? [],
+          ),
+      ];
+      plan.warnings = plan.preparedProject.warnings;
+      plan.hiddenSlabs ??= new Set();
+      FloorPlanSlabs.updateList(plan);
     });
-    this.measure("terreno e planta baixa (cômodos, paredes, itens e aberturas)", () => {
-    try {
-      plan.renderTerrain(config.terrain);
-    } catch (error) {
-      plan.errors.push({ category: "presentation", message: error.message });
-    }
-    plan.renderPlanFloors(config, floorConfig);
-    if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
-    FloorPlanStairAccessView.render(plan);
-    plan.updateLayerVisibility();
-    plan.renderMultiFloorUnderlay(floorConfig);
-    });
-    this.measure("caminhos, telhados, pé-direito, guias e fachadas 2D", () => {
-    try {
-      plan.applyBuildingPlacement(config.building);
-    } catch (error) {
-      plan.errors.push({ category: "presentation", message: error.message });
-    }
-    FloorPlanPathView.render(plan);
-    const visibleRoofs = plan.allRoofs;
-    plan.renderRoofs(visibleRoofs);
-    if (plan.heightAnalysisReady) {
-      FloorPlanHeadroomView.render(plan);
-      FloorPlanStairHeadroomView.renderOutlines(plan);
-    }
-    if (plan.roofSwitch) {
-      const hasRoofs = plan.allRoofs.length > 0;
-      plan.roofSwitch.hidden = !hasRoofs;
-      plan.roofSwitch.checked = plan.showRoofs;
-      plan.roofSwitch.indeterminate =
-        plan.showRoofs &&
-        plan.allRoofs.some((roof) => plan.hiddenRoofs?.has(roof.id));
-      plan.roofSwitch
-        .closest(".visibility-switch")
-        ?.toggleAttribute("hidden", !hasRoofs);
-    }
-    plan.updateRoofVisibility();
-    plan.renderGuides(
-      plan.showAllFloors && config.floors
-        ? [
-            ...(config.guides ?? []),
-            ...plan.visibleFloors().flatMap((floor) => floor.guides ?? []),
-          ]
-        : plan.visibleGuides(config, floorConfig),
+    this.measure(
+      "terreno e planta baixa (cômodos, paredes, itens e aberturas)",
+      () => {
+        try {
+          plan.renderTerrain(config.terrain);
+        } catch (error) {
+          plan.errors.push({
+            category: "presentation",
+            message: error.message,
+          });
+        }
+        plan.renderPlanFloors(config, floorConfig);
+        if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
+        FloorPlanStairAccessView.render(plan);
+        plan.updateLayerVisibility();
+        plan.renderMultiFloorUnderlay(floorConfig);
+      },
     );
-    const defaultFacades = [
-      { id: "front", label: "Fachada frontal", direction: "front" },
-      { id: "rear", label: "Fachada posterior", direction: "rear" },
-      { id: "left", label: "Fachada lateral esquerda", direction: "left" },
-      { id: "right", label: "Fachada lateral direita", direction: "right" },
-    ];
-    const facades = config.facades ?? defaultFacades;
-    plan.renderFacades(facades);
-    plan.observeFacade3D();
+    this.measure("caminhos, telhados, pé-direito, guias e fachadas 2D", () => {
+      try {
+        plan.applyBuildingPlacement(config.building);
+      } catch (error) {
+        plan.errors.push({ category: "presentation", message: error.message });
+      }
+      FloorPlanPathView.render(plan);
+      const visibleRoofs = plan.allRoofs;
+      plan.renderRoofs(visibleRoofs);
+      if (plan.heightAnalysisReady) {
+        FloorPlanHeadroomView.render(plan);
+        FloorPlanStairHeadroomView.renderOutlines(plan);
+      }
+      if (plan.roofSwitch) {
+        const hasRoofs = plan.allRoofs.length > 0;
+        plan.roofSwitch.hidden = !hasRoofs;
+        plan.roofSwitch.checked = plan.showRoofs;
+        plan.roofSwitch.indeterminate =
+          plan.showRoofs &&
+          plan.allRoofs.some((roof) => plan.hiddenRoofs?.has(roof.id));
+        plan.roofSwitch
+          .closest(".visibility-switch")
+          ?.toggleAttribute("hidden", !hasRoofs);
+      }
+      plan.updateRoofVisibility();
+      plan.renderGuides(
+        plan.showAllFloors && config.floors
+          ? [
+              ...(config.guides ?? []),
+              ...plan.visibleFloors().flatMap((floor) => floor.guides ?? []),
+            ]
+          : plan.visibleGuides(config, floorConfig),
+      );
+      const defaultFacades = [
+        { id: "front", label: "Fachada frontal", direction: "front" },
+        { id: "rear", label: "Fachada posterior", direction: "rear" },
+        { id: "left", label: "Fachada lateral esquerda", direction: "left" },
+        { id: "right", label: "Fachada lateral direita", direction: "right" },
+      ];
+      const facades = config.facades ?? defaultFacades;
+      plan.renderFacades(facades);
+      plan.observeFacade3D();
     });
     this.measure("resumo e quadro técnico", () => {
-    plan.updateSummary();
-    FloorPlanExportControls.setVisible(plan, true);
+      plan.updateSummary();
+      FloorPlanExportControls.setVisible(plan, true);
     });
     return plan;
   },

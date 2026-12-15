@@ -175,84 +175,92 @@ const FloorPlanSession = {
       throw new Error("floor.z0 precisa ser numérico");
     }
     this.measure("controles e metadados", () => {
-    plan.renderVisibilityOptions();
-    const title = config.title || "Estudo da planta";
-    if (plan.titleElement) plan.titleElement.textContent = title;
-    if (typeof document !== "undefined") document.title = title;
-    document.querySelector("#project-overview")?.removeAttribute("hidden");
+      plan.renderVisibilityOptions();
+      const title = config.title || "Estudo da planta";
+      if (plan.titleElement) plan.titleElement.textContent = title;
+      if (typeof document !== "undefined") document.title = title;
+      document.querySelector("#project-overview")?.removeAttribute("hidden");
     });
     this.measure("limpeza e restauração", () => {
-    plan.clearView();
-    FloorPlanProject.restoreReferences(plan);
-    plan.errors = [
-      ...plan.preparedProject.errors,
-      ...plan
-        .visibleFloors()
-        .filter((floor) => floor !== floorConfig)
-        .flatMap((floor) => plan.preparedProject.floorErrors.get(floor) ?? []),
-    ];
-    plan.warnings = plan.preparedProject.warnings;
-    plan.hiddenSlabs ??= new Set();
-    FloorPlanSlabs.updateList(plan);
+      plan.clearView();
+      FloorPlanProject.restoreReferences(plan);
+      plan.errors = [
+        ...plan.preparedProject.errors,
+        ...plan
+          .visibleFloors()
+          .filter((floor) => floor !== floorConfig)
+          .flatMap(
+            (floor) => plan.preparedProject.floorErrors.get(floor) ?? [],
+          ),
+      ];
+      plan.warnings = plan.preparedProject.warnings;
+      plan.hiddenSlabs ??= new Set();
+      FloorPlanSlabs.updateList(plan);
     });
-    this.measure("terreno e planta baixa (cômodos, paredes, itens e aberturas)", () => {
-    try {
-      plan.renderTerrain(config.terrain);
-    } catch (error) {
-      plan.errors.push({ category: "presentation", message: error.message });
-    }
-    plan.renderPlanFloors(config, floorConfig);
-    if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
-    FloorPlanStairAccessView.render(plan);
-    plan.updateLayerVisibility();
-    plan.renderMultiFloorUnderlay(floorConfig);
-    });
-    this.measure("caminhos, telhados, pé-direito, guias e fachadas 2D", () => {
-    try {
-      plan.applyBuildingPlacement(config.building);
-    } catch (error) {
-      plan.errors.push({ category: "presentation", message: error.message });
-    }
-    FloorPlanPathView.render(plan);
-    const visibleRoofs = plan.allRoofs;
-    plan.renderRoofs(visibleRoofs);
-    if (plan.heightAnalysisReady) {
-      FloorPlanHeadroomView.render(plan);
-      FloorPlanStairHeadroomView.renderOutlines(plan);
-    }
-    if (plan.roofSwitch) {
-      const hasRoofs = plan.allRoofs.length > 0;
-      plan.roofSwitch.hidden = !hasRoofs;
-      plan.roofSwitch.checked = plan.showRoofs;
-      plan.roofSwitch.indeterminate =
-        plan.showRoofs &&
-        plan.allRoofs.some((roof) => plan.hiddenRoofs?.has(roof.id));
-      plan.roofSwitch
-        .closest(".visibility-switch")
-        ?.toggleAttribute("hidden", !hasRoofs);
-    }
-    plan.updateRoofVisibility();
-    plan.renderGuides(
-      plan.showAllFloors && config.floors
-        ? [
-            ...(config.guides ?? []),
-            ...plan.visibleFloors().flatMap((floor) => floor.guides ?? []),
-          ]
-        : plan.visibleGuides(config, floorConfig),
+    this.measure(
+      "terreno e planta baixa (cômodos, paredes, itens e aberturas)",
+      () => {
+        try {
+          plan.renderTerrain(config.terrain);
+        } catch (error) {
+          plan.errors.push({
+            category: "presentation",
+            message: error.message,
+          });
+        }
+        plan.renderPlanFloors(config, floorConfig);
+        if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
+        FloorPlanStairAccessView.render(plan);
+        plan.updateLayerVisibility();
+        plan.renderMultiFloorUnderlay(floorConfig);
+      },
     );
-    const defaultFacades = [
-      { id: "front", label: "Fachada frontal", direction: "front" },
-      { id: "rear", label: "Fachada posterior", direction: "rear" },
-      { id: "left", label: "Fachada lateral esquerda", direction: "left" },
-      { id: "right", label: "Fachada lateral direita", direction: "right" },
-    ];
-    const facades = config.facades ?? defaultFacades;
-    plan.renderFacades(facades);
-    plan.observeFacade3D();
+    this.measure("caminhos, telhados, pé-direito, guias e fachadas 2D", () => {
+      try {
+        plan.applyBuildingPlacement(config.building);
+      } catch (error) {
+        plan.errors.push({ category: "presentation", message: error.message });
+      }
+      FloorPlanPathView.render(plan);
+      const visibleRoofs = plan.allRoofs;
+      plan.renderRoofs(visibleRoofs);
+      if (plan.heightAnalysisReady) {
+        FloorPlanHeadroomView.render(plan);
+        FloorPlanStairHeadroomView.renderOutlines(plan);
+      }
+      if (plan.roofSwitch) {
+        const hasRoofs = plan.allRoofs.length > 0;
+        plan.roofSwitch.hidden = !hasRoofs;
+        plan.roofSwitch.checked = plan.showRoofs;
+        plan.roofSwitch.indeterminate =
+          plan.showRoofs &&
+          plan.allRoofs.some((roof) => plan.hiddenRoofs?.has(roof.id));
+        plan.roofSwitch
+          .closest(".visibility-switch")
+          ?.toggleAttribute("hidden", !hasRoofs);
+      }
+      plan.updateRoofVisibility();
+      plan.renderGuides(
+        plan.showAllFloors && config.floors
+          ? [
+              ...(config.guides ?? []),
+              ...plan.visibleFloors().flatMap((floor) => floor.guides ?? []),
+            ]
+          : plan.visibleGuides(config, floorConfig),
+      );
+      const defaultFacades = [
+        { id: "front", label: "Fachada frontal", direction: "front" },
+        { id: "rear", label: "Fachada posterior", direction: "rear" },
+        { id: "left", label: "Fachada lateral esquerda", direction: "left" },
+        { id: "right", label: "Fachada lateral direita", direction: "right" },
+      ];
+      const facades = config.facades ?? defaultFacades;
+      plan.renderFacades(facades);
+      plan.observeFacade3D();
     });
     this.measure("resumo e quadro técnico", () => {
-    plan.updateSummary();
-    FloorPlanExportControls.setVisible(plan, true);
+      plan.updateSummary();
+      FloorPlanExportControls.setVisible(plan, true);
     });
     return plan;
   },

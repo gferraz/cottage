@@ -1065,7 +1065,9 @@ test("a prepared wall retains its slope, landing cap and uncovered height", () =
         FloorPlanWallGeometry.clipSolid(
           FloorPlanWallGeometry.clipSolid(solid, [0, -1, 0, y - 0.0001]),
           [0, 1, 0, -y],
-        ).flat().map(([, , z]) => z),
+        )
+          .flat()
+          .map(([, , z]) => z),
       ),
     );
   assert.ok(Math.abs(topAt(0.5) - 1.25) < 1e-8);
@@ -1087,10 +1089,16 @@ test("a prepared wall retains its slope, landing cap and uncovered height", () =
     true,
   );
   const vertices = elevation.flat();
-  for (const [y, z] of [[0, 1], [2, 2], [6, 4]]) {
-    assert.ok(vertices.some(([py, pz]) =>
-      Math.abs(py - y) < 1e-8 && Math.abs(pz - z) < 1e-8,
-    ));
+  for (const [y, z] of [
+    [0, 1],
+    [2, 2],
+    [6, 4],
+  ]) {
+    assert.ok(
+      vertices.some(
+        ([py, pz]) => Math.abs(py - y) < 1e-8 && Math.abs(pz - z) < 1e-8,
+      ),
+    );
   }
 });
 
@@ -1111,26 +1119,46 @@ test("independent wall segments are automatically capped under stairs and preser
     coordinate_system: "cartesian",
     z0: 0,
     h: 4,
-    stairs: [{
-      id: "stairs",
-      parts: [
-        stair([0, 0, 1], [1, 2, 2]),
-        { id: "landing", classes: "stair-landing", pos: [0, 2, 2], size: [1, 2, 0] },
-      ],
-    }],
+    stairs: [
+      {
+        id: "stairs",
+        parts: [
+          stair([0, 0, 1], [1, 2, 2]),
+          {
+            id: "landing",
+            classes: "stair-landing",
+            pos: [0, 2, 2],
+            size: [1, 2, 0],
+          },
+        ],
+      },
+    ],
     walls: [
-      { id: "divider", base: 0, path: { points: [[0.5, 0.2], [0.5, 3], [3, 3]] } },
+      {
+        id: "divider",
+        base: 0,
+        path: {
+          points: [
+            [0.5, 0.2],
+            [0.5, 3],
+            [3, 3],
+          ],
+        },
+      },
       { id: "fixed", base: 0, top: 3, from: [0.25, 0.2], to: [0.25, 3] },
     ],
   });
   assert.deepEqual(plan.errors, []);
-  const [underStairs, acrossLanding] = plan.independentWalls.get("divider").geometryParts;
+  const [underStairs, acrossLanding] =
+    plan.independentWalls.get("divider").geometryParts;
   assert.equal(Math.max(...underStairs.solids.flat(2).map(([, , z]) => z)), 2);
-  assert.ok(underStairs.solids.flat(2).some(([, y, z]) =>
-    y < 1 && z > 1 && z < 1.5,
-  ));
+  assert.ok(
+    underStairs.solids.flat(2).some(([, y, z]) => y < 1 && z > 1 && z < 1.5),
+  );
   assert.ok(acrossLanding.solids.flat(2).some(([x, , z]) => x > 2 && z === 4));
-  assert.ok(acrossLanding.solids.flat(2).some(([x, , z]) => x < 0.6 && z === 2));
+  assert.ok(
+    acrossLanding.solids.flat(2).some(([x, , z]) => x < 0.6 && z === 2),
+  );
   const [fixed] = plan.independentWalls.get("fixed").geometryParts;
   assert.equal(Math.max(...fixed.solids.flat(2).map(([, , z]) => z)), 3);
 });
@@ -1139,7 +1167,10 @@ test("automatic wall height reaches the first overhead solid above nominal heigh
   const geometry = FloorPlanWallGeometry;
   const limit = (start, end, z) => ({
     peakZ: z,
-    bounds: [[-1, 0, 0, start], [1, 0, 0, -end]],
+    bounds: [
+      [-1, 0, 0, start],
+      [1, 0, 0, -end],
+    ],
     slopes: [[0, 0, 1, -z]],
   });
   const solids = geometry.automaticWallSolids(
@@ -1148,12 +1179,20 @@ test("automatic wall height reaches the first overhead solid above nominal heigh
     [limit(0, 2, 5), limit(1, 3, 4)],
     1,
   );
-  const topBetween = (start, end) => Math.max(...solids.flatMap((solid) =>
-    geometry.clipSolid(
-      geometry.clipSolid(solid, [-1, 0, 0, start]),
-      [1, 0, 0, -end],
-    ).flat().map(([, , z]) => z),
-  ));
+  const topBetween = (start, end) =>
+    Math.max(
+      ...solids.flatMap((solid) =>
+        geometry
+          .clipSolid(geometry.clipSolid(solid, [-1, 0, 0, start]), [
+            1,
+            0,
+            0,
+            -end,
+          ])
+          .flat()
+          .map(([, , z]) => z),
+      ),
+    );
   assert.equal(topBetween(0.2, 0.8), 5);
   assert.equal(topBetween(1.2, 1.8), 4);
   assert.equal(topBetween(3.2, 3.8), 3);

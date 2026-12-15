@@ -1,13 +1,7 @@
 const FloorPlanFacadeElevation = {
   render(plan, facade, index, context) {
-    const {
-      svgNamespace,
-      scale,
-      stairs,
-      rooms,
-      floorHeight,
-      roofSurfaces,
-    } = context;
+    const { svgNamespace, scale, stairs, rooms, floorHeight, roofSurfaces } =
+      context;
 
     const direction = facade.direction || "front";
     const side = ["left", "right"].includes(direction);
@@ -1007,14 +1001,22 @@ const FloorPlanFacadeElevation = {
       const roomId = String(room.dataset.id || "");
       const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
         candidate.sourceSides?.some(
-          (source) => source.roomId === roomId &&
+          (source) =>
+            source.roomId === roomId &&
             source.side === facadeWall &&
             (compoundPart ? source.partId === geometry.id : !source.partId),
         ),
       );
       const polygons = wall?.solids
         ? FloorPlanWallGeometry.projectWallSolids(wall.solids, side)
-        : [[[start, base], [end, base], [end, top], [start, top]]];
+        : [
+            [
+              [start, base],
+              [end, base],
+              [end, top],
+              [start, top],
+            ],
+          ];
       const path = polygons
         .map(
           (polygon) =>
@@ -1213,7 +1215,8 @@ const FloorPlanFacadeElevation = {
       )
       .forEach(({ wall, depth, segmentIndex }) => {
         const solids = wall.geometryParts
-          ? wall.geometryParts.find((part) => part.pathSegment === segmentIndex)?.solids
+          ? wall.geometryParts.find((part) => part.pathSegment === segmentIndex)
+              ?.solids
           : wall.solids;
         const polygons = FloorPlanWallGeometry.projectWallSolids(
           solids ?? [],
@@ -1290,19 +1293,37 @@ const FloorPlanFacadeElevation = {
       const clip = document.createElementNS(svgNamespace, "clipPath");
       clip.id = clipId;
       const clipShape = document.createElementNS(svgNamespace, "path");
-      const openingWall = plan.walls?.get(opening.wallId) ??
-        plan.independentWalls?.get(opening.wallId)?.geometryParts?.find(
-          (part) => part.pathSegment === opening.wallSegment,
-        );
+      const openingWall =
+        plan.walls?.get(opening.wallId) ??
+        plan.independentWalls
+          ?.get(opening.wallId)
+          ?.geometryParts?.find(
+            (part) => part.pathSegment === opening.wallSegment,
+          );
       const openingPolygons = openingWall?.solids
         ? FloorPlanWallGeometry.projectWallSolids(openingWall.solids, side)
-        : [[[start, z0], [start + featureWidth, z0],
-            [start + featureWidth, z0 + height], [start, z0 + height]]];
-      clipShape.setAttribute("d", openingPolygons.map((polygon) =>
-        polygon.map(([coordinate, z], i) =>
-          `${i ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
-        ).join(" ") + " Z",
-      ).join(" "));
+        : [
+            [
+              [start, z0],
+              [start + featureWidth, z0],
+              [start + featureWidth, z0 + height],
+              [start, z0 + height],
+            ],
+          ];
+      clipShape.setAttribute(
+        "d",
+        openingPolygons
+          .map(
+            (polygon) =>
+              polygon
+                .map(
+                  ([coordinate, z], i) =>
+                    `${i ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
+                )
+                .join(" ") + " Z",
+          )
+          .join(" "),
+      );
       clip.append(clipShape);
       svg.append(clip);
       const featureGroup = document.createElementNS(svgNamespace, "g");
