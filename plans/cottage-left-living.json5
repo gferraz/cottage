@@ -2,7 +2,6 @@
 // Origem deslocada 14 m; geometria e implantação no terreno preservadas.
 {
   $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
-  coordinate_system: "cartesian",
   title: "Cottage Ferraz-César — estar à esquerda",
   summary: "Versão com escada central",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
@@ -217,9 +216,6 @@
           label: "Suíte",
           from: ["closet.x1", "office.y1"],
           to: ["main.x1", "y0 + 3.8"],
-          // doors: [
-          //   { wall: "left", w: 1, dy: 2.4 }
-          // ],
           walls: ["front", "left", "right"],
           items: [{type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: {side: "both", w: 0.5 }, recamier: true } ]
         },
@@ -456,7 +452,7 @@
           walls: ["front", "rear"],
         },
         {
-          id: "knee-front-right2",
+          id: "knee-front-right",
           from: ["main.x1 - params.knee_setback", "main.y0"],
           to: ["main.x1", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
           walls: ["front", "rear", "left", "right"],
@@ -647,19 +643,6 @@
   ],
   guides: [{id: "transverse-axis", label: "Eixo transversal", from: [-2, "transversal-roof.yc"], to: [16, "transversal-roof.yc"], color: "blue" } ],
   walls: [
-    // 1,30 / tan(51°): contorno das águas no nível de 1,30 m acima do piso.
-    {
-      id: "knee-front-right",
-      scope: "upper",
-      //color: "orange",
-      base: "upper.z0", top: "upper.z0 + params.knee_wall_height",
-      path: { points: [
-        ["main.x1 - params.knee_setback", "main.y0"],
-        ["main.x1 - params.knee_setback", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
-        ["main.x1", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
-        //["main.x1", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset"]
-      ] }
-    },
     {
       id: "perimeter-plinth",
       color: "mate-amargo",
