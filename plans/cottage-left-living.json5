@@ -487,8 +487,8 @@
           id: "circulation",
           type: "circulation",
           parts: [
-            { rectangle: ["stair-well.x0 - 1.1", "stair-well.y0", "stair-well.x0", "stair-well.y1"] },
-            { rectangle: ["stair-well.x0 - 1.1", "stair-well.y1", "stair-well.x1 + 1", "stair-well.y1 + 0.7"] },
+            { rectangle: ["stair-well.x0 - 1.14", "stair-well.y0", "stair-well.x0", "stair-well.y1"] },
+            { rectangle: ["stair-well.x0 - 1.14", "stair-well.y1", "stair-well.x1 + 1", "stair-well.y1 + 0.7"] },
             { rectangle: ["stair-well.x1", "transverse-axis.yc", "stair-well.x1 + 1", "stair-well.y1"] }
           ],
           items: [
