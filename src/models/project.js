@@ -16,9 +16,18 @@ const FloorPlanProject = {
     );
     const config = model.config;
     plan.preparedProject = null;
+    plan.headroomRequest = (plan.headroomRequest ?? 0) + 1;
     plan.headroomResults = new Map();
     plan.stairHeadroomResults = [];
-    if (plan.headroomSwitch) plan.headroomSwitch.checked = false;
+    if (plan.headroomSwitch) {
+      plan.headroomSwitch.checked = false;
+      plan.headroomSwitch.disabled = false;
+      plan.headroomSwitch.removeAttribute("aria-busy");
+      const status = plan.headroomSwitch
+        .closest(".visibility-switch")
+        ?.querySelector("[data-headroom-status]");
+      if (status) status.textContent = "";
+    }
     plan.root?.classList.add("hide-headroom");
     if (plan.planLayoutSection) plan.planLayoutSection.open = true;
     if (plan.elevationsSection) plan.elevationsSection.open = false;

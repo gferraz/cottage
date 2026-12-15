@@ -28,6 +28,7 @@ const FloorPlanVisibilityControls = {
       plan.root.classList.add("hide-headroom");
       plan.headroomSwitch.addEventListener("change", () => {
         if (!plan.headroomSwitch.checked) {
+          plan.headroomRequest = (plan.headroomRequest ?? 0) + 1;
           plan.root.classList.add("hide-headroom");
           return;
         }
@@ -40,7 +41,11 @@ const FloorPlanVisibilityControls = {
         plan.headroomSwitch.disabled = true;
         plan.headroomSwitch.setAttribute("aria-busy", "true");
         if (status) status.textContent = "calculando…";
+        const request = (plan.headroomRequest ?? 0) + 1;
+        plan.headroomRequest = request;
         window.setTimeout(() => {
+          if (plan.headroomRequest !== request || !plan.headroomSwitch.checked)
+            return;
           try {
             plan.ensureHeightAnalysis();
             const startedAt = performance.now();
@@ -62,8 +67,10 @@ const FloorPlanVisibilityControls = {
               message: error.message,
             });
           } finally {
-            plan.headroomSwitch.disabled = false;
-            plan.headroomSwitch.removeAttribute("aria-busy");
+            if (plan.headroomRequest === request) {
+              plan.headroomSwitch.disabled = false;
+              plan.headroomSwitch.removeAttribute("aria-busy");
+            }
             if (status && status.textContent === "calculando…")
               status.textContent = "";
           }
