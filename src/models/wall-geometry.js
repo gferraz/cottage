@@ -66,30 +66,7 @@ const FloorPlanWallGeometry = {
     // Apply each object separately: the nearest underside wins in overlaps,
     // while wall portions outside its footprint keep their original height.
     undersideLimits.forEach((limit) => {
-      let contact = limit;
-      if ((limit.stairWallContact || limit.slabWallContact) && thickness > 0) {
-        const vertices = faces.flat();
-        const ranges = [0, 1].map((axis) => [
-          Math.min(...vertices.map((point) => point[axis])),
-          Math.max(...vertices.map((point) => point[axis])),
-        ]);
-        contact = {
-          ...limit,
-          bounds: limit.bounds.map((plane) => {
-            const [a, b, c, d] = plane;
-            const axis = a !== 0 && b === 0 ? 0 : b !== 0 && a === 0 ? 1 : -1;
-            if (axis < 0 || c !== 0) return plane;
-            const [low, high] = ranges[axis];
-            if (high - low > thickness + 1e-8) return plane;
-            const normal = axis === 0 ? a : b;
-            const edge = -d / normal;
-            // An overhead surface touching the side caps the whole thickness.
-            // Keep the footprint unchanged along the length of the wall.
-            if (edge <= low + 1e-8 || edge >= high - 1e-8) return plane;
-            return [a, b, c, -normal * (normal > 0 ? high : low)];
-          }),
-        };
-      }
+      const contact = this.wallContactLimit(limit, faces, thickness);
       solids = solids.flatMap((solid) => this.roofSolids(solid, [contact]));
     });
     if (basePlane)
@@ -102,6 +79,34 @@ const FloorPlanWallGeometry = {
         )
         .filter((solid) => solid.length);
     return solids;
+  },
+
+  wallContactLimit(limit, faces, thickness) {
+    let contact = limit;
+    if ((limit.stairWallContact || limit.slabWallContact) && thickness > 0) {
+      const vertices = faces.flat();
+      const ranges = [0, 1].map((axis) => [
+        Math.min(...vertices.map((point) => point[axis])),
+        Math.max(...vertices.map((point) => point[axis])),
+      ]);
+      contact = {
+        ...limit,
+        bounds: limit.bounds.map((plane) => {
+          const [a, b, c, d] = plane;
+          const axis = a !== 0 && b === 0 ? 0 : b !== 0 && a === 0 ? 1 : -1;
+          if (axis < 0 || c !== 0) return plane;
+          const [low, high] = ranges[axis];
+          if (high - low > thickness + 1e-8) return plane;
+          const normal = axis === 0 ? a : b;
+          const edge = -d / normal;
+          // An overhead surface touching the side caps the whole thickness.
+          // Keep the footprint unchanged along the length of the wall.
+          if (edge <= low + 1e-8 || edge >= high - 1e-8) return plane;
+          return [a, b, c, -normal * (normal > 0 ? high : low)];
+        }),
+      };
+    }
+    return contact;
   },
 
   slabPlanes(slab, part, padding = 0) {
@@ -303,6 +308,32 @@ const FloorPlanWallGeometry = {
       );
     });
     return roofOnly ? result : [...result, ...uncovered];
+  },
+
+  automaticWallSolids(makeFaces, nominalTop, limits, thickness, basePlane, roofs = []) {
+    const nominal = makeFaces(nominalTop);
+    const vertices = nominal.flat();
+    const overlapsWall = (limit) => limit.bounds.every(
+      ([a, b, c, d]) => vertices.some(([x, y, z]) => a * x + b * y + c * z + d <= 1e-8),
+    );
+    const overheadLimits = limits
+      .map((limit) => this.wallContactLimit(limit, nominal, thickness))
+      .filter(overlapsWall);
+    const overheadRoofs = roofs.filter(overlapsWall);
+    const candidates = [...overheadLimits, ...overheadRoofs];
+    if (!candidates.length)
+      return this.wallSolids(nominal, [], false, [], thickness, basePlane);
+
+    const top = Math.max(nominalTop, ...candidates.map((limit) => limit.peakZ));
+    const covered = this.roofSolids(makeFaces(top), candidates, true);
+    const uncovered = this.roofSolids(nominal, candidates.map((limit) => ({
+      bounds: limit.bounds,
+      slopes: [[0, 0, 1, Number.MAX_SAFE_INTEGER]],
+    })));
+    // Intersect with the union below the roofs before applying separate solids.
+    return [...covered, ...uncovered].flatMap((solid) =>
+      this.wallSolids(solid, overheadRoofs, false, overheadLimits, thickness, basePlane),
+    );
   },
 
   roofSolids(faces, roofs, roofOnly = false) {

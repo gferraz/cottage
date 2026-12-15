@@ -212,6 +212,7 @@ const FloorPlan3DWalls = {
     const cuts = [
       ...new Set([0, length, ...holes.flatMap((hole) => [hole.x0, hole.x1])]),
     ].sort((a, b) => a - b);
+    const solidHeight = Math.max(height, ...(wall.solids ?? []).flat(2).map((point) => point[2] - z0));
     const vertices = [];
     const wallSolids = [];
     const slabVertices = new Map();
@@ -227,7 +228,7 @@ const FloorPlan3DWalls = {
         if (hole.z0 > bottom) bands.push([bottom, hole.z0]);
         bottom = Math.max(bottom, hole.z1);
       });
-      if (bottom < height) bands.push([bottom, height]);
+      if (bottom < solidHeight) bands.push([bottom, solidHeight]);
       bands.forEach(([low, high]) => {
         const ux = diagonal ? Math.cos(angle) : Number(alongX);
         const uy = diagonal ? Math.sin(angle) : Number(!alongX);

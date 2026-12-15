@@ -1134,3 +1134,27 @@ test("independent wall segments are automatically capped under stairs and preser
   const [fixed] = plan.independentWalls.get("fixed").geometryParts;
   assert.equal(Math.max(...fixed.solids.flat(2).map(([, , z]) => z)), 3);
 });
+
+test("automatic wall height reaches the first overhead solid above nominal height", () => {
+  const geometry = FloorPlanWallGeometry;
+  const limit = (start, end, z) => ({
+    peakZ: z,
+    bounds: [[-1, 0, 0, start], [1, 0, 0, -end]],
+    slopes: [[0, 0, 1, -z]],
+  });
+  const solids = geometry.automaticWallSolids(
+    (top) => geometry.boxFaces(0, 0, 0, 4, 1, top),
+    3,
+    [limit(0, 2, 5), limit(1, 3, 4)],
+    1,
+  );
+  const topBetween = (start, end) => Math.max(...solids.flatMap((solid) =>
+    geometry.clipSolid(
+      geometry.clipSolid(solid, [-1, 0, 0, start]),
+      [1, 0, 0, -end],
+    ).flat().map(([, , z]) => z),
+  ));
+  assert.equal(topBetween(0.2, 0.8), 5);
+  assert.equal(topBetween(1.2, 1.8), 4);
+  assert.equal(topBetween(3.2, 3.8), 3);
+});

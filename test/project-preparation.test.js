@@ -1054,3 +1054,82 @@ test("the cottage right knee wall is capped in the prepared model", () => {
   assert.ok(wall.z1 > roofBase);
   assert.ok(vertices.every(([, , z]) => z <= roofBase + 1e-8));
 });
+
+test("the Mirante rear wall rises to the main gable above its nominal top", () => {
+  const plan = newPlan();
+  plan.prepareProject(
+    FloorPlanParser.parse(fs.readFileSync("plans/cottage-left-living.json5", "utf8")),
+  );
+  const wall = plan.walls.get("lookout-nook-bottom");
+  const roof = plan.allRoofs.find(({ id }) => id === "main-roof");
+  const { peakZ } = FloorPlanRoofGeometry.gableGeometry(plan, roof);
+  const vertices = wall.solids.flat(2);
+  assert.ok(peakZ > wall.z1);
+  assert.ok(Math.abs(Math.max(...vertices.map(([, , z]) => z)) - peakZ) < 1e-8);
+  const roofLimits = FloorPlanWalls.roofLimits(plan, null, true);
+  assert.ok(vertices.every(([x, y, z]) =>
+    roofLimits.some(({ bounds, slopes }) =>
+      [...bounds, ...slopes].every(([a, b, c, d]) =>
+        a * x + b * y + c * z + d <= 1e-8,
+      ),
+    ),
+  ));
+});
+
+test("the kitchen rear wall stays below the service roof across its thickness", () => {
+  const plan = newPlan();
+  plan.prepareProject(
+    FloorPlanParser.parse(fs.readFileSync("plans/cottage-left-living.json5", "utf8")),
+  );
+  const roof = plan.allRoofs.find(({ id }) => id === "service-roof");
+  const { slopes } = FloorPlanRoofGeometry.shedGeometry(plan, roof);
+  const wall = plan.walls.get("kitchen-bottom");
+  assert.ok(wall.solids.length);
+  assert.ok(wall.solids.flat(2).every(([x, y, z]) =>
+    slopes.every(([a, b, c, d]) => a * x + b * y + c * z + d <= 1e-8),
+  ));
+});
+
+test("the west room and north bathroom reach the transverse roof at the right edge", () => {
+  const plan = newPlan();
+  plan.prepareProject(
+    FloorPlanParser.parse(fs.readFileSync("plans/cottage-left-living.json5", "utf8")),
+  );
+  const roof = plan.allRoofs.find(({ id }) => id === "transversal-roof");
+  const { slopes } = FloorPlanRoofGeometry.gableGeometry(plan, roof);
+  for (const id of ["west-room-right", "north-bathroom-right"]) {
+    const wall = plan.walls.get(id);
+    const vertices = wall.solids.flat(2);
+    assert.ok(vertices.some(([x, y, z]) =>
+      Math.abs(x - wall.from[0] - wall.thickness / 2) < 1e-8 &&
+      z > wall.z0 + 1 &&
+      Math.abs(z - Math.min(...slopes.map(([a, b, c, d]) =>
+        -(a * x + b * y + d) / c,
+      ))) < 1e-8,
+    ), id);
+  }
+});
+
+test("the lower bedroom wall does not fill either upper gable window", () => {
+  const plan = newPlan();
+  plan.prepareProject(
+    FloorPlanParser.parse(fs.readFileSync("plans/cottage-left-living.json5", "utf8")),
+  );
+  const lowerWall = plan.walls.get("master-bedroom-right");
+  const windowWallIds = ["west-room-right", "north-bathroom-right"];
+  const windows = plan.allWindows.filter(({ wallId }) => windowWallIds.includes(wallId));
+  assert.equal(windows.length, 2);
+  for (const { void: opening } of windows) {
+    const planes = [
+      [0, -1, 0, opening.y],
+      [0, 1, 0, -opening.y - opening.w],
+      [0, 0, -1, opening.z0],
+      [0, 0, 1, -opening.z1],
+    ];
+    assert.ok(lowerWall.solids.every((solid) =>
+      planes.reduce((piece, plane) =>
+        FloorPlanWallGeometry.clipSolid(piece, plane), solid,
+      ).length === 0,
+    ));
+  }
+});
