@@ -207,6 +207,42 @@ test("Markdown assigns precomputed communications to their grouped storeys", asy
   }
 });
 
+test("virtual room walls retain plan geometry without physical solids", () => {
+  const config = {
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        h: 3,
+        rooms: [
+          {
+            id: "room",
+            pos: [0, 0],
+            size: [4, 3],
+            walls: {
+              top: "virtual",
+              right: "open",
+              bottom: "open",
+              left: "open",
+            },
+          },
+        ],
+      },
+    ],
+  };
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+    errors: [],
+    walls: new Map(),
+    independentWalls: new Map(),
+  });
+  plan.prepareProject(config);
+  const wall = plan.walls.get("room-top");
+  assert.equal(wall.state, "virtual");
+  assert.equal(wall.solids, undefined);
+  assert.deepEqual(plan.wallRenderParts, [wall]);
+});
+
 test("ASCII combines floors by storey, mirrors the horizontal axis, and hides unused labels", () => {
   const room = (id, floorId, x, unused = false) => ({
     id,

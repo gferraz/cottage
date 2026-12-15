@@ -200,22 +200,6 @@
         <button id="download-dxf" type="button">↓ DXF</button>
       </fieldset>
     </nav>
-    <script>
-      document.querySelector(".project-navigation")?.addEventListener("click", (event) => {
-        const link = event.target.closest("a[href^='#']");
-        if (!link) return;
-        const target = document.querySelector(link.getAttribute("href"));
-        const accordion = target?.closest("details");
-        if (accordion) accordion.open = true;
-      });
-      const openHashTarget = () => {
-        const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        const accordion = target?.closest("details");
-        if (accordion) accordion.open = true;
-      };
-      window.addEventListener("hashchange", openHashTarget);
-      openHashTarget();
-    </script>
     <div class="plan-controls">
       <fieldset class="floor-selector" id="floor-selector" hidden>
         <legend>Visibilidade:</legend>

@@ -1,3 +1,35 @@
+const FloorPlanNavigation = {
+  bind({ navigation, document, window }) {
+    const openHashTarget = () => {
+      let id;
+      try {
+        id = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        return;
+      }
+      const target = id ? document.getElementById(id) : null;
+      const accordion = target?.closest("details");
+      if (accordion) accordion.open = true;
+    };
+    navigation?.addEventListener("click", (event) => {
+      const link = event.target.closest?.("a[href^='#']");
+      if (!link) return;
+      let id;
+      try {
+        id = decodeURIComponent(link.getAttribute("href").slice(1));
+      } catch {
+        return;
+      }
+      const target = document.getElementById(id);
+      const accordion = target?.closest("details");
+      if (accordion) accordion.open = true;
+    });
+    window.addEventListener("hashchange", openHashTarget);
+    openHashTarget();
+  },
+};
+window.FloorPlanNavigation = FloorPlanNavigation;
+
 class FloorPlan {
   /**
    * Cria a fachada da planta e conecta os elementos da interface.

@@ -761,6 +761,23 @@ test("headroom results are prepared for every floor regardless of selected floor
   assert.equal(FloorPlanHeadroom.enabled(plan, "upstairs"), true);
 });
 
+test("headroom preparation records phase timings and phase counts", (t) => {
+  const originalInfo = console.info;
+  const messages = [];
+  console.info = (message) => messages.push(message);
+  t.after(() => {
+    console.info = originalInfo;
+  });
+  const config = fixture();
+  config.comfort_zones = false;
+  const plan = prepare(config);
+  FloorPlanFloorFeatures.prepareGlobalLists(plan, plan.currentConfig);
+  const results = FloorPlanHeadroom.prepare(plan);
+  assert.equal(results.size, plan.roomDefinitions.size);
+  assert.ok(messages.some((message) => message.includes("análise por cômodo")));
+  assert.ok(messages.some((message) => message.includes("polígonos")));
+});
+
 test("global communications are prepared without drawing and remain independent of selected floor", () => {
   for (const [file, groundCount, upperCount] of [
     ["test/fixtures/archive/cottage-ferraz-cesar.json5", 13, 5],

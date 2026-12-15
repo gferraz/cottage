@@ -6,11 +6,13 @@ const FloorPlanSession = {
       return callback();
     } finally {
       const duration = performance.now() - start;
-      performance.measure(`floor-plan:${name}`, {
-        start,
-        duration,
-        detail: { section: name },
-      });
+      if (typeof performance.measure === "function") {
+        performance.measure(`floor-plan:${name}`, {
+          start,
+          duration,
+          detail: { section: name },
+        });
+      }
       this.measurements.push({ name, duration });
       if (this.measurements.length > 100) this.measurements.shift();
       console.info(`[floor-plan timing] ${name}: ${duration.toFixed(2)} ms`);

@@ -2925,22 +2925,6 @@ body:has(.hide-headroom) #comfort-legend {
         <button id="download-dxf" type="button">↓ DXF</button>
       </fieldset>
     </nav>
-    <script>
-      document.querySelector(".project-navigation")?.addEventListener("click", (event) => {
-        const link = event.target.closest("a[href^='#']");
-        if (!link) return;
-        const target = document.querySelector(link.getAttribute("href"));
-        const accordion = target?.closest("details");
-        if (accordion) accordion.open = true;
-      });
-      const openHashTarget = () => {
-        const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        const accordion = target?.closest("details");
-        if (accordion) accordion.open = true;
-      };
-      window.addEventListener("hashchange", openHashTarget);
-      openHashTarget();
-    </script>
     <div class="plan-controls">
       <fieldset class="floor-selector" id="floor-selector" hidden>
         <legend>Visibilidade:</legend>
@@ -8927,7 +8911,7 @@ window.FloorPlanTerrainGeometry = FloorPlanTerrainGeometry;
 
 
 const FloorPlanTerrain = {
-  compassPosition(site, viewport, coordinateFrame = "legacy") {
+  compassPosition(site, viewport, coordinateFrame = "cartesian") {
     const radius = 1.6;
     const bounds = viewport
       ? {
@@ -26684,11 +26668,13 @@ const FloorPlanSession = {
       return callback();
     } finally {
       const duration = performance.now() - start;
-      performance.measure(`floor-plan:${name}`, {
-        start,
-        duration,
-        detail: { section: name },
-      });
+      if (typeof performance.measure === "function") {
+        performance.measure(`floor-plan:${name}`, {
+          start,
+          duration,
+          detail: { section: name },
+        });
+      }
       this.measurements.push({ name, duration });
       if (this.measurements.length > 100) this.measurements.shift();
       console.info(`[floor-plan timing] ${name}: ${duration.toFixed(2)} ms`);
@@ -26964,6 +26950,38 @@ window.FloorPlanPerformance = {
   },
 };
 
+
+const FloorPlanNavigation = {
+  bind({ navigation, document, window }) {
+    const openHashTarget = () => {
+      let id;
+      try {
+        id = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        return;
+      }
+      const target = id ? document.getElementById(id) : null;
+      const accordion = target?.closest("details");
+      if (accordion) accordion.open = true;
+    };
+    navigation?.addEventListener("click", (event) => {
+      const link = event.target.closest?.("a[href^='#']");
+      if (!link) return;
+      let id;
+      try {
+        id = decodeURIComponent(link.getAttribute("href").slice(1));
+      } catch {
+        return;
+      }
+      const target = document.getElementById(id);
+      const accordion = target?.closest("details");
+      if (accordion) accordion.open = true;
+    });
+    window.addEventListener("hashchange", openHashTarget);
+    openHashTarget();
+  },
+};
+window.FloorPlanNavigation = FloorPlanNavigation;
 
 class FloorPlan {
   /**

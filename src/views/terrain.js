@@ -1,5 +1,5 @@
 const FloorPlanTerrain = {
-  compassPosition(site, viewport, coordinateFrame = "legacy") {
+  compassPosition(site, viewport, coordinateFrame = "cartesian") {
     const radius = 1.6;
     const bounds = viewport
       ? {

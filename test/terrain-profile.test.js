@@ -542,19 +542,24 @@ test("terrain rendering projects the cadastral front into the selected model fra
   assert.equal(historicalCompass.attrs.width, 2);
 });
 
-test("compass selects a visible location outside the building envelope when space permits", () => {
+test("compass position follows the active coordinate frame", () => {
   const site = { x0: 0, y0: 0, x1: 20, y1: 30 };
   const viewport = { origin: [2, 2], size: [16, 20] };
-  const building = { x0: 5, x1: 15, y0: 4, y1: 15 };
-  const point = FloorPlanTerrain.compassPosition(site, viewport, building);
-  assert.ok(
-    point.x >= 3.6 && point.x <= 16.4 && point.y >= 3.6 && point.y <= 20.4,
+  const cartesianPoint = FloorPlanTerrain.compassPosition(
+    site,
+    viewport,
+    "cartesian",
   );
-  assert.ok(
-    point.x < building.x0 ||
-      point.x > building.x1 ||
-      point.y < building.y0 ||
-      point.y > building.y1,
+  const legacyPoint = FloorPlanTerrain.compassPosition(
+    site,
+    viewport,
+    "legacy",
+  );
+  assert.deepEqual(cartesianPoint, { x: 3.6, y: 20.4 });
+  assert.deepEqual(legacyPoint, { x: 16.4, y: 20.4 });
+  assert.deepEqual(
+    FloorPlanTerrain.compassPosition(site, viewport),
+    cartesianPoint,
   );
 });
 
