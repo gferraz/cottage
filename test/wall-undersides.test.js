@@ -1034,3 +1034,61 @@ test("plan walls omit only sections under visible stairs", () => {
   );
   assert.deepEqual(walls.planPartsOutsideStairs(part, wall, new Set()), [part]);
 });
+
+test("a prepared wall retains its slope, landing cap and uncovered height", () => {
+  const plan = prepare({
+    coordinate_system: "cartesian",
+    z0: 0,
+    h: 4,
+    rooms: [{ id: "hall", pos: [0, 0], size: [2, 6], walls: ["left"] }],
+    stairs: [
+      {
+        id: "stairs",
+        parts: [
+          stair([0, 0, 1], [1, 2, 2]),
+          {
+            id: "landing",
+            classes: "stair-landing",
+            pos: [0, 2, 2],
+            size: [1, 2, 0],
+          },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(plan.errors, []);
+  const wall = plan.walls.get("hall-left");
+  const topAt = (y) =>
+    Math.max(
+      ...wall.solids.flatMap((solid) =>
+        FloorPlanWallGeometry.clipSolid(
+          FloorPlanWallGeometry.clipSolid(solid, [0, -1, 0, y - 0.0001]),
+          [0, 1, 0, -y],
+        ).flat().map(([, , z]) => z),
+      ),
+    );
+  assert.ok(Math.abs(topAt(0.5) - 1.25) < 1e-8);
+  assert.ok(Math.abs(topAt(1.5) - 1.75) < 1e-8);
+  assert.equal(topAt(3), 2);
+  assert.equal(topAt(5), 4);
+
+  const elevation = FloorPlanWallGeometry.wallElevation(
+    {
+      from: wall.from,
+      to: wall.to,
+      thickness: wall.thickness,
+      baseStart: wall.z0,
+      baseEnd: wall.z0,
+      top: wall.z1,
+      solids: wall.solids,
+    },
+    [],
+    true,
+  );
+  const vertices = elevation.flat();
+  for (const [y, z] of [[0, 1], [2, 2], [6, 4]]) {
+    assert.ok(vertices.some(([py, pz]) =>
+      Math.abs(py - y) < 1e-8 && Math.abs(pz - z) < 1e-8,
+    ));
+  }
+});
