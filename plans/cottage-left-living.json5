@@ -512,7 +512,7 @@
           id: "west-room",
           type: "bedroom",
           label: "Quarto W",
-          from: ["office.x0", "circulation.y0"],
+          from: ["office.x0", "knee-front-right.y1"],
           to:   ["main.x1", "transverse-axis.yc"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "rear", to: "circulation"}],
