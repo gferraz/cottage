@@ -588,13 +588,13 @@
     },
     {
       id: "service-roof",
-      label: "Uma água — Área de serviço",
+      label: "Área de serviço",
       type: "shed",
-      rectangle: ["main.x0", "main.y1", "kitchen.x1", "kitchen.y1"],
+      rectangle: ["main.x0", "transversal-roof.y1", "kitchen.x1", "kitchen.y1"],
       orientation: "transverse",
       slope: "bottom",
       z0: "upper.z0 - 0.6",
-      pitch: 20,
+      pitch: 26,
       eaves: { left: 0, right: 0.5 },
       visible: false
     },
@@ -626,7 +626,7 @@
       rectangle: ["dining.x0", "knee-front-left.y1", "master-bedroom.x1", "knee-rear-left.y0"],
       z0: "upper.z0 + params.knee_wall_height",
       pitch: 51,
-      eaves: 0.15,
+      eaves: { left: 0, right: 0 },
       visible: true,
     },
     {
