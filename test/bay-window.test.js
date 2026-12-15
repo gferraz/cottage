@@ -73,6 +73,74 @@ test("bay window generates exact floor area, three windows and a full-height sha
   assert.ok(Math.abs(slabArea - 17.08) < 1e-8);
 });
 
+test("omitting coordinate_system keeps Cartesian bay 3D geometry", () => {
+  const config = (coordinate_system) => ({
+    ...(coordinate_system ? { coordinate_system } : {}),
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        h: 3,
+        rooms: [
+          { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
+          {
+            id: "bay",
+            type: "bay-window",
+            pos: [3.4, 1.4],
+            size: [0.6, 2.4],
+            facing: "right",
+            roof: true,
+          },
+        ],
+      },
+    ],
+  });
+  const prepare = (coordinate_system) => {
+    const plan = Object.assign(Object.create(FloorPlan.prototype), {
+      catalog: FloorPlanCatalog,
+    });
+    plan.prepareProject(config(coordinate_system));
+    const bay = plan.getRoomGeometry("bay").normalizedParts[0];
+    const roof = FloorPlanBayWindow.roofGeometry(plan, {
+      bayRoomId: "bay",
+    });
+    const walls = [...plan.walls.values()].filter((wall) =>
+      wall.sourceRoomIds.includes("bay"),
+    );
+    for (const wall of walls.filter((entry) => entry.axis === "path")) {
+      const dx = wall.to[0] - wall.from[0];
+      const dy = wall.to[1] - wall.from[1];
+      const length = Math.hypot(dx, dy);
+      const normal = [-dy / length, dx / length];
+      for (const [x, y] of wall.solids.flat(2)) {
+        const offset =
+          (x - wall.from[0]) * normal[0] + (y - wall.from[1]) * normal[1];
+        assert.ok(
+          Math.abs(offset) <= wall.thickness / 2 + 1e-8,
+          `wall ${wall.id} exceeds its diagonal thickness`,
+        );
+      }
+    }
+    return {
+      frame: plan.model.coordinateFrame,
+      polygon: bay.polygon,
+      roof: roof.polygons,
+      walls: walls.map(({ id, from, to, solids }) => ({
+        id,
+        from,
+        to,
+        thickness: plan.walls.get(id).thickness,
+        solids,
+      })),
+    };
+  };
+
+  const implicitCartesian = prepare(undefined);
+  const explicitCartesian = prepare("cartesian");
+  assert.equal(implicitCartesian.frame, "cartesian");
+  assert.deepEqual(implicitCartesian, explicitCartesian);
+});
+
 test("bay geometry supports all orientations and angles measured from the facade", () => {
   for (const facing of ["front", "rear", "left", "right"]) {
     const side = facing === "left" || facing === "right";

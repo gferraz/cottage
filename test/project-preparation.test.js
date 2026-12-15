@@ -1048,7 +1048,10 @@ test("the cottage right knee wall is capped in the prepared model", () => {
       fs.readFileSync("plans/cottage-left-living.json5", "utf8"),
     ),
   );
-  const wall = plan.walls.get("knee-front-right2-right");
+  const roomId = plan.roomDefinitions.has("knee-front-right2")
+    ? "knee-front-right2"
+    : "knee-front-right";
+  const wall = plan.walls.get(`${roomId}-right`);
   assert.ok(wall.solids.length > 0);
   const roof = plan.allRoofs.find(({ id }) => id === "transversal-roof");
   const roofBase = plan.resolve(roof.z0);

@@ -17377,8 +17377,30 @@ const FloorPlanWalls = {
               z0,
             )
           : [];
-        const makeFaces = (top) =>
-          FloorPlanWallGeometry.boxFaces(x0, y0, z0, x1, y1, top);
+        const makeFaces = (top) => {
+          if (wall.axis !== "path")
+            return FloorPlanWallGeometry.boxFaces(x0, y0, z0, x1, y1, top);
+          const dx = wall.to[0] - wall.from[0];
+          const dy = wall.to[1] - wall.from[1];
+          const length = Math.hypot(dx, dy);
+          if (length <= epsilon) return [];
+          const ux = dx / length;
+          const uy = dy / length;
+          return FloorPlanWallGeometry.boxFaces(
+            0,
+            -wall.thickness / 2,
+            z0,
+            length,
+            wall.thickness / 2,
+            top,
+          ).map((face) =>
+            face.map(([along, across, z]) => [
+              wall.from[0] + ux * along - uy * across,
+              wall.from[1] + uy * along + ux * across,
+              z,
+            ]),
+          );
+        };
         wall.solids = wall.automaticTop
           ? FloorPlanWallGeometry.automaticWallSolids(
               makeFaces,
