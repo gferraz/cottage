@@ -801,6 +801,38 @@ const FloorPlanWalls = {
     });
   },
 
+  limitsAboveBase(limits, baseZ) {
+    return limits.filter((limit) => limit.peakZ > baseZ + 1e-8).map((limit) => ({
+      ...limit,
+      bounds: [
+        ...limit.bounds,
+        ...(limit.z0 >= baseZ - 1e-8 ? [] : limit.slopes).map(([a, b, c, d]) => [
+          a, b, 0, d + c * (baseZ + 1e-8),
+        ]),
+      ],
+    }));
+  },
+
+  independentStairLimits(plan) {
+    const ids = [];
+    plan.roomDefinitions.forEach((definition, id) => {
+      if (plan.invalidRoomIds.has(id)) return;
+      const parts = FloorPlanStairPath.isPath(definition)
+        ? plan.getRoomGeometry(id).normalizedParts
+        : definition.parts?.length ? definition.parts : [definition];
+      for (const part of parts) {
+        if (/\bstair-(flight|landing)\b/.test(part.classes ?? ""))
+          ids.push(part.id ?? id);
+      }
+    });
+    return ids.length
+      ? this.undersideLimits(plan, ids).map((limit) => ({
+          ...limit,
+          stairWallContact: true,
+        }))
+      : [];
+  },
+
   overheadSlabLimits(plan, floors, floorZ) {
     return floors
       .filter((floor) => Number(floor.z0) > floorZ + 1e-8)
@@ -1109,15 +1141,10 @@ const FloorPlanWalls = {
       if (wall.state === "solid") {
         const roofs = FloorPlanWallGeometry.roofLimitsForWall(roofLimits, wall);
         const automaticRoofs = wall.automaticTop
-          ? FloorPlanWallGeometry.roofLimitsForWall(overheadRoofs, wall).map((roof) => ({
-              ...roof,
-              bounds: [
-                ...roof.bounds,
-                ...(roof.z0 >= z0 - 1e-8 ? [] : roof.slopes).map(([a, b, c, d]) => [
-                  a, b, 0, d + c * (z0 + 1e-8),
-                ]),
-              ],
-            }))
+          ? this.limitsAboveBase(
+              FloorPlanWallGeometry.roofLimitsForWall(overheadRoofs, wall),
+              z0,
+            )
           : [];
         wall.solids = FloorPlanWallGeometry.wallSolids(
           FloorPlanWallGeometry.boxFaces(x0, y0, z0, x1, y1, z1),
@@ -1170,6 +1197,7 @@ const FloorPlanWalls = {
       .map((corner) => Number(corner.z))
       .filter(Number.isFinite);
     const terrainMinimumZ = Math.min(groundLevel, ...terrainElevations);
+    let stairLimits;
     (config.walls ?? []).forEach((definition) => {
       try {
         const defaults = config.config?.walls ?? {};
@@ -1303,6 +1331,13 @@ const FloorPlanWalls = {
             'A parede com top: "roofs" precisa de um telhado válido acima da base',
           );
         }
+        const automaticTop = definition.top === undefined;
+        const defaultFloor = floors.find((floor) => floor.id === scopeFields.scopeFloorId) ??
+          floors.find((floor) => Math.abs(Number(floor.z0 ?? 0) - baseZ) < 1e-8) ??
+          floors[0];
+        const defaultTop = automaticTop && base === "level"
+          ? baseZ + Number(defaultFloor.h ?? 0)
+          : groundLevel;
         const topZ = roofOnly
           ? Math.max(...roofLimits.map((roof) => roof.peakZ))
           : plan.resolve(
@@ -1314,7 +1349,7 @@ const FloorPlanWalls = {
                         (floor) => Number(floor.z0 ?? 0) + Number(floor.h ?? 0),
                       ),
                     )
-                  : groundLevel),
+                  : defaultTop),
             );
         if (
           !Number.isFinite(thickness) ||
@@ -1385,12 +1420,42 @@ const FloorPlanWalls = {
           throw new Error(
             "A cota superior da parede precisa ficar acima da base",
           );
-        wall.geometryParts = this.geometryParts(wall).map((part) => ({
-          ...part,
-          ...scopeFields,
-          roofOnly,
-          undersideLimits,
-        }));
+        const automaticLimits = automaticTop
+          ? [
+              ...this.limitsAboveBase(
+                FloorPlanWallGeometry.roofLimitsForWall(overheadRoofs, wall),
+                baseZ,
+              ),
+              ...this.limitsAboveBase(
+                stairLimits ??= this.independentStairLimits(plan),
+                baseZ,
+              ),
+              ...this.overheadSlabLimits(plan, floors, baseZ),
+            ]
+          : [];
+        wall.geometryParts = this.geometryParts(wall).map((part) => {
+          const [x, y] = part.from;
+          const dx = part.to[0] - x;
+          const dy = part.to[1] - y;
+          const length = Math.hypot(dx, dy);
+          const ux = dx / length;
+          const uy = dy / length;
+          const faces = FloorPlanWallGeometry.boxFaces(
+            0, -thickness / 2, part.z0, length, thickness / 2, part.z1,
+          ).map((face) => face.map(([along, across, z]) => [
+            x + ux * along - uy * across,
+            y + uy * along + ux * across,
+            z,
+          ]));
+          const solids = FloorPlanWallGeometry.wallSolids(
+            faces,
+            automaticTop ? [] : roofLimits,
+            roofOnly,
+            [...undersideLimits, ...automaticLimits],
+            thickness,
+          );
+          return { ...part, ...scopeFields, roofOnly, undersideLimits, solids };
+        });
         if (roofOnly) {
           const covered = resolvedPoints.slice(0, -1).some(
             (from, i) =>

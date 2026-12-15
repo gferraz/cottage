@@ -9527,7 +9527,6 @@ const FloorPlanFacadeElevation = {
       stairs,
       rooms,
       floorHeight,
-      roofLimits,
       roofSurfaces,
     } = context;
 
@@ -10517,41 +10516,6 @@ const FloorPlanFacadeElevation = {
       return outline;
     };
 
-    const sectionPath = (
-      start,
-      end,
-      from,
-      to,
-      baseStart,
-      baseEnd,
-      top,
-      roofOnly = false,
-    ) => {
-      const polygons = FloorPlanWallGeometry.roofSection(
-        [
-          [0, baseStart],
-          [1, baseEnd],
-          [1, top],
-          [0, top],
-        ],
-        from,
-        to,
-        roofLimits,
-        roofOnly,
-      );
-      const path = polygons
-        .map(
-          (polygon) =>
-            `${polygon
-              .map(
-                ([t, z], i) =>
-                  `${i ? "L" : "M"}${(start + (end - start) * t - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
-              )
-              .join(" ")} Z`,
-        )
-        .join(" ");
-      return { path, polygons };
-    };
     const roomSection = (
       room,
       geometry,
@@ -10561,23 +10525,6 @@ const FloorPlanFacadeElevation = {
       base,
       top,
     ) => {
-      const value = (property) =>
-        compoundPart
-          ? property === "x0"
-            ? geometry.x
-            : property === "x1"
-              ? geometry.x + geometry.w
-              : property === "y0"
-                ? geometry.y
-                : geometry.y + geometry.l
-          : geometry[property]();
-      const depth = side
-        ? facadeEdge === "min"
-          ? value("x0")
-          : value("x1")
-        : facadeEdge === "min"
-          ? value("y0")
-          : value("y1");
       const roomId = String(room.dataset.id || "");
       const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
         candidate.sourceSides?.some(
@@ -10586,33 +10533,9 @@ const FloorPlanFacadeElevation = {
             (compoundPart ? source.partId === geometry.id : !source.partId),
         ),
       );
-      const polygons = FloorPlanWallGeometry.wallElevation(
-        {
-          solids: wall?.solids,
-          sourceRoomIds: wall?.sourceRoomIds ?? [roomId],
-          from: side ? [depth, start] : [start, depth],
-          to: side ? [depth, end] : [end, depth],
-          thickness:
-            wall?.thickness ?? Number(plan.catalog.walls?.thickness ?? 0.12),
-          baseStart: base,
-          baseEnd: base,
-          top:
-            plan.roomDefinitions?.get(roomId)?.top !== undefined
-              ? (wall?.z1 ?? top)
-              : top,
-          roofOnly: wall?.roofOnly,
-          basePlane: wall?.basePlane,
-          undersideLimits:
-            wall?.undersideLimits ??
-            FloorPlanWalls.undersideLimits(
-              plan,
-              plan.roomDefinitions?.get(roomId)?.top,
-              Number(plan.catalog.walls?.thickness ?? 0.12) / 2,
-            ),
-        },
-        roofLimits,
-        side,
-      );
+      const polygons = wall?.solids
+        ? FloorPlanWallGeometry.projectWallSolids(wall.solids, side)
+        : [[[start, base], [end, base], [end, top], [start, top]]];
       const path = polygons
         .map(
           (polygon) =>
@@ -10799,42 +10722,7 @@ const FloorPlanFacadeElevation = {
         // Recessed upper walls can remain visible above nearer rooms.
         // Only an explicit depth should omit them; visibility masks handle occlusion.
         if (facade.depth !== undefined && !inFacadeDepth) return;
-        const start = side ? Math.min(y0, y1) : Math.min(x0, x1);
-        const end = side ? Math.max(y0, y1) : Math.max(x0, x1);
-        const startPoint = side
-          ? y0 <= y1
-            ? [x0, y0]
-            : [x1, y1]
-          : x0 <= x1
-            ? [x0, y0]
-            : [x1, y1];
-        const endPoint = side
-          ? y0 <= y1
-            ? [x1, y1]
-            : [x0, y0]
-          : x0 <= x1
-            ? [x1, y1]
-            : [x0, y0];
-        const startBase =
-          wall.base === "terrain"
-            ? terrainElevationAt(...startPoint)
-            : wall.baseZ;
-        const endBase =
-          wall.base === "terrain"
-            ? terrainElevationAt(...endPoint)
-            : wall.baseZ;
-        if (![startBase, endBase, wall.topZ].every(Number.isFinite)) return;
-        projectedIndependentWalls.push({
-          wall,
-          segmentIndex,
-          depth,
-          start,
-          end,
-          startBase,
-          endBase,
-          startPoint,
-          endPoint,
-        });
+        projectedIndependentWalls.push({ wall, segmentIndex, depth });
       });
     });
     const independentWallFaces = new Map();
@@ -10844,26 +10732,15 @@ const FloorPlanFacadeElevation = {
           ? second.depth - first.depth
           : first.depth - second.depth,
       )
-      .forEach(({ wall, depth, startBase, endBase, startPoint, endPoint }) => {
-        const polygons = FloorPlanWallGeometry.wallElevation(
-          {
-            solids: wall.solids,
-            sourceRoomIds: wall.sourceRoomIds,
-            from: startPoint,
-            to: endPoint,
-            thickness: wall.thickness,
-            baseStart: wall.base === "terrain" ? wall.baseZ : startBase,
-            baseEnd: wall.base === "terrain" ? wall.baseZ : endBase,
-            top: wall.topZ,
-            terrainReference:
-              wall.base === "terrain" ? plan.terrainReference : null,
-            terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
-            roofOnly: ["roofs", "roof"].includes(wall.top),
-            undersideLimits: wall.undersideLimits,
-            basePlane: wall.basePlane,
-          },
-          roofLimits,
+      .forEach(({ wall, depth, segmentIndex }) => {
+        const solids = wall.geometryParts
+          ? wall.geometryParts.find((part) => part.pathSegment === segmentIndex)?.solids
+          : wall.solids;
+        const polygons = FloorPlanWallGeometry.projectWallSolids(
+          solids ?? [],
           side,
+          wall.base === "terrain" ? plan.terrainReference : null,
+          { x: buildingOffsetX, y: buildingOffsetY },
         );
         if (!polygons.length) return;
         // Adjacent segments in the same facade plane share one silhouette.
@@ -10934,18 +10811,19 @@ const FloorPlanFacadeElevation = {
       const clip = document.createElementNS(svgNamespace, "clipPath");
       clip.id = clipId;
       const clipShape = document.createElementNS(svgNamespace, "path");
-      clipShape.setAttribute(
-        "d",
-        sectionPath(
-          start,
-          start + featureWidth,
-          side ? [depth, start] : [start, depth],
-          side ? [depth, start + featureWidth] : [start + featureWidth, depth],
-          z0,
-          z0,
-          z0 + height,
-        ).path,
-      );
+      const openingWall = plan.walls?.get(opening.wallId) ??
+        plan.independentWalls?.get(opening.wallId)?.geometryParts?.find(
+          (part) => part.pathSegment === opening.wallSegment,
+        );
+      const openingPolygons = openingWall?.solids
+        ? FloorPlanWallGeometry.projectWallSolids(openingWall.solids, side)
+        : [[[start, z0], [start + featureWidth, z0],
+            [start + featureWidth, z0 + height], [start, z0 + height]]];
+      clipShape.setAttribute("d", openingPolygons.map((polygon) =>
+        polygon.map(([coordinate, z], i) =>
+          `${i ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
+        ).join(" ") + " Z",
+      ).join(" "));
       clip.append(clipShape);
       svg.append(clip);
       const featureGroup = document.createElementNS(svgNamespace, "g");
@@ -11544,7 +11422,6 @@ const FloorPlanFacades = {
     );
     const floorHeight = Math.max(...rooms.map((room) => room.z1()), 3);
 
-    const roofLimits = FloorPlanWalls.roofLimits(plan);
     const visibleRoofs = (plan.allRoofs ?? []).filter(
       (roof) => !plan.hiddenRoofs?.has(roof.id),
     );
@@ -11560,7 +11437,6 @@ const FloorPlanFacades = {
         stairs,
         rooms,
         floorHeight,
-        roofLimits,
         roofSurfaces,
       });
     });
@@ -11843,7 +11719,6 @@ const FloorPlan3DSite = {
 const FloorPlan3DWalls = {
   render(context) {
     const { plan, openingsByWall } = context;
-    const roofLimits = FloorPlanWalls.roofLimits(plan);
     const renderedOpenings = FloorPlanOpenings.rendered(plan);
     (plan.wallRenderParts || []).forEach((wall) => {
       try {
@@ -11873,7 +11748,6 @@ const FloorPlan3DWalls = {
           wall,
           openings,
           material,
-          roofLimits,
         });
       } catch (error) {
         context.reportInvalid("parede", wall.id, error);
@@ -11981,9 +11855,7 @@ const FloorPlan3DWalls = {
     doorMaterial,
     finite,
     reportInvalid,
-    roofLimits,
   }) {
-    roofLimits = FloorPlanWallGeometry.roofLimitsForWall(roofLimits, wall);
     const diagonal = wall.axis === "path";
     const angle = diagonal
       ? Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0])
@@ -12074,46 +11946,25 @@ const FloorPlan3DWalls = {
       });
       if (bottom < height) bands.push([bottom, height]);
       bands.forEach(([low, high]) => {
-        const faces = FloorPlanWallGeometry.boxFaces(
-          alongX ? x0 + start : x0,
-          alongX ? y0 : y0 + start,
-          z0 + low,
-          alongX ? x0 + end : x0 + width,
-          alongX ? y0 + depth : y0 + end,
-          z0 + high,
-        );
-        const worldFaces = diagonal
-          ? faces.map((face) =>
-              face.map(([x, y, z]) => [
-                wall.from[0] + x * Math.cos(angle) - y * Math.sin(angle),
-                wall.from[1] + x * Math.sin(angle) + y * Math.cos(angle),
-                z,
-              ]),
-            )
-          : faces;
-        const axis = alongX ? 0 : 1;
-        const origin = alongX ? x0 : y0;
+        const ux = diagonal ? Math.cos(angle) : Number(alongX);
+        const uy = diagonal ? Math.sin(angle) : Number(!alongX);
+        const origin = diagonal
+          ? wall.from[0] * ux + wall.from[1] * uy
+          : alongX ? x0 : y0;
         const planes = [
-          axis === 0 ? [-1, 0, 0, origin + start] : [0, -1, 0, origin + start],
-          axis === 0 ? [1, 0, 0, -origin - end] : [0, 1, 0, -origin - end],
+          [-ux, -uy, 0, origin + start],
+          [ux, uy, 0, -origin - end],
           [0, 0, -1, z0 + low],
           [0, 0, 1, -z0 - high],
         ];
-        const solids = wall.solids
-          ? wall.solids.map((solid) => planes.reduce(
-              (piece, plane) => piece.length
-                ? FloorPlanWallGeometry.clipSolid(piece, plane)
-                : piece,
-              solid,
-            )).filter((solid) => solid.length)
-          : FloorPlanWallGeometry.wallSolids(
-          worldFaces,
-          roofLimits,
-          wall.roofOnly,
-          wall.undersideLimits,
-          wall.thickness,
-          wall.basePlane,
-        );
+        const solids = (wall.solids ?? []).map((solid) =>
+          planes.reduce(
+            (piece, plane) => piece.length
+              ? FloorPlanWallGeometry.clipSolid(piece, plane)
+              : piece,
+            solid,
+          ),
+        ).filter((solid) => solid.length);
         const visibleSolids =
           wall.base === "terrain"
             ? solids.flatMap((solid) =>
@@ -16143,6 +15994,10 @@ const FloorPlanWallGeometry = {
       thickness,
       basePlane,
     );
+    return this.projectWallSolids(solids, side, terrainReference, terrainOffset);
+  },
+
+  projectWallSolids(solids, side, terrainReference, terrainOffset) {
     const visibleSolids = terrainReference
       ? solids.flatMap((solid) =>
           this.terrainSolids(solid, terrainReference, terrainOffset),
@@ -17027,6 +16882,38 @@ const FloorPlanWalls = {
     });
   },
 
+  limitsAboveBase(limits, baseZ) {
+    return limits.filter((limit) => limit.peakZ > baseZ + 1e-8).map((limit) => ({
+      ...limit,
+      bounds: [
+        ...limit.bounds,
+        ...(limit.z0 >= baseZ - 1e-8 ? [] : limit.slopes).map(([a, b, c, d]) => [
+          a, b, 0, d + c * (baseZ + 1e-8),
+        ]),
+      ],
+    }));
+  },
+
+  independentStairLimits(plan) {
+    const ids = [];
+    plan.roomDefinitions.forEach((definition, id) => {
+      if (plan.invalidRoomIds.has(id)) return;
+      const parts = FloorPlanStairPath.isPath(definition)
+        ? plan.getRoomGeometry(id).normalizedParts
+        : definition.parts?.length ? definition.parts : [definition];
+      for (const part of parts) {
+        if (/\bstair-(flight|landing)\b/.test(part.classes ?? ""))
+          ids.push(part.id ?? id);
+      }
+    });
+    return ids.length
+      ? this.undersideLimits(plan, ids).map((limit) => ({
+          ...limit,
+          stairWallContact: true,
+        }))
+      : [];
+  },
+
   overheadSlabLimits(plan, floors, floorZ) {
     return floors
       .filter((floor) => Number(floor.z0) > floorZ + 1e-8)
@@ -17335,15 +17222,10 @@ const FloorPlanWalls = {
       if (wall.state === "solid") {
         const roofs = FloorPlanWallGeometry.roofLimitsForWall(roofLimits, wall);
         const automaticRoofs = wall.automaticTop
-          ? FloorPlanWallGeometry.roofLimitsForWall(overheadRoofs, wall).map((roof) => ({
-              ...roof,
-              bounds: [
-                ...roof.bounds,
-                ...(roof.z0 >= z0 - 1e-8 ? [] : roof.slopes).map(([a, b, c, d]) => [
-                  a, b, 0, d + c * (z0 + 1e-8),
-                ]),
-              ],
-            }))
+          ? this.limitsAboveBase(
+              FloorPlanWallGeometry.roofLimitsForWall(overheadRoofs, wall),
+              z0,
+            )
           : [];
         wall.solids = FloorPlanWallGeometry.wallSolids(
           FloorPlanWallGeometry.boxFaces(x0, y0, z0, x1, y1, z1),
@@ -17396,6 +17278,7 @@ const FloorPlanWalls = {
       .map((corner) => Number(corner.z))
       .filter(Number.isFinite);
     const terrainMinimumZ = Math.min(groundLevel, ...terrainElevations);
+    let stairLimits;
     (config.walls ?? []).forEach((definition) => {
       try {
         const defaults = config.config?.walls ?? {};
@@ -17529,6 +17412,13 @@ const FloorPlanWalls = {
             'A parede com top: "roofs" precisa de um telhado válido acima da base',
           );
         }
+        const automaticTop = definition.top === undefined;
+        const defaultFloor = floors.find((floor) => floor.id === scopeFields.scopeFloorId) ??
+          floors.find((floor) => Math.abs(Number(floor.z0 ?? 0) - baseZ) < 1e-8) ??
+          floors[0];
+        const defaultTop = automaticTop && base === "level"
+          ? baseZ + Number(defaultFloor.h ?? 0)
+          : groundLevel;
         const topZ = roofOnly
           ? Math.max(...roofLimits.map((roof) => roof.peakZ))
           : plan.resolve(
@@ -17540,7 +17430,7 @@ const FloorPlanWalls = {
                         (floor) => Number(floor.z0 ?? 0) + Number(floor.h ?? 0),
                       ),
                     )
-                  : groundLevel),
+                  : defaultTop),
             );
         if (
           !Number.isFinite(thickness) ||
@@ -17611,12 +17501,42 @@ const FloorPlanWalls = {
           throw new Error(
             "A cota superior da parede precisa ficar acima da base",
           );
-        wall.geometryParts = this.geometryParts(wall).map((part) => ({
-          ...part,
-          ...scopeFields,
-          roofOnly,
-          undersideLimits,
-        }));
+        const automaticLimits = automaticTop
+          ? [
+              ...this.limitsAboveBase(
+                FloorPlanWallGeometry.roofLimitsForWall(overheadRoofs, wall),
+                baseZ,
+              ),
+              ...this.limitsAboveBase(
+                stairLimits ??= this.independentStairLimits(plan),
+                baseZ,
+              ),
+              ...this.overheadSlabLimits(plan, floors, baseZ),
+            ]
+          : [];
+        wall.geometryParts = this.geometryParts(wall).map((part) => {
+          const [x, y] = part.from;
+          const dx = part.to[0] - x;
+          const dy = part.to[1] - y;
+          const length = Math.hypot(dx, dy);
+          const ux = dx / length;
+          const uy = dy / length;
+          const faces = FloorPlanWallGeometry.boxFaces(
+            0, -thickness / 2, part.z0, length, thickness / 2, part.z1,
+          ).map((face) => face.map(([along, across, z]) => [
+            x + ux * along - uy * across,
+            y + uy * along + ux * across,
+            z,
+          ]));
+          const solids = FloorPlanWallGeometry.wallSolids(
+            faces,
+            automaticTop ? [] : roofLimits,
+            roofOnly,
+            [...undersideLimits, ...automaticLimits],
+            thickness,
+          );
+          return { ...part, ...scopeFields, roofOnly, undersideLimits, solids };
+        });
         if (roofOnly) {
           const covered = resolvedPoints.slice(0, -1).some(
             (from, i) =>

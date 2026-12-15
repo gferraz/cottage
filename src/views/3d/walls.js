@@ -2,7 +2,6 @@
 const FloorPlan3DWalls = {
   render(context) {
     const { plan, openingsByWall } = context;
-    const roofLimits = FloorPlanWalls.roofLimits(plan);
     const renderedOpenings = FloorPlanOpenings.rendered(plan);
     (plan.wallRenderParts || []).forEach((wall) => {
       try {
@@ -32,7 +31,6 @@ const FloorPlan3DWalls = {
           wall,
           openings,
           material,
-          roofLimits,
         });
       } catch (error) {
         context.reportInvalid("parede", wall.id, error);
@@ -140,9 +138,7 @@ const FloorPlan3DWalls = {
     doorMaterial,
     finite,
     reportInvalid,
-    roofLimits,
   }) {
-    roofLimits = FloorPlanWallGeometry.roofLimitsForWall(roofLimits, wall);
     const diagonal = wall.axis === "path";
     const angle = diagonal
       ? Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0])
@@ -233,46 +229,25 @@ const FloorPlan3DWalls = {
       });
       if (bottom < height) bands.push([bottom, height]);
       bands.forEach(([low, high]) => {
-        const faces = FloorPlanWallGeometry.boxFaces(
-          alongX ? x0 + start : x0,
-          alongX ? y0 : y0 + start,
-          z0 + low,
-          alongX ? x0 + end : x0 + width,
-          alongX ? y0 + depth : y0 + end,
-          z0 + high,
-        );
-        const worldFaces = diagonal
-          ? faces.map((face) =>
-              face.map(([x, y, z]) => [
-                wall.from[0] + x * Math.cos(angle) - y * Math.sin(angle),
-                wall.from[1] + x * Math.sin(angle) + y * Math.cos(angle),
-                z,
-              ]),
-            )
-          : faces;
-        const axis = alongX ? 0 : 1;
-        const origin = alongX ? x0 : y0;
+        const ux = diagonal ? Math.cos(angle) : Number(alongX);
+        const uy = diagonal ? Math.sin(angle) : Number(!alongX);
+        const origin = diagonal
+          ? wall.from[0] * ux + wall.from[1] * uy
+          : alongX ? x0 : y0;
         const planes = [
-          axis === 0 ? [-1, 0, 0, origin + start] : [0, -1, 0, origin + start],
-          axis === 0 ? [1, 0, 0, -origin - end] : [0, 1, 0, -origin - end],
+          [-ux, -uy, 0, origin + start],
+          [ux, uy, 0, -origin - end],
           [0, 0, -1, z0 + low],
           [0, 0, 1, -z0 - high],
         ];
-        const solids = wall.solids
-          ? wall.solids.map((solid) => planes.reduce(
-              (piece, plane) => piece.length
-                ? FloorPlanWallGeometry.clipSolid(piece, plane)
-                : piece,
-              solid,
-            )).filter((solid) => solid.length)
-          : FloorPlanWallGeometry.wallSolids(
-          worldFaces,
-          roofLimits,
-          wall.roofOnly,
-          wall.undersideLimits,
-          wall.thickness,
-          wall.basePlane,
-        );
+        const solids = (wall.solids ?? []).map((solid) =>
+          planes.reduce(
+            (piece, plane) => piece.length
+              ? FloorPlanWallGeometry.clipSolid(piece, plane)
+              : piece,
+            solid,
+          ),
+        ).filter((solid) => solid.length);
         const visibleSolids =
           wall.base === "terrain"
             ? solids.flatMap((solid) =>

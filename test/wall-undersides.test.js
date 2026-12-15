@@ -276,6 +276,7 @@ test("active room walls resolve stair parts and independent walls accept overhea
       (part) => part.undersideLimits.length === 2,
     ),
   );
+  assert.ok(independent.geometryParts.every((part) => part.solids.length > 0));
   const compound = walls.undersideLimits(plan, { under: "stairs" });
   assert.equal(compound.length, 5);
 });
@@ -1091,4 +1092,45 @@ test("a prepared wall retains its slope, landing cap and uncovered height", () =
       Math.abs(py - y) < 1e-8 && Math.abs(pz - z) < 1e-8,
     ));
   }
+});
+
+test("wall views do not resolve overhead limits or recut wall height", () => {
+  const fs = require("node:fs");
+  for (const file of ["3d/walls.js", "facade-elevation.js", "facades.js"]) {
+    const source = fs.readFileSync(`src/views/${file}`, "utf8");
+    assert.doesNotMatch(
+      source,
+      /FloorPlan(?:Walls|WallGeometry)\.(?:roofLimits|roofLimitsForWall|undersideLimits|wallSolids|wallElevation|roofSection)\(/,
+      file,
+    );
+  }
+});
+
+test("independent wall segments are automatically capped under stairs and preserve exposed spans", () => {
+  const plan = prepare({
+    coordinate_system: "cartesian",
+    z0: 0,
+    h: 4,
+    stairs: [{
+      id: "stairs",
+      parts: [
+        stair([0, 0, 1], [1, 2, 2]),
+        { id: "landing", classes: "stair-landing", pos: [0, 2, 2], size: [1, 2, 0] },
+      ],
+    }],
+    walls: [
+      { id: "divider", base: 0, path: { points: [[0.5, 0.2], [0.5, 3], [3, 3]] } },
+      { id: "fixed", base: 0, top: 3, from: [0.25, 0.2], to: [0.25, 3] },
+    ],
+  });
+  assert.deepEqual(plan.errors, []);
+  const [underStairs, acrossLanding] = plan.independentWalls.get("divider").geometryParts;
+  assert.equal(Math.max(...underStairs.solids.flat(2).map(([, , z]) => z)), 2);
+  assert.ok(underStairs.solids.flat(2).some(([, y, z]) =>
+    y < 1 && z > 1 && z < 1.5,
+  ));
+  assert.ok(acrossLanding.solids.flat(2).some(([x, , z]) => x > 2 && z === 4));
+  assert.ok(acrossLanding.solids.flat(2).some(([x, , z]) => x < 0.6 && z === 2));
+  const [fixed] = plan.independentWalls.get("fixed").geometryParts;
+  assert.equal(Math.max(...fixed.solids.flat(2).map(([, , z]) => z)), 3);
 });

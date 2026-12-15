@@ -546,6 +546,10 @@ const FloorPlanWallGeometry = {
       thickness,
       basePlane,
     );
+    return this.projectWallSolids(solids, side, terrainReference, terrainOffset);
+  },
+
+  projectWallSolids(solids, side, terrainReference, terrainOffset) {
     const visibleSolids = terrainReference
       ? solids.flatMap((solid) =>
           this.terrainSolids(solid, terrainReference, terrainOffset),

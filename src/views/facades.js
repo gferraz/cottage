@@ -103,7 +103,6 @@ const FloorPlanFacades = {
     );
     const floorHeight = Math.max(...rooms.map((room) => room.z1()), 3);
 
-    const roofLimits = FloorPlanWalls.roofLimits(plan);
     const visibleRoofs = (plan.allRoofs ?? []).filter(
       (roof) => !plan.hiddenRoofs?.has(roof.id),
     );
@@ -119,7 +118,6 @@ const FloorPlanFacades = {
         stairs,
         rooms,
         floorHeight,
-        roofLimits,
         roofSurfaces,
       });
     });
