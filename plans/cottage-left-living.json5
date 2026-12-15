@@ -453,7 +453,23 @@
           to: ["main.x0 + params.knee_setback + 2", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
           unused: true,
           confort_zones: false,
-          walls: []
+          walls: ["front", "rear"],
+        },
+        {
+          id: "knee-front-right2",
+          from: ["main.x1 - params.knee_setback", "main.y0"],
+          to: ["main.x1", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
+          walls: ["front", "rear", "left", "right"],
+          unused: true
+        },
+        // esta meia parede alcança 1,09 de altura apenas.
+        {
+          id: "knee-rear-left",
+          color: "red",
+          from: ["main.x0", "main.y1"],
+          to: ["main.x0 + 2 + params.knee_setback", "bay-suite.yc + params.knee_half_width - params.knee_wall_offset - params.knee_setback + 0.2"],
+          unused: true,
+          walls: ["front", "rear", "left", "right"]
         },
         {
           id: "great-bedroom",
@@ -462,7 +478,7 @@
           from: ["knee-front-left.x1", "y0"],
           to:   ["knee-front-right.x0", "circulation.y0"],
           top: "main-roof",
-          walls: ["front", "rear"],
+          walls: ["front", "rear", "left"],
           doors: [{ wall: "rear", to: "circulation.part-1"}],
           windows: [{ wall: "front", leaves: ["casement"], dx: 3.3, dz: 0.8 }, { wall: "front", leaves: ["casement"], dx: 2.3, dz: 0.8 }],
           items: [
@@ -639,16 +655,6 @@
   walls: [
     // 1,30 / tan(51°): contorno das águas no nível de 1,30 m acima do piso.
     {
-      id: "knee-front-left2", scope: "upper",
-      // color: "blue",
-      base: "upper.z0", top: "upper.z0 + params.knee_wall_height",
-      path: { points: [
-        ["main.x0 + params.knee_setback + 2", "main.y0"],
-        ["main.x0 + params.knee_setback + 2", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
-        ["main.x0", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
-      ] }
-    },
-    {
       id: "knee-front-right",
       scope: "upper",
       //color: "orange",
@@ -658,18 +664,6 @@
         ["main.x1 - params.knee_setback", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
         ["main.x1", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
         //["main.x1", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset"]
-      ] }
-    },
-    // esta meia parede alcança 1,09 de altura apenas.
-    {
-      id: "knee-rear-left", scope: "upper",
-      //color: "red",
-      base: "upper.z0", top: "upper.z0 + params.knee_wall_height",
-      path: { points: [
-        ["main.x0 + 2 + params.knee_setback", "bay-suite.yc + params.knee_half_width - params.knee_wall_offset - params.knee_setback + 0.2"],
-        ["main.x0", "bay-suite.yc + params.knee_half_width - params.knee_wall_offset - params.knee_setback + 0.2"],
-        ["main.x0", "main.y1"],
-
       ] }
     },
     {
