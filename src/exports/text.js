@@ -76,6 +76,56 @@ const FloorPlanTextExport = {
       .replaceAll("\n", " ");
   },
 
+  terrainSides(config) {
+    const terrain = config?.terrain;
+    const order = terrain?.boundary_order ?? [];
+    const corners = terrain?.corners ?? {};
+    const segmentByPair = new Map(
+      (terrain?.segments ?? []).map((segment) => [
+        [segment.from, segment.to].sort().join("|"),
+        Number(segment.distance),
+      ]),
+    );
+    const namedSides = [
+      ["Frente", terrain?.front?.edge],
+      ["Direita", terrain?.right?.edge],
+      ["Fundos", terrain?.rear?.edge],
+      ["Esquerda", terrain?.left?.edge],
+    ];
+    const sides = order
+      .map((from, index) => {
+        const to = order[(index + 1) % order.length];
+        const name = namedSides.find(
+          ([, edge]) =>
+            edge?.length === 2 && [from, to].every((id) => edge.includes(id)),
+        )?.[0];
+        const explicit = segmentByPair.get([from, to].sort().join("|"));
+        const first = corners[from];
+        const second = corners[to];
+        const distance = Number.isFinite(explicit)
+          ? explicit
+          : first && second
+            ? Math.hypot(
+                Number(second.easting) - Number(first.easting),
+                Number(second.northing) - Number(first.northing),
+              )
+            : NaN;
+        return Number.isFinite(distance) && distance > 0
+          ? { from, to, name, distance }
+          : null;
+      })
+      .filter(Boolean);
+    const unnamed = sides.filter((side) => !side.name);
+    if (unnamed.length === 2) {
+      unnamed[0].name = "Direita";
+      unnamed[1].name = "Esquerda";
+    }
+    return sides.map((side, index) => ({
+      ...side,
+      name: side.name ?? `Lado ${index + 1}`,
+    }));
+  },
+
   async downloadMarkdown(plan, filename = "planta-layout.md") {
     if (!plan.currentConfig) {
       if (typeof window !== "undefined") {
@@ -97,13 +147,14 @@ const FloorPlanTextExport = {
 
     const lines = [`# ${plan.currentConfig.title || "Layout da planta"}`];
     const floors = FloorPlanModel.presentationFloors(plan);
+    const storeys = FloorPlanModel.presentationStoreys(plan);
     const rooms = FloorPlanModel.roomEntries(plan);
     const features = FloorPlanOpenings.rendered(plan);
     const openings = features.filter((entry) => entry.type !== "window");
     const windows = features.filter((entry) => entry.type === "window");
     const roofs = plan.allRoofs ?? [];
     const floorRows = FloorPlanModel.floorRows(
-      floors,
+      storeys,
       plan.roomDefinitions,
       plan.roomReferences,
     );
@@ -139,29 +190,63 @@ const FloorPlanTextExport = {
       lines.push(
         `- **Área do terreno:** ${plan.formatMeters(plan.terrainArea)} m²`,
       );
+    const envelope = FloorPlanMetrics.buildingEnvelope(plan);
     lines.push(
-      `- **Área bruta somada:** ${plan.formatMeters(floorRows.reduce((total, row) => total + row.area, 0))} m²`,
+      `- **Área total:** ${plan.formatMeters(floorRows.reduce((total, row) => total + row.area, 0))} m²`,
       `- **Área usada:** ${plan.formatMeters(rooms.reduce((total, entry) => total + FloorPlanMetrics.netRoomArea(plan, entry.id), 0))} m²`,
-      `- **Pavimentos:** ${new Set(floors.map((floor) => floor.storey || floor)).size}`,
+      `- **Envelope:** ${envelope ? `${plan.formatMeters(envelope.width)} × ${plan.formatMeters(envelope.length)} × ${plan.formatMeters(envelope.height)} m` : "—"}`,
+      `- **Pavimentos:** ${storeys.length}`,
+    );
+    const terrainSides = this.terrainSides(config);
+    if (terrainSides.length)
+      lines.push(
+        `- **Lados do terreno:** ${terrainSides.map(({ name, distance }) => `${name}: ${plan.formatMeters(distance)} m`).join(" · ")}`,
+      );
+    lines.push(
       `- **Pisos:** ${floors.map((floor) => plan.markdownText(floor.label || floor.id)).join(" · ")}`,
     );
-    const storeys = new Map();
-    floors.forEach((floor) => {
-      const key = floor.storey || floor;
-      if (!storeys.has(key)) storeys.set(key, []);
-      storeys.get(key).push(floor);
-    });
-    const asciiByStorey = [...storeys.entries()].map(
-      ([key, levels], index) => ({
-        label:
-          typeof key === "string"
-            ? key
-            : levels[0].label || levels[0].id || `Pavimento ${index + 1}`,
-        layout: FloorPlanAsciiExport.layout(plan, {
-          floorIds: levels.map((floor) => floor.id),
-        }),
+    const roomTypeLabels = {
+      bedroom: "Dormitório",
+      bathroom: "Banheiro",
+      "bay-window": "Bay window",
+      social: "Social",
+      intimate: "Íntimo",
+      service: "Serviço",
+      circulation: "Circulação",
+      outdoor: "Externo",
+      work: "Trabalho",
+      other: "Outros",
+    };
+    const roomTypeCounts = new Map();
+    floors.forEach((floor) =>
+      (floor.rooms ?? []).forEach((room) => {
+        if (
+          !room.id || room.unused === true || room.type === "bay-window" ||
+          plan.roomDefinitions.get(room.id) !== room ||
+          String(room.classes ?? "").split(/\s+/).includes("stair-flight")
+        ) return;
+        const type = String(room.type ?? "").trim().toLowerCase();
+        roomTypeCounts.set(type, (roomTypeCounts.get(type) ?? 0) + 1);
       }),
     );
+    if (roomTypeCounts.size) {
+      lines.push("", "### Programa de cômodos", "");
+      [...roomTypeCounts.entries()]
+        .sort((a, b) => (roomTypeLabels[a[0]] ?? a[0] ?? "Sem tipo").localeCompare(roomTypeLabels[b[0]] ?? b[0] ?? "Sem tipo", "pt-BR"))
+        .forEach(([type, count]) => lines.push(`- ${plan.markdownText(roomTypeLabels[type] ?? (type || "Sem tipo"))}: ${String(count).padStart(2, "0")}`));
+    }
+    const asciiByStorey = storeys.map((storey) => ({
+      label: storey.label,
+      layout: storey.floors
+        .map((floor) => {
+          const label = floor.label || floor.id || storey.label;
+          const diagram = FloorPlanAsciiExport.layout(plan, {
+            floorIds: [floor.id ?? null],
+          });
+          return `── ${label} ──\n${diagram}`;
+        })
+        .join("\n\n"),
+    }));
     const independentWalls = [...(plan.independentWalls?.values() ?? [])];
     const appendIndependentWalls = (floorWallEntries) => {
       lines.push(
@@ -221,24 +306,25 @@ const FloorPlanTextExport = {
       ),
     );
 
-    floors.forEach((floor, floorIndex) => {
-      const floorId = floor.id ?? null;
-      const floorName = floor.label || floor.id || `Piso ${floorIndex + 1}`;
+    storeys.forEach((floor, floorIndex) => {
+      const floorName = floor.label || `Pavimento ${floorIndex + 1}`;
       const floorRooms = rooms.filter(
-        (entry) => (entry.floorId ?? null) === floorId,
+        (entry) => floor.floorIds.includes(entry.floorId ?? null),
       );
       const floorOpenings = openings.filter(
-        (opening) => (opening.floorId ?? null) === floorId,
+        (opening) => floor.floorIds.includes(opening.floorId ?? null),
       );
       const floorWindows = windows.filter(
-        (window) => (window.floorId ?? null) === floorId,
+        (window) => floor.floorIds.includes(window.floorId ?? null),
       );
       const floorRoofs = roofs.filter(
-        (roof) => (roof.floorId ?? null) === floorId,
+        (roof) => floor.floorIds.includes(roof.floorId ?? null),
       );
       const floorWalls = independentWalls.filter(
         (wall) =>
-          FloorPlanModel.independentWallFloorIndex(wall, floors) === floorIndex,
+          floor.floorIds.includes(
+            floors[FloorPlanModel.independentWallFloorIndex(wall, floors)]?.id ?? null,
+          ),
       );
 
       lines.push(
@@ -301,7 +387,7 @@ const FloorPlanTextExport = {
         plan,
         lines,
         (plan.allStairs ?? []).filter(
-          (entry) => (entry.floorId ?? null) === floorId,
+          (entry) => floor.floorIds.includes(entry.floorId ?? null),
         ),
       );
       appendIndependentWalls(floorWalls);

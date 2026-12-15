@@ -43,6 +43,7 @@ test("Markdown includes current project and headroom data in presentation floor 
     currentFloorId: "upper",
     multiFloorMode: true,
     allRooms: [{ id: "room", label: "Sala", floorId: "ground", reference }],
+    allSlabs: [],
     roomElements: [],
     roomDefinitions: new Map(),
     roomReferences: new Map(),
@@ -68,6 +69,7 @@ test("Markdown includes current project and headroom data in presentation floor 
     },
     renderMultiFloorUnderlay() {},
     formatMeters: (value) => String(value),
+    getRoomGeometry: () => ({ normalizedParts: [] }),
     markdownText: (value) => FloorPlanTextExport.markdownText(null, value),
   };
   const originalRendered = FloorPlanOpenings.rendered;
@@ -93,9 +95,10 @@ test("Markdown includes current project and headroom data in presentation floor 
     assert.match(output, /Avisos de depreciação/);
     assert.match(output, /Campo antigo \(rooms\[0\]\)/);
     assert.ok(
-      output.indexOf("## 05.1 — Térreo") < output.indexOf("## 05.3 — Superior"),
+      output.indexOf("## 05.1 — Térreo") < output.indexOf("## 05.2 — Superior"),
     );
-    assert.deepEqual(asciiFilters, [["ground", "rear"], ["upper"]]);
+    assert.deepEqual(asciiFilters, [["ground"], ["rear"], ["upper"]]);
+    assert.equal((output.match(/```text/g) ?? []).length, 2);
     assert.deepEqual(loads, []);
     assert.equal(plan.multiFloorMode, true);
   } finally {
@@ -105,7 +108,7 @@ test("Markdown includes current project and headroom data in presentation floor 
   }
 });
 
-test("ASCII combines split levels of one storey and excludes other storeys", () => {
+test("ASCII filters floors and mirrors the horizontal axis", () => {
   const room = (id, floorId, x) => ({
     id,
     floorId,
@@ -143,6 +146,46 @@ test("ASCII combines split levels of one storey and excludes other storeys", () 
   assert.match(output, /F U N D O S/);
   assert.doesNotMatch(output, /S U P E R I O R/);
   assert.ok(Math.max(...output.split("\n").map((line) => line.length)) < 70);
+
+  const oriented = FloorPlanAsciiExport.layout(
+    {
+      ...plan,
+      allRooms: [
+        {
+          id: "esquerda",
+          label: "Esq",
+          floorId: "front",
+          reference: {
+            id: "esq",
+            label: "Esq",
+            x0: () => 0,
+            x1: () => 2,
+            y0: () => 0,
+            y1: () => 2,
+            wallState: () => "solid",
+          },
+        },
+        {
+          id: "direita",
+          label: "Dir",
+          floorId: "front",
+          reference: {
+            id: "dir",
+            label: "Dir",
+            x0: () => 8,
+            x1: () => 10,
+            y0: () => 0,
+            y1: () => 2,
+            wallState: () => "solid",
+          },
+        },
+      ],
+    },
+    { floorIds: ["front"] },
+  );
+  assert.ok(
+    oriented.indexOf("D I R") < oriented.indexOf("E S Q"),
+  );
   assert.equal(
     FloorPlanAsciiExport.layout(plan, { floorIds: ["empty"] }),
     "(nenhum cômodo carregado)",

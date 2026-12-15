@@ -10,6 +10,7 @@ const FloorPlanAsciiExport = {
     const bounds = rooms.length
       ? {
           x0: Math.min(...rooms.map((room) => room.x0())),
+          x1: Math.max(...rooms.map((room) => room.x1())),
           y0: Math.min(...rooms.map((room) => room.y0())),
           width:
             Math.max(...rooms.map((room) => room.x1())) -
@@ -31,7 +32,7 @@ const FloorPlanAsciiExport = {
     const column = (value) =>
       Math.max(
         0,
-        Math.min(columns - 1, Math.round((value - bounds.x0) / step)),
+        Math.min(columns - 1, Math.round((bounds.x1 - value) / step)),
       );
     const row = (value) =>
       Math.max(0, Math.min(rows - 1, Math.round((value - bounds.y0) / step)));
@@ -77,8 +78,8 @@ const FloorPlanAsciiExport = {
     };
 
     rooms.forEach((room) => {
-      const left = column(room.x0());
-      const right = column(room.x1());
+      const left = column(room.x1());
+      const right = column(room.x0());
       const top = row(room.y0());
       const bottom = row(room.y1());
       const walls =
@@ -97,8 +98,8 @@ const FloorPlanAsciiExport = {
       };
       horizontal(top, walls.top);
       horizontal(bottom, walls.bottom);
-      vertical(left, walls.left);
-      vertical(right, walls.right);
+      vertical(left, walls.right);
+      vertical(right, walls.left);
 
       const label = (room.label || room.id || "Cômodo").toUpperCase();
       const labelRow = Math.min(
@@ -172,17 +173,25 @@ const FloorPlanAsciiExport = {
       .forEach((opening) => {
         const room = roomById.get(opening.roomId);
         if (!room) return;
-        const wall = opening.wall;
+        const wall =
+          opening.wall === "left"
+            ? "right"
+            : opening.wall === "right"
+              ? "left"
+              : opening.wall;
         const start = opening.position;
         const end = start + opening.w;
         const horizontal = wall === "top" || wall === "bottom";
         const startPoint = horizontal ? room.x0() : room.y0();
-        const from = Math.round(
-          (startPoint + start - (horizontal ? bounds.x0 : bounds.y0)) / step,
-        );
-        const to = Math.round(
-          (startPoint + end - (horizontal ? bounds.x0 : bounds.y0)) / step,
-        );
+        const horizontalColumns = horizontal
+          ? [column(startPoint + start), column(startPoint + end)]
+          : null;
+        const from = horizontal
+          ? Math.min(...horizontalColumns)
+          : Math.round((startPoint + start - bounds.y0) / step);
+        const to = horizontal
+          ? Math.max(...horizontalColumns)
+          : Math.round((startPoint + end - bounds.y0) / step);
         const fixed = horizontal
           ? row(wall === "top" ? room.y0() : room.y1())
           : column(wall === "left" ? room.x0() : room.x1());
