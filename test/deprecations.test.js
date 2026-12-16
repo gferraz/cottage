@@ -264,6 +264,26 @@ test("wall references through from are deprecated and wall references are curren
   );
 });
 
+test("top-left building anchor warns and recommends front-left", () => {
+  const warnings = model.collectDeprecations({
+    building: {
+      anchor: "bounds.top-left",
+      position: { x: 4, y: 3 },
+    },
+  });
+  assert.deepEqual(
+    warnings.map((warning) => [warning.code, warning.path]),
+    [["building-anchor-top-left", "$.building.anchor"]],
+  );
+  assert.match(warnings[0].message, /bounds\.front-left/);
+  assert.deepEqual(
+    model.collectDeprecations({
+      building: { anchor: "bounds.front-left", position: { x: 4, y: 3 } },
+    }),
+    [],
+  );
+});
+
 test("all old default categories warn even when new defaults override them", () => {
   const source = FloorPlanParser.parse(
     `{ config: {

@@ -978,6 +978,15 @@
     "building": {
       "type": "object",
       "properties": {
+        "anchor": {
+          "type": "string",
+          "enum": [
+            "terrain.front-start",
+            "bounds.front-left",
+            "bounds.top-left"
+          ],
+          "description": "Ponto de referência da implantação. bounds.front-left é canônico. bounds.top-left permanece aceito durante a migração."
+        },
         "reference": {
           "type": "string",
           "minLength": 1,

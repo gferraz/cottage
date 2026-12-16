@@ -40,7 +40,7 @@
     "nodeSafe": true
   },
   {
-    "src": "models/model.js?v=cartesian-default-20261206",
+    "src": "models/model.js?v=building-anchor-front-left-20261216",
     "nodeSafe": true
   },
   {
@@ -84,7 +84,7 @@
     "nodeSafe": true
   },
   {
-    "src": "views/terrain.js?v=front-viewport-center-20261207",
+    "src": "views/terrain.js?v=building-anchor-front-left-20261216",
     "nodeSafe": true
   },
   {

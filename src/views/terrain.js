@@ -36,7 +36,11 @@ const FloorPlanTerrain = {
     const position = building?.position;
     if (!position) return;
     const anchor = building.anchor || "terrain.front-start";
-    if (!["terrain.front-start", "bounds.top-left"].includes(anchor)) {
+    if (
+      !["terrain.front-start", "bounds.front-left", "bounds.top-left"].includes(
+        anchor,
+      )
+    ) {
       throw new Error(`Unsupported building anchor: ${building.anchor}`);
     }
 

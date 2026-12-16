@@ -305,6 +305,18 @@ const FloorPlanModel = {
           }
         }
       }
+      if (
+        ["", "config"].includes(context) &&
+        value.building?.anchor === "bounds.top-left"
+      ) {
+        emit(
+          value.building,
+          "anchor",
+          `${path}.building`,
+          "building-anchor-top-left",
+          'building.anchor "bounds.top-left" está depreciado. Use "bounds.front-left" para indicar os eixos X e Y sem ambiguidade.',
+        );
+      }
       // Only inspect structural collections, never user-defined IDs or parameter names.
       for (const key of [
         "config",
@@ -318,6 +330,7 @@ const FloorPlanModel = {
         "items",
         "zones",
         "guides",
+        "building",
       ]) {
         if (value[key] && typeof value[key] === "object") {
           visit(

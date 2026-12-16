@@ -59,3 +59,39 @@ test("unknown explicit placement references fail clearly", () => {
     /Unknown building placement reference: missing/,
   );
 });
+
+test("front-left and deprecated top-left building anchors preserve placement", (t) => {
+  const originalGetComputedStyle = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = () => ({
+    getPropertyValue: () => "0",
+  });
+  t.after(() => {
+    globalThis.getComputedStyle = originalGetComputedStyle;
+  });
+
+  const placement = (anchor) => {
+    const values = new Map();
+    const plan = {
+      root: {
+        style: {
+          removeProperty() {},
+          setProperty(key, value) {
+            values.set(key, value);
+          },
+        },
+      },
+      terrainReference: null,
+      buildingReferenceBounds: () => ({ x0: 2, y0: 3 }),
+    };
+    FloorPlanTerrain.applyBuildingPlacement(plan, {
+      anchor,
+      position: { x: 4, y: 5 },
+    });
+    return [...values];
+  };
+
+  assert.deepEqual(
+    placement("bounds.front-left"),
+    placement("bounds.top-left"),
+  );
+});
