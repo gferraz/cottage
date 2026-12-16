@@ -222,6 +222,8 @@ test("headroom appearance replaces the gradient in 2D and 3D with the same discr
     .steps[0];
   const base = {
     clone: () => ({
+      opacity: 1,
+      transparent: false,
       color: {
         set(value) {
           this.value = value;
@@ -235,9 +237,39 @@ test("headroom appearance replaces the gradient in 2D and 3D with the same discr
     { FloorPlanStairHeadroom },
   );
   const material = elements.heightMaterial(plan, {}, base, part, step.z1);
+  assert.equal(material.color.value, "rgb(240, 140, 35)");
+  assert.equal(material.opacity, 0.14);
+  assert.equal(material.transparent, true);
+});
+
+test("stair clearance colors match the translucent height legend", () => {
   assert.equal(
-    material.color.value,
-    FloorPlanStairHeadroom.aboveColor(step.minimum),
+    FloorPlanStairHeadroom.aboveColor(1.2),
+    "rgba(210, 110, 25, 0.24)",
+  );
+  assert.equal(
+    FloorPlanStairHeadroom.aboveColor(1.5),
+    "rgba(240, 140, 35, 0.14)",
+  );
+  assert.equal(
+    FloorPlanStairHeadroom.aboveColor(1.9),
+    "rgba(245, 220, 70, 0.28)",
+  );
+  assert.equal(
+    FloorPlanStairHeadroom.aboveColor(2.2),
+    "rgba(185, 195, 75, 0.24)",
+  );
+  assert.equal(
+    FloorPlanStairHeadroom.aboveColor(2.5),
+    "rgba(255, 255, 255, 0.35)",
+  );
+  assert.equal(
+    FloorPlanStairHeadroom.aboveColor(3.5),
+    "rgba(45, 125, 220, 0.22)",
+  );
+  assert.equal(
+    FloorPlanStairHeadroom.aboveColor(4),
+    "rgba(115, 75, 190, 0.28)",
   );
 });
 

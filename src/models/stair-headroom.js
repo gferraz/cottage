@@ -91,14 +91,14 @@ const FloorPlanStairHeadroom = {
   },
 
   aboveColor(minimum) {
-    if (!Number.isFinite(minimum)) return "#e6e3da";
-    if (minimum < 1.3 - 1e-8) return "#e6b484";
-    if (minimum < 1.8 - 1e-8) return "#f3cea3";
-    if (minimum < 2.1 - 1e-8) return "#e8c77c";
-    if (minimum < 2.3 - 1e-8) return "#d6d9a2";
-    if (minimum < 3.1 - 1e-8) return "#f7f5ef";
-    if (minimum < 4 - 1e-8) return "#b9d2eb";
-    return "#734bbe";
+    if (!Number.isFinite(minimum)) return "rgba(230, 227, 218, 0.35)";
+    if (minimum < 1.3 - 1e-8) return "rgba(210, 110, 25, 0.24)";
+    if (minimum < 1.8 - 1e-8) return "rgba(240, 140, 35, 0.14)";
+    if (minimum < 2.1 - 1e-8) return "rgba(245, 220, 70, 0.28)";
+    if (minimum < 2.3 - 1e-8) return "rgba(185, 195, 75, 0.24)";
+    if (minimum < 3.1 - 1e-8) return "rgba(255, 255, 255, 0.35)";
+    if (minimum < 4 - 1e-8) return "rgba(45, 125, 220, 0.22)";
+    return "rgba(115, 75, 190, 0.28)";
   },
 
   floorRegions(rooms) {

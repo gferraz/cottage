@@ -7,7 +7,19 @@ const FloorPlan3DElements = {
       const step = steps.find((entry) => Math.abs(entry.z1 - z) < 1e-7);
       if (step) {
         const material = baseMaterial.clone();
-        material.color.set(FloorPlanStairHeadroom.aboveColor(step.minimum));
+        const color = FloorPlanStairHeadroom.aboveColor(step.minimum);
+        const translucent = color.match(
+          /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/i,
+        );
+        material.color.set(
+          translucent
+            ? `rgb(${translucent[1]}, ${translucent[2]}, ${translucent[3]})`
+            : color,
+        );
+        if (translucent) {
+          material.opacity *= Number(translucent[4]);
+          material.transparent = material.opacity < 1;
+        }
         return material;
       }
     }
