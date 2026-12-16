@@ -125,7 +125,7 @@
       label: "Varanda",
       // Semipirâmide: dois blocos maciços, com pisos de 34 cm e espelhos de 17,06 cm.
       // Base no perfil do terreno: y = 3 - 0,68 = 2,32 m; z = 0,15 × 2,32 / 3,2.
-      from: ["porch.xc - 1.5", "porch.y0 - 0.68", 0.11],
+      from: ["foyer.xc - 1.5", "porch.y0 - 0.68", 0.11],
       to: ["x0 + 3", "porch.y0", "porch.z0"],
       type: "solid-flared",
       steps: { widths: [3, 1.8] },
