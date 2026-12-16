@@ -36,15 +36,21 @@ const FloorPlanSession = {
       );
       const paths = new Set((plan.allPaths ?? []).map((path) => path.id));
       plan.hiddenRoofs = new Set(
-        (state.hiddenRoofs ?? []).filter((id) => roofs.has(id)),
+        (state.hiddenRoofs ?? [...(plan.hiddenRoofs ?? [])]).filter((id) =>
+          roofs.has(id),
+        ),
       );
       plan.showRoofs =
         roofs.size > 0 && [...roofs].some((id) => !plan.hiddenRoofs.has(id));
       plan.hiddenStairs = new Set(
-        (state.hiddenStairs ?? []).filter((id) => stairs.has(id)),
+        (state.hiddenStairs ?? [...(plan.hiddenStairs ?? [])]).filter((id) =>
+          stairs.has(id),
+        ),
       );
       plan.hiddenItemFloorIds = new Set(
-        (state.hiddenItems ?? []).filter((id) => itemFloors.has(String(id))),
+        (state.hiddenItems ?? [...(plan.hiddenItemFloorIds ?? [])]).filter(
+          (id) => itemFloors.has(String(id)),
+        ),
       );
       plan.hiddenPaths =
         state.hiddenPaths === undefined

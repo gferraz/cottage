@@ -177,7 +177,7 @@ test("projection panels keep their collapsed state after a reload", (t) => {
   );
 });
 
-test("legacy visibility state keeps paths hidden by the plan configuration", (t) => {
+test("legacy visibility state keeps configured defaults for missing fields", (t) => {
   const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
   const originalStorage = Object.getOwnPropertyDescriptor(
     window,
@@ -210,11 +210,15 @@ test("legacy visibility state keeps paths hidden by the plan configuration", (t)
 
   const plan = {
     currentConfig: { id: "cottage", floors: [{ id: "ground" }] },
-    allRoofs: [],
-    allStairs: [],
-    allItems: [],
+    allRoofs: [{ id: "roof-a" }, { id: "roof-b" }],
+    allStairs: [{ id: "stair-a" }],
+    allItems: [{ floorId: "ground" }],
     allPaths: [{ id: "left-lot-fence" }, { id: "walk" }],
+    hiddenRoofs: new Set(["roof-a"]),
+    hiddenStairs: new Set(["stair-a"]),
+    hiddenItemFloorIds: new Set(["ground"]),
     hiddenPaths: new Set(["left-lot-fence"]),
+    showRoofs: true,
   };
   values.set(
     "floor-plan-visibility-v1",
@@ -224,7 +228,11 @@ test("legacy visibility state keeps paths hidden by the plan configuration", (t)
   );
 
   assert.equal(FloorPlanSession.readVisibility(plan), true);
+  assert.deepEqual([...plan.hiddenRoofs], ["roof-a"]);
+  assert.deepEqual([...plan.hiddenStairs], ["stair-a"]);
+  assert.deepEqual([...plan.hiddenItemFloorIds], ["ground"]);
   assert.deepEqual([...plan.hiddenPaths], ["left-lot-fence"]);
+  assert.equal(plan.showRoofs, true);
 });
 
 test("loading reapplies saved visibility after the renderer resets defaults", (t) => {
