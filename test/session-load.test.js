@@ -108,6 +108,75 @@ test("visibility selections are saved and restored per project", (t) => {
   assert.equal(plan.showRoofs, false);
 });
 
+test("projection panels keep their collapsed state after a reload", (t) => {
+  const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+  const originalStorage = Object.getOwnPropertyDescriptor(
+    window,
+    "localStorage",
+  );
+  const originalDocument = globalThis.document;
+  const values = new Map();
+  const panels = new Map(
+    FloorPlanSession.projectionDetails.map((id) => [
+      id,
+      {
+        open: true,
+        dataset: {},
+        addEventListener(event, listener) {
+          this.listener = listener;
+        },
+      },
+    ]),
+  );
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { pathname: "/floor-plan.html" },
+  });
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem(key) { return values.get(key) ?? null; },
+      setItem(key, value) { values.set(key, value); },
+    },
+  });
+  globalThis.document = { getElementById: (id) => panels.get(id) };
+  t.after(() => {
+    if (originalLocation)
+      Object.defineProperty(window, "location", originalLocation);
+    else delete window.location;
+    if (originalStorage)
+      Object.defineProperty(window, "localStorage", originalStorage);
+    else delete window.localStorage;
+    globalThis.document = originalDocument;
+  });
+
+  const plan = {
+    currentConfig: { id: "cottage" },
+    collapsedProjectionDetails: new Set([
+      "floor-plan-section",
+      "facade-3d-section",
+    ]),
+  };
+  FloorPlanSession.saveVisibility(plan);
+  plan.collapsedProjectionDetails.clear();
+  assert.equal(FloorPlanSession.readVisibility(plan), true);
+  FloorPlanSession.restoreProjectionDetails(plan);
+
+  assert.equal(panels.get("floor-plan-section").open, false);
+  assert.equal(panels.get("secondary-facade-section").open, true);
+  assert.equal(panels.get("facade-3d-section").open, false);
+  assert.equal(panels.get("technical-section").open, true);
+
+  panels.get("technical-section").open = false;
+  panels.get("technical-section").listener();
+  assert.deepEqual(
+    JSON.parse(values.get("floor-plan-visibility-v1"))[
+      "/floor-plan.html:cottage"
+    ].collapsedProjectionDetails,
+    ["floor-plan-section", "facade-3d-section", "technical-section"],
+  );
+});
+
 test("legacy visibility state keeps paths hidden by the plan configuration", (t) => {
   const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
   const originalStorage = Object.getOwnPropertyDescriptor(

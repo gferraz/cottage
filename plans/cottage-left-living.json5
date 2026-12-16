@@ -148,7 +148,7 @@
       id: "ground-center",
       visible: false,
       storey: "ground",
-      label: "1. Meio",
+      label: "2. Meio",
       // A diferença para o foyer é sempre exatamente 3 espelhos.
       z0: "ground-front.z0 - 3 * params.level_riser",
       z1: "upper.z0",
@@ -316,7 +316,7 @@
     {
       id: "ground-garage",
       storey: "ground",
-      label: "1. Garagem",
+      label: "4. Garagem",
       z0: "ground-rear.z0 - 3 * params.level_riser",
       z1: "upper.z0",
       slab: { visible: false },
@@ -356,7 +356,7 @@
       id: "ground-rear",
       visible: false,
       storey: "ground",
-      label: "1. Fundos",
+      label: "3. Fundos",
       z0: "ground-center.z0",
       z1: "upper.z0",
       slab: { visible: false },
@@ -574,7 +574,7 @@
   roofs: [
     {
       id: "porch-roof",
-      label: "Cobertura da varanda",
+      label: "Varanda",
       type: "shed",
       clip_intersections: false,
       base: "porch",
@@ -588,7 +588,7 @@
     },
     {
       id: "service-roof",
-      label: "Área de serviço",
+      label: "Serviço",
       type: "shed",
       rectangle: ["main.x0", "transversal-roof.y1", "kitchen.x1", "kitchen.y1"],
       orientation: "transverse",
@@ -600,7 +600,7 @@
     },
     {
       id: "garage-roof",
-      label: "Frontal — Garagem",
+      label: "Garagem",
       type: "gable",
       base: "garage",
       orientation: "longitudinal",
@@ -610,7 +610,7 @@
     },
     {
       id: "main-roof",
-      label: "Frontal principal",
+      label: "Principal",
       type: "gable",
       orientation: "longitudinal",
       rectangle: ["main.x0 + 2", "main.y0", "main.x1", "main.y1"],
@@ -632,7 +632,7 @@
     {
       id: "living-roof",
       visible: false,
-      label: "Frontal — Estar",
+      label: "Estar",
       type: "gable",
       rectangle: ["living.x0", "living.y0", "living.x1", "living.y1 + 1"],
       orientation: "longitudinal",

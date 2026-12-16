@@ -1,6 +1,12 @@
 const FloorPlanSession = {
   measurements: [],
   visibilityStorageKey: "floor-plan-visibility-v1",
+  projectionDetails: [
+    "floor-plan-section",
+    "secondary-facade-section",
+    "facade-3d-section",
+    "technical-section",
+  ],
   visibilityKey(plan) {
     const config = plan.currentConfig ?? {};
     const identity = config.id ?? config.title ?? config.name ?? "default";
@@ -47,6 +53,9 @@ const FloorPlanSession = {
       plan.collapsedVisibilityGroups = new Set(
         state.collapsedVisibilityGroups ?? [],
       );
+      plan.collapsedProjectionDetails = new Set(
+        state.collapsedProjectionDetails ?? [],
+      );
       return true;
     } catch {
       return false;
@@ -64,6 +73,9 @@ const FloorPlanSession = {
         hiddenItems: [...(plan.hiddenItemFloorIds ?? [])],
         hiddenPaths: [...(plan.hiddenPaths ?? [])],
         collapsedVisibilityGroups: [...(plan.collapsedVisibilityGroups ?? [])],
+        collapsedProjectionDetails: [
+          ...(plan.collapsedProjectionDetails ?? []),
+        ],
       };
       window.localStorage.setItem(
         this.visibilityStorageKey,
@@ -76,6 +88,23 @@ const FloorPlanSession = {
   initializeVisibility(plan) {
     plan.resetVisibility();
     this.readVisibility(plan);
+  },
+  restoreProjectionDetails(plan) {
+    const collapsed = plan.collapsedProjectionDetails ?? new Set();
+    for (const id of this.projectionDetails) {
+      const details = document.getElementById(id);
+      if (!details) continue;
+      details.open = !collapsed.has(id);
+      if (!details.dataset.projectionStateBound) {
+        details.dataset.projectionStateBound = "true";
+        details.addEventListener("toggle", () => {
+          plan.collapsedProjectionDetails ??= new Set();
+          if (details.open) plan.collapsedProjectionDetails.delete(id);
+          else plan.collapsedProjectionDetails.add(id);
+          this.saveVisibility(plan);
+        });
+      }
+    }
   },
   measure(name, callback) {
     const start = performance.now();
@@ -218,6 +247,7 @@ const FloorPlanSession = {
       plan.solarSeason = config.solar?.season ?? "equinox";
       plan.solarTime = config.solar?.time ?? "12:00";
     }
+    this.restoreProjectionDetails(plan);
     if (plan.solarSeasonSelect) {
       const availableSeason = [...plan.solarSeasonSelect.options].some(
         (option) => option.value === plan.solarSeason,
