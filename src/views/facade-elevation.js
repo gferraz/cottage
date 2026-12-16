@@ -845,7 +845,7 @@ const FloorPlanFacadeElevation = {
           const run = (end - start) * scale;
           const top = (floorHeight - z0 - height + padding) * scale;
           const railThickness = Math.min(0.055, height * 0.08) * scale;
-          const color = item.color || "#ffffff";
+          const color = plan.themeFillColor(item.color ?? "#ffffff");
           const addBoard = (x, y, width, boardHeight, className) => {
             const board = document.createElementNS(svgNamespace, "rect");
             board.setAttribute("x", `${x}`);

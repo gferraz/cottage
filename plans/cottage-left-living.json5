@@ -192,7 +192,7 @@
           to: ["main.x1", "main.y1"],
           walls: ["front", "rear", "left", "right"],
           // Janelas laterais com venezianas externas de abrir previstas.
-          windows: [{ leaves: ["casement"], wall: "right", dy: 0.2, w: 0.8 }, { leaves: ["casement"], wall: "right", dy: 1.1, w: 0.8 }],
+          windows: [{ leaves: ["casement"], wall: "right", w: 0.8 }],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
             { type: "toilet", pos: ["xc - 0.2", "y1 - 0.76"], rotation: 180 },
@@ -305,9 +305,9 @@
           to: ["front-wing.x1", "y0 + 2.5"],
           walls: [],
           items: [
-            // Guarda-corpo frontal com vão central alinhado à escada.
-            { type: "railing", pos: ["x0", "y0"], size: ["front-stairs.x0 - porch.x0 + 0.6", 0.08, 1.1] },
-            { type: "railing", pos: ["x0 + (front-stairs.x1 - porch.x0 - 0.6)", "y0"], size: ["porch.x1 - front-stairs.x1 + 0.6", 0.08, 1.1] },
+            // Guarda-corpo frontal com vão alinhado à porta do foyer.
+            { type: "railing", pos: ["x0", "y0"], size: [0.5, 0.08, 1.1] },
+            { type: "railing", pos: ["foyer.x1 - 0.5", "y0"], size: [4.6, 0.08, 1.1] },
             { type: "railing", pos: ["x1 - 0.08", "y0"], size: [0.08, "porch.l", 1.1] }
           ]
         }
