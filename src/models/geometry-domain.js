@@ -689,7 +689,7 @@ const FloorPlanGeometryDomain = {
   },
 
   normalizeWalls(walls) {
-    const sides = ["top", "right", "bottom", "left"];
+    const sides = ["front", "right", "rear", "left"];
     const normalized = Object.fromEntries(sides.map((side) => [side, "open"]));
 
     if (walls === undefined) return normalized;

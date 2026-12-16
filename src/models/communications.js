@@ -6,8 +6,8 @@ const FloorPlanCommunications = {
     const pairs = [
       ["right", "left", "vertical"],
       ["left", "right", "vertical"],
-      ["bottom", "top", "horizontal"],
-      ["top", "bottom", "horizontal"],
+      ["rear", "front", "horizontal"],
+      ["front", "rear", "horizontal"],
     ];
     for (let index = 0; index < rooms.length; index += 1) {
       for (
@@ -114,7 +114,7 @@ const FloorPlanCommunications = {
   },
 
   fromReferences(plan, references) {
-    const sides = ["top", "right", "bottom", "left"];
+    const sides = ["front", "right", "rear", "left"];
     const rooms = references.map((reference) => {
       const floor = plan.roomFloorConfigs?.get(reference.id);
       return {

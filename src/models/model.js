@@ -46,6 +46,22 @@ const FloorPlanModel = {
           "chairs: 0 está depreciado. Use chairs: [] para desativar as cadeiras em mesas retangulares.",
         );
       }
+      if (path === "$.terrain" && value) {
+        for (const side of ["front", "rear"]) {
+          if (value[side]?.position === "botton")
+            throw new Error(
+              `Valor inválido em terrain.${side}.position: "botton". Use "frente" ou "rear".`,
+            );
+          if (!["top", "bottom"].includes(value[side]?.position)) continue;
+          emit(
+            value[side],
+            "position",
+            `${path}.${side}`,
+            "terrain-position",
+            'position: "top" ou "bottom" em terrain está depreciado. Use "frente" para a frente e "rear" para os fundos.',
+          );
+        }
+      }
       if (
         [
           "",
@@ -297,6 +313,7 @@ const FloorPlanModel = {
         "stairs",
         "parts",
         "walls",
+        "terrain",
         "roofs",
         "items",
         "zones",
@@ -319,16 +336,15 @@ const FloorPlanModel = {
   },
 
   normalizeWallSides(config) {
-    const side = (value) => FloorPlanCoordinates.internalWall(value);
     const visit = (value, key) => {
       if (!value || typeof value !== "object") return value;
       let result;
       if (key === "walls") {
         result = Array.isArray(value)
-          ? value.map(side)
+          ? value
           : Object.fromEntries(
               Object.entries(value).map(([name, child]) => [
-                side(name),
+                name,
                 visit(child),
               ]),
             );
@@ -345,18 +361,6 @@ const FloorPlanModel = {
                     name,
                     child.map((opening) => {
                       const normalized = visit(opening);
-                      const normalizeSide = (value) =>
-                        typeof value === "string"
-                          ? value.replace(
-                              /(^|\.)(front|rear)$/,
-                              (_, prefix, wall) => prefix + side(wall),
-                            )
-                          : value;
-                      if (normalized.wall !== undefined)
-                        normalized.wall = normalizeSide(normalized.wall);
-                      if (typeof normalized.from === "string") {
-                        normalized.from = normalizeSide(normalized.from);
-                      }
                       return normalized;
                     }),
                   ];

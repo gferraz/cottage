@@ -343,14 +343,14 @@
           id: "master",
           label: "Suíte Master",
           rectangle: ["left.x0", "office.y1", "left.x1 + 0.3", "y0 + 3.2"],
-          walls: ["top", "right"]
+          walls: ["front", "right"]
         },
         { id: "closet", label: "Closet", from: ["left.x0", "master.y1"], to: ["x0 + 3.2", "y0 + 2.4"] },
         {
           id: "vestibule",
           label: "Vest.",
           rectangle: ["closet.x1", "closet.y0", "master.x1", "closet.y1"],
-          walls: ["right", "bottom", "left"],
+          walls: ["right", "rear", "left"],
           overlaps: "corridor-2"
         },
 
@@ -359,7 +359,7 @@
           label: "Banheiro Master",
           from: ["left.x0", "closet.y1"],
           to: ["left.x1", "knee-bottom.y0"],
-          walls: ["top", "bottom", "right"],
+          walls: ["front", "rear", "right"],
           classes: "wet"
         },
         {
@@ -381,7 +381,7 @@
           label: "Lavabo",
           rectangle: ["right.x0", "living.y1", "x0 + 2.4", "y0 + 1.4"],
           classes: "powder wet",
-          walls: ["top", "left"]
+          walls: ["front", "left"]
         },
         {
           id: "laundry",
@@ -417,14 +417,14 @@
               classes: "stair-landing",
               from: ["right.x1", "upper-landing.y1", "upper-landing.z0"],
               to: ["x0 - 1.4", "y0 + upper-flight.l", "z0"],
-              walls: ["bottom"],
+              walls: ["rear"],
               color: "terracotta"
             },
             {
               id: "flight-down",
               from: ["lower-landing.x0", "lower-landing.y0", "lower-landing.z0"],
               to: ["x0 - 2.7", "lower-landing.y1", 0],
-              walls: ["top", "bottom"],
+              walls: ["front", "rear"],
               classes: "stair-flight"
             }
           ]
@@ -462,7 +462,7 @@
           label: "Despensa",
           rectangle: ["right.x0", "circulation.y1", "circulation.x1", "y0 + 1.8"],
           classes: "service pantry",
-          walls: ["top", "right", "left"]
+          walls: ["front", "right", "left"]
         },
         {
           id: "mudroom",
@@ -477,7 +477,7 @@
           pos: ["laundry.x1", "laundry.y1"],
           size: [4.0, 6.5],
           classes: "service garage",
-          walls: ["top", "right", "bottom"]
+          walls: ["front", "right", "rear"]
         },
         {
           id: "terrace",
@@ -558,7 +558,7 @@
         //   label: "Quarto E",
         //   from: ["dorm-top.x1 - 3.6", "prayer-room.y1"],
         //   to: ["dorm-top.x1", "dorm-top.y1"],
-        //   walls: ["top", "left"],
+        //   walls: ["front", "left"],
         //   openings: [{ type: "door", from: "left", to: "playroom", dy: 2.6 }]
         // },
         // {
@@ -582,14 +582,14 @@
         //   from: ["dorm-bottom.x0", "bedroom-w.y1"],
         //   to: ["knee-left.x0", "dorm-bottom.y1"],
         //   openings: [{ type: "door", from: "right", to: "c-2-1" }],
-        //   walls: ["top", "right"]
+        //   walls: ["front", "right"]
         // },
         // {
         //   id: "bedroom-s",
         //   label: "Quarto S",
         //   from: ["stairs.x0", "dorm-bottom.y0"],
         //   to: ["dorm-bottom.x1", "stairs.y0"],
-        //   walls: ["bottom", "left"],
+        //   walls: ["rear", "left"],
         //   openings: [{ type: "door", from: "left", to: "c-2-1" }]
         // },
         // {
@@ -597,7 +597,7 @@
         //   label: "Circ.",
         //   from: ["bedroom-w.x1", "dorm-bottom.y0"],
         //   to: ["bedroom-s.x0", "dorm-bottom.y1"],
-        //   walls: ["bottom"],
+        //   walls: ["rear"],
         //   classes: "circulation"
         // }
       ],

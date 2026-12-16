@@ -231,12 +231,12 @@ const FloorPlanLegacyCoordinateReflection = {
       const source = entry[sourceKey];
       const match =
         typeof source === "string" &&
-        source.match(/^(.*\.)(left|right|top|bottom)$/);
+        source.match(/^(.*\.)(left|right|front|rear)$/);
       const wall = match?.[2] ?? source;
       const positionKey = ["dx", "position", "x"].find(
         (key) => entry[key] !== undefined,
       );
-      if (["top", "bottom"].includes(wall) && positionKey) {
+      if (["front", "rear"].includes(wall) && positionKey) {
         const roomId = match ? match[1].slice(0, -1) : owner;
         const width = entry.w ?? entry.length ?? openingDefaults[category]?.w;
         if (!roomId || width === undefined)
@@ -249,7 +249,7 @@ const FloorPlanLegacyCoordinateReflection = {
           width,
         );
       }
-      if (["top", "bottom"].includes(wall) && category === "door")
+      if (["front", "rear"].includes(wall) && category === "door")
         entry.hinge = (entry.hinge ?? "start") === "start" ? "end" : "start";
       if (typeof source === "string")
         entry[sourceKey] = (match?.[1] ?? "") + side(wall);

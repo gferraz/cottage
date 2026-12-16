@@ -102,7 +102,7 @@ test("rendered features retain categories and markdown separates doors, windows 
     floorId: "ground",
     roomId: "room",
     to: "exterior",
-    wall: "top",
+    wall: "front",
     position: index,
     w: 1,
     z0: 0,
@@ -139,8 +139,8 @@ test("rendered features retain categories and markdown separates doors, windows 
 test("opening errors display front and rear without changing internal references", () => {
   const error = {
     category: "window",
-    message: "Opening position is outside wall bedroom.top",
-    opening: { from: "bedroom.top", wall: "bottom", dx: 4 },
+    message: "Opening position is outside wall bedroom.front",
+    opening: { from: "bedroom.front", wall: "rear", dx: 4 },
   };
   const display = FloorPlanOpenings.errorForDisplay(error);
   assert.equal(
@@ -152,14 +152,14 @@ test("opening errors display front and rear without changing internal references
     wall: "rear",
     dx: 4,
   });
-  assert.equal(error.opening.from, "bedroom.top");
+  assert.equal(error.opening.from, "bedroom.front");
   assert.equal(
     FloorPlanOpenings.errorForDisplay({
       category: "room",
       message: "x",
       opening: error.opening,
     }).opening.from,
-    "bedroom.top",
+    "bedroom.front",
   );
 });
 
@@ -184,7 +184,7 @@ test("opening geometry resolves a door without the rendering module", (t) => {
     type: "door",
     from: "room.front",
   });
-  assert.equal(result.from, "room.top");
+  assert.equal(result.from, "room.front");
   assert.equal(result.w, 0.8);
   assert.equal(result.wallId, "room-top");
   assert.equal(result.components.length, 4);
@@ -215,7 +215,7 @@ test("qualified compound targets use the selected part and keep the owning room 
   );
   const { plan } = prepare(config);
   const door = plan.normalizeOpening({
-    from: "bedroom.bottom",
+        from: "bedroom.rear",
     to: "hall.part-1",
     type: "door",
   });
@@ -229,7 +229,7 @@ test("qualified compound targets use the selected part and keep the owning room 
   assert.throws(
     () =>
       plan.normalizeOpening({
-        from: "bedroom.bottom",
+        from: "bedroom.rear",
         to: "hall.missing",
         type: "door",
       }),
@@ -238,7 +238,7 @@ test("qualified compound targets use the selected part and keep the owning room 
   assert.throws(
     () =>
       plan.normalizeOpening({
-        from: "bedroom.bottom",
+        from: "bedroom.rear",
         to: "hall.part-1",
         type: "door",
         dx: 0,
@@ -248,7 +248,7 @@ test("qualified compound targets use the selected part and keep the owning room 
   assert.throws(
     () =>
       plan.normalizeOpening({
-        from: "bedroom.bottom",
+        from: "bedroom.rear",
         to: "hall.wing",
         type: "door",
       }),
@@ -264,9 +264,9 @@ test("independent windows preserve identity and geometry when moved out of rooms
     id: "sala",
     pos: [0, 0],
     size: [6, 4],
-    walls: ["top", "right", "bottom", "left"],
+    walls: ["front", "right", "rear", "left"],
   };
-  const window = { id: "janela-sala", from: "sala.top", w: 1.5, dx: 2 };
+  const window = { id: "janela-sala", from: "sala.front", w: 1.5, dx: 2 };
   const source = (value) =>
     FloorPlanParser.parse(
       JSON.stringify({ z0: 0, ceiling_height: 3, ...value }),
@@ -274,7 +274,7 @@ test("independent windows preserve identity and geometry when moved out of rooms
     );
   const independent = prepare(source({ rooms: [room], windows: [window] }));
   const local = prepare(
-    source({ rooms: [{ ...room, windows: [{ ...window, from: "top" }] }] }),
+    source({ rooms: [{ ...room, windows: [{ ...window, from: "front" }] }] }),
   );
   assert.deepEqual(independent.entries, local.entries);
   const normalized = independent.plan.normalizeOpening({
@@ -342,7 +342,7 @@ test("independent windows preserve identity and geometry when moved out of rooms
   );
 
   assert.equal(
-    independent.plan.normalizeOpening({ from: "sala.top", type: "window" }).id,
+    independent.plan.normalizeOpening({ from: "sala.front", type: "window" }).id,
     "sala-exterior-0",
   );
 });
@@ -440,7 +440,7 @@ test("transom true derives a fixed window from the resolved door on every floor"
   assert.equal(plan.allWindows.length, 2);
   assert.throws(
     () =>
-      plan.normalizeOpening({ type: "door", from: "room.top", transom: {} }),
+      plan.normalizeOpening({ type: "door", from: "room.front", transom: {} }),
     /transom/,
   );
 });

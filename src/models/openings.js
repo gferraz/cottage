@@ -97,7 +97,7 @@ const FloorPlanOpenings = {
   },
 
   doorHandle(door) {
-    const horizontal = door.horizontal ?? ["top", "bottom"].includes(door.wall);
+    const horizontal = door.horizontal ?? ["front", "rear"].includes(door.wall);
     const end = door.hinge === "end";
     const inset = Math.min(0.08, door.w / 4);
     const length = Math.min(0.1, door.w / 3);
@@ -113,12 +113,12 @@ const FloorPlanOpenings = {
   doorSymbol(opening) {
     const { hinge, opens, angle } =
       FloorPlanOpeningDefinitions.doorAppearance(opening);
-    const horizontal = ["top", "bottom"].includes(opening.wall);
+    const horizontal = ["front", "rear"].includes(opening.wall);
     const width = opening.w;
     const end = hinge === "end";
     const pivot = end ? width : 0;
     const along = end ? -1 : 1;
-    const inward = ["top", "left"].includes(opening.wall) ? 1 : -1;
+    const inward = ["front", "left"].includes(opening.wall) ? 1 : -1;
     const across = inward * (opens === "inside" ? 1 : -1);
     const radians = (angle * Math.PI) / 180;
     const point = (a, b) => (horizontal ? [a, b] : [b, a]);
@@ -168,7 +168,7 @@ const FloorPlanOpenings = {
         String(entry.wall ?? entry.from ?? "").trim(),
       );
       const localSide = from;
-      const relative = roomId && /^(top|right|bottom|left)$/.test(localSide);
+      const relative = roomId && /^(front|right|rear|left)$/.test(localSide);
       const result = {
         ...entry,
         ...(key === "windows" && entry.type !== undefined

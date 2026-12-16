@@ -127,7 +127,7 @@ test("house wall sides preserve the named side for rooms and parts", () => {
       {
         rooms: [
           {
-            walls: ["top", "left"],
+            walls: ["front", "left"],
             openings: [{ from: "left" }],
             parts: [{ walls: { right: "virtual", left: "open" } }],
           },
@@ -137,10 +137,10 @@ test("house wall sides preserve the named side for rooms and parts", () => {
   };
   const result = model.applyDefaults(source);
   const [room] = result.floors[0].rooms;
-  assert.deepEqual(room.walls, ["top", "left"]);
+  assert.deepEqual(room.walls, ["front", "left"]);
   assert.deepEqual(room.parts[0].walls, { right: "virtual", left: "open" });
   assert.deepEqual(room.openings, [{ from: "left" }]);
-  assert.deepEqual(source.floors[0].rooms[0].walls, ["top", "left"]);
+  assert.deepEqual(source.floors[0].rooms[0].walls, ["front", "left"]);
   assert.deepEqual(model.applyDefaults(result), result);
 });
 
@@ -151,16 +151,16 @@ test("front and rear aliases preserve legacy walls and openings in both coordina
         id: "room",
         pos: [0, 0],
         size: [5, 4],
-        walls: ["top", "bottom", "left"],
-        parts: [{ walls: { top: "solid", bottom: "open" } }],
+        walls: ["front", "rear", "left"],
+        parts: [{ walls: { front: "solid", rear: "open" } }],
         openings: [
-          { from: "top", dx: 0.5, w: 1 },
-          { from: "room.bottom", w: 1 },
+          { from: "front", dx: 0.5, w: 1 },
+          { from: "room.rear", w: 1 },
         ],
       },
     ],
-    openings: [{ from: "room.top", dx: 1, w: 1 }],
-    windows: [{ from: "room.bottom", w: 1 }],
+    openings: [{ from: "room.front", dx: 1, w: 1 }],
+    windows: [{ from: "room.rear", w: 1 }],
   };
   const aliases = JSON.parse(
     JSON.stringify(legacy)

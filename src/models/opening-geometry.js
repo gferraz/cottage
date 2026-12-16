@@ -5,7 +5,7 @@ const FloorPlanOpeningGeometry = {
     const reference = FloorPlanCoordinates.internalWall(
       String(opening.wall ?? opening.from ?? ""),
     );
-    const match = reference.trim().match(/^(.+)\.(top|left|right|bottom)$/);
+    const match = reference.trim().match(/^(.+)\.(front|left|right|rear)$/);
     if (!match)
       throw new Error(`Invalid opening wall reference: ${opening.from}`);
 
@@ -55,7 +55,7 @@ const FloorPlanOpeningGeometry = {
     ) {
       throw new Error("transom deve ser true ou false");
     }
-    const horizontal = wall === "top" || wall === "bottom";
+    const horizontal = wall === "front" || wall === "rear";
     const wallStart = horizontal ? room.x0() : room.y0();
     const wallLength = horizontal ? room.w() : room.l();
     let sharedIntervals = [];
@@ -78,10 +78,10 @@ const FloorPlanOpeningGeometry = {
         typeof geometry.y1 === "function"
           ? geometry.y1()
           : (geometry.y1 ?? y0 + geometry.l);
-      const horizontalSide = side === "top" || side === "bottom";
+      const horizontalSide = side === "front" || side === "rear";
       return {
         coordinate: horizontalSide
-          ? side === "top"
+          ? side === "front"
             ? y0
             : y1
           : side === "left"
@@ -96,9 +96,9 @@ const FloorPlanOpeningGeometry = {
       };
     };
     const oppositeWall = {
-      top: "bottom",
+      front: "rear",
       right: "left",
-      bottom: "top",
+      rear: "front",
       left: "right",
     }[wall];
     if (target !== "exterior") {
@@ -258,7 +258,7 @@ const FloorPlanOpeningGeometry = {
           ? room.x0()
           : room.x1(),
       y: horizontal
-        ? wall === "top"
+        ? wall === "front"
           ? room.y0()
           : room.y1()
         : wallStart + position,
@@ -387,10 +387,10 @@ const FloorPlanOpeningGeometry = {
       typeof geometry.y1 === "function"
         ? geometry.y1()
         : geometry.y + geometry.l;
-    const horizontal = wall === "top" || wall === "bottom";
+    const horizontal = wall === "front" || wall === "rear";
     return {
       coordinate: horizontal
-        ? wall === "top"
+        ? wall === "front"
           ? y0
           : y1
         : wall === "left"

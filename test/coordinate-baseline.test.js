@@ -226,8 +226,8 @@ test("doors on all four sides retain their Cartesian positions and hinges", () =
   });
   const direct = plan.model.coordinateFrame === "cartesian";
   const sides = {
-    top: "front",
-    bottom: "rear",
+    front: "front",
+    rear: "rear",
     left: direct ? "left" : "right",
     right: direct ? "right" : "left",
   };
@@ -298,8 +298,8 @@ test("direct Cartesian model places doors on all four physical sides", () => {
       hinge,
     ]),
     [
-      ["front-door", "top", 3, 3, 0.8, "start"],
-      ["rear-door", "bottom", 4, 7, 0.8, "start"],
+      ["front-door", "front", 3, 3, 0.8, "start"],
+      ["rear-door", "rear", 4, 7, 0.8, "start"],
       ["left-door", "left", 2, 4, 0.8, "start"],
       ["right-door", "right", 8, 4, 0.8, "start"],
     ],

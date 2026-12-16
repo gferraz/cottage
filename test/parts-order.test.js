@@ -72,10 +72,10 @@ test("natural connections do not depend on the room array order", () => {
   const rooms = [room("left", 0, 0), room("right", 2, 0), room("below", 0, 2)];
   const plan = {
     wallSegment(room, side) {
-      const horizontal = side === "top" || side === "bottom";
+      const horizontal = side === "front" || side === "rear";
       return {
         coordinate: horizontal
-          ? room.y + (side === "bottom" ? 2 : 0)
+          ? room.y + (side === "rear" ? 2 : 0)
           : room.x + (side === "right" ? 2 : 0),
         start: horizontal ? room.x : room.y,
         end: (horizontal ? room.x : room.y) + 2,

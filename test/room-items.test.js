@@ -169,7 +169,7 @@ test("single-floor compound rooms use their envelope and nested IDs stay globall
 test("room items retain inner wall offsets, alternate coordinates and source diagnostics", () => {
   const config = source();
   const room = config.floors[0].rooms[0];
-  room.walls = ["left", "right", "top", "bottom"];
+  room.walls = ["left", "right", "front", "rear"];
   room.items = [{ id: "local", x: 1, y: 1, w: 0.5, l: 0.5, h: 0.5 }];
   const plan = prepare(config);
   const inner = FloorPlanWalls.itemRoomBounds(plan, "room");

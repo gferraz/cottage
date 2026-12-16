@@ -5,10 +5,10 @@ globalThis.window = globalThis;
 
 test("wall aliases preserve qualified IDs and do not change lateral or unrelated names", () => {
   for (const [external, internal] of [
-    ["front", "top"],
-    ["rear", "bottom"],
-    ["room.front", "room.top"],
-    ["room.rear", "room.bottom"],
+    ["front", "front"],
+    ["rear", "rear"],
+    ["room.front", "room.front"],
+    ["room.rear", "room.rear"],
     ["room.left", "room.left"],
     ["room.right", "room.right"],
     ["front-room", "front-room"],

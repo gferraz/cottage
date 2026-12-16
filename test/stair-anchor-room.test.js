@@ -31,7 +31,7 @@ const prepare = (source, coordinateAdapter) => {
 
 test("unique anchor room supplies inside wall faces without reducing flight dimensions", () => {
   const plan = prepare({
-    rooms: [room("hall", 0, ["left", "right", "top", "bottom"])],
+    rooms: [room("hall", 0, ["left", "right", "front", "rear"])],
     stairs: [stair({ x0: 0, y0: 0, z0: 0 })],
   });
   assert.deepEqual(plan.errors, []);
@@ -207,7 +207,7 @@ test("explicit anchor room does not evaluate rooms derived from this stair or it
           id: "vestibule",
           from: [0, `${target}.y1`],
           to: [4, 8],
-          walls: ["left", "bottom"],
+          walls: ["left", "rear"],
         },
         { id: "dependent", from: [0, "vestibule.y1"], to: [4, 10], walls: [] },
       ],
@@ -248,7 +248,7 @@ const historicalAdapter = {
 test("Cartesian stairs preserve physical wall clearances and direction across the model switch", () => {
   const cases = [
     {
-      rooms: [room("hall", 0, ["left", "right", "top", "bottom"])],
+      rooms: [room("hall", 0, ["left", "right", "front", "rear"])],
       stairs: [stair({ x0: 0, y0: 0, z0: 0 })],
     },
     {

@@ -224,8 +224,8 @@ const FloorPlanExport = {
         parts.forEach((part) => {
           const walls = plan.normalizeWalls(part.walls ?? room.walls);
           const sides = {
-            top: [true, part.y, part.x, part.x + part.w],
-            bottom: [true, part.y + part.l, part.x, part.x + part.w],
+            front: [true, part.y, part.x, part.x + part.w],
+            rear: [true, part.y + part.l, part.x, part.x + part.w],
             left: [false, part.x, part.y, part.y + part.l],
             right: [false, part.x + part.w, part.y, part.y + part.l],
           };

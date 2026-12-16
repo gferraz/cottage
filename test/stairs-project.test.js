@@ -241,6 +241,6 @@ test("compound stair part walls generate 3D wall volumes at the part elevation a
   const taller = prepare(source);
   assert.deepEqual(taller.errors, []);
   assert.ok(
-    Math.abs(taller.walls.get("access.upper-flight-bottom").z1 - 4.1) < 1e-8,
+    Math.abs(taller.walls.get("access.upper-flight-rear").z1 - 4.1) < 1e-8,
   );
 });

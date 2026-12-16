@@ -283,7 +283,7 @@ const FloorPlanViewRendering = {
         .forEach((part) => {
           const element = this.add({
             id: wall.id,
-            title: `Parede: ${wall.sourceSides?.length ? wall.id.replace(/-(top|bottom)$/, (_, side) => `-${{ top: "front", bottom: "rear" }[side]}`) : wall.id}`,
+            title: `Parede: ${wall.id}`,
             color: wall.color,
             pos: part.pos,
             size: part.size,

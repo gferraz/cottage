@@ -493,7 +493,7 @@ const FloorPlanTextExport = {
         floorRooms.forEach((entry, index) => {
           const room = entry.reference || entry;
           const walls =
-            ["top", "right", "bottom", "left"]
+            ["front", "right", "rear", "left"]
               .filter((side) => room.wallState?.(side) === "solid")
               .join(", ") || "—";
           const grossArea = room.area();

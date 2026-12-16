@@ -205,14 +205,13 @@ const FloorPlanBayWindow = {
     this.roofOptions(plan, room);
     if (room.parts?.length || geometry.rotation)
       throw new Error("Bay window não aceita parts ou rotação; use facing.");
-    const facing =
-      { front: "top", rear: "bottom" }[room.facing] ?? room.facing ?? "top";
-    if (!["top", "bottom", "left", "right"].includes(facing))
+    const facing = room.facing ?? "front";
+    if (!["front", "rear", "left", "right"].includes(facing))
       throw new Error("Orientação inválida de bay window.");
     const angle = plan.resolve(room.angle ?? 45);
     if (!Number.isFinite(angle) || angle <= 0 || angle >= 90)
       throw new Error("O ângulo do bay window deve estar entre 0 e 90 graus.");
-    const vertical = facing === "top" || facing === "bottom";
+    const vertical = facing === "front" || facing === "rear";
     const width = vertical ? geometry.w : geometry.l;
     const depth = vertical ? geometry.l : geometry.w;
     const inset = depth / Math.tan((angle * Math.PI) / 180);
@@ -228,8 +227,8 @@ const FloorPlanBayWindow = {
     ];
     const transform = ([u, v]) => {
       const { x, y, w, l } = geometry;
-      if (facing === "top") return [x + u, y + l - v, 0];
-      if (facing === "bottom") return [x + w - u, y + v, 0];
+      if (facing === "front") return [x + u, y + l - v, 0];
+      if (facing === "rear") return [x + w - u, y + v, 0];
       if (facing === "left") return [x + w - v, y + l - u, 0];
       return [x + v, y + u, 0];
     };
@@ -239,7 +238,7 @@ const FloorPlanBayWindow = {
 
   faces(geometry) {
     const p = geometry.polygon;
-    return ["left", "front", "right", "back"].map((side, i) => {
+    return ["left", "front", "right", "rear"].map((side, i) => {
       let from = p[i],
         to = p[(i + 1) % 4];
       const horizontal = Math.abs(to[1] - from[1]) < 1e-8;
@@ -278,7 +277,7 @@ const FloorPlanBayWindow = {
       : [];
     if (roof) height = roof.peakZ - geometry.z0;
     return this.faces(geometry)
-      .filter((face) => face.side !== "back")
+      .filter((face) => face.side !== "rear")
       .map((face) => {
         const { from, to, horizontal, diagonal } = face;
         const x = Math.min(from[0], to[0]) - (horizontal ? 0 : thickness / 2);
@@ -322,8 +321,7 @@ const FloorPlanBayWindow = {
     const supplied = room.windows ?? [];
     if (!Array.isArray(supplied))
       throw new Error("windows precisa ser uma lista.");
-    const faceName = (value) =>
-      ({ top: "front", bottom: "back" })[value] ?? value;
+    const faceName = (value) => value;
     const windows = defaults.map((entry) => {
       const override = supplied.find(
         (window) =>
@@ -346,11 +344,11 @@ const FloorPlanBayWindow = {
         { roomId: room.id },
       ),
       {
-        id: `${room.id}-opening-back`,
+        id: `${room.id}-opening-rear`,
         type: "opening",
-        from: `${room.id}.back`,
+        from: `${room.id}.rear`,
         bayRoomId: room.id,
-        baySide: "back",
+        baySide: "rear",
       },
       ...FloorPlanOpenings.collect(
         { doors: room.doors, openings: room.openings },
@@ -385,23 +383,23 @@ const FloorPlanBayWindow = {
     );
     const floor = plan.roomFloorConfigs.get(roomId);
     const height = geometry.h > 0 ? geometry.h : Number(floor.h);
-    const back = face.side === "back";
+    const rear = face.side === "rear";
     const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
-    const margin = back ? 0 : Math.min(0.12, face.length / 5);
-    const w = back
+    const margin = rear ? 0 : Math.min(0.12, face.length / 5);
+    const w = rear
       ? face.length
       : plan.resolve(opening.w ?? face.length - 2 * margin);
-    const position = back
+    const position = rear
       ? 0
       : plan.resolve(opening.dx ?? (face.length - w) / 2);
-    const vertical = back ? null : this.windowVertical(plan, geometry, opening);
-    const z0 = back ? geometry.z0 : vertical.z0;
+    const vertical = rear ? null : this.windowVertical(plan, geometry, opening);
+    const z0 = rear ? geometry.z0 : vertical.z0;
     const roof =
-      back && this.roofOptions(plan, plan.roomDefinitions.get(roomId))
+      rear && this.roofOptions(plan, plan.roomDefinitions.get(roomId))
         ? this.roofGeometry(plan, { bayRoomId: roomId })
         : null;
     // A rectangular connecting opening must fit below the lowest roof edge.
-    const h = back
+    const h = rear
       ? Math.min(height, roof ? roof.z0 - geometry.z0 : height)
       : vertical.h;
     if (
@@ -425,18 +423,18 @@ const FloorPlanBayWindow = {
       ? face.side
       : face.horizontal
         ? Math.abs(y - geometry.y) < 1e-8
-          ? "top"
-          : "bottom"
+          ? "front"
+          : "rear"
         : Math.abs(x - geometry.x) < 1e-8
           ? "left"
           : "right";
     const feature = {
       ...opening,
-      ...(back ? {} : FloorPlanOpeningDefinitions.windowAppearance(defaults)),
+      ...(rear ? {} : FloorPlanOpeningDefinitions.windowAppearance(defaults)),
       roomId,
       from: `${roomId}.${face.side}`,
       to: "exterior",
-      type: back ? "opening" : "window",
+      type: rear ? "opening" : "window",
       wall,
       wallId: `${roomId}-${face.side}`,
       wallLength: face.length,
@@ -450,7 +448,7 @@ const FloorPlanBayWindow = {
       horizontal: face.horizontal,
       ...(face.diagonal ? { diagonal: true, ux, uy } : {}),
     };
-    if (back) {
+    if (rear) {
       const adjacent = [...plan.roomDefinitions.keys()].find((id) => {
         if (
           id === roomId ||
@@ -472,7 +470,7 @@ const FloorPlanBayWindow = {
       if (adjacent) feature.to = adjacent;
     }
     feature.void = { ...feature };
-    feature.element = back ? null : { ...feature };
+    feature.element = rear ? null : { ...feature };
     return FloorPlanGeometryBox.attach(feature, { label: feature.id });
   },
 };

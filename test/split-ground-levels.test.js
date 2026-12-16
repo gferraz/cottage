@@ -86,8 +86,8 @@ test("living roof-height walls remain on their floor and stay off the non-overla
     },
   });
   plan.renderWallsForFloor(ground);
-  assert.ok(visible.includes("living-top"));
-  assert.ok(plan.walls.get("living-top").z1 > upper.z0);
+  assert.ok(visible.includes("living-front"));
+  assert.ok(plan.walls.get("living-front").z1 > upper.z0);
 
   visible.length = 0;
   plan.currentFloorId = upper.id;

@@ -29,7 +29,7 @@ const fixture = () => ({
       z0: 0,
       ceiling_height: 3,
       rooms: [
-        { id: "room", pos: [0, 0], size: [5, 4], walls: ["left", "top"] },
+        { id: "room", pos: [0, 0], size: [5, 4], walls: ["left", "front"] },
         { id: "neighbour", pos: [5, 0], size: [2, 4], walls: ["left"] },
         { id: "dependent", pos: ["room.x1", 8], size: [1, 1], walls: [] },
       ],

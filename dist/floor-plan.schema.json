@@ -683,7 +683,7 @@
                 {
                   "type": "array",
                   "items": {
-                    "enum": ["top", "front", "right", "bottom", "rear", "left"]
+                    "enum": ["front", "right", "rear", "left"]
                   }
                 },
                 {
@@ -1863,7 +1863,7 @@
             {
               "type": "array",
               "items": {
-                "enum": ["top", "front", "right", "bottom", "rear", "left"]
+                "enum": ["front", "right", "rear", "left"]
               }
             },
             {
@@ -4035,7 +4035,7 @@
         },
         "from": {
           "type": "string",
-          "description": "Lado local (left/right/front/rear; top/bottom também aceitos) dentro do cômodo; id.lado no pavimento; ID do piso para vão vertical."
+          "description": "Lado local (front/rear/left/right) dentro do cômodo; id.lado no pavimento; ID do piso para vão vertical."
         },
         "to": {
           "type": "string",
@@ -4570,7 +4570,7 @@
             {
               "type": "array",
               "items": {
-                "enum": ["top", "front", "right", "bottom", "rear", "left"]
+                "enum": ["front", "right", "rear", "left"]
               }
             },
             {
@@ -5088,7 +5088,7 @@
             {
               "type": "array",
               "items": {
-                "enum": ["top", "front", "right", "bottom", "rear", "left"]
+                "enum": ["front", "right", "rear", "left"]
               }
             },
             {

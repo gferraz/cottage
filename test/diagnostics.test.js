@@ -40,13 +40,13 @@ test("error list and Markdown export retain the original source location", (t) =
   const original = config.rooms[0].windows[0];
   const opening = FloorPlanParser.copyLocation(original, {
     ...original,
-    from: "r.top",
+    from: "r.front",
   });
   const error = {
     category: "window",
     index: 0,
     opening,
-    message: "Opening position is outside wall r.top",
+    message: "Opening position is outside wall r.front",
   };
   const plan = {
     currentConfig: config,
@@ -94,7 +94,7 @@ test("error list and Markdown export retain the original source location", (t) =
     /casa\.json5:2:.*rooms\[0\]\.windows\[0\]/,
   );
   assert.match(entry.children[1].textContent, /r\.front/);
-  assert.equal(error.opening.from, "r.top");
+  assert.equal(error.opening.from, "r.front");
 
   let output = "";
   globalThis.FloorPlanExport = {

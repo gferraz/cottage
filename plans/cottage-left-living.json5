@@ -21,8 +21,8 @@
     knee_wall_offset: 0.81
   },
   terrain: {
-    front: { edge: ["P001", "P002"], position: "top", label: "RUA/FRENTE" },
-    rear: { edge: ["P013", "P014"], position: "bottom", label: "JARDIM" },
+    front: { edge: ["P001", "P002"], position: "frente", label: "RUA" },
+    rear: { edge: ["P013", "P014"], position: "rear", label: "JARDIM" },
     grading: {
       // Coordenadas X locais do terreno: frente, limites da casa e fim da frente.
       grid: {

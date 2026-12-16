@@ -89,7 +89,7 @@ const FloorPlanAsciiExport = {
       const walls =
         room.walls ||
         Object.fromEntries(
-          ["top", "right", "bottom", "left"].map((side) => [
+          ["front", "right", "rear", "left"].map((side) => [
             side,
             room.wallState?.(side),
           ]),
@@ -100,8 +100,8 @@ const FloorPlanAsciiExport = {
       const vertical = (x, state) => {
         for (let y = top; y <= bottom; y += 1) addVertical(x, y, state);
       };
-      horizontal(top, walls.top);
-      horizontal(bottom, walls.bottom);
+      horizontal(top, walls.front);
+      horizontal(bottom, walls.rear);
       vertical(left, walls.right);
       vertical(right, walls.left);
 
@@ -187,7 +187,7 @@ const FloorPlanAsciiExport = {
               : sourceWall;
         const start = opening.position;
         const end = start + opening.w;
-        const horizontal = wall === "top" || wall === "bottom";
+        const horizontal = wall === "front" || wall === "rear";
         const startPoint = horizontal ? room.x0() : room.y0();
         const horizontalColumns = horizontal
           ? [column(startPoint + start), column(startPoint + end)]
@@ -199,7 +199,7 @@ const FloorPlanAsciiExport = {
           ? Math.max(...horizontalColumns)
           : Math.round((startPoint + end - bounds.y0) / step);
         const fixed = horizontal
-          ? row(wall === "top" ? room.y0() : room.y1())
+          ? row(wall === "front" ? room.y0() : room.y1())
           : column(sourceWall === "left" ? room.x0() : room.x1());
         for (let position = from; position <= to; position += 1) {
           if (horizontal) {
@@ -214,13 +214,13 @@ const FloorPlanAsciiExport = {
           if (horizontal) {
             remove(from - 1, fixed, directions.east);
             remove(to + 1, fixed, directions.west);
-            const inward = wall === "top" ? directions.south : directions.north;
+            const inward = wall === "front" ? directions.south : directions.north;
             grid[fixed][from].mask =
-              wall === "top"
+              wall === "front"
                 ? directions.south | directions.west
                 : directions.north | directions.west;
             grid[fixed][to].mask =
-              wall === "top"
+              wall === "front"
                 ? directions.south | directions.east
                 : directions.north | directions.east;
             grid[fixed][from].mask |= inward;

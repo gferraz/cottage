@@ -11,8 +11,8 @@ const room = (id, x, y = 0, extra = {}) => ({
   boundaries: {
     left: { coordinate: x, start: y, end: y + 4, state: "open" },
     right: { coordinate: x + 4, start: y, end: y + 4, state: "open" },
-    top: { coordinate: y, start: x, end: x + 4, state: "open" },
-    bottom: { coordinate: y + 4, start: x, end: x + 4, state: "open" },
+    front: { coordinate: y, start: x, end: x + 4, state: "open" },
+    rear: { coordinate: y + 4, start: x, end: x + 4, state: "open" },
   },
   ...extra,
 });
@@ -35,8 +35,8 @@ test("vertical and horizontal communications carry exact XYZ segments and owning
     assert.equal(result.floorId, "upper");
     assert.equal(result.z0, 3);
     assert.equal(result.coordinate, 4);
-    assert.equal(result.firstSide, vertical ? "right" : "bottom");
-    assert.equal(result.secondSide, vertical ? "left" : "top");
+    assert.equal(result.firstSide, vertical ? "right" : "rear");
+    assert.equal(result.secondSide, vertical ? "left" : "front");
     assert.deepEqual(result.segments, [
       { from: vertical ? [4, 0, 3] : [0, 4, 3], to: [4, 4, 3], length: 4 },
     ]);

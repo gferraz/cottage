@@ -17,7 +17,7 @@
           label: "Escritório",
           from: [0, 0],
           to: [4, 3],
-          walls: ["top", "right", "bottom", "left"]
+          walls: ["front", "right", "rear", "left"]
         }
       ]
     }

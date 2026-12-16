@@ -4,6 +4,46 @@ const assert = require("node:assert/strict");
 globalThis.window = globalThis;
 const model = FloorPlanModel;
 
+test("legacy terrain front and rear positions warn at their original fields", () => {
+  const config = FloorPlanParser.parse(`{
+    terrain: {
+      front: { position: "top" },
+      rear: { position: "bottom" }
+    }
+  }`, { filename: "terrain-position.json5" });
+  const warnings = model.fromConfig(config).warnings.filter(
+    (warning) => warning.code === "terrain-position",
+  );
+  assert.deepEqual(warnings.map((warning) => warning.path), [
+    "$.terrain.front.position",
+    "$.terrain.rear.position",
+  ]);
+  assert.ok(warnings.every((warning) => warning.location.file === "terrain-position.json5"));
+});
+
+test("botton is rejected as a terrain position typo", () => {
+  const config = FloorPlanParser.parse(`{
+    terrain: { rear: { position: "botton" } }
+  }`);
+  assert.throws(
+    () => model.fromConfig(config),
+    /Valor inválido em terrain\.rear\.position: "botton"/,
+  );
+});
+
+test("current terrain front and rear positions do not warn", () => {
+  const config = FloorPlanParser.parse(`{
+    terrain: {
+      front: { position: "frente" },
+      rear: { position: "rear" }
+    }
+  }`);
+  assert.equal(
+    model.fromConfig(config).warnings.some((warning) => warning.code === "terrain-position"),
+    false,
+  );
+});
+
 test("independent stair overlaps and overlays warn once at their original properties, including parts and defaults", () => {
   const config = FloorPlanParser.parse(
     `{

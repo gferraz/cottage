@@ -50,14 +50,14 @@ test("bay window generates exact floor area, three windows and a full-height sha
   assert.equal(plan.allWindows.length, 3);
   assert.equal(plan.allWindows.filter((window) => window.diagonal).length, 2);
   const opening = plan.allOpenings.find(
-    (opening) => opening.id === "bay-opening-back",
+    (opening) => opening.id === "bay-opening-rear",
   );
   assert.equal(opening.to, "living");
   assert.equal(opening.z0, 0.45);
   assert.equal(opening.h, 3);
   assert.ok(Math.abs(opening.w - 2.4) < 1e-8);
   const cuts = FloorPlanWallGeometry.coincidentOpeningCuts(
-    plan.walls.get("living-top"),
+    plan.walls.get("living-front"),
     [opening],
   );
   assert.equal(cuts.length, 1);
@@ -217,7 +217,7 @@ test("cottage suite bay prepares on the right side with a shared opening", () =>
     3,
   );
   assert.equal(
-    plan.allOpenings.find((opening) => opening.id === "bay-suite-opening-back")
+    plan.allOpenings.find((opening) => opening.id === "bay-suite-opening-rear")
       .to,
     "master-bedroom",
   );
@@ -275,7 +275,7 @@ test("optional roof generates three planes, exterior eaves and a high edge at th
     // The connecting opening fits below the low roof edge.
     assert.ok(
       Math.abs(
-        plan.allOpenings.find((opening) => opening.baySide === "back").h - 2.3,
+        plan.allOpenings.find((opening) => opening.baySide === "rear").h - 2.3,
       ) < 1e-8,
     );
     assert.ok(plan.allWindows.every((window) => window.z1 < g.z0));
@@ -380,7 +380,7 @@ test("roof follows the highest installed window with configurable clearance and 
   assert.ok(Math.abs(geometry.z0 - highest - 0.25) < 1e-8);
   assert.ok(Math.abs(geometry.z0 - 3.2) < 1e-8);
   const opening = plan.allOpenings.find(
-    (opening) => opening.baySide === "back",
+    (opening) => opening.baySide === "rear",
   );
   assert.ok(Math.abs(opening.z1 - geometry.z0) < 1e-8);
   assert.ok(opening.h < 3);
@@ -395,9 +395,9 @@ test("roof follows the highest installed window with configurable clearance and 
 
 test("low bay roof leaves the parent wall above the connecting opening at full height", () => {
   const plan = create({ roof: true });
-  const wall = plan.walls.get("living-top");
+  const wall = plan.walls.get("living-front");
   const opening = plan.allOpenings.find(
-    (opening) => opening.baySide === "back",
+    (opening) => opening.baySide === "rear",
   );
   assert.ok(opening.z1 < wall.z1);
   const roofs = FloorPlanWalls.roofLimits(plan);

@@ -3439,7 +3439,7 @@ const FloorPlanOpeningGeometry = {
     const reference = FloorPlanCoordinates.internalWall(
       String(opening.wall ?? opening.from ?? ""),
     );
-    const match = reference.trim().match(/^(.+)\.(top|left|right|bottom)$/);
+    const match = reference.trim().match(/^(.+)\.(front|left|right|rear)$/);
     if (!match)
       throw new Error(`Invalid opening wall reference: ${opening.from}`);
 
@@ -3489,7 +3489,7 @@ const FloorPlanOpeningGeometry = {
     ) {
       throw new Error("transom deve ser true ou false");
     }
-    const horizontal = wall === "top" || wall === "bottom";
+    const horizontal = wall === "front" || wall === "rear";
     const wallStart = horizontal ? room.x0() : room.y0();
     const wallLength = horizontal ? room.w() : room.l();
     let sharedIntervals = [];
@@ -3512,10 +3512,10 @@ const FloorPlanOpeningGeometry = {
         typeof geometry.y1 === "function"
           ? geometry.y1()
           : (geometry.y1 ?? y0 + geometry.l);
-      const horizontalSide = side === "top" || side === "bottom";
+      const horizontalSide = side === "front" || side === "rear";
       return {
         coordinate: horizontalSide
-          ? side === "top"
+          ? side === "front"
             ? y0
             : y1
           : side === "left"
@@ -3530,9 +3530,9 @@ const FloorPlanOpeningGeometry = {
       };
     };
     const oppositeWall = {
-      top: "bottom",
+      front: "rear",
       right: "left",
-      bottom: "top",
+      rear: "front",
       left: "right",
     }[wall];
     if (target !== "exterior") {
@@ -3692,7 +3692,7 @@ const FloorPlanOpeningGeometry = {
           ? room.x0()
           : room.x1(),
       y: horizontal
-        ? wall === "top"
+        ? wall === "front"
           ? room.y0()
           : room.y1()
         : wallStart + position,
@@ -3821,10 +3821,10 @@ const FloorPlanOpeningGeometry = {
       typeof geometry.y1 === "function"
         ? geometry.y1()
         : geometry.y + geometry.l;
-    const horizontal = wall === "top" || wall === "bottom";
+    const horizontal = wall === "front" || wall === "rear";
     return {
       coordinate: horizontal
-        ? wall === "top"
+        ? wall === "front"
           ? y0
           : y1
         : wall === "left"
@@ -3938,7 +3938,7 @@ const FloorPlanOpenings = {
   },
 
   doorHandle(door) {
-    const horizontal = door.horizontal ?? ["top", "bottom"].includes(door.wall);
+    const horizontal = door.horizontal ?? ["front", "rear"].includes(door.wall);
     const end = door.hinge === "end";
     const inset = Math.min(0.08, door.w / 4);
     const length = Math.min(0.1, door.w / 3);
@@ -3954,12 +3954,12 @@ const FloorPlanOpenings = {
   doorSymbol(opening) {
     const { hinge, opens, angle } =
       FloorPlanOpeningDefinitions.doorAppearance(opening);
-    const horizontal = ["top", "bottom"].includes(opening.wall);
+    const horizontal = ["front", "rear"].includes(opening.wall);
     const width = opening.w;
     const end = hinge === "end";
     const pivot = end ? width : 0;
     const along = end ? -1 : 1;
-    const inward = ["top", "left"].includes(opening.wall) ? 1 : -1;
+    const inward = ["front", "left"].includes(opening.wall) ? 1 : -1;
     const across = inward * (opens === "inside" ? 1 : -1);
     const radians = (angle * Math.PI) / 180;
     const point = (a, b) => (horizontal ? [a, b] : [b, a]);
@@ -4009,7 +4009,7 @@ const FloorPlanOpenings = {
         String(entry.wall ?? entry.from ?? "").trim(),
       );
       const localSide = from;
-      const relative = roomId && /^(top|right|bottom|left)$/.test(localSide);
+      const relative = roomId && /^(front|right|rear|left)$/.test(localSide);
       const result = {
         ...entry,
         ...(key === "windows" && entry.type !== undefined
@@ -4444,12 +4444,12 @@ const FloorPlanLegacyCoordinateReflection = {
       const source = entry[sourceKey];
       const match =
         typeof source === "string" &&
-        source.match(/^(.*\.)(left|right|top|bottom)$/);
+        source.match(/^(.*\.)(left|right|front|rear)$/);
       const wall = match?.[2] ?? source;
       const positionKey = ["dx", "position", "x"].find(
         (key) => entry[key] !== undefined,
       );
-      if (["top", "bottom"].includes(wall) && positionKey) {
+      if (["front", "rear"].includes(wall) && positionKey) {
         const roomId = match ? match[1].slice(0, -1) : owner;
         const width = entry.w ?? entry.length ?? openingDefaults[category]?.w;
         if (!roomId || width === undefined)
@@ -4462,7 +4462,7 @@ const FloorPlanLegacyCoordinateReflection = {
           width,
         );
       }
-      if (["top", "bottom"].includes(wall) && category === "door")
+      if (["front", "rear"].includes(wall) && category === "door")
         entry.hinge = (entry.hinge ?? "start") === "start" ? "end" : "start";
       if (typeof source === "string")
         entry[sourceKey] = (match?.[1] ?? "") + side(wall);
@@ -4668,21 +4668,11 @@ const FloorPlanCoordinates = {
   positionAnchorX: Symbol("position-anchor-x"),
 
   internalWall(value) {
-    return typeof value === "string"
-      ? value.replace(
-          /(^|\.)(front|rear)$/,
-          (_, prefix, side) => prefix + { front: "top", rear: "bottom" }[side],
-        )
-      : value;
+    return value;
   },
 
   publicWall(value) {
-    return typeof value === "string"
-      ? value.replace(
-          /(^|\.)(top|bottom)$/,
-          (_, prefix, side) => prefix + { top: "front", bottom: "rear" }[side],
-        )
-      : value;
+    return value;
   },
 
   readState(config) {
@@ -5258,6 +5248,22 @@ const FloorPlanModel = {
           "chairs: 0 está depreciado. Use chairs: [] para desativar as cadeiras em mesas retangulares.",
         );
       }
+      if (path === "$.terrain" && value) {
+        for (const side of ["front", "rear"]) {
+          if (value[side]?.position === "botton")
+            throw new Error(
+              `Valor inválido em terrain.${side}.position: "botton". Use "frente" ou "rear".`,
+            );
+          if (!["top", "bottom"].includes(value[side]?.position)) continue;
+          emit(
+            value[side],
+            "position",
+            `${path}.${side}`,
+            "terrain-position",
+            'position: "top" ou "bottom" em terrain está depreciado. Use "frente" para a frente e "rear" para os fundos.',
+          );
+        }
+      }
       if (
         [
           "",
@@ -5509,6 +5515,7 @@ const FloorPlanModel = {
         "stairs",
         "parts",
         "walls",
+        "terrain",
         "roofs",
         "items",
         "zones",
@@ -5531,16 +5538,15 @@ const FloorPlanModel = {
   },
 
   normalizeWallSides(config) {
-    const side = (value) => FloorPlanCoordinates.internalWall(value);
     const visit = (value, key) => {
       if (!value || typeof value !== "object") return value;
       let result;
       if (key === "walls") {
         result = Array.isArray(value)
-          ? value.map(side)
+          ? value
           : Object.fromEntries(
               Object.entries(value).map(([name, child]) => [
-                side(name),
+                name,
                 visit(child),
               ]),
             );
@@ -5557,18 +5563,6 @@ const FloorPlanModel = {
                     name,
                     child.map((opening) => {
                       const normalized = visit(opening);
-                      const normalizeSide = (value) =>
-                        typeof value === "string"
-                          ? value.replace(
-                              /(^|\.)(front|rear)$/,
-                              (_, prefix, wall) => prefix + side(wall),
-                            )
-                          : value;
-                      if (normalized.wall !== undefined)
-                        normalized.wall = normalizeSide(normalized.wall);
-                      if (typeof normalized.from === "string") {
-                        normalized.from = normalizeSide(normalized.from);
-                      }
                       return normalized;
                     }),
                   ];
@@ -6666,8 +6660,8 @@ const FloorPlanExport = {
         parts.forEach((part) => {
           const walls = plan.normalizeWalls(part.walls ?? room.walls);
           const sides = {
-            top: [true, part.y, part.x, part.x + part.w],
-            bottom: [true, part.y + part.l, part.x, part.x + part.w],
+            front: [true, part.y, part.x, part.x + part.w],
+            rear: [true, part.y + part.l, part.x, part.x + part.w],
             left: [false, part.x, part.y, part.y + part.l],
             right: [false, part.x + part.w, part.y, part.y + part.l],
           };
@@ -16287,11 +16281,11 @@ const FloorPlanWalls = {
           [x1, y0],
           [x1, y1],
         ],
-        top: [
+        front: [
           [x0, y0],
           [x1, y0],
         ],
-        bottom: [
+        rear: [
           [x0, y1],
           [x1, y1],
         ],
@@ -16857,12 +16851,12 @@ const FloorPlanWalls = {
 
     const independentCandidates = [];
     const room = plan.rooms.get(roomId);
-    const horizontalSide = side === "top" || side === "bottom";
+    const horizontalSide = side === "front" || side === "rear";
     const axis = horizontalSide ? "x" : "y";
     const sideCoordinate =
-      side === "top"
+      side === "front"
         ? room?.y0()
-        : side === "bottom"
+        : side === "rear"
           ? room?.y1()
           : side === "left"
             ? room?.x0()
@@ -16916,7 +16910,7 @@ const FloorPlanWalls = {
     if (independentCandidates.length === 1) return independentCandidates[0];
     if (independentCandidates.length > 1) {
       throw new Error(
-        `A abertura ${opening.id} encontra mais de uma parede independente em ${roomId}.${side}`,
+        `A abertura ${opening.id} encontra mais de uma parede independente em ${roomId}.${side}: ${independentCandidates.map((wall) => `${wall.id} [${wall.z0}, ${wall.z1}]`).join(", ")}`,
       );
     }
 
@@ -17239,10 +17233,10 @@ const FloorPlanWalls = {
           return;
         }
         const wallStates = plan.normalizeWalls(definition.walls);
-        ["top", "right", "bottom", "left"].forEach((side) => {
+        ["front", "right", "rear", "left"].forEach((side) => {
           const state = wallStates[side];
           if (state !== "solid" && state !== "virtual") return;
-          const alongX = side === "top" || side === "bottom";
+          const alongX = side === "front" || side === "rear";
           const stairInset = /\bstair-(flight|landing)\b/.test(
             definition.classes ?? "",
           )
@@ -17254,7 +17248,7 @@ const FloorPlanWalls = {
               ? geometry.x0() + stairInset
               : geometry.x1() - stairInset;
           const centerY = alongX
-            ? side === "top"
+            ? side === "front"
               ? geometry.y0() + stairInset
               : geometry.y1() - stairInset
             : null;
@@ -18913,8 +18907,8 @@ const FloorPlanCommunications = {
     const pairs = [
       ["right", "left", "vertical"],
       ["left", "right", "vertical"],
-      ["bottom", "top", "horizontal"],
-      ["top", "bottom", "horizontal"],
+      ["rear", "front", "horizontal"],
+      ["front", "rear", "horizontal"],
     ];
     for (let index = 0; index < rooms.length; index += 1) {
       for (
@@ -19021,7 +19015,7 @@ const FloorPlanCommunications = {
   },
 
   fromReferences(plan, references) {
-    const sides = ["top", "right", "bottom", "left"];
+    const sides = ["front", "right", "rear", "left"];
     const rooms = references.map((reference) => {
       const floor = plan.roomFloorConfigs?.get(reference.id);
       return {
@@ -20941,7 +20935,7 @@ const FloorPlanAsciiExport = {
       const walls =
         room.walls ||
         Object.fromEntries(
-          ["top", "right", "bottom", "left"].map((side) => [
+          ["front", "right", "rear", "left"].map((side) => [
             side,
             room.wallState?.(side),
           ]),
@@ -20952,8 +20946,8 @@ const FloorPlanAsciiExport = {
       const vertical = (x, state) => {
         for (let y = top; y <= bottom; y += 1) addVertical(x, y, state);
       };
-      horizontal(top, walls.top);
-      horizontal(bottom, walls.bottom);
+      horizontal(top, walls.front);
+      horizontal(bottom, walls.rear);
       vertical(left, walls.right);
       vertical(right, walls.left);
 
@@ -21039,7 +21033,7 @@ const FloorPlanAsciiExport = {
               : sourceWall;
         const start = opening.position;
         const end = start + opening.w;
-        const horizontal = wall === "top" || wall === "bottom";
+        const horizontal = wall === "front" || wall === "rear";
         const startPoint = horizontal ? room.x0() : room.y0();
         const horizontalColumns = horizontal
           ? [column(startPoint + start), column(startPoint + end)]
@@ -21051,7 +21045,7 @@ const FloorPlanAsciiExport = {
           ? Math.max(...horizontalColumns)
           : Math.round((startPoint + end - bounds.y0) / step);
         const fixed = horizontal
-          ? row(wall === "top" ? room.y0() : room.y1())
+          ? row(wall === "front" ? room.y0() : room.y1())
           : column(sourceWall === "left" ? room.x0() : room.x1());
         for (let position = from; position <= to; position += 1) {
           if (horizontal) {
@@ -21066,13 +21060,13 @@ const FloorPlanAsciiExport = {
           if (horizontal) {
             remove(from - 1, fixed, directions.east);
             remove(to + 1, fixed, directions.west);
-            const inward = wall === "top" ? directions.south : directions.north;
+            const inward = wall === "front" ? directions.south : directions.north;
             grid[fixed][from].mask =
-              wall === "top"
+              wall === "front"
                 ? directions.south | directions.west
                 : directions.north | directions.west;
             grid[fixed][to].mask =
-              wall === "top"
+              wall === "front"
                 ? directions.south | directions.east
                 : directions.north | directions.east;
             grid[fixed][from].mask |= inward;
@@ -21612,7 +21606,7 @@ const FloorPlanTextExport = {
         floorRooms.forEach((entry, index) => {
           const room = entry.reference || entry;
           const walls =
-            ["top", "right", "bottom", "left"]
+            ["front", "right", "rear", "left"]
               .filter((side) => room.wallState?.(side) === "solid")
               .join(", ") || "—";
           const grossArea = room.area();
@@ -22453,14 +22447,13 @@ const FloorPlanBayWindow = {
     this.roofOptions(plan, room);
     if (room.parts?.length || geometry.rotation)
       throw new Error("Bay window não aceita parts ou rotação; use facing.");
-    const facing =
-      { front: "top", rear: "bottom" }[room.facing] ?? room.facing ?? "top";
-    if (!["top", "bottom", "left", "right"].includes(facing))
+    const facing = room.facing ?? "front";
+    if (!["front", "rear", "left", "right"].includes(facing))
       throw new Error("Orientação inválida de bay window.");
     const angle = plan.resolve(room.angle ?? 45);
     if (!Number.isFinite(angle) || angle <= 0 || angle >= 90)
       throw new Error("O ângulo do bay window deve estar entre 0 e 90 graus.");
-    const vertical = facing === "top" || facing === "bottom";
+    const vertical = facing === "front" || facing === "rear";
     const width = vertical ? geometry.w : geometry.l;
     const depth = vertical ? geometry.l : geometry.w;
     const inset = depth / Math.tan((angle * Math.PI) / 180);
@@ -22476,8 +22469,8 @@ const FloorPlanBayWindow = {
     ];
     const transform = ([u, v]) => {
       const { x, y, w, l } = geometry;
-      if (facing === "top") return [x + u, y + l - v, 0];
-      if (facing === "bottom") return [x + w - u, y + v, 0];
+      if (facing === "front") return [x + u, y + l - v, 0];
+      if (facing === "rear") return [x + w - u, y + v, 0];
       if (facing === "left") return [x + w - v, y + l - u, 0];
       return [x + v, y + u, 0];
     };
@@ -22487,7 +22480,7 @@ const FloorPlanBayWindow = {
 
   faces(geometry) {
     const p = geometry.polygon;
-    return ["left", "front", "right", "back"].map((side, i) => {
+    return ["left", "front", "right", "rear"].map((side, i) => {
       let from = p[i],
         to = p[(i + 1) % 4];
       const horizontal = Math.abs(to[1] - from[1]) < 1e-8;
@@ -22526,7 +22519,7 @@ const FloorPlanBayWindow = {
       : [];
     if (roof) height = roof.peakZ - geometry.z0;
     return this.faces(geometry)
-      .filter((face) => face.side !== "back")
+      .filter((face) => face.side !== "rear")
       .map((face) => {
         const { from, to, horizontal, diagonal } = face;
         const x = Math.min(from[0], to[0]) - (horizontal ? 0 : thickness / 2);
@@ -22570,8 +22563,7 @@ const FloorPlanBayWindow = {
     const supplied = room.windows ?? [];
     if (!Array.isArray(supplied))
       throw new Error("windows precisa ser uma lista.");
-    const faceName = (value) =>
-      ({ top: "front", bottom: "back" })[value] ?? value;
+    const faceName = (value) => value;
     const windows = defaults.map((entry) => {
       const override = supplied.find(
         (window) =>
@@ -22594,11 +22586,11 @@ const FloorPlanBayWindow = {
         { roomId: room.id },
       ),
       {
-        id: `${room.id}-opening-back`,
+        id: `${room.id}-opening-rear`,
         type: "opening",
-        from: `${room.id}.back`,
+        from: `${room.id}.rear`,
         bayRoomId: room.id,
-        baySide: "back",
+        baySide: "rear",
       },
       ...FloorPlanOpenings.collect(
         { doors: room.doors, openings: room.openings },
@@ -22633,23 +22625,23 @@ const FloorPlanBayWindow = {
     );
     const floor = plan.roomFloorConfigs.get(roomId);
     const height = geometry.h > 0 ? geometry.h : Number(floor.h);
-    const back = face.side === "back";
+    const rear = face.side === "rear";
     const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
-    const margin = back ? 0 : Math.min(0.12, face.length / 5);
-    const w = back
+    const margin = rear ? 0 : Math.min(0.12, face.length / 5);
+    const w = rear
       ? face.length
       : plan.resolve(opening.w ?? face.length - 2 * margin);
-    const position = back
+    const position = rear
       ? 0
       : plan.resolve(opening.dx ?? (face.length - w) / 2);
-    const vertical = back ? null : this.windowVertical(plan, geometry, opening);
-    const z0 = back ? geometry.z0 : vertical.z0;
+    const vertical = rear ? null : this.windowVertical(plan, geometry, opening);
+    const z0 = rear ? geometry.z0 : vertical.z0;
     const roof =
-      back && this.roofOptions(plan, plan.roomDefinitions.get(roomId))
+      rear && this.roofOptions(plan, plan.roomDefinitions.get(roomId))
         ? this.roofGeometry(plan, { bayRoomId: roomId })
         : null;
     // A rectangular connecting opening must fit below the lowest roof edge.
-    const h = back
+    const h = rear
       ? Math.min(height, roof ? roof.z0 - geometry.z0 : height)
       : vertical.h;
     if (
@@ -22673,18 +22665,18 @@ const FloorPlanBayWindow = {
       ? face.side
       : face.horizontal
         ? Math.abs(y - geometry.y) < 1e-8
-          ? "top"
-          : "bottom"
+          ? "front"
+          : "rear"
         : Math.abs(x - geometry.x) < 1e-8
           ? "left"
           : "right";
     const feature = {
       ...opening,
-      ...(back ? {} : FloorPlanOpeningDefinitions.windowAppearance(defaults)),
+      ...(rear ? {} : FloorPlanOpeningDefinitions.windowAppearance(defaults)),
       roomId,
       from: `${roomId}.${face.side}`,
       to: "exterior",
-      type: back ? "opening" : "window",
+      type: rear ? "opening" : "window",
       wall,
       wallId: `${roomId}-${face.side}`,
       wallLength: face.length,
@@ -22698,7 +22690,7 @@ const FloorPlanBayWindow = {
       horizontal: face.horizontal,
       ...(face.diagonal ? { diagonal: true, ux, uy } : {}),
     };
-    if (back) {
+    if (rear) {
       const adjacent = [...plan.roomDefinitions.keys()].find((id) => {
         if (
           id === roomId ||
@@ -22720,7 +22712,7 @@ const FloorPlanBayWindow = {
       if (adjacent) feature.to = adjacent;
     }
     feature.void = { ...feature };
-    feature.element = back ? null : { ...feature };
+    feature.element = rear ? null : { ...feature };
     return FloorPlanGeometryBox.attach(feature, { label: feature.id });
   },
 };
@@ -23418,7 +23410,7 @@ const FloorPlanGeometryDomain = {
   },
 
   normalizeWalls(walls) {
-    const sides = ["top", "right", "bottom", "left"];
+    const sides = ["front", "right", "rear", "left"];
     const normalized = Object.fromEntries(sides.map((side) => [side, "open"]));
 
     if (walls === undefined) return normalized;
@@ -26111,7 +26103,7 @@ const FloorPlanViewRendering = {
         .forEach((part) => {
           const element = this.add({
             id: wall.id,
-            title: `Parede: ${wall.sourceSides?.length ? wall.id.replace(/-(top|bottom)$/, (_, side) => `-${{ top: "front", bottom: "rear" }[side]}`) : wall.id}`,
+            title: `Parede: ${wall.id}`,
             color: wall.color,
             pos: part.pos,
             size: part.size,

@@ -33,21 +33,11 @@ const FloorPlanCoordinates = {
   positionAnchorX: Symbol("position-anchor-x"),
 
   internalWall(value) {
-    return typeof value === "string"
-      ? value.replace(
-          /(^|\.)(front|rear)$/,
-          (_, prefix, side) => prefix + { front: "top", rear: "bottom" }[side],
-        )
-      : value;
+    return value;
   },
 
   publicWall(value) {
-    return typeof value === "string"
-      ? value.replace(
-          /(^|\.)(top|bottom)$/,
-          (_, prefix, side) => prefix + { top: "front", bottom: "rear" }[side],
-        )
-      : value;
+    return value;
   },
 
   readState(config) {

@@ -103,7 +103,7 @@ test("injected Cartesian input reaches room and opening geometry without X refle
     y,
   ]);
   assert.deepEqual(openings, [
-    ["front", "top", -6, -3],
+    ["front", "front", -6, -3],
     ["left", "left", -7, -1],
   ]);
 });
@@ -1067,7 +1067,7 @@ test("the Mirante rear wall rises to the main gable above its nominal top", () =
       fs.readFileSync("plans/cottage-left-living.json5", "utf8"),
     ),
   );
-  const wall = plan.walls.get("lookout-nook-bottom");
+  const wall = plan.walls.get("lookout-nook-rear");
   const roof = plan.allRoofs.find(({ id }) => id === "main-roof");
   const { peakZ } = FloorPlanRoofGeometry.gableGeometry(plan, roof);
   const vertices = wall.solids.flat(2);
@@ -1094,7 +1094,7 @@ test("the kitchen rear wall stays below the service roof across its thickness", 
   );
   const roof = plan.allRoofs.find(({ id }) => id === "service-roof");
   const { slopes } = FloorPlanRoofGeometry.shedGeometry(plan, roof);
-  const wall = plan.walls.get("kitchen-bottom");
+  const wall = plan.walls.get("kitchen-rear");
   assert.ok(wall.solids.length);
   assert.ok(
     wall.solids

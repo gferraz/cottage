@@ -60,11 +60,11 @@ const FloorPlanWalls = {
           [x1, y0],
           [x1, y1],
         ],
-        top: [
+        front: [
           [x0, y0],
           [x1, y0],
         ],
-        bottom: [
+        rear: [
           [x0, y1],
           [x1, y1],
         ],
@@ -630,12 +630,12 @@ const FloorPlanWalls = {
 
     const independentCandidates = [];
     const room = plan.rooms.get(roomId);
-    const horizontalSide = side === "top" || side === "bottom";
+    const horizontalSide = side === "front" || side === "rear";
     const axis = horizontalSide ? "x" : "y";
     const sideCoordinate =
-      side === "top"
+      side === "front"
         ? room?.y0()
-        : side === "bottom"
+        : side === "rear"
           ? room?.y1()
           : side === "left"
             ? room?.x0()
@@ -689,7 +689,7 @@ const FloorPlanWalls = {
     if (independentCandidates.length === 1) return independentCandidates[0];
     if (independentCandidates.length > 1) {
       throw new Error(
-        `A abertura ${opening.id} encontra mais de uma parede independente em ${roomId}.${side}`,
+        `A abertura ${opening.id} encontra mais de uma parede independente em ${roomId}.${side}: ${independentCandidates.map((wall) => `${wall.id} [${wall.z0}, ${wall.z1}]`).join(", ")}`,
       );
     }
 
@@ -1012,10 +1012,10 @@ const FloorPlanWalls = {
           return;
         }
         const wallStates = plan.normalizeWalls(definition.walls);
-        ["top", "right", "bottom", "left"].forEach((side) => {
+        ["front", "right", "rear", "left"].forEach((side) => {
           const state = wallStates[side];
           if (state !== "solid" && state !== "virtual") return;
-          const alongX = side === "top" || side === "bottom";
+          const alongX = side === "front" || side === "rear";
           const stairInset = /\bstair-(flight|landing)\b/.test(
             definition.classes ?? "",
           )
@@ -1027,7 +1027,7 @@ const FloorPlanWalls = {
               ? geometry.x0() + stairInset
               : geometry.x1() - stairInset;
           const centerY = alongX
-            ? side === "top"
+            ? side === "front"
               ? geometry.y0() + stairInset
               : geometry.y1() - stairInset
             : null;

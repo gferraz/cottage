@@ -601,7 +601,7 @@ test("declared stair overlaps cap room walls while roofs still govern uncovered 
       ],
     });
     assert.deepEqual(plan.errors, []);
-    const wall = plan.walls.get("office-bottom");
+    const wall = plan.walls.get("office-rear");
     assert.equal(wall.undersideLimits.length, relation === "none" ? 0 : 1);
     if (relation === "none") continue;
     const faces = FloorPlanWallGeometry.boxFaces(
@@ -876,7 +876,7 @@ test("landing enclosure and upper walls share the flight inset and meet at the l
               classes,
               pos: [0, 0, 2],
               size: [1.2, 2, classes === "stair-flight" ? 1 : 0],
-              walls: ["left", "right", "top", "bottom"],
+              walls: ["left", "right", "front", "rear"],
             },
           ],
         },
@@ -915,7 +915,7 @@ test("landing enclosure and upper walls share the flight inset and meet at the l
             [-1.14, 0],
           ],
     );
-    for (const side of ["left", "right", "top", "bottom"]) {
+    for (const side of ["left", "right", "front", "rear"]) {
       const wall = plan.walls.get(`staircase.platform-${side}`);
       assert.ok(wall, side);
       assert.ok(

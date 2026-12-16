@@ -220,9 +220,9 @@ test("virtual room walls retain plan geometry without physical solids", () => {
             pos: [0, 0],
             size: [4, 3],
             walls: {
-              top: "virtual",
+              front: "virtual",
               right: "open",
-              bottom: "open",
+              rear: "open",
               left: "open",
             },
           },
@@ -237,7 +237,7 @@ test("virtual room walls retain plan geometry without physical solids", () => {
     independentWalls: new Map(),
   });
   plan.prepareProject(config);
-  const wall = plan.walls.get("room-top");
+  const wall = plan.walls.get("room-front");
   assert.equal(wall.state, "virtual");
   assert.equal(wall.solids, undefined);
   assert.deepEqual(plan.wallRenderParts, [wall]);

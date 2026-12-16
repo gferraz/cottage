@@ -62,8 +62,8 @@ test("room collections expand local walls and all collection aliases normalize",
         model.coordinateFrame === "cartesian" ? "room.left" : "room.right",
         "room",
       ],
-      ["door", "room.top", "room"],
-      ["window", "room.bottom", "room"],
+      ["door", "room.front", "room"],
+      ["window", "room.rear", "room"],
     ],
   );
 });
@@ -245,15 +245,15 @@ test("wall accepts local and qualified references without changing the source", 
   };
   assert.equal(
     FloorPlanOpenings.collect(source, { roomId: "quarto" })[0].from,
-    "quarto.top",
+    "quarto.front",
   );
   assert.equal(source.doors[0].wall, "front");
   const config = FloorPlanModel.fromConfig({
     rooms: [{ id: "quarto", ...source }],
     doors: [{ wall: "quarto.rear" }],
   }).config;
-  assert.equal(config.rooms[0].doors[0].wall, "top");
-  assert.equal(config.doors[0].wall, "quarto.bottom");
+  assert.equal(config.rooms[0].doors[0].wall, "front");
+  assert.equal(config.doors[0].wall, "quarto.rear");
 });
 
 test("door symbols put the hinge and leaf on the correct side for every wall", () => {
@@ -262,7 +262,7 @@ test("door symbols put the hinge and leaf on the correct side for every wall", (
     opens: "inside",
     angle: 90,
   });
-  for (const wall of ["top", "bottom", "left", "right"]) {
+  for (const wall of ["front", "rear", "left", "right"]) {
     for (const hinge of ["start", "end"]) {
       for (const opens of ["inside", "outside"]) {
         const symbol = FloorPlanOpenings.doorSymbol({
@@ -271,13 +271,13 @@ test("door symbols put the hinge and leaf on the correct side for every wall", (
           opens,
           w: 0.8,
         });
-        const horizontal = ["top", "bottom"].includes(wall);
+        const horizontal = ["front", "rear"].includes(wall);
         const along = horizontal ? 0 : 1;
         const across = 1 - along;
         assert.equal(symbol.origin[along], hinge === "start" ? 0 : 0.8);
         assert.ok(Math.abs(symbol.finish[along] - symbol.origin[along]) < 1e-9);
         const sign =
-          (["top", "left"].includes(wall) ? 1 : -1) *
+          (["front", "left"].includes(wall) ? 1 : -1) *
           (opens === "inside" ? 1 : -1);
         assert.ok(Math.abs(symbol.finish[across] - sign * 0.8) < 1e-9);
         assert.ok(
@@ -323,8 +323,8 @@ test("cartesian reflection mirrors the door hinge along horizontal walls", () =>
   assert.deepEqual(
     config.rooms[0].doors.map((d) => [d.wall, d.hinge]),
     [
-      ["top", "end"],
-      ["bottom", "start"],
+      ["front", "end"],
+      ["rear", "start"],
       ["right", undefined],
     ],
   );

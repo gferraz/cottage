@@ -153,7 +153,7 @@
           openings: [
             { type: "opening", from: "right", to: "vestibule" }
           ],
-          walls: ["top"]
+          walls: ["front"]
         },
         {
           id: "dining",
@@ -161,7 +161,7 @@
           from: ["right.x0", "porch.y1"],
           to: ["right.x1", "y0 + 3.4"],
           openings: [
-            { type: "window", from: "top", to: "exterior", w: 2.4, h: 1.5 }
+            { type: "window", from: "front", to: "exterior", w: 2.4, h: 1.5 }
           ]
         },
         {
@@ -184,10 +184,10 @@
           label: "Garagem",
           pos: ["laundry.x1", "laundry.y1"],
           size: [4, 6.5],
-          walls: ["top", "right", "bottom"],
+          walls: ["front", "right", "rear"],
           openings: [
-            { type: "door", from: "top", to: "exterior", w: 3.2 },
-            { type: "door", from: "bottom", to: "exterior", w: 3.2 }
+            { type: "door", from: "front", to: "exterior", w: 3.2 },
+            { type: "door", from: "rear", to: "exterior", w: 3.2 }
           ],
           classes: "service garage"
         },
@@ -197,7 +197,7 @@
           from: ["office.x1", "main.y0"],
           to: ["right.x0", "office.y1"],
           openings: [
-            { type: "door", from: "top", to: "porch", w: 1 }
+            { type: "door", from: "front", to: "porch", w: 1 }
           ],
           classes: "circulation"
         },
@@ -208,7 +208,7 @@
           to: ["right.x0", "y0 + 3.9"],
           openings: [
             { type: "window", from: "left", to: "exterior", w: 2.4 },
-            { type: "door", from: "bottom", to: "terrace" }
+            { type: "door", from: "rear", to: "terrace" }
           ],
           classes: "wet"
         },
@@ -231,7 +231,7 @@
           id: "master",
           label: "Suíte Master",
           rectangle: ["left.x0", "office.y1", "left.x1 + 0.3", "y0 + 3.2"],
-          walls: ["top", "right"],
+          walls: ["front", "right"],
           openings: [
             { type: "window", from: "left", to: "exterior", dy: 0.6 },
             { type: "window", from: "left", to: "exterior", dy: 2.1 }
@@ -242,9 +242,9 @@
           label: "Banheiro Master",
           from: ["left.x0", "closet.y1"],
           to: ["left.x1", "knee-bottom.y0"],
-          walls: ["top", "bottom", "right"],
+          walls: ["front", "rear", "right"],
           openings: [
-            { type: "door", from: "top", to: "vestibule" },
+            { type: "door", from: "front", to: "vestibule" },
             { type: "window", from: "left", to: "exterior" }
           ],
           classes: "wet"
@@ -265,7 +265,7 @@
           to: ["left.x1 - 1.1", "left.y0 + 1.5"],
           openings: [
             { type: "door", from: "right", to: "hall" },
-            { type: "window", from: "top", w: 1.2},
+            { type: "window", from: "front", w: 1.2},
             { type: "window", from: "left" }
           ],
           classes: "office"
@@ -274,9 +274,9 @@
           id: "pantry",
           label: "Despensa",
           rectangle: ["right.x0", "circulation.y1", "circulation.x1", "y0 + 1.8"],
-          walls: ["top", "right", "left"],
+          walls: ["front", "right", "left"],
           openings: [
-            { type: "opening", from: "top", to: "circulation" }
+            { type: "opening", from: "front", to: "circulation" }
           ],
           classes: "service pantry"
         },
@@ -293,7 +293,7 @@
           top: "stairs",
           // Ocupa exatamente a projeção do lance 3 e do patamar 2.
           rectangle: ["upper-flight.x0", "upper-flight.y0", "upper-flight.x1", "upper-landing.y1"],
-          walls: ["top", "right", "bottom", "left"],
+          walls: ["front", "right", "rear", "left"],
           openings: [
             { type: "door", from: "left", to: "rear-corridor", dy: 0.1 }
           ],
@@ -316,14 +316,14 @@
               id: "lower-flight",
               from: ["lower-landing.x0", "lower-landing.y0", "lower-landing.z0"],
               to: ["x0 - 2.7", "lower-landing.y1", 0],
-              walls: ["top", "bottom"],
+              walls: ["front", "rear"],
               classes: "stair-flight"
             },
             {
               id: "lower-landing",
               from: ["right.x1", "upper-landing.y1", "upper-landing.z0"],
               to: ["x0 - 1.2", "y0 + upper-flight.l", "z0"],
-              walls: ["bottom"],
+              walls: ["rear"],
               classes: "stair-landing",
               color: "terracotta"
             },
@@ -408,7 +408,7 @@
           id: "vestibule",
           label: "Vest.",
           rectangle: ["closet.x1", "closet.y0", "master.x1", "closet.y1"],
-          walls: ["right", "bottom", "left"],
+          walls: ["right", "rear", "left"],
           overlaps: "rear-corridor",
           openings: [
             { type: "door", from: "right", to: "living", dy: 1.3 }
@@ -451,11 +451,11 @@
           label: "Quarto N",
           from: ["knee-left.x0", "hall.y0"],
           to: ["knee-left.x0 + 2.9", "y0 + 4.6"],
-          walls: ["right", "bottom"],
+          walls: ["right", "rear"],
           openings: [
-            { type: "door", from: "bottom", to: "upper-corridor"},
+            { type: "door", from: "rear", to: "upper-corridor"},
             // Par de janelas simétrico em relação ao eixo do frontão principal.
-            { type: "window", from: "top", to: "exterior", w: 0.9, h: 1.2, z0: "upper.z0 + 1", dx: "main-roof.xc - 1.2 - 0.45 - bedroom-north.x0" }
+            { type: "window", from: "front", to: "exterior", w: 0.9, h: 1.2, z0: "upper.z0 + 1", dx: "main-roof.xc - 1.2 - 0.45 - bedroom-north.x0" }
           ]
         },
         {
@@ -463,10 +463,10 @@
           label: "Quarto E",
           from: ["knee-right.x0", "hall.y0"],
           to: ["bedroom-north.x1", "y0 + 3.6"],
-          walls: ["bottom"],
+          walls: ["rear"],
           openings: [
-            { type: "door", from: "bottom", to: "playroom", w: 0.8, dx: 0.2 },
-            { type: "window", from: "top", to: "exterior", w: 0.9, h: 1.2, z0: "upper.z0 + 1", dx: "main-roof.xc + 1.2 - 0.45 - bedroom-east.x0" }
+            { type: "door", from: "rear", to: "playroom", w: 0.8, dx: 0.2 },
+            { type: "window", from: "front", to: "exterior", w: 0.9, h: 1.2, z0: "upper.z0 + 1", dx: "main-roof.xc + 1.2 - 0.45 - bedroom-east.x0" }
           ]
         },
         {
@@ -474,11 +474,11 @@
           label: "Quarto Oeste",
           from: ["knee-left.x0", "bathroom.y0 - 0.9"],
           to: ["stairs.x0", "main.y1"],
-          walls: ["top", "right"],
+          walls: ["front", "right"],
           openings: [
-            { type: "door", from: "top", to: "upper-corridor" },
+            { type: "door", from: "front", to: "upper-corridor" },
             // Janela no frontão dos fundos, na faixa mais alta da cobertura principal.
-            { type: "window", from: "bottom", to: "exterior", w: 1.2, h: 1.2, z0: "upper.z0 + 0.9", dx: "bedroom-west.w - 1.8" }
+            { type: "window", from: "rear", to: "exterior", w: 1.2, h: 1.2, z0: "upper.z0 + 0.9", dx: "bedroom-west.w - 1.8" }
           ]
         },
         {
@@ -496,11 +496,11 @@
           label: "Banheiro",
           from: ["left.x0", "stairs.y0"],
           to: ["knee-left.x0", "main.y1"],
-          walls: ["top"],
+          walls: ["front"],
           openings: [
-            { type: "door", from: "top", to: "unused-left" },
+            { type: "door", from: "front", to: "unused-left" },
             // Janela alta no frontão do escritório; abertura operável a detalhar.
-            { type: "window", from: "bottom", to: "exterior", w: 0.8, h: 0.6, z0: "upper.z0 + 1.5", dx: 0.7 }
+            { type: "window", from: "rear", to: "exterior", w: 0.8, h: 0.6, z0: "upper.z0 + 1.5", dx: 0.7 }
           ]
         },
         {
