@@ -39,7 +39,7 @@ body {
 .plan-controls [hidden] {
   display: none;
 }
-.site .plan-item.plan-furniture.item-hidden {
+.site .plan-item.item-hidden {
   display: none;
 }
 

@@ -1,7 +1,7 @@
 // Planta paramétrica em coordenadas cartesianas.
 // X cresce da esquerda para a direita; Y cresce da frente aos fundos (baixo para cima).
 // X = 0 na lateral direita do corpo principal; a geometria à esquerda usa X negativo.
-// walls e openings: left = x0; right = x1. top/bottom continuam frente/fundos.
+// walls e openings: left = x0; right = x1; front/rear indicam frente/fundos.
 // Beirais longitudinais: left/right = x0/x1; transversais: frente/fundos.
 // from/to preservam o sentido dos lances de escada; não precisam estar em ordem crescente.
 // Terreno cadastral e building permanecem no referencial de implantação.

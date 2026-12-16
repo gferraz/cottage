@@ -2,8 +2,8 @@ require("./helpers/load-modules");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
-function fakeItem(floorId) {
-  const classes = new Set();
+function fakeItem(floorId, itemClass = "") {
+  const classes = new Set(itemClass ? [itemClass] : []);
   return {
     dataset: { floorId },
     classList: {
@@ -19,15 +19,16 @@ function fakeItem(floorId) {
 }
 
 test("item visibility can be toggled independently by floor", () => {
-  const groundItem = fakeItem("ground-front");
+  const groundItem = fakeItem("ground-front", "plan-furniture");
   const upperItem = fakeItem("upper");
+  const groundRailing = fakeItem("ground-rear", "plan-railing");
   const plan = {
     allItems: [
       { floorId: "ground-front" },
       { floorId: "upper" },
       { floorId: "ground-rear" },
     ],
-    itemElements: [groundItem, upperItem],
+    itemElements: [groundItem, upperItem, groundRailing],
     hiddenItemFloorIds: new Set(["ground-front", "ground-rear"]),
   };
 
@@ -35,6 +36,7 @@ test("item visibility can be toggled independently by floor", () => {
 
   assert.equal(groundItem.classList.contains("item-hidden"), true);
   assert.equal(upperItem.classList.contains("item-hidden"), false);
+  assert.equal(groundRailing.classList.contains("item-hidden"), true);
   assert.deepEqual(FloorPlanVisibilityControls.itemFloorIds(plan), [
     "ground-front",
     "upper",
