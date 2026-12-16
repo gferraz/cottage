@@ -198,6 +198,7 @@ const FloorPlanVisibilityControls = {
       plan.renderFacades(plan.facadeDefinitions);
       plan.renderFacade3D();
     }
+    FloorPlanSession.saveVisibility(plan);
     this.renderVisibilityOptions(plan);
   },
 
@@ -207,6 +208,7 @@ const FloorPlanVisibilityControls = {
       if (checked) plan.hiddenStairs.delete(id);
       else plan.hiddenStairs.add(id);
     });
+    FloorPlanSession.saveVisibility(plan);
     return plan.renderView();
   },
 
@@ -369,6 +371,7 @@ const FloorPlanVisibilityControls = {
         else plan.hiddenRoofs.add(roof.id);
       });
       plan.showRoofs = roofs.some((roof) => !plan.hiddenRoofs.has(roof.id));
+      FloorPlanSession.saveVisibility(plan);
       plan.renderView();
     };
     if (roofs.length)

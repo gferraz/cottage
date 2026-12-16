@@ -42,6 +42,121 @@ test("a successful session load clears a previous recoverable notice", (t) => {
   assert.equal(clearCalls, 1);
 });
 
+test("visibility selections are saved and restored per project", (t) => {
+  const originalLocation = window.location;
+  const originalStorage = Object.getOwnPropertyDescriptor(window, "localStorage");
+  const values = new Map();
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { pathname: "/floor-plan.html" },
+  });
+  window.localStorage = {
+    getItem(key) { return values.get(key) ?? null; },
+    setItem(key, value) { values.set(key, value); },
+  };
+  t.after(() => {
+    if (originalLocation === undefined) delete window.location;
+    else Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
+    if (!originalStorage) delete window.localStorage;
+    else Object.defineProperty(window, "localStorage", originalStorage);
+  });
+
+  const plan = {
+    currentConfig: {
+      id: "cottage",
+      floors: [{ id: "ground" }, { id: "upper" }],
+    },
+    allRoofs: [{ id: "main-roof" }],
+    allStairs: [{ id: "stairs" }],
+    allItems: [{ floorId: "ground" }, { floorId: "upper" }],
+    selectedFloorIds: new Set(["upper"]),
+    hiddenRoofs: new Set(["main-roof"]),
+    hiddenStairs: new Set(["stairs"]),
+    hiddenItemFloorIds: new Set(["ground"]),
+    showRoofs: false,
+  };
+  FloorPlanSession.saveVisibility(plan);
+  plan.selectedFloorIds = new Set(["ground"]);
+  plan.hiddenRoofs.clear();
+  plan.hiddenStairs.clear();
+  plan.hiddenItemFloorIds.clear();
+  plan.showRoofs = true;
+
+  assert.equal(FloorPlanSession.readVisibility(plan), true);
+  assert.deepEqual([...plan.selectedFloorIds], ["upper"]);
+  assert.deepEqual([...plan.hiddenRoofs], ["main-roof"]);
+  assert.deepEqual([...plan.hiddenStairs], ["stairs"]);
+  assert.deepEqual([...plan.hiddenItemFloorIds], ["ground"]);
+  assert.equal(plan.showRoofs, false);
+});
+
+test("loading reapplies saved visibility after the renderer resets defaults", (t) => {
+  const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+  const originalStorage = Object.getOwnPropertyDescriptor(window, "localStorage");
+  const originalDocument = globalThis.document;
+  const values = new Map();
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { pathname: "/floor-plan.html" },
+  });
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem(key) { return values.get(key) ?? null; },
+      setItem(key, value) { values.set(key, value); },
+    },
+  });
+  globalThis.document = { querySelector: () => null };
+  t.after(() => {
+    if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+    else delete window.location;
+    if (originalStorage) Object.defineProperty(window, "localStorage", originalStorage);
+    else delete window.localStorage;
+    globalThis.document = originalDocument;
+  });
+
+  const config = {
+    id: "cottage",
+    floors: [{ id: "ground" }, { id: "upper" }],
+  };
+  const plan = {
+    currentConfig: config,
+    selectedFloorIds: new Set(["upper"]),
+    showAllFloors: false,
+    hiddenRoofs: new Set(["roof"]),
+    hiddenStairs: new Set(["stairs"]),
+    hiddenItemFloorIds: new Set(["ground"]),
+    showRoofs: false,
+    allRoofs: [{ id: "roof" }],
+    allStairs: [{ id: "stairs" }],
+    allItems: [{ floorId: "ground" }, { floorId: "upper" }],
+    prepareProject(value) { this.currentConfig = value; },
+    resetVisibility() {
+      this.selectedFloorIds = new Set(["ground", "upper"]);
+      this.hiddenRoofs.clear();
+      this.hiddenStairs.clear();
+      this.hiddenItemFloorIds.clear();
+      this.showRoofs = true;
+    },
+    configureViewport() {},
+    model: { viewport: {} },
+    renderView({ preservePresentation }) {
+      if (!preservePresentation)
+        FloorPlanSession.initializeVisibility(this);
+      return this;
+    },
+  };
+  FloorPlanSession.saveVisibility(plan);
+
+  FloorPlanSession.load(plan, config);
+
+  assert.deepEqual([...plan.selectedFloorIds], ["upper"]);
+  assert.deepEqual([...plan.hiddenRoofs], ["roof"]);
+  assert.deepEqual([...plan.hiddenStairs], ["stairs"]);
+  assert.deepEqual([...plan.hiddenItemFloorIds], ["ground"]);
+  assert.equal(plan.showRoofs, false);
+});
+
 test("session measurements preserve return values and record thrown callbacks", (t) => {
   const originalPerformance = globalThis.performance;
   const measured = [];

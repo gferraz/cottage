@@ -1,5 +1,62 @@
 const FloorPlanSession = {
   measurements: [],
+  visibilityStorageKey: "floor-plan-visibility-v1",
+  visibilityKey(plan) {
+    const config = plan.currentConfig ?? {};
+    const identity = config.id ?? config.title ?? config.name ?? "default";
+    return `${window.location.pathname}:${identity}`;
+  },
+  readVisibility(plan) {
+    try {
+      const all = JSON.parse(
+        window.localStorage.getItem(this.visibilityStorageKey) || "{}",
+      );
+      const state = all[this.visibilityKey(plan)];
+      if (!state || typeof state !== "object") return false;
+      const floors = new Set(
+        (plan.currentConfig?.floors ?? [plan.currentConfig]).map((floor) =>
+          String(floor.id),
+        ),
+      );
+      plan.selectedFloorIds = new Set(
+        (state.floors ?? []).filter((id) => floors.has(String(id))),
+      );
+      plan.showAllFloors = plan.selectedFloorIds.size !== 1;
+      const ids = (entries) => new Set(entries.map((entry) => entry.id));
+      const roofs = ids(plan.allRoofs ?? []);
+      const stairs = ids(plan.allStairs ?? []);
+      const itemFloors = new Set(FloorPlanVisibilityControls.itemFloorIds(plan));
+      plan.hiddenRoofs = new Set((state.hiddenRoofs ?? []).filter((id) => roofs.has(id)));
+      plan.showRoofs = roofs.size > 0 && [...roofs].some((id) => !plan.hiddenRoofs.has(id));
+      plan.hiddenStairs = new Set((state.hiddenStairs ?? []).filter((id) => stairs.has(id)));
+      plan.hiddenItemFloorIds = new Set(
+        (state.hiddenItems ?? []).filter((id) => itemFloors.has(String(id))),
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  saveVisibility(plan) {
+    try {
+      const all = JSON.parse(
+        window.localStorage.getItem(this.visibilityStorageKey) || "{}",
+      );
+      all[this.visibilityKey(plan)] = {
+        floors: [...(plan.selectedFloorIds ?? [])],
+        hiddenRoofs: [...(plan.hiddenRoofs ?? [])],
+        hiddenStairs: [...(plan.hiddenStairs ?? [])],
+        hiddenItems: [...(plan.hiddenItemFloorIds ?? [])],
+      };
+      window.localStorage.setItem(this.visibilityStorageKey, JSON.stringify(all));
+    } catch {
+      // Storage can be unavailable in private browsing or restricted contexts.
+    }
+  },
+  initializeVisibility(plan) {
+    plan.resetVisibility();
+    this.readVisibility(plan);
+  },
   measure(name, callback) {
     const start = performance.now();
     try {
@@ -56,11 +113,13 @@ const FloorPlanSession = {
           0,
           floors.findIndex((floor) => selected.has(String(floor.id))),
         );
-    return plan.renderView({
+    const result = plan.renderView({
       activeFloor: index,
       selectedFloorIds: selected,
       showAllFloors: selected.size !== 1,
     });
+    this.saveVisibility(plan);
+    return result;
   },
 
   toggleFloor(plan, id, checked) {
@@ -132,7 +191,7 @@ const FloorPlanSession = {
     document.body?.classList.remove("page-empty");
     document.body?.classList.add("page-has-plan");
     if (!preservePresentation) {
-      plan.resetVisibility();
+      this.initializeVisibility(plan);
       selectedFloorIds = plan.selectedFloorIds;
       plan.facade3dCamera = { azimuthStep: 0, elevation: 30, zoom: 1 };
       plan.solarSeason = config.solar?.season ?? "equinox";
