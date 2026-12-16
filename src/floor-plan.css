@@ -14,13 +14,7 @@ body {
   margin: 0;
   padding: 24px 24px 48px 153px;
   min-width: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    Segoe UI,
-    Roboto,
-    Arial,
-    sans-serif;
+  font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
   color: var(--theme-text);
   background: #f4f3ef;
 }
@@ -410,21 +404,38 @@ p {
 .facade-3d-section > summary h2 {
   margin: 0;
 }
+.facade-3d-toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 16px 22px;
+  min-width: 0;
+  width: 100%;
+}
 .solar-controls {
   display: flex;
-  align-items: end;
+  align-items: flex-start;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 0;
   margin: 0;
+}
+.solar-controls > .solar-control + .solar-control {
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px solid var(--theme-border-light);
 }
 .solar-control {
   display: grid;
+  align-content: start;
   gap: 4px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  font-size: 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 .solar-control legend {
   padding: 0;
@@ -455,24 +466,38 @@ p {
 .facade-3d-controls {
   display: flex;
   align-items: center;
-  justify-self: end;
+  flex: 0 0 auto;
   margin: 0;
 }
 .camera-control-group {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 0;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.camera-control-group legend {
-  padding: 0;
+.camera-subcontrol {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 4px;
 }
-.camera-control-label {
+.camera-direction-subcontrol {
+  padding-inline: 10px;
+}
+.camera-zoom-subcontrol,
+.facade-3d-controls + .solar-controls {
+  margin-left: 0;
+  padding-left: 14px;
+  border-left: 1px solid var(--theme-border-light);
+}
+.camera-subcontrol-label {
   color: var(--theme-muted);
-  font-size: 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 .camera-direction-controls {
   display: grid;
@@ -1645,11 +1670,16 @@ p {
   .facade-3d-section #facade-3d-list {
     grid-column: 1;
   }
-  .facade-3d-controls {
-    justify-self: start;
+  .facade-3d-toolbar {
+    align-items: flex-start;
   }
   .solar-controls {
     gap: 10px;
+  }
+  .camera-zoom-subcontrol,
+  .facade-3d-controls + .solar-controls,
+  .solar-controls > .solar-control + .solar-control {
+    padding-left: 10px;
   }
   .facade-3d-section #facade-3d-list,
   .facade-3d-canvas {
