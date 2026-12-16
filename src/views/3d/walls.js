@@ -19,7 +19,20 @@ const FloorPlan3DWalls = {
             wall,
             renderedOpenings,
           ),
-        ];
+        ].filter((opening) => {
+          const part = opening.void || opening;
+          const z0 = Number(part.z0);
+          const z1 = z0 + Number(part.h);
+          // Floor views clip shared walls vertically. Their openings may still
+          // be present in the model, though, and must not be applied outside
+          // the clipped wall segment.
+          return (
+            Number.isFinite(z0) &&
+            Number.isFinite(z1) &&
+            z1 > wall.z0 + 1e-9 &&
+            z0 < wall.z1 - 1e-9
+          );
+        });
         const material = wall.color
           ? new context.THREE.MeshLambertMaterial({
               color: plan.themeFillColor(wall.color),
