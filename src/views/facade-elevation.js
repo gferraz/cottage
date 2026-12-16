@@ -889,7 +889,7 @@ const FloorPlanFacadeElevation = {
       .filter(
         (path) =>
           path.type === "fence" &&
-          path.visible !== false &&
+          FloorPlanVisibilityControls.pathVisible(plan, path) &&
           path.centerline?.length === 2,
       )
       .forEach((path) => {

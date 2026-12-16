@@ -69,10 +69,12 @@ test("visibility selections are saved and restored per project", (t) => {
     allRoofs: [{ id: "main-roof" }],
     allStairs: [{ id: "stairs" }],
     allItems: [{ floorId: "ground" }, { floorId: "upper" }],
+    allPaths: [{ id: "walk" }, { id: "fence" }],
     selectedFloorIds: new Set(["upper"]),
     hiddenRoofs: new Set(["main-roof"]),
     hiddenStairs: new Set(["stairs"]),
     hiddenItemFloorIds: new Set(["ground"]),
+    hiddenPaths: new Set(["fence"]),
     showRoofs: false,
   };
   FloorPlanSession.saveVisibility(plan);
@@ -80,6 +82,7 @@ test("visibility selections are saved and restored per project", (t) => {
   plan.hiddenRoofs.clear();
   plan.hiddenStairs.clear();
   plan.hiddenItemFloorIds.clear();
+  plan.hiddenPaths.clear();
   plan.showRoofs = true;
 
   assert.equal(FloorPlanSession.readVisibility(plan), true);
@@ -87,6 +90,7 @@ test("visibility selections are saved and restored per project", (t) => {
   assert.deepEqual([...plan.hiddenRoofs], ["main-roof"]);
   assert.deepEqual([...plan.hiddenStairs], ["stairs"]);
   assert.deepEqual([...plan.hiddenItemFloorIds], ["ground"]);
+  assert.deepEqual([...plan.hiddenPaths], ["fence"]);
   assert.equal(plan.showRoofs, false);
 });
 
@@ -126,16 +130,19 @@ test("loading reapplies saved visibility after the renderer resets defaults", (t
     hiddenRoofs: new Set(["roof"]),
     hiddenStairs: new Set(["stairs"]),
     hiddenItemFloorIds: new Set(["ground"]),
+    hiddenPaths: new Set(["fence"]),
     showRoofs: false,
     allRoofs: [{ id: "roof" }],
     allStairs: [{ id: "stairs" }],
     allItems: [{ floorId: "ground" }, { floorId: "upper" }],
+    allPaths: [{ id: "walk" }, { id: "fence" }],
     prepareProject(value) { this.currentConfig = value; },
     resetVisibility() {
       this.selectedFloorIds = new Set(["ground", "upper"]);
       this.hiddenRoofs.clear();
       this.hiddenStairs.clear();
       this.hiddenItemFloorIds.clear();
+      this.hiddenPaths.clear();
       this.showRoofs = true;
     },
     configureViewport() {},
@@ -154,6 +161,7 @@ test("loading reapplies saved visibility after the renderer resets defaults", (t
   assert.deepEqual([...plan.hiddenRoofs], ["roof"]);
   assert.deepEqual([...plan.hiddenStairs], ["stairs"]);
   assert.deepEqual([...plan.hiddenItemFloorIds], ["ground"]);
+  assert.deepEqual([...plan.hiddenPaths], ["fence"]);
   assert.equal(plan.showRoofs, false);
 });
 

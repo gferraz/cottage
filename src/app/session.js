@@ -26,12 +26,14 @@ const FloorPlanSession = {
       const roofs = ids(plan.allRoofs ?? []);
       const stairs = ids(plan.allStairs ?? []);
       const itemFloors = new Set(FloorPlanVisibilityControls.itemFloorIds(plan));
+      const paths = new Set((plan.allPaths ?? []).map((path) => path.id));
       plan.hiddenRoofs = new Set((state.hiddenRoofs ?? []).filter((id) => roofs.has(id)));
       plan.showRoofs = roofs.size > 0 && [...roofs].some((id) => !plan.hiddenRoofs.has(id));
       plan.hiddenStairs = new Set((state.hiddenStairs ?? []).filter((id) => stairs.has(id)));
       plan.hiddenItemFloorIds = new Set(
         (state.hiddenItems ?? []).filter((id) => itemFloors.has(String(id))),
       );
+      plan.hiddenPaths = new Set((state.hiddenPaths ?? []).filter((id) => paths.has(id)));
       return true;
     } catch {
       return false;
@@ -47,6 +49,7 @@ const FloorPlanSession = {
         hiddenRoofs: [...(plan.hiddenRoofs ?? [])],
         hiddenStairs: [...(plan.hiddenStairs ?? [])],
         hiddenItems: [...(plan.hiddenItemFloorIds ?? [])],
+        hiddenPaths: [...(plan.hiddenPaths ?? [])],
       };
       window.localStorage.setItem(this.visibilityStorageKey, JSON.stringify(all));
     } catch {
@@ -139,6 +142,9 @@ const FloorPlanSession = {
         checked
           ? []
           : FloorPlanVisibilityControls.itemFloorIds(plan),
+      );
+      plan.hiddenPaths = new Set(
+        checked ? [] : (plan.allPaths ?? []).map((path) => path.id),
       );
       selected.clear();
       (checked ? floors : []).forEach((floor) => {

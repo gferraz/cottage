@@ -119,6 +119,8 @@ const FloorPlanVisibilityControls = {
       const visibleStairs = stairs.filter(
         (stair) => !plan.hiddenStairs?.has(stair.id),
       ).length;
+      const paths = plan.allPaths ?? [];
+      const visiblePaths = paths.filter((path) => this.pathVisible(plan, path)).length;
       const itemFloorIds = this.itemFloorIds(plan);
       const visibleItemFloors = itemFloorIds.filter((id) =>
         this.itemFloorVisible(plan, id),
@@ -127,13 +129,15 @@ const FloorPlanVisibilityControls = {
         selected === floors.length &&
         visibleItemFloors === itemFloorIds.length &&
         (!hasRoofs || (plan.showRoofs && allRoofsVisible)) &&
-        visibleStairs === stairs.length;
+        visibleStairs === stairs.length &&
+        visiblePaths === paths.length;
       all.indeterminate =
         !all.checked &&
         (selected > 0 ||
           visibleItemFloors > 0 ||
           (hasRoofs && plan.showRoofs) ||
-          visibleStairs > 0);
+          visibleStairs > 0 ||
+          visiblePaths > 0);
     }
   },
 
@@ -176,6 +180,20 @@ const FloorPlanVisibilityControls = {
 
   itemFloorVisible(plan, floorId) {
     return !plan.hiddenItemFloorIds?.has(String(floorId ?? ""));
+  },
+
+  pathVisible(plan, path) {
+    return !plan.hiddenPaths?.has(path.id);
+  },
+
+  togglePaths(plan, paths, checked) {
+    plan.hiddenPaths ??= new Set();
+    paths.forEach((path) => {
+      if (checked) plan.hiddenPaths.delete(path.id);
+      else plan.hiddenPaths.add(path.id);
+    });
+    FloorPlanSession.saveVisibility(plan);
+    return plan.renderView();
   },
 
   updateItemVisibility(plan) {
@@ -224,6 +242,7 @@ const FloorPlanVisibilityControls = {
     const selected = plan.selectedFloorIds ?? new Set();
     const roofs = plan.allRoofs ?? [];
     const stairs = plan.allStairs ?? [];
+    const paths = plan.allPaths ?? [];
     const option = (text, checked, change, partial = false) => {
       const label = document.createElement("label");
       label.className = "floor-option";
@@ -282,9 +301,10 @@ const FloorPlanVisibilityControls = {
       visibleItemFloors +
       roofs.filter((roof) => plan.showRoofs && !plan.hiddenRoofs?.has(roof.id))
         .length +
-      stairs.filter((stair) => !plan.hiddenStairs?.has(stair.id)).length;
+      stairs.filter((stair) => !plan.hiddenStairs?.has(stair.id)).length +
+      paths.filter((path) => this.pathVisible(plan, path)).length;
     const total =
-      floors.length + itemFloorIds.length + roofs.length + stairs.length;
+      floors.length + itemFloorIds.length + roofs.length + stairs.length + paths.length;
     const all = option(
       "Todos",
       total > 0 && visibleCount === total,
@@ -293,6 +313,17 @@ const FloorPlanVisibilityControls = {
     );
     all.querySelector("input").id = "floor-option-all";
     plan.floorOptions.append(all);
+    if (paths.length) {
+      const visiblePaths = paths.filter((path) => this.pathVisible(plan, path)).length;
+      const allPaths = option(
+        "Caminhos",
+        visiblePaths === paths.length,
+        (checked) => this.togglePaths(plan, paths, checked),
+        visiblePaths > 0 && visiblePaths < paths.length,
+      );
+      allPaths.querySelector("input").id = "path-option-all";
+      plan.floorOptions.append(allPaths);
+    }
     const storeys = new Map();
     floors.forEach((floor) => {
       const key = floor.storey ? `storey:${floor.storey}` : `floor:${floor.id}`;
@@ -419,6 +450,11 @@ const FloorPlanVisibilityControls = {
         .map((entry) => entry.id),
     );
     plan.hiddenItemFloorIds = new Set();
+    plan.hiddenPaths = new Set(
+      (plan.allPaths ?? [])
+        .filter((path) => path.visible === false)
+        .map((path) => path.id),
+    );
     plan.hiddenSlabs = new Set(
       plan.allSlabs
         .filter((slab) => slab.visible === false)

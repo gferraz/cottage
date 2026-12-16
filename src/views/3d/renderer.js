@@ -372,7 +372,7 @@ const FloorPlanFacades3D = {
       })),
     ];
     for (const path of plan.allPaths ?? []) {
-      if (path.visible === false) continue;
+      if (!FloorPlanVisibilityControls.pathVisible(plan, path)) continue;
       const zs = path.points.map(([x, y, z]) =>
         path.followsTerrain
           ? (FloorPlanTerrainGeometry.elevationAt(
@@ -685,7 +685,9 @@ const FloorPlanFacades3D = {
       finite,
       reportInvalid,
     };
-    const hasPaths = plan.allPaths?.some((path) => path.visible !== false);
+    const hasPaths = plan.allPaths?.some((path) =>
+      FloorPlanVisibilityControls.pathVisible(plan, path),
+    );
     const showTerrain = plan.selectedFloorIds?.size !== 0;
     if (showTerrain || hasPaths) {
       const surface = FloorPlan3DSite.render(context, showTerrain);

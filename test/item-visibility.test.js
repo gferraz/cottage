@@ -62,3 +62,35 @@ test("selecting all floors also restores every storey's items", () => {
   assert.deepEqual([...plan.hiddenItemFloorIds], []);
   assert.equal(rendered, true);
 });
+
+test("global path visibility toggles every path and preserves configured defaults", () => {
+  const paths = [
+    { id: "walk", type: "sidewalk" },
+    { id: "drive", type: "driveway" },
+    { id: "fence", type: "fence", visible: false },
+  ];
+  const plan = {
+    currentConfig: { floors: [{ id: "ground" }] },
+    allPaths: paths,
+    allRoofs: [],
+    allStairs: [],
+    allSlabs: [],
+    resetVisibility() {
+      FloorPlanVisibilityControls.resetVisibility(this);
+    },
+    renderView() { return this; },
+  };
+  FloorPlanVisibilityControls.resetVisibility(plan);
+
+  assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[0]), true);
+  assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[2]), false);
+  FloorPlanVisibilityControls.togglePaths(plan, [paths[0]], false);
+  assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[0]), false);
+  FloorPlanVisibilityControls.togglePaths(plan, [paths[0], paths[2]], true);
+  assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[0]), true);
+  assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[2]), true);
+  FloorPlanVisibilityControls.togglePaths(plan, paths, false);
+  assert.deepEqual([...plan.hiddenPaths], ["walk", "drive", "fence"]);
+  FloorPlanVisibilityControls.togglePaths(plan, paths, true);
+  assert.deepEqual([...plan.hiddenPaths], []);
+});

@@ -16,7 +16,7 @@ const FloorPlanPathView = {
     const create = (name) =>
       document.createElementNS("http://www.w3.org/2000/svg", name);
     for (const path of plan.allPaths ?? []) {
-      if (path.visible === false) continue;
+      if (!FloorPlanVisibilityControls.pathVisible(plan, path)) continue;
       const polygon = create("polygon");
       polygon.dataset.path = path.id;
       polygon.setAttribute(
@@ -39,7 +39,7 @@ const FloorPlanPathView = {
     surface,
   ) {
     for (const path of plan.allPaths ?? []) {
-      if (path.visible === false) continue;
+      if (!FloorPlanVisibilityControls.pathVisible(plan, path)) continue;
       if (
         path.type === "fence" &&
         path.centerline?.length === 2 &&
