@@ -164,7 +164,7 @@ const FloorPlanHtmlExport = {
 
     exportedDocument
       .querySelectorAll(
-        ".plan-controls, .solar-controls, .facade-3d-controls, #json-file, #load-json, #layer-button, #download-html, #download-markdown, #download-svg, #download-dxf, #show-multi-floor, #floor-select, .floor-selector, .visibility-heading, .visibility-switch, #terrain-compass-rose-data",
+        ".plan-controls, .solar-controls, .facade-3d-controls, #json-file, #load-json, #layer-button, #download-html, #download-markdown, #download-svg, #download-dxf, #show-multi-floor, #floor-select, .floor-selector, .visibility-switch, #terrain-compass-rose-data",
       )
       .forEach((element) => {
         element.remove();

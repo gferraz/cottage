@@ -39,7 +39,7 @@ body {
 .plan-controls [hidden] {
   display: none;
 }
-.site.hide-items .plan-item.plan-furniture {
+.site .plan-item.plan-furniture.item-hidden {
   display: none;
 }
 
@@ -54,12 +54,6 @@ body {
 
 .visibility-switch input {
   accent-color: var(--theme-accent);
-}
-
-.visibility-heading {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 650;
 }
 
 .floor-selector {

@@ -177,6 +177,7 @@ const FloorPlanViewRendering = {
       keys.forEach((key) => {
         this[key] = combined[key];
       });
+      FloorPlanVisibilityControls.updateItemVisibility(this);
       this.errors = [
         ...this.errors.filter(
           (error) => !["collision", "overlap"].includes(error.category),

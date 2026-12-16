@@ -76,6 +76,11 @@ const FloorPlanSession = {
       plan.hiddenStairs = new Set(
         checked ? [] : (plan.allStairs ?? []).map((stair) => stair.id),
       );
+      plan.hiddenItemFloorIds = new Set(
+        checked
+          ? []
+          : FloorPlanVisibilityControls.itemFloorIds(plan),
+      );
       selected.clear();
       (checked ? floors : []).forEach((floor) => {
         selected.add(String(floor.id));

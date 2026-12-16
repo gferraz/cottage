@@ -15,14 +15,6 @@ const FloorPlanVisibilityControls = {
         plan.renderMultiFloorUnderlay();
       });
     }
-    plan.showItems = plan.itemsSwitch?.checked ?? true;
-    plan.itemsSwitch?.addEventListener("change", () => {
-      plan.showItems = plan.itemsSwitch.checked;
-      plan.root.classList.toggle("hide-items", !plan.showItems);
-      if (!plan.currentConfig) return;
-      plan.renderFacades(plan.facadeDefinitions);
-      plan.renderFacade3D();
-    });
     if (plan.headroomSwitch) {
       plan.headroomSwitch.checked = false;
       plan.root.classList.add("hide-headroom");
@@ -127,13 +119,21 @@ const FloorPlanVisibilityControls = {
       const visibleStairs = stairs.filter(
         (stair) => !plan.hiddenStairs?.has(stair.id),
       ).length;
+      const itemFloorIds = this.itemFloorIds(plan);
+      const visibleItemFloors = itemFloorIds.filter((id) =>
+        this.itemFloorVisible(plan, id),
+      ).length;
       all.checked =
         selected === floors.length &&
+        visibleItemFloors === itemFloorIds.length &&
         (!hasRoofs || (plan.showRoofs && allRoofsVisible)) &&
         visibleStairs === stairs.length;
       all.indeterminate =
         !all.checked &&
-        (selected > 0 || (hasRoofs && plan.showRoofs) || visibleStairs > 0);
+        (selected > 0 ||
+          visibleItemFloors > 0 ||
+          (hasRoofs && plan.showRoofs) ||
+          visibleStairs > 0);
     }
   },
 
@@ -141,15 +141,6 @@ const FloorPlanVisibilityControls = {
     plan.headroomSwitch
       ?.closest(".visibility-switch")
       ?.toggleAttribute("hidden", !plan.currentConfig);
-    plan.itemsSwitch
-      ?.closest(".visibility-switch")
-      ?.toggleAttribute("hidden", !plan.currentConfig);
-    const hasSwitch = Boolean(
-      (plan.itemsSwitch && plan.currentConfig) ||
-        (plan.headroomSwitch && plan.currentConfig) ||
-        (plan.multiFloorSwitch && !plan.multiFloorSwitch.hidden),
-    );
-    plan.visibilityHeading?.toggleAttribute("hidden", !hasSwitch);
   },
 
   updateLayerVisibility(plan) {
@@ -175,6 +166,39 @@ const FloorPlanVisibilityControls = {
         !plan.hiddenStairs?.has(entry.id) &&
         !plan.invalidRoomIds?.has(entry.id),
     );
+  },
+
+  itemFloorIds(plan) {
+    return [
+      ...new Set((plan.allItems ?? []).map((item) => String(item.floorId ?? ""))),
+    ];
+  },
+
+  itemFloorVisible(plan, floorId) {
+    return !plan.hiddenItemFloorIds?.has(String(floorId ?? ""));
+  },
+
+  updateItemVisibility(plan) {
+    (plan.itemElements ?? []).forEach((item) => {
+      item.classList?.toggle(
+        "item-hidden",
+        !this.itemFloorVisible(plan, item.dataset?.floorId),
+      );
+    });
+  },
+
+  toggleItems(plan, floorIds, checked) {
+    plan.hiddenItemFloorIds ??= new Set();
+    floorIds.forEach((id) => {
+      if (checked) plan.hiddenItemFloorIds.delete(String(id));
+      else plan.hiddenItemFloorIds.add(String(id));
+    });
+    this.updateItemVisibility(plan);
+    if (plan.currentConfig) {
+      plan.renderFacades(plan.facadeDefinitions);
+      plan.renderFacade3D();
+    }
+    this.renderVisibilityOptions(plan);
   },
 
   toggleStairs(plan, ids, checked) {
@@ -214,7 +238,15 @@ const FloorPlanVisibilityControls = {
       label.append(input, caption);
       return label;
     };
-    const group = (key, title, entries, isSelected, change, leaf) => {
+    const group = (
+      key,
+      title,
+      entries,
+      isSelected,
+      change,
+      leaf,
+      afterChildren = null,
+    ) => {
       const details = document.createElement("details");
       details.className = "visibility-group";
       details.dataset.group = key;
@@ -235,15 +267,22 @@ const FloorPlanVisibilityControls = {
       entries.forEach((entry) => {
         children.append(leaf(entry));
       });
+      afterChildren?.(children);
       details.append(children);
       plan.floorOptions.append(details);
     };
+    const itemFloorIds = this.itemFloorIds(plan);
+    const visibleItemFloors = itemFloorIds.filter((id) =>
+      this.itemFloorVisible(plan, id),
+    ).length;
     const visibleCount =
       floors.filter((floor) => selected.has(String(floor.id))).length +
+      visibleItemFloors +
       roofs.filter((roof) => plan.showRoofs && !plan.hiddenRoofs?.has(roof.id))
         .length +
       stairs.filter((stair) => !plan.hiddenStairs?.has(stair.id)).length;
-    const total = floors.length + roofs.length + stairs.length;
+    const total =
+      floors.length + itemFloorIds.length + roofs.length + stairs.length;
     const all = option(
       "Todos",
       total > 0 && visibleCount === total,
@@ -285,6 +324,23 @@ const FloorPlanVisibilityControls = {
             selected.has(String(floor.id)),
             (checked) => this.toggleFloor(plan, floor.id, checked),
           ),
+        (children) => {
+          const floorIds = entries
+            .map((floor) => String(floor.id ?? ""))
+            .filter((id) => itemFloorIds.includes(id));
+          if (!floorIds.length) return;
+          const visible = floorIds.filter((id) =>
+            this.itemFloorVisible(plan, id),
+          ).length;
+          children.append(
+            option(
+              "Itens",
+              visible === floorIds.length,
+              (checked) => this.toggleItems(plan, floorIds, checked),
+              visible > 0 && visible < floorIds.length,
+            ),
+          );
+        },
       );
     });
     if (stairs.length)
@@ -359,6 +415,7 @@ const FloorPlanVisibilityControls = {
         .filter((entry) => entry.stair.visible === false)
         .map((entry) => entry.id),
     );
+    plan.hiddenItemFloorIds = new Set();
     plan.hiddenSlabs = new Set(
       plan.allSlabs
         .filter((slab) => slab.visible === false)

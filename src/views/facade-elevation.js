@@ -764,15 +764,18 @@ const FloorPlanFacadeElevation = {
         (opening.diagonal || facadeWalls.includes(opening.wall)) &&
         facadeRoomIds.has(String(opening.roomId || "")),
     );
-    const facadeItems =
-      plan.showItems === false
-        ? []
-        : plan.allItems.length
-          ? plan.allItems
-          : plan.itemElements;
+    const facadeItems = plan.allItems.length
+      ? plan.allItems
+      : plan.itemElements;
     const itemValue = (item, property) =>
       typeof item[property] === "function" ? item[property]() : item[property];
     facadeItems
+      .filter((item) =>
+        FloorPlanVisibilityControls.itemFloorVisible(
+          plan,
+          item.floorId ?? item.dataset?.floorId,
+        ),
+      )
       .filter((item) =>
         item.classList
           ? item.classList.contains("railing")
