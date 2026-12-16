@@ -214,7 +214,8 @@ const FloorPlanAsciiExport = {
           if (horizontal) {
             remove(from - 1, fixed, directions.east);
             remove(to + 1, fixed, directions.west);
-            const inward = wall === "front" ? directions.south : directions.north;
+            const inward =
+              wall === "front" ? directions.south : directions.north;
             grid[fixed][from].mask =
               wall === "front"
                 ? directions.south | directions.west

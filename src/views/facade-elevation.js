@@ -1315,12 +1315,12 @@ const FloorPlanFacadeElevation = {
         openingPolygons
           .map(
             (polygon) =>
-              polygon
+              `${polygon
                 .map(
                   ([coordinate, z], i) =>
                     `${i ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
                 )
-                .join(" ") + " Z",
+                .join(" ")} Z`,
           )
           .join(" "),
       );

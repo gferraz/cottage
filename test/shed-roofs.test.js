@@ -165,7 +165,10 @@ test("shed metrics and defaults retain its full-span rise and valid surface dire
     FloorPlanExport.roofMetrics(fixture(), { ...roof, slope: "left" }),
     null,
   );
-  assert.equal(FloorPlanValidation.roofOpeningSurfaceError(roof, "front"), null);
+  assert.equal(
+    FloorPlanValidation.roofOpeningSurfaceError(roof, "front"),
+    null,
+  );
   assert.match(
     FloorPlanValidation.roofOpeningSurfaceError(roof, "rear"),
     /não existe/,

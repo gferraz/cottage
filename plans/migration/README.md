@@ -28,14 +28,14 @@ A primeira troca experimental do modelo interno para o adaptador cartesiano dire
 
 Na primeira execução experimental com os adaptadores padrão invertidos, 60 testes falharam. A tabela é um registro histórico daquele diagnóstico inicial, não uma lista de falhas ou pendências atuais. Após os ajustes, a suíte experimental completa passou; a revisão visual e a comparação das exportações estão registradas nas seções seguintes.
 
-| Área | Arquivos com falhas (quantidade) | Situação |
-| --- | --- | --- |
-| Seleção de referencial e base | `cartesian-coordinates` (2), `coordinate-baseline` (5), `config-defaults` (1) | A seleção do referencial pelo adaptador padrão foi corrigida; revisar expectativas refletidas e comparação física. |
-| Cômodos e referências | `geometry-contracts` (6), `item-inner-references` (5), `item-references` (1), `room-items` (4), `parameters-locations` (2), `upper-room-layout` (1) | Testes diretos novos cobrem limites internos, dependências, zonas e aberturas de laje; revisar partes compostas, itens e diagnósticos restantes. |
-| Escadas e paredes | `cottage-level-stairs` (2), `split-ground-levels` (1), `stair-anchor-room` (6), `stair-path` (2), `stairs-collection` (1), `stairs-project` (1), `wall-undersides` (8) | Comparar geometria física, direção dos lances e limites de paredes. |
-| Aberturas e saídas | `opening-collections` (4), `opening-equivalence` (2), `table-chairs` (1), `paths` (1) | Revisar posições, rotações, lados e caminhos; DXF aparece no grupo de base. |
-| Implantação e preparação | `building-placement` (1), `project-preparation` (2) | Substituir comparações dependentes do referencial interno por equivalência de posição física e relevo. |
-| Outra falha | 1 resultado sem arquivo de teste identificado no registro | Localizar na próxima execução detalhada. |
+| Área                          | Arquivos com falhas (quantidade)                                                                                                                                       | Situação                                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Seleção de referencial e base | `cartesian-coordinates` (2), `coordinate-baseline` (5), `config-defaults` (1)                                                                                          | A seleção do referencial pelo adaptador padrão foi corrigida; revisar expectativas refletidas e comparação física.                               |
+| Cômodos e referências         | `geometry-contracts` (6), `item-inner-references` (5), `item-references` (1), `room-items` (4), `parameters-locations` (2), `upper-room-layout` (1)                    | Testes diretos novos cobrem limites internos, dependências, zonas e aberturas de laje; revisar partes compostas, itens e diagnósticos restantes. |
+| Escadas e paredes             | `cottage-level-stairs` (2), `split-ground-levels` (1), `stair-anchor-room` (6), `stair-path` (2), `stairs-collection` (1), `stairs-project` (1), `wall-undersides` (8) | Comparar geometria física, direção dos lances e limites de paredes.                                                                              |
+| Aberturas e saídas            | `opening-collections` (4), `opening-equivalence` (2), `table-chairs` (1), `paths` (1)                                                                                  | Revisar posições, rotações, lados e caminhos; DXF aparece no grupo de base.                                                                      |
+| Implantação e preparação      | `building-placement` (1), `project-preparation` (2)                                                                                                                    | Substituir comparações dependentes do referencial interno por equivalência de posição física e relevo.                                           |
+| Outra falha                   | 1 resultado sem arquivo de teste identificado no registro                                                                                                              | Localizar na próxima execução detalhada.                                                                                                         |
 
 A aplicação usa o modelo cartesiano como padrão; testes históricos continuam usando um adaptador explícito para comparação.
 
@@ -64,13 +64,13 @@ Uma cópia temporária do distribuível com o modelo cartesiano direto foi abert
 
 No navegador, com o modelo cartesiano experimental e a seleção de visibilidade inicial de cada arquivo, foram percorridas a planta baixa, a fachada frontal, as três fachadas secundárias e a perspectiva das cinco plantas:
 
-| Arquivo | Resultado |
-| --- | --- |
-| `cottage-ferraz-cesar-2-level-floors.json5` | Vistas e terreno carregados; sem erros de console. |
-| `cottage-ferraz-cesar-v1.0.json5` | Vistas e terreno carregados; sem erros de console. |
-| `cottage-ferraz-cesar-pisos-livres.json5` | Vistas e terreno carregados; sem erros de console. |
-| `cottage-left-living.json5` | Vistas e terreno carregados; sem erros de console. |
-| `kitnets-balneario-camboriu.json5` | Vistas carregadas; a fachada lateral maior que a área da planta foi reenquadrada e verificada novamente. |
+| Arquivo                                     | Resultado                                                                                                |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `cottage-ferraz-cesar-2-level-floors.json5` | Vistas e terreno carregados; sem erros de console.                                                       |
+| `cottage-ferraz-cesar-v1.0.json5`           | Vistas e terreno carregados; sem erros de console.                                                       |
+| `cottage-ferraz-cesar-pisos-livres.json5`   | Vistas e terreno carregados; sem erros de console.                                                       |
+| `cottage-left-living.json5`                 | Vistas e terreno carregados; sem erros de console.                                                       |
+| `kitnets-balneario-camboriu.json5`          | Vistas carregadas; a fachada lateral maior que a área da planta foi reenquadrada e verificada novamente. |
 
 A conferência cobre as vistas apresentadas e as seleções iniciais, não todas as combinações de filtros, dimensões e câmera. A comparação das exportações HTML e DXF está registrada na seção seguinte.
 

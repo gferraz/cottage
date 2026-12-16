@@ -78,17 +78,19 @@ Ao carregar um arquivo, os erros indicam nome, linha, coluna e caminho, por exem
 ```json
 {
   "title": "Minha casa",
-  "floors": [{
-    "id": "ground",
-    "label": "Térreo",
-    "x0": 10,
-    "y0": 20,
-    "z0": 0,
-    "h": 3,
-    "rooms": [{ "id": "hall", "pos": ["x0", "y0"], "size": [4, 3] }],
-    "items": [],
-    "openings": []
-  }]
+  "floors": [
+    {
+      "id": "ground",
+      "label": "Térreo",
+      "x0": 10,
+      "y0": 20,
+      "z0": 0,
+      "h": 3,
+      "rooms": [{ "id": "hall", "pos": ["x0", "y0"], "size": [4, 3] }],
+      "items": [],
+      "openings": []
+    }
+  ]
 }
 ```
 
@@ -680,7 +682,6 @@ windows: [{
 ```
 
 A grade representa subdivisões do vidro, não uma proteção metálica externa.
-
 
 ### Moldura de janela
 

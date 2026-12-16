@@ -73,6 +73,7 @@
       }
 
       .color-card {
+        position: relative;
         overflow: hidden;
         background: var(--card);
         border: 1px solid var(--border);
@@ -86,6 +87,23 @@
       .color-card:hover {
         transform: translateY(-3px);
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.09);
+      }
+
+      .color-card-copy {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: inherit;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .color-card-copy:focus-visible {
+        outline: 3px solid var(--sw-2807);
+        outline-offset: 3px;
       }
 
       .swatch {
@@ -209,7 +227,7 @@
 
     <main>
       <section class="palette">
-        <article class="color-card" data-color="#6E5241" onclick="copyColor(this)">
+        <article class="color-card" data-color="#6E5241">
           <div class="swatch" style="background: #6e5241"></div>
 
           <div class="info">
@@ -226,9 +244,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Casca de Pinus, #6E5241"></button></article>
 
-        <article class="color-card" data-color="#AD9B8C" onclick="copyColor(this)">
+        <article class="color-card" data-color="#AD9B8C">
           <div class="swatch" style="background: #ad9b8c"></div>
 
           <div class="info">
@@ -245,9 +263,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Jangada de Bambu, #AD9B8C"></button></article>
 
-        <article class="color-card" data-color="#606B4A" onclick="copyColor(this)">
+        <article class="color-card" data-color="#606B4A">
           <div class="swatch" style="background: #606b4a"></div>
 
           <div class="info">
@@ -264,9 +282,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Mate Amargo, #606B4A"></button></article>
 
-        <article class="color-card" data-color="#989192" onclick="copyColor(this)">
+        <article class="color-card" data-color="#989192">
           <div class="swatch" style="background: #989192"></div>
 
           <div class="info">
@@ -283,9 +301,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Prosa ao Entardecer, #989192"></button></article>
 
-        <article class="color-card" data-color="#B27147" onclick="copyColor(this)">
+        <article class="color-card" data-color="#B27147">
           <div class="swatch" style="background: #b27147"></div>
 
           <div class="info">
@@ -302,9 +320,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Tacho de Cobre, #B27147"></button></article>
 
-        <article class="color-card" data-color="#DECABD" onclick="copyColor(this)">
+        <article class="color-card" data-color="#DECABD">
           <div class="swatch" style="background: #decabd"></div>
 
           <div class="info">
@@ -321,9 +339,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Leite Maltado, #DECABD"></button></article>
 
-        <article class="color-card" data-color="#7C9067" onclick="copyColor(this)">
+        <article class="color-card" data-color="#7C9067">
           <div class="swatch" style="background: #7c9067"></div>
 
           <div class="info">
@@ -340,9 +358,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Endro, #7C9067"></button></article>
 
-        <article class="color-card" data-color="#AFA7AC" onclick="copyColor(this)">
+        <article class="color-card" data-color="#AFA7AC">
           <div class="swatch" style="background: #afa7ac"></div>
 
           <div class="info">
@@ -359,9 +377,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Malva Exótica, #AFA7AC"></button></article>
 
-        <article class="color-card" data-color="#CD7D4C" onclick="copyColor(this)">
+        <article class="color-card" data-color="#CD7D4C">
           <div class="swatch" style="background: #cd7d4c"></div>
 
           <div class="info">
@@ -378,9 +396,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Sertão Nordestino, #CD7D4C"></button></article>
 
-        <article class="color-card" data-color="#F2CB96" onclick="copyColor(this)">
+        <article class="color-card" data-color="#F2CB96">
           <div class="swatch" style="background: #f2cb96"></div>
 
           <div class="info">
@@ -397,9 +415,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Desejo Âmbar, #F2CB96"></button></article>
 
-        <article class="color-card" data-color="#9EA67D" onclick="copyColor(this)">
+        <article class="color-card" data-color="#9EA67D">
           <div class="swatch" style="background: #9ea67d"></div>
 
           <div class="info">
@@ -416,9 +434,9 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Abobrinha Italiana, #9EA67D"></button></article>
 
-        <article class="color-card" data-color="#C5C0C9" onclick="copyColor(this)">
+        <article class="color-card" data-color="#C5C0C9">
           <div class="swatch" style="background: #c5c0c9"></div>
 
           <div class="info">
@@ -435,7 +453,7 @@
 
             <div class="hint">Clique para copiar o HEX</div>
           </div>
-        </article>
+        <button class="color-card-copy" type="button" aria-label="Copiar cor Aroma de Uva, #C5C0C9"></button></article>
       </section>
     </main>
 
@@ -449,13 +467,19 @@
     <script>
       let toastTimer;
 
+      document.querySelectorAll(".color-card-copy").forEach((button) => {
+        button.addEventListener("click", () => {
+          copyColor(button.closest(".color-card"));
+        });
+      });
+
       function copyColor(card) {
         const color = card.dataset.color;
 
         navigator.clipboard.writeText(color).then(() => {
           const toast = document.getElementById("toast");
 
-          toast.textContent = color + " copiado";
+          toast.textContent = `${color} copiado`;
           toast.classList.add("visible");
 
           clearTimeout(toastTimer);

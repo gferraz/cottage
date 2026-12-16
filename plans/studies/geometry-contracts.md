@@ -6,16 +6,16 @@ Este documento registra convenções existentes e o contrato pretendido para as 
 
 ## Conceitos e limites
 
-| Conceito | Significado | Cuidados |
-|---|---|---|
-| Definição | Dados originais, parâmetros e referências do projeto | Não substituir fórmulas por resultados nem modificar a entrada durante a resolução. |
-| Geometria nominal | Posição, dimensões, rotação e cotas resolvidas | A normalização mantém x/y/w/l quando há rotação; eles não são o envelope mundial do objeto girado. |
-| Parte | Componente normalizado de um objeto | Preservar identidade, proprietário, pavimento, elevação e orientação quando existentes. |
-| Envelope | Extremos que contêm todas as partes no referencial especificado | Pode incluir vazios; sua área e seu volume não equivalem à ocupação real. |
-| Projeção 2D | Região de uma geometria projetada sobre um plano | Não contém, por si só, os dados necessários para colisão 3D. |
-| Geometria física | Região ou volume efetivamente ocupado segundo o modelo declarado | Considerar rotação, espessura e recortes; não inventar estrutura ausente. |
-| Região de acesso requerida | Espaço adicional derivado de um objeto e de uma regra | Preservar antes dos recortes para permitir identificar obstáculos. |
-| Região disponível | Parte utilizável da região requerida após restrições | Manter as interferências que explicam os recortes. |
+| Conceito                   | Significado                                                      | Cuidados                                                                                           |
+| -------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Definição                  | Dados originais, parâmetros e referências do projeto             | Não substituir fórmulas por resultados nem modificar a entrada durante a resolução.                |
+| Geometria nominal          | Posição, dimensões, rotação e cotas resolvidas                   | A normalização mantém x/y/w/l quando há rotação; eles não são o envelope mundial do objeto girado. |
+| Parte                      | Componente normalizado de um objeto                              | Preservar identidade, proprietário, pavimento, elevação e orientação quando existentes.            |
+| Envelope                   | Extremos que contêm todas as partes no referencial especificado  | Pode incluir vazios; sua área e seu volume não equivalem à ocupação real.                          |
+| Projeção 2D                | Região de uma geometria projetada sobre um plano                 | Não contém, por si só, os dados necessários para colisão 3D.                                       |
+| Geometria física           | Região ou volume efetivamente ocupado segundo o modelo declarado | Considerar rotação, espessura e recortes; não inventar estrutura ausente.                          |
+| Região de acesso requerida | Espaço adicional derivado de um objeto e de uma regra            | Preservar antes dos recortes para permitir identificar obstáculos.                                 |
+| Região disponível          | Parte utilizável da região requerida após restrições             | Manter as interferências que explicam os recortes.                                                 |
 
 `bounds()` e `geometry()` não são intercambiáveis: objetos compostos rejeitam a geometria prismática exata. O contrato futuro de envelope físico rotacionado deve ter nome e referencial explícitos, sem reinterpretar silenciosamente os acessores nominais existentes.
 

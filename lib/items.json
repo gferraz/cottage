@@ -1,61 +1,37 @@
 {
   "rug": {
     "label": "Tapete",
-    "size": [
-      2,
-      3,
-      0.01
-    ],
+    "size": [2, 3, 0.01],
     "classes": "furniture rug",
     "color": "endro"
   },
   "table": {
     "label": "Mesa",
-    "size": [
-      1.8,
-      0.9,
-      0.75
-    ],
+    "size": [1.8, 0.9, 0.75],
     "classes": "furniture table",
     "color": "furniture"
   },
   "round-table": {
     "label": "Mesa redonda",
-    "size": [
-      1.2,
-      1.2,
-      0.75
-    ],
+    "size": [1.2, 1.2, 0.75],
     "classes": "furniture table",
     "color": "furniture"
   },
   "washing-machine": {
     "label": "Lavadora",
-    "size": [
-      0.6,
-      0.6,
-      0.85
-    ],
+    "size": [0.6, 0.6, 0.85],
     "classes": "appliance washing-machine",
     "color": "appliance"
   },
   "laundry-chute": {
     "label": "Duto de roupa suja",
-    "size": [
-      0.35,
-      0.35,
-      2.9
-    ],
+    "size": [0.35, 0.35, 2.9],
     "classes": "architectural laundry-chute",
     "color": "#aeb7bd"
   },
   "queen-bed": {
     "label": "Cama Queen",
-    "size": [
-      1.6,
-      2,
-      0.55
-    ],
+    "size": [1.6, 2, 0.55],
     "classes": "furniture queen-bed",
     "nightstand": {
       "w": 0.5,
@@ -65,151 +41,91 @@
   },
   "twin-bed": {
     "label": "Cama Twin",
-    "size": [
-      0.97,
-      1.91,
-      0.55
-    ],
+    "size": [0.97, 1.91, 0.55],
     "classes": "furniture twin-bed",
     "color": "bed"
   },
   "three-seat-sofa": {
     "label": "Sofá de 3 lugares",
-    "size": [
-      2.3,
-      0.9,
-      0.85
-    ],
+    "size": [2.3, 0.9, 0.85],
     "classes": "furniture three-seat-sofa",
     "color": "furniture"
   },
   "armchair": {
     "label": "Poltrona",
-    "size": [
-      0.8,
-      0.85,
-      0.85
-    ],
+    "size": [0.8, 0.85, 0.85],
     "classes": "furniture armchair",
     "color": "furniture"
   },
   "railing": {
     "label": "Cerca da varanda",
-    "size": [
-      1,
-      0.08,
-      1.1
-    ],
+    "size": [1, 0.08, 1.1],
     "classes": "architectural railing",
     "color": "#ffffff"
   },
   "stair-railing": {
     "label": "Guarda-corpo da escada",
-    "size": [
-      1,
-      0.08,
-      1.1
-    ],
+    "size": [1, 0.08, 1.1],
     "classes": "architectural railing stair-railing",
     "color": "#f5f2e9"
   },
   "closet-hangers": {
     "label": "Cabideiro",
-    "size": [
-      1.2,
-      0.6,
-      1.8
-    ],
+    "size": [1.2, 0.6, 1.8],
     "classes": "furniture closet-hangers",
     "color": "#f5ead6"
   },
   "car": {
     "label": "Carro",
-    "size": [
-      1.8,
-      4,
-      1.45
-    ],
+    "size": [1.8, 4, 1.45],
     "classes": "car",
     "color": "furniture"
   },
   "chair": {
     "label": "Cadeira",
-    "size": [
-      0.45,
-      0.45,
-      0.85
-    ],
+    "size": [0.45, 0.45, 0.85],
     "classes": "furniture chair",
     "color": "furniture"
   },
   "fireplace": {
     "label": "Lareira",
-    "size": [
-      0.5,
-      1.4,
-      1.8
-    ],
+    "size": [0.5, 1.4, 1.8],
     "classes": "fireplace",
     "color": "#555"
   },
   "toilet": {
     "label": "Vaso sanitário",
-    "size": [
-      0.4,
-      0.7,
-      0.8
-    ],
+    "size": [0.4, 0.7, 0.8],
     "classes": "bathroom-toilet",
     "color": "sanitary"
   },
   "vanity": {
     "label": "Pia com armário",
-    "size": [
-      0.8,
-      0.5,
-      0.85
-    ],
+    "size": [0.8, 0.5, 0.85],
     "classes": "bathroom-vanity",
     "color": "sanitary"
   },
   "shower": {
     "label": "Box para chuveiro",
-    "size": [
-      0.9,
-      0.9,
-      2.1
-    ],
+    "size": [0.9, 0.9, 2.1],
     "classes": "bathroom-shower",
     "color": "sanitary"
   },
   "range": {
     "label": "Fogão de piso",
-    "size": [
-      0.65,
-      0.52,
-      0.97
-    ],
+    "size": [0.65, 0.52, 0.97],
     "burners": 4,
     "classes": "appliance kitchen-range",
     "color": "appliance"
   },
   "fridge": {
     "label": "Geladeira",
-    "size": [
-      0.95,
-      0.75,
-      1.8
-    ],
+    "size": [0.95, 0.75, 1.8],
     "color": "appliance"
   },
   "sink": {
     "label": "Cuba de pia",
-    "size": [
-      0.5,
-      0.49,
-      0.02
-    ],
+    "size": [0.5, 0.49, 0.02],
     "color": "sanitary"
   }
 }

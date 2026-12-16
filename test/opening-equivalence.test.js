@@ -215,7 +215,7 @@ test("qualified compound targets use the selected part and keep the owning room 
   );
   const { plan } = prepare(config);
   const door = plan.normalizeOpening({
-        from: "bedroom.rear",
+    from: "bedroom.rear",
     to: "hall.part-1",
     type: "door",
   });
@@ -342,7 +342,8 @@ test("independent windows preserve identity and geometry when moved out of rooms
   );
 
   assert.equal(
-    independent.plan.normalizeOpening({ from: "sala.front", type: "window" }).id,
+    independent.plan.normalizeOpening({ from: "sala.front", type: "window" })
+      .id,
     "sala-exterior-0",
   );
 });

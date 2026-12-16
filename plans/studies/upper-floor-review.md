@@ -20,13 +20,13 @@ O lance superior termina na cota 3,00 m, em y = 9,40 m, entre x = 5,50 e 6,90 m.
 
 Amostragem geométrica da cobertura sobre toda a largura de cada trecho (sem espessuras de cobertura/estrutura e sem detalhamento dos degraus):
 
-| Trecho | Menor altura até os planos de cobertura |
-| --- | ---: |
-| Lance inferior | 2,49 m |
-| Patamar inferior | **2,00 m** |
-| Lance intermediário | 3,73 m |
-| Patamar superior | 4,33 m |
-| Lance superior / chegada | 3,33 m |
+| Trecho                   | Menor altura até os planos de cobertura |
+| ------------------------ | --------------------------------------: |
+| Lance inferior           |                                  2,49 m |
+| Patamar inferior         |                              **2,00 m** |
+| Lance intermediário      |                                  3,73 m |
+| Patamar superior         |                                  4,33 m |
+| Lance superior / chegada |                                  3,33 m |
 
 O patamar inferior tem somente 2,00 m junto à borda externa. Esse valor não tem folga para espessuras ou acabamento. A escada continua pendente de validação em corte construtivo; este estudo não declara atendimento normativo. O desenho `stair-sections.svg` mostra cortes esquemáticos por trecho e o envelope mínimo de cobertura na largura.
 
