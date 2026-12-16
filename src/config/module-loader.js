@@ -28,11 +28,6 @@ window.FloorPlanModulesReady = (async () => {
   if (window.FloorPlanBootstrap?.error) throw window.FloorPlanBootstrap.error;
   await new Promise((resolve) => setTimeout(resolve, 0));
   if (window.FloorPlanBootstrap?.error) throw window.FloorPlanBootstrap.error;
-  window.FloorPlanNavigation?.bind({
-    navigation: document.querySelector(".project-navigation"),
-    document,
-    window,
-  });
   window.FloorPlanBootstrap?.ready();
 })();
 

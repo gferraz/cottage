@@ -29,6 +29,12 @@ const FloorPlanNavigation = {
   },
 };
 window.FloorPlanNavigation = FloorPlanNavigation;
+if (typeof document !== "undefined")
+  FloorPlanNavigation.bind({
+    navigation: document.querySelector(".project-navigation"),
+    document,
+    window,
+  });
 
 class FloorPlan {
   /**

@@ -258,12 +258,12 @@ const FloorPlanMetrics = {
     const epsilon = 1e-9;
     const same = (first, second) => Math.abs(first - second) <= epsilon;
     return {
-      top: same(fragment.y, source.y) ? sourceWalls.top : "open",
+      front: same(fragment.y, source.y) ? sourceWalls.front : "open",
       right: same(fragment.x + fragment.w, source.x + source.w)
         ? sourceWalls.right
         : "open",
-      bottom: same(fragment.y + fragment.l, source.y + source.l)
-        ? sourceWalls.bottom
+      rear: same(fragment.y + fragment.l, source.y + source.l)
+        ? sourceWalls.rear
         : "open",
       left: same(fragment.x, source.x) ? sourceWalls.left : "open",
     };

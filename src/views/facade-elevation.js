@@ -7,9 +7,9 @@ const FloorPlanFacadeElevation = {
     const side = ["left", "right"].includes(direction);
     const facadeWall =
       direction === "front"
-        ? "top"
+        ? "front"
         : direction === "rear"
-          ? "bottom"
+          ? "rear"
           : direction === "left"
             ? "left"
             : "right";
