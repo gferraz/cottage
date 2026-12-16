@@ -34,6 +34,7 @@ const FloorPlanSession = {
         (state.hiddenItems ?? []).filter((id) => itemFloors.has(String(id))),
       );
       plan.hiddenPaths = new Set((state.hiddenPaths ?? []).filter((id) => paths.has(id)));
+      plan.collapsedVisibilityGroups = new Set(state.collapsedVisibilityGroups ?? []);
       return true;
     } catch {
       return false;
@@ -50,6 +51,7 @@ const FloorPlanSession = {
         hiddenStairs: [...(plan.hiddenStairs ?? [])],
         hiddenItems: [...(plan.hiddenItemFloorIds ?? [])],
         hiddenPaths: [...(plan.hiddenPaths ?? [])],
+        collapsedVisibilityGroups: [...(plan.collapsedVisibilityGroups ?? [])],
       };
       window.localStorage.setItem(this.visibilityStorageKey, JSON.stringify(all));
     } catch {

@@ -232,11 +232,12 @@ const FloorPlanVisibilityControls = {
 
   renderVisibilityOptions(plan) {
     if (!plan.floorOptions) return;
-    const collapsed = new Set(
+    const collapsed = new Set([
+      ...(plan.collapsedVisibilityGroups ?? []),
       [...plan.floorOptions.querySelectorAll("details")]
         .filter((group) => !group.open)
         .map((group) => group.dataset.group),
-    );
+    ].flat());
     plan.floorOptions.replaceChildren();
     const floors = FloorPlanModel.presentationFloors(plan);
     const selected = plan.selectedFloorIds ?? new Set();
@@ -272,6 +273,12 @@ const FloorPlanVisibilityControls = {
       details.className = "visibility-group";
       details.dataset.group = key;
       details.open = !collapsed.has(key);
+      details.addEventListener("toggle", () => {
+        plan.collapsedVisibilityGroups ??= new Set();
+        if (details.open) plan.collapsedVisibilityGroups.delete(key);
+        else plan.collapsedVisibilityGroups.add(key);
+        FloorPlanSession.saveVisibility(plan);
+      });
       const summary = document.createElement("summary");
       const count = entries.filter(isSelected).length;
       const label = option(
