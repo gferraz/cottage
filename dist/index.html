@@ -2929,10 +2929,6 @@ body:has(.hide-headroom) #comfort-legend {
       <fieldset class="floor-selector" id="floor-selector" hidden>
         <legend>Visibilidade:</legend>
         <div id="floor-options"></div>
-        <label class="floor-option visibility-switch" hidden>
-          <input id="show-roofs" type="checkbox" />
-          <span>Telhados</span>
-        </label>
       </fieldset>
       <fieldset class="layer-selector" id="layer-selector" hidden>
         <legend>Camadas:</legend>
@@ -19681,18 +19677,6 @@ const FloorPlanVisibilityControls = {
         }, 0);
       });
     }
-    if (plan.roofSwitch) {
-      plan.roofSwitch.checked = false;
-      plan.roofSwitch.addEventListener("change", () => {
-        plan.showRoofs = plan.roofSwitch.checked;
-        plan.hiddenRoofs = new Set(
-          plan.showRoofs ? [] : (plan.allRoofs ?? []).map((roof) => roof.id),
-        );
-        plan.renderView();
-        this.updateRoofVisibility(plan);
-        if (plan.currentConfig) plan.renderFacade3D();
-      });
-    }
     if (plan.layerOptions) {
       this.hideControl(plan.layerOptions, ".layer-selector");
       plan.layerOptions.addEventListener("change", (event) => {
@@ -24473,7 +24457,7 @@ const FloorPlanHtmlExport = {
 
     exportedDocument
       .querySelectorAll(
-        ".plan-controls, .solar-controls, .facade-3d-controls, #json-file, #load-json, #layer-button, #download-html, #download-markdown, #download-svg, #download-dxf, #show-roofs, #show-multi-floor, #floor-select, .floor-selector, .visibility-heading, .visibility-switch, #terrain-compass-rose-data",
+        ".plan-controls, .solar-controls, .facade-3d-controls, #json-file, #load-json, #layer-button, #download-html, #download-markdown, #download-svg, #download-dxf, #show-multi-floor, #floor-select, .floor-selector, .visibility-heading, .visibility-switch, #terrain-compass-rose-data",
       )
       .forEach((element) => {
         element.remove();
@@ -26914,17 +26898,6 @@ const FloorPlanSession = {
         FloorPlanHeadroomView.render(plan);
         FloorPlanStairHeadroomView.renderOutlines(plan);
       }
-      if (plan.roofSwitch) {
-        const hasRoofs = plan.allRoofs.length > 0;
-        plan.roofSwitch.hidden = !hasRoofs;
-        plan.roofSwitch.checked = plan.showRoofs;
-        plan.roofSwitch.indeterminate =
-          plan.showRoofs &&
-          plan.allRoofs.some((roof) => plan.hiddenRoofs?.has(roof.id));
-        plan.roofSwitch
-          .closest(".visibility-switch")
-          ?.toggleAttribute("hidden", !hasRoofs);
-      }
       plan.updateRoofVisibility();
       plan.renderGuides(
         plan.showAllFloors && config.floors
@@ -27829,7 +27802,6 @@ const floor = new FloorPlan({
     svgButton: document.querySelector("#download-svg"),
     dxfButton: document.querySelector("#download-dxf"),
     multiFloorSwitch: document.querySelector("#show-multi-floor"),
-    roofSwitch: document.querySelector("#show-roofs"),
     headroomSwitch: document.querySelector("#show-headroom"),
     itemsSwitch: document.querySelector("#show-items"),
     jsonInput: document.querySelector("#json-file"),

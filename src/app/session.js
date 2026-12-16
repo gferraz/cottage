@@ -230,17 +230,6 @@ const FloorPlanSession = {
         FloorPlanHeadroomView.render(plan);
         FloorPlanStairHeadroomView.renderOutlines(plan);
       }
-      if (plan.roofSwitch) {
-        const hasRoofs = plan.allRoofs.length > 0;
-        plan.roofSwitch.hidden = !hasRoofs;
-        plan.roofSwitch.checked = plan.showRoofs;
-        plan.roofSwitch.indeterminate =
-          plan.showRoofs &&
-          plan.allRoofs.some((roof) => plan.hiddenRoofs?.has(roof.id));
-        plan.roofSwitch
-          .closest(".visibility-switch")
-          ?.toggleAttribute("hidden", !hasRoofs);
-      }
       plan.updateRoofVisibility();
       plan.renderGuides(
         plan.showAllFloors && config.floors

@@ -82,18 +82,6 @@ const FloorPlanVisibilityControls = {
         }, 0);
       });
     }
-    if (plan.roofSwitch) {
-      plan.roofSwitch.checked = false;
-      plan.roofSwitch.addEventListener("change", () => {
-        plan.showRoofs = plan.roofSwitch.checked;
-        plan.hiddenRoofs = new Set(
-          plan.showRoofs ? [] : (plan.allRoofs ?? []).map((roof) => roof.id),
-        );
-        plan.renderView();
-        this.updateRoofVisibility(plan);
-        if (plan.currentConfig) plan.renderFacade3D();
-      });
-    }
     if (plan.layerOptions) {
       this.hideControl(plan.layerOptions, ".layer-selector");
       plan.layerOptions.addEventListener("change", (event) => {
