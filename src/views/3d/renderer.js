@@ -234,7 +234,6 @@ const FloorPlanFacades3D = {
         buildingOffsetX,
         buildingOffsetY,
       ) !== null;
-    const facadeSide = direction === "front" ? "top" : "bottom";
     const isStairFlight = (definition) =>
       String(definition?.classes || "")
         .split(/\s+/)
@@ -661,7 +660,6 @@ const FloorPlanFacades3D = {
     const context = {
       plan,
       direction,
-      facadeSide,
       THREE,
       scene,
       rooms: boundsSources,
