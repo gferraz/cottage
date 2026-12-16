@@ -758,6 +758,36 @@ p {
   margin: 18px auto 0;
 }
 
+.plan-errors {
+  position: fixed;
+  z-index: 20;
+  right: 18px;
+  bottom: 18px;
+  width: min(420px, calc(100vw - 36px));
+  max-height: min(60vh, 520px);
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--theme-danger);
+  border-radius: 6px;
+  background: var(--theme-surface);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 18%);
+}
+
+.plan-errors[hidden] {
+  display: none;
+}
+
+.plan-errors:hover,
+.plan-errors:focus-within {
+  max-height: 80vh;
+}
+
+.plan-errors h2 {
+  margin: 0 0 8px;
+  color: var(--theme-danger);
+  font-size: 16px;
+}
+
 .technical-floor-sections {
   display: grid;
   gap: 18px;

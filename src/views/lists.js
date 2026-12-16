@@ -21,6 +21,12 @@ const FloorPlanLists = {
   updateTechnicalSections(plan) {
     const root = document.querySelector("#technical-floor-sections");
     if (!root) return;
+    const errorSection = document.querySelector("#plan-errors");
+    const errorList = document.querySelector("#plan-error-list");
+    if (errorSection && errorList) {
+      errorSection.hidden = !plan.errors.length;
+      this.updateErrorList(plan, errorList);
+    }
     root.replaceChildren();
     const floors = FloorPlanModel.presentationStoreys(plan);
     const floorRows = FloorPlanModel.floorRows(
@@ -113,16 +119,6 @@ const FloorPlanLists = {
       root.append(section);
     }
 
-    if (plan.errors.length) {
-      const errors = document.createElement("section");
-      errors.className = "technical-global-errors";
-      const heading = document.createElement("h3");
-      heading.textContent = "Itens com erro";
-      const list = document.createElement("div");
-      errors.append(heading, list);
-      this.updateErrorList(plan, list);
-      root.append(errors);
-    }
   },
 
   updateProjectOverview(plan) {

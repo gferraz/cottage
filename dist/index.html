@@ -893,6 +893,36 @@ p {
   margin: 18px auto 0;
 }
 
+.plan-errors {
+  position: fixed;
+  z-index: 20;
+  right: 18px;
+  bottom: 18px;
+  width: min(420px, calc(100vw - 36px));
+  max-height: min(60vh, 520px);
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--theme-danger);
+  border-radius: 6px;
+  background: var(--theme-surface);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 18%);
+}
+
+.plan-errors[hidden] {
+  display: none;
+}
+
+.plan-errors:hover,
+.plan-errors:focus-within {
+  max-height: 80vh;
+}
+
+.plan-errors h2 {
+  margin: 0 0 8px;
+  color: var(--theme-danger);
+  font-size: 16px;
+}
+
 .technical-floor-sections {
   display: grid;
   gap: 18px;
@@ -3023,6 +3053,10 @@ body:has(.hide-headroom) #comfort-legend {
       </summary>
       <div class="technical-floor-sections" id="technical-floor-sections"></div>
     </details>
+    <section class="plan-errors" id="plan-errors" aria-labelledby="plan-errors-title" hidden>
+      <h2 id="plan-errors-title">Itens com erro</h2>
+      <div id="plan-error-list"></div>
+    </section>
     </main>
 
     <script type="module">
@@ -20177,6 +20211,12 @@ const FloorPlanLists = {
   updateTechnicalSections(plan) {
     const root = document.querySelector("#technical-floor-sections");
     if (!root) return;
+    const errorSection = document.querySelector("#plan-errors");
+    const errorList = document.querySelector("#plan-error-list");
+    if (errorSection && errorList) {
+      errorSection.hidden = !plan.errors.length;
+      this.updateErrorList(plan, errorList);
+    }
     root.replaceChildren();
     const floors = FloorPlanModel.presentationStoreys(plan);
     const floorRows = FloorPlanModel.floorRows(
@@ -20269,16 +20309,6 @@ const FloorPlanLists = {
       root.append(section);
     }
 
-    if (plan.errors.length) {
-      const errors = document.createElement("section");
-      errors.className = "technical-global-errors";
-      const heading = document.createElement("h3");
-      heading.textContent = "Itens com erro";
-      const list = document.createElement("div");
-      errors.append(heading, list);
-      this.updateErrorList(plan, list);
-      root.append(errors);
-    }
   },
 
   updateProjectOverview(plan) {
