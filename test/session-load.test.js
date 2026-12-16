@@ -122,7 +122,7 @@ test("projection panels keep their collapsed state after a reload", (t) => {
       {
         open: true,
         dataset: {},
-        addEventListener(event, listener) {
+        addEventListener(_event, listener) {
           this.listener = listener;
         },
       },
@@ -135,8 +135,12 @@ test("projection panels keep their collapsed state after a reload", (t) => {
   Object.defineProperty(window, "localStorage", {
     configurable: true,
     value: {
-      getItem(key) { return values.get(key) ?? null; },
-      setItem(key, value) { values.set(key, value); },
+      getItem(key) {
+        return values.get(key) ?? null;
+      },
+      setItem(key, value) {
+        values.set(key, value);
+      },
     },
   });
   globalThis.document = { getElementById: (id) => panels.get(id) };
@@ -175,6 +179,47 @@ test("projection panels keep their collapsed state after a reload", (t) => {
     ].collapsedProjectionDetails,
     ["floor-plan-section", "facade-3d-section", "technical-section"],
   );
+});
+
+test("initializing a project without saved visibility clears collapsed state", (t) => {
+  const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+  const originalStorage = Object.getOwnPropertyDescriptor(
+    window,
+    "localStorage",
+  );
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { pathname: "/floor-plan.html" },
+  });
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: { getItem: () => null },
+  });
+  t.after(() => {
+    if (originalLocation)
+      Object.defineProperty(window, "location", originalLocation);
+    else delete window.location;
+    if (originalStorage)
+      Object.defineProperty(window, "localStorage", originalStorage);
+    else delete window.localStorage;
+  });
+
+  const plan = {
+    currentConfig: { floors: [{ id: "ground" }] },
+    allRoofs: [],
+    allStairs: [],
+    allPaths: [],
+    allSlabs: [],
+    collapsedVisibilityGroups: new Set(["roofs"]),
+    collapsedProjectionDetails: new Set(["technical-section"]),
+  };
+  plan.resetVisibility = () =>
+    FloorPlanVisibilityControls.resetVisibility(plan);
+
+  FloorPlanSession.initializeVisibility(plan);
+
+  assert.deepEqual([...plan.collapsedVisibilityGroups], []);
+  assert.deepEqual([...plan.collapsedProjectionDetails], []);
 });
 
 test("legacy visibility state keeps configured defaults for missing fields", (t) => {

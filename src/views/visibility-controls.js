@@ -448,6 +448,8 @@ const FloorPlanVisibilityControls = {
   },
 
   resetVisibility(plan) {
+    plan.collapsedVisibilityGroups = new Set();
+    plan.collapsedProjectionDetails = new Set();
     const floors = plan.currentConfig.floors ?? [plan.currentConfig];
     plan.selectedFloorIds = new Set(
       floors
