@@ -819,7 +819,7 @@
       clip_intersections: false,
       base: "porch",
       orientation: "transverse",
-      slope: "top",
+      slope: "front",
       pitch: 20,
       z0: "ground.z0 + 2.7",
       eaves: { left: 0.45, right: 0, pitch: 20 },

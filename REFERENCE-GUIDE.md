@@ -270,7 +270,7 @@ roofs: [
 ]
 ```
 
-Tipos aceitos: `gable` (duas águas) e `shed` (uma água). A inclinação é em graus. `slope` indica `top`, `right`, `bottom` ou `left` para shed. Beirais e rincões (`eave`, `rake`) aceitam um número ou par de números conforme o eixo. `eaves: {left, right, pitch}` configura beirais separadamente.
+Tipos aceitos: `gable` (duas águas) e `shed` (uma água). A inclinação é em graus. `slope` indica a borda baixa do shed: `left`/`right` para orientação longitudinal e `front`/`rear` para orientação transversal. Beirais e rincões (`eave`, `rake`) aceitam um número ou par de números conforme o eixo. `eaves: {left, right, pitch}` configura beirais separadamente.
 
 ## 11. Escadas
 

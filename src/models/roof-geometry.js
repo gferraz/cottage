@@ -222,9 +222,9 @@ const FloorPlanRoofGeometry = {
       );
     }
     const longitudinal = roof.orientation === "longitudinal";
-    const slope = roof.slope ?? (longitudinal ? "right" : "bottom");
+    const slope = roof.slope ?? (longitudinal ? "right" : "rear");
     if (
-      !(longitudinal ? ["left", "right"] : ["top", "bottom"]).includes(slope)
+      !(longitudinal ? ["left", "right"] : ["front", "rear"]).includes(slope)
     ) {
       throw new Error(
         "O caimento (slope) precisa corresponder à orientação do telhado shed",
@@ -261,7 +261,7 @@ const FloorPlanRoofGeometry = {
     if (![x0, x1, y0, y1, z0].every(Number.isFinite) || x1 <= x0 || y1 <= y0)
       throw new Error("Base inválida para o telhado shed");
     const tangent = Math.tan((pitch * Math.PI) / 180);
-    const lowAtStart = slope === "left" || slope === "top";
+    const lowAtStart = slope === "left" || slope === "front";
     const gradient = (lowAtStart ? 1 : -1) * tangent;
     const intercept = z0 - gradient * (lowAtStart ? start : end);
     const at = (x, y) => [x, y, intercept + gradient * (longitudinal ? x : y)];

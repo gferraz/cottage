@@ -23,7 +23,7 @@ const definition = (extra = {}) => ({
   type: "shed",
   base: "base",
   orientation: "transverse",
-  slope: "top",
+  slope: "front",
   pitch: 45,
   z0: 3,
   eave: 0,
@@ -56,8 +56,8 @@ test("shed has one plane with the low edge at z0 for all four slope directions",
   for (const [orientation, slope, low, high, rise] of [
     ["longitudinal", "left", [1, 2], [5, 2], 4],
     ["longitudinal", "right", [5, 2], [1, 2], 4],
-    ["transverse", "top", [1, 2], [1, 4], 2],
-    ["transverse", "bottom", [1, 4], [1, 2], 2],
+    ["transverse", "front", [1, 2], [1, 4], 2],
+    ["transverse", "rear", [1, 4], [1, 2], 2],
   ]) {
     const roof = definition({ orientation, slope });
     const g = roofs.shedGeometry(fixture(), roof);
@@ -136,6 +136,8 @@ test("shed and gable intersections keep only the upper envelope and remove copla
 test("shed rejects incompatible directions, bad dimensions, slopes and overhangs", () => {
   for (const extra of [
     { slope: "left" },
+    { slope: "top" },
+    { slope: "bottom" },
     { slope: "invalid" },
     { orientation: "invalid" },
     { pitch: 0 },
@@ -149,7 +151,7 @@ test("shed rejects incompatible directions, bad dimensions, slopes and overhangs
   }
   assert.equal(
     roofs.shedGeometry(fixture(), definition({ slope: undefined })).slope,
-    "bottom",
+    "rear",
   );
 });
 
@@ -163,16 +165,16 @@ test("shed metrics and defaults retain its full-span rise and valid surface dire
     FloorPlanExport.roofMetrics(fixture(), { ...roof, slope: "left" }),
     null,
   );
-  assert.equal(FloorPlanValidation.roofOpeningSurfaceError(roof, "top"), null);
+  assert.equal(FloorPlanValidation.roofOpeningSurfaceError(roof, "front"), null);
   assert.match(
-    FloorPlanValidation.roofOpeningSurfaceError(roof, "bottom"),
+    FloorPlanValidation.roofOpeningSurfaceError(roof, "rear"),
     /não existe/,
   );
   const normalized = FloorPlanModel.fromConfig({
-    config: { roofs: { type: "shed", slope: "top" } },
+    config: { roofs: { type: "shed", slope: "front" } },
     roofs: [{ base: "base" }],
   }).config;
-  assert.equal(normalized.roofs[0].slope, "top");
+  assert.equal(normalized.roofs[0].slope, "front");
 });
 
 test("DXF exports four inclined shed edges with vertex elevations and no ridge entity", () => {

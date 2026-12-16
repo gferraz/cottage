@@ -12,7 +12,7 @@ const roof = {
 
 test("reports windows, doors and passages on removed roof gables", () => {
   for (const type of ["window", "door", "opening"]) {
-    const opening = { type, from: "top" };
+    const opening = { type, from: "front" };
     const errors = validation.validateRoofOpenings({
       roofs: [{ ...roof, openings: [opening] }],
     });
@@ -27,9 +27,14 @@ test("reports windows, doors and passages on removed roof gables", () => {
 test("surface existence follows roof orientation", () => {
   assert.equal(validation.roofOpeningSurfaceError(roof, "left"), null);
   assert.equal(validation.roofOpeningSurfaceError(roof, "roof.right"), null);
+  assert.match(validation.roofOpeningSurfaceError(roof, "top"), /não existe/);
   const transverse = { ...roof, orientation: "transverse" };
-  assert.equal(validation.roofOpeningSurfaceError(transverse, "top"), null);
-  assert.equal(validation.roofOpeningSurfaceError(transverse, "bottom"), null);
+  assert.equal(validation.roofOpeningSurfaceError(transverse, "front"), null);
+  assert.equal(validation.roofOpeningSurfaceError(transverse, "rear"), null);
+  assert.match(
+    validation.roofOpeningSurfaceError(transverse, "bottom"),
+    /não existe/,
+  );
   assert.match(
     validation.roofOpeningSurfaceError(transverse, "left"),
     /não existe/,
@@ -38,9 +43,9 @@ test("surface existence follows roof orientation", () => {
 
 test("validates global and floor roof openings regardless of active floor", () => {
   const errors = validation.validateRoofOpenings({
-    roofs: [{ ...roof, openings: [{ from: "bottom" }] }],
+    roofs: [{ ...roof, openings: [{ from: "rear" }] }],
     floors: [
-      { roofs: [{ ...roof, id: "upper-roof", windows: [{ from: "top" }] }] },
+      { roofs: [{ ...roof, id: "upper-roof", windows: [{ from: "front" }] }] },
     ],
   });
   assert.equal(errors.length, 2);

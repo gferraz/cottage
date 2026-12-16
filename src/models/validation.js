@@ -18,13 +18,13 @@ const FloorPlanValidation = {
       roof.type === "shed"
         ? [
             roof.slope ??
-              (roof.orientation === "longitudinal" ? "right" : "bottom"),
+              (roof.orientation === "longitudinal" ? "right" : "rear"),
           ]
         : roof.type === "gable"
           ? roof.orientation === "longitudinal"
             ? ["left", "right"]
             : roof.orientation === "transverse"
-              ? ["top", "bottom"]
+              ? ["front", "rear"]
               : []
           : [];
     if (surfaces.includes(surface)) return null;

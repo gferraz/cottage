@@ -586,7 +586,7 @@
       type: "shed",
       rectangle: ["main.x0", "main.y1", "kitchen.x1", "kitchen.y1"],
       orientation: "transverse",
-      slope: "bottom",
+      slope: "rear",
       z0: "upper.z0 - 0.6",
       pitch: 20,
       eaves: { left: 0, right: 0.5 },

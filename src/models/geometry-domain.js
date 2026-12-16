@@ -526,16 +526,16 @@ const FloorPlanGeometryDomain = {
     if (data.inset !== undefined) {
       if (!Array.isArray(data.inset) || ![3, 5].includes(data.inset.length)) {
         throw new Error(
-          "Inset precisa ter [id, dx, dy] ou [id, left, top, right, bottom]",
+          "Inset precisa ter [id, dx, dy] ou [id, left, front, right, rear]",
         );
       }
 
       const [
         referenceId,
         leftValue,
-        topValue,
+        frontValue,
         rightValue = leftValue,
-        bottomValue = topValue,
+        rearValue = frontValue,
       ] = data.inset;
       const reference = FloorPlanGeometry.referenceFor(
         plan,
@@ -546,13 +546,13 @@ const FloorPlanGeometryDomain = {
         throw new Error(`Unknown geometric reference: ${referenceId}`);
 
       const left = plan.resolve(leftValue);
-      const top = plan.resolve(topValue);
+      const front = plan.resolve(frontValue);
       const right = plan.resolve(rightValue);
-      const bottom = plan.resolve(bottomValue);
+      const rear = plan.resolve(rearValue);
       const baseWidth = reference.w();
       const baseLength = reference.l();
       if (
-        ![left, top, right, bottom, baseWidth, baseLength].every(
+        ![left, front, right, rear, baseWidth, baseLength].every(
           Number.isFinite,
         )
       ) {
@@ -561,11 +561,11 @@ const FloorPlanGeometryDomain = {
       if (
         !(
           left >= 0 &&
-          top >= 0 &&
+          front >= 0 &&
           right >= 0 &&
-          bottom >= 0 &&
+          rear >= 0 &&
           left + right < baseWidth &&
-          top + bottom < baseLength
+          front + rear < baseLength
         )
       ) {
         throw new Error(
@@ -578,9 +578,9 @@ const FloorPlanGeometryDomain = {
       return {
         ...data,
         x: reference.x0() + left,
-        y: reference.y0() + top,
+        y: reference.y0() + front,
         w: baseWidth - left - right,
-        l: baseLength - top - bottom,
+        l: baseLength - front - rear,
         z0,
         z1: z0 + h,
         h,
@@ -590,16 +590,16 @@ const FloorPlanGeometryDomain = {
     if (data.outset !== undefined) {
       if (!Array.isArray(data.outset) || ![3, 5].includes(data.outset.length)) {
         throw new Error(
-          "Outset precisa ter [id, dx, dy] ou [id, left, top, right, bottom]",
+          "Outset precisa ter [id, dx, dy] ou [id, left, front, right, rear]",
         );
       }
 
       const [
         referenceId,
         leftValue,
-        topValue,
+        frontValue,
         rightValue = leftValue,
-        bottomValue = topValue,
+        rearValue = frontValue,
       ] = data.outset;
       const reference = FloorPlanGeometry.referenceFor(
         plan,
@@ -610,13 +610,13 @@ const FloorPlanGeometryDomain = {
         throw new Error(`Unknown geometric reference: ${referenceId}`);
 
       const left = plan.resolve(leftValue);
-      const top = plan.resolve(topValue);
+      const front = plan.resolve(frontValue);
       const right = plan.resolve(rightValue);
-      const bottom = plan.resolve(bottomValue);
+      const rear = plan.resolve(rearValue);
       const baseWidth = reference.w();
       const baseLength = reference.l();
       if (
-        ![left, top, right, bottom, baseWidth, baseLength].every(
+        ![left, front, right, rear, baseWidth, baseLength].every(
           Number.isFinite,
         )
       ) {
@@ -624,7 +624,7 @@ const FloorPlanGeometryDomain = {
           `Outset precisa usar valores numéricos: ${referenceId}`,
         );
       }
-      if ([left, top, right, bottom].some((value) => value < 0)) {
+      if ([left, front, right, rear].some((value) => value < 0)) {
         throw new Error("Outset deve ser não negativo");
       }
 
@@ -633,9 +633,9 @@ const FloorPlanGeometryDomain = {
       return {
         ...data,
         x: reference.x0() - left,
-        y: reference.y0() - top,
+        y: reference.y0() - front,
         w: baseWidth + left + right,
-        l: baseLength + top + bottom,
+        l: baseLength + front + rear,
         z0,
         z1: z0 + h,
         h,

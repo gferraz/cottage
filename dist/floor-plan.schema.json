@@ -237,8 +237,8 @@
               ]
             },
             "slope": {
-              "enum": ["top", "right", "bottom", "left"],
-              "description": "Caimento do shed; longitudinal: left/right; transverse: top/bottom."
+              "enum": ["front", "right", "rear", "left"],
+              "description": "Borda baixa do telhado shed; longitudinal: left/right; transverse: front/rear."
             },
             "thickness": {
               "type": "number",
@@ -3400,8 +3400,8 @@
           "description": "Reutiliza os limites retangulares e a extensão vertical do objeto referenciado. Não herda aparência nem aberturas."
         },
         "slope": {
-          "enum": ["top", "right", "bottom", "left"],
-          "description": "Caimento do shed; longitudinal: left/right; transverse: top/bottom."
+          "enum": ["front", "right", "rear", "left"],
+          "description": "Borda baixa do telhado shed; longitudinal: left/right; transverse: front/rear."
         },
         "clip_intersections": {
           "type": "boolean",

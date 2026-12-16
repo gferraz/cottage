@@ -22,10 +22,10 @@ const FloorPlanRoofs = {
     if (roof.type !== "shed")
       return `${plan.roofOrientationLabel(roof.orientation)} · ${plan.formatMeters(length)} m`;
     const slope =
-      roof.slope ?? (roof.orientation === "longitudinal" ? "right" : "bottom");
+      roof.slope ?? (roof.orientation === "longitudinal" ? "right" : "rear");
     const direction = {
-      top: "frente",
-      bottom: "fundos",
+      front: "frente",
+      rear: "fundos",
       left: "esquerda",
       right: "direita",
     }[slope];
@@ -298,7 +298,7 @@ const FloorPlanRoofs = {
         if (shed) {
           const cx = (x0 + x1) / 2,
             cy = (y0 + y1) / 2;
-          const sign = ["top", "left"].includes(shed.slope) ? -1 : 1;
+          const sign = ["front", "left"].includes(shed.slope) ? -1 : 1;
           const dx = longitudinal ? sign : 0,
             dy = longitudinal ? 0 : sign;
           const tip = [cx + dx * 0.4, cy + dy * 0.4];
