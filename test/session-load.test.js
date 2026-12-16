@@ -97,6 +97,44 @@ test("visibility selections are saved and restored per project", (t) => {
   assert.equal(plan.showRoofs, false);
 });
 
+test("legacy visibility state keeps paths hidden by the plan configuration", (t) => {
+  const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+  const originalStorage = Object.getOwnPropertyDescriptor(window, "localStorage");
+  const values = new Map();
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { pathname: "/floor-plan.html" },
+  });
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem(key) { return values.get(key) ?? null; },
+      setItem(key, value) { values.set(key, value); },
+    },
+  });
+  t.after(() => {
+    if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+    else delete window.location;
+    if (originalStorage) Object.defineProperty(window, "localStorage", originalStorage);
+    else delete window.localStorage;
+  });
+
+  const plan = {
+    currentConfig: { id: "cottage", floors: [{ id: "ground" }] },
+    allRoofs: [],
+    allStairs: [],
+    allItems: [],
+    allPaths: [{ id: "left-lot-fence" }, { id: "walk" }],
+    hiddenPaths: new Set(["left-lot-fence"]),
+  };
+  values.set("floor-plan-visibility-v1", JSON.stringify({
+    "/floor-plan.html:cottage": { floors: ["ground"] },
+  }));
+
+  assert.equal(FloorPlanSession.readVisibility(plan), true);
+  assert.deepEqual([...plan.hiddenPaths], ["left-lot-fence"]);
+});
+
 test("loading reapplies saved visibility after the renderer resets defaults", (t) => {
   const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
   const originalStorage = Object.getOwnPropertyDescriptor(window, "localStorage");

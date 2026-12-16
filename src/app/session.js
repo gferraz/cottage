@@ -33,7 +33,10 @@ const FloorPlanSession = {
       plan.hiddenItemFloorIds = new Set(
         (state.hiddenItems ?? []).filter((id) => itemFloors.has(String(id))),
       );
-      plan.hiddenPaths = new Set((state.hiddenPaths ?? []).filter((id) => paths.has(id)));
+      plan.hiddenPaths =
+        state.hiddenPaths === undefined
+          ? new Set([...(plan.hiddenPaths ?? [])].filter((id) => paths.has(id)))
+          : new Set(state.hiddenPaths.filter((id) => paths.has(id)));
       plan.collapsedVisibilityGroups = new Set(state.collapsedVisibilityGroups ?? []);
       return true;
     } catch {
