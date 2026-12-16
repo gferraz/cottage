@@ -29,11 +29,13 @@ As caixas de seleção dos pisos mudam apenas o desenho: marque um ou mais pisos
 
 As plantas atuais ficam em `plans/`; versões anteriores e estudos históricos ficam em `plans/archive/` e `plans/migration/`. As plantas atuais usam coordenadas cartesianas e preservam as fórmulas paramétricas. Paredes e aberturas usam `left = x0`, `right = x1`, `front = y0` e `rear = y1`. Nos telhados transversais, `eaves.left/right` indicam frente e fundos.
 
+Em dados geométricos, `top` e `bottom` são reservados para direção vertical no eixo Z. Não os use para indicar lados ou direções horizontais em planta. No plano, use `front`/`rear` para Y e `left`/`right` para X.
+
 O sistema cartesiano é o padrão quando `coordinate_system` é omitido. Plantas que usam o referencial anterior devem declará-lo explicitamente com `coordinate_system: "legacy"`; essa opção está depreciada e gera um aviso de migração.
 
 ### Contrato de coordenadas da migração
 
-No referencial cartesiano compartilhado pela edificação e pelo terreno, X cresce para a direita, Y cresce da frente para os fundos e Z cresce para cima. As origens locais podem ser diferentes; coordenadas negativas são válidas. Para cada eixo, os limites `0` e `1` indicam respectivamente o menor e o maior valor, e o centro fica entre eles. Assim, `left = x0`, `right = x1`, `front = y0` e `rear = y1`. Largura, comprimento e altura são medidas não negativas. Essa é a convenção pública e o padrão do modelo interno.
+No referencial cartesiano compartilhado pela edificação e pelo terreno, X cresce para a direita, Y cresce da frente para os fundos e Z cresce para cima. As origens locais podem ser diferentes; coordenadas negativas são válidas. Para cada eixo, os limites `0` e `1` indicam respectivamente o menor e o maior valor, e o centro fica entre eles. Assim, `left = x0`, `right = x1`, `front = y0` e `rear = y1`. `top` e `bottom` descrevem somente direção vertical em Z, nunca lados ou direções horizontais. Largura, comprimento e altura são medidas não negativas. Essa é a convenção pública e o padrão do modelo interno.
 
 Nas plantas migradas, a origem local do terreno é o primeiro vértice de `boundary_order`, no canto frontal direito do ponto de vista de quem olha para a fachada. X cresce para a direita, de modo que a frente do terreno à esquerda da origem tem X negativo; `building` define a implantação da edificação nesse referencial. As plantas com origem ou orientação anterior serão adaptadas gradualmente, preservando a posição física da edificação, os dados cadastrais e as cotas. A relação entre origens deve ser explícita; com eixos paralelos, é uma translação. As coordenadas da tela e de cada formato de exportação são referenciais de saída e devem ser convertidas explicitamente nas respectivas fronteiras.
 

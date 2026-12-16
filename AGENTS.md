@@ -8,6 +8,8 @@ This repository is a self-contained static floor-plan study. The application sou
 
 Use two-space indentation, UTF-8 encoding, semantic HTML where practical, and lowercase kebab-case class names (`master-bath`, `mudroom`). Keep geometry in JSON and use the shared `.plan-item` rule to convert meter values using `--m`. Reserve room-specific classes for identity or appearance. Use Portuguese user-facing labels consistently with the current page (`lang="pt-BR"`).
 
+In geometry and plan data, `top` and `bottom` are reserved for vertical direction along Z. Never use them for horizontal sides or directions in plan view. Use `front`/`rear` along Y and `left`/`right` along X. When adding or changing a directional field, document its axis and use the canonical names for that axis.
+
 ## Testing Guidelines
 
 Domain tests run with Node's built-in test runner (no dependencies):

@@ -188,6 +188,8 @@ Um cômodo usa `id`, `label`, geometria, `walls`, `items`, `doors`, `windows`, `
 
 `walls` aceita `"solid"`, `"none"`/`[]` ou uma lista de lados (`front`, `rear`, `left`, `right`); as paredes de cômodos podem receber configurações por lado. Partes de cômodo são formas compostas independentes:
 
+Em planta, `front`/`rear` indicam os lados no eixo Y e `left`/`right` os lados no eixo X. `top`/`bottom` são nomes para direção vertical no eixo Z e não devem ser usados como lados horizontais.
+
 ```json5
 {
   id: "living-dining", parts: [
