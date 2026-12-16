@@ -13198,8 +13198,7 @@ const FloorPlanFacades3D = {
     view.allItems = (plan.allItems ?? [])
       .filter(inFloor)
       .filter(
-        (item) =>
-          !plan.hiddenItemFloorIds?.has(String(item.floorId ?? "")),
+        (item) => !plan.hiddenItemFloorIds?.has(String(item.floorId ?? "")),
       );
     view.allOpenings = (plan.allOpenings ?? []).filter(inFloor);
     view.allWindows = (plan.allWindows ?? []).filter(inFloor);
@@ -19760,7 +19759,9 @@ const FloorPlanVisibilityControls = {
         (stair) => !plan.hiddenStairs?.has(stair.id),
       ).length;
       const paths = plan.allPaths ?? [];
-      const visiblePaths = paths.filter((path) => this.pathVisible(plan, path)).length;
+      const visiblePaths = paths.filter((path) =>
+        this.pathVisible(plan, path),
+      ).length;
       const itemFloorIds = this.itemFloorIds(plan);
       const visibleItemFloors = itemFloorIds.filter((id) =>
         this.itemFloorVisible(plan, id),
@@ -19814,7 +19815,9 @@ const FloorPlanVisibilityControls = {
 
   itemFloorIds(plan) {
     return [
-      ...new Set((plan.allItems ?? []).map((item) => String(item.floorId ?? ""))),
+      ...new Set(
+        (plan.allItems ?? []).map((item) => String(item.floorId ?? "")),
+      ),
     ];
   },
 
@@ -19872,12 +19875,14 @@ const FloorPlanVisibilityControls = {
 
   renderVisibilityOptions(plan) {
     if (!plan.floorOptions) return;
-    const collapsed = new Set([
-      ...(plan.collapsedVisibilityGroups ?? []),
-      [...plan.floorOptions.querySelectorAll("details")]
-        .filter((group) => !group.open)
-        .map((group) => group.dataset.group),
-    ].flat());
+    const collapsed = new Set(
+      [
+        ...(plan.collapsedVisibilityGroups ?? []),
+        [...plan.floorOptions.querySelectorAll("details")]
+          .filter((group) => !group.open)
+          .map((group) => group.dataset.group),
+      ].flat(),
+    );
     plan.floorOptions.replaceChildren();
     const floors = FloorPlanModel.presentationFloors(plan);
     const selected = plan.selectedFloorIds ?? new Set();
@@ -19951,7 +19956,11 @@ const FloorPlanVisibilityControls = {
       stairs.filter((stair) => !plan.hiddenStairs?.has(stair.id)).length +
       paths.filter((path) => this.pathVisible(plan, path)).length;
     const total =
-      floors.length + itemFloorIds.length + roofs.length + stairs.length + paths.length;
+      floors.length +
+      itemFloorIds.length +
+      roofs.length +
+      stairs.length +
+      paths.length;
     const all = option(
       "Todos",
       total > 0 && visibleCount === total,
@@ -19961,7 +19970,9 @@ const FloorPlanVisibilityControls = {
     all.querySelector("input").id = "floor-option-all";
     plan.floorOptions.append(all);
     if (paths.length) {
-      const visiblePaths = paths.filter((path) => this.pathVisible(plan, path)).length;
+      const visiblePaths = paths.filter((path) =>
+        this.pathVisible(plan, path),
+      ).length;
       const allPaths = option(
         "Caminhos",
         visiblePaths === paths.length,
@@ -20369,7 +20380,6 @@ const FloorPlanLists = {
       });
       root.append(section);
     }
-
   },
 
   updateProjectOverview(plan) {
@@ -26838,11 +26848,18 @@ const FloorPlanSession = {
       const ids = (entries) => new Set(entries.map((entry) => entry.id));
       const roofs = ids(plan.allRoofs ?? []);
       const stairs = ids(plan.allStairs ?? []);
-      const itemFloors = new Set(FloorPlanVisibilityControls.itemFloorIds(plan));
+      const itemFloors = new Set(
+        FloorPlanVisibilityControls.itemFloorIds(plan),
+      );
       const paths = new Set((plan.allPaths ?? []).map((path) => path.id));
-      plan.hiddenRoofs = new Set((state.hiddenRoofs ?? []).filter((id) => roofs.has(id)));
-      plan.showRoofs = roofs.size > 0 && [...roofs].some((id) => !plan.hiddenRoofs.has(id));
-      plan.hiddenStairs = new Set((state.hiddenStairs ?? []).filter((id) => stairs.has(id)));
+      plan.hiddenRoofs = new Set(
+        (state.hiddenRoofs ?? []).filter((id) => roofs.has(id)),
+      );
+      plan.showRoofs =
+        roofs.size > 0 && [...roofs].some((id) => !plan.hiddenRoofs.has(id));
+      plan.hiddenStairs = new Set(
+        (state.hiddenStairs ?? []).filter((id) => stairs.has(id)),
+      );
       plan.hiddenItemFloorIds = new Set(
         (state.hiddenItems ?? []).filter((id) => itemFloors.has(String(id))),
       );
@@ -26850,7 +26867,9 @@ const FloorPlanSession = {
         state.hiddenPaths === undefined
           ? new Set([...(plan.hiddenPaths ?? [])].filter((id) => paths.has(id)))
           : new Set(state.hiddenPaths.filter((id) => paths.has(id)));
-      plan.collapsedVisibilityGroups = new Set(state.collapsedVisibilityGroups ?? []);
+      plan.collapsedVisibilityGroups = new Set(
+        state.collapsedVisibilityGroups ?? [],
+      );
       return true;
     } catch {
       return false;
@@ -26869,7 +26888,10 @@ const FloorPlanSession = {
         hiddenPaths: [...(plan.hiddenPaths ?? [])],
         collapsedVisibilityGroups: [...(plan.collapsedVisibilityGroups ?? [])],
       };
-      window.localStorage.setItem(this.visibilityStorageKey, JSON.stringify(all));
+      window.localStorage.setItem(
+        this.visibilityStorageKey,
+        JSON.stringify(all),
+      );
     } catch {
       // Storage can be unavailable in private browsing or restricted contexts.
     }
@@ -26957,9 +26979,7 @@ const FloorPlanSession = {
         checked ? [] : (plan.allStairs ?? []).map((stair) => stair.id),
       );
       plan.hiddenItemFloorIds = new Set(
-        checked
-          ? []
-          : FloorPlanVisibilityControls.itemFloorIds(plan),
+        checked ? [] : FloorPlanVisibilityControls.itemFloorIds(plan),
       );
       plan.hiddenPaths = new Set(
         checked ? [] : (plan.allPaths ?? []).map((path) => path.id),

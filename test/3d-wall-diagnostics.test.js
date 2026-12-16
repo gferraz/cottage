@@ -50,15 +50,19 @@ test("3D walls ignore openings outside a clipped visible floor range", () => {
       FloorPlanOpenings: { rendered: () => [] },
     },
   );
-  walls.renderRoomWall = ({ openings }) => calls.push(openings.map((entry) => entry.id));
+  walls.renderRoomWall = ({ openings }) =>
+    calls.push(openings.map((entry) => entry.id));
   const wall = { id: "shared", z0: 3, z1: 6 };
   walls.render({
     plan: { wallRenderParts: [wall] },
     openingsByWall: new Map([
-      ["shared", [
-        { id: "ground-window", z0: 0.9, h: 1.2 },
-        { id: "upper-window", z0: 3.9, h: 1.2 },
-      ]],
+      [
+        "shared",
+        [
+          { id: "ground-window", z0: 0.9, h: 1.2 },
+          { id: "upper-window", z0: 3.9, h: 1.2 },
+        ],
+      ],
     ]),
     wallMaterial: {},
     reportInvalid: () => assert.fail("an out-of-range opening must be ignored"),

@@ -44,19 +44,30 @@ test("a successful session load clears a previous recoverable notice", (t) => {
 
 test("visibility selections are saved and restored per project", (t) => {
   const originalLocation = window.location;
-  const originalStorage = Object.getOwnPropertyDescriptor(window, "localStorage");
+  const originalStorage = Object.getOwnPropertyDescriptor(
+    window,
+    "localStorage",
+  );
   const values = new Map();
   Object.defineProperty(window, "location", {
     configurable: true,
     value: { pathname: "/floor-plan.html" },
   });
   window.localStorage = {
-    getItem(key) { return values.get(key) ?? null; },
-    setItem(key, value) { values.set(key, value); },
+    getItem(key) {
+      return values.get(key) ?? null;
+    },
+    setItem(key, value) {
+      values.set(key, value);
+    },
   };
   t.after(() => {
     if (originalLocation === undefined) delete window.location;
-    else Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
+    else
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: originalLocation,
+      });
     if (!originalStorage) delete window.localStorage;
     else Object.defineProperty(window, "localStorage", originalStorage);
   });
@@ -99,7 +110,10 @@ test("visibility selections are saved and restored per project", (t) => {
 
 test("legacy visibility state keeps paths hidden by the plan configuration", (t) => {
   const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
-  const originalStorage = Object.getOwnPropertyDescriptor(window, "localStorage");
+  const originalStorage = Object.getOwnPropertyDescriptor(
+    window,
+    "localStorage",
+  );
   const values = new Map();
   Object.defineProperty(window, "location", {
     configurable: true,
@@ -108,14 +122,20 @@ test("legacy visibility state keeps paths hidden by the plan configuration", (t)
   Object.defineProperty(window, "localStorage", {
     configurable: true,
     value: {
-      getItem(key) { return values.get(key) ?? null; },
-      setItem(key, value) { values.set(key, value); },
+      getItem(key) {
+        return values.get(key) ?? null;
+      },
+      setItem(key, value) {
+        values.set(key, value);
+      },
     },
   });
   t.after(() => {
-    if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+    if (originalLocation)
+      Object.defineProperty(window, "location", originalLocation);
     else delete window.location;
-    if (originalStorage) Object.defineProperty(window, "localStorage", originalStorage);
+    if (originalStorage)
+      Object.defineProperty(window, "localStorage", originalStorage);
     else delete window.localStorage;
   });
 
@@ -127,9 +147,12 @@ test("legacy visibility state keeps paths hidden by the plan configuration", (t)
     allPaths: [{ id: "left-lot-fence" }, { id: "walk" }],
     hiddenPaths: new Set(["left-lot-fence"]),
   };
-  values.set("floor-plan-visibility-v1", JSON.stringify({
-    "/floor-plan.html:cottage": { floors: ["ground"] },
-  }));
+  values.set(
+    "floor-plan-visibility-v1",
+    JSON.stringify({
+      "/floor-plan.html:cottage": { floors: ["ground"] },
+    }),
+  );
 
   assert.equal(FloorPlanSession.readVisibility(plan), true);
   assert.deepEqual([...plan.hiddenPaths], ["left-lot-fence"]);
@@ -137,7 +160,10 @@ test("legacy visibility state keeps paths hidden by the plan configuration", (t)
 
 test("loading reapplies saved visibility after the renderer resets defaults", (t) => {
   const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
-  const originalStorage = Object.getOwnPropertyDescriptor(window, "localStorage");
+  const originalStorage = Object.getOwnPropertyDescriptor(
+    window,
+    "localStorage",
+  );
   const originalDocument = globalThis.document;
   const values = new Map();
   Object.defineProperty(window, "location", {
@@ -147,15 +173,21 @@ test("loading reapplies saved visibility after the renderer resets defaults", (t
   Object.defineProperty(window, "localStorage", {
     configurable: true,
     value: {
-      getItem(key) { return values.get(key) ?? null; },
-      setItem(key, value) { values.set(key, value); },
+      getItem(key) {
+        return values.get(key) ?? null;
+      },
+      setItem(key, value) {
+        values.set(key, value);
+      },
     },
   });
   globalThis.document = { querySelector: () => null };
   t.after(() => {
-    if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+    if (originalLocation)
+      Object.defineProperty(window, "location", originalLocation);
     else delete window.location;
-    if (originalStorage) Object.defineProperty(window, "localStorage", originalStorage);
+    if (originalStorage)
+      Object.defineProperty(window, "localStorage", originalStorage);
     else delete window.localStorage;
     globalThis.document = originalDocument;
   });
@@ -177,7 +209,9 @@ test("loading reapplies saved visibility after the renderer resets defaults", (t
     allStairs: [{ id: "stairs" }],
     allItems: [{ floorId: "ground" }, { floorId: "upper" }],
     allPaths: [{ id: "walk" }, { id: "fence" }],
-    prepareProject(value) { this.currentConfig = value; },
+    prepareProject(value) {
+      this.currentConfig = value;
+    },
     resetVisibility() {
       this.selectedFloorIds = new Set(["ground", "upper"]);
       this.hiddenRoofs.clear();
@@ -189,8 +223,7 @@ test("loading reapplies saved visibility after the renderer resets defaults", (t
     configureViewport() {},
     model: { viewport: {} },
     renderView({ preservePresentation }) {
-      if (!preservePresentation)
-        FloorPlanSession.initializeVisibility(this);
+      if (!preservePresentation) FloorPlanSession.initializeVisibility(this);
       return this;
     },
   };

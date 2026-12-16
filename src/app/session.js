@@ -25,11 +25,18 @@ const FloorPlanSession = {
       const ids = (entries) => new Set(entries.map((entry) => entry.id));
       const roofs = ids(plan.allRoofs ?? []);
       const stairs = ids(plan.allStairs ?? []);
-      const itemFloors = new Set(FloorPlanVisibilityControls.itemFloorIds(plan));
+      const itemFloors = new Set(
+        FloorPlanVisibilityControls.itemFloorIds(plan),
+      );
       const paths = new Set((plan.allPaths ?? []).map((path) => path.id));
-      plan.hiddenRoofs = new Set((state.hiddenRoofs ?? []).filter((id) => roofs.has(id)));
-      plan.showRoofs = roofs.size > 0 && [...roofs].some((id) => !plan.hiddenRoofs.has(id));
-      plan.hiddenStairs = new Set((state.hiddenStairs ?? []).filter((id) => stairs.has(id)));
+      plan.hiddenRoofs = new Set(
+        (state.hiddenRoofs ?? []).filter((id) => roofs.has(id)),
+      );
+      plan.showRoofs =
+        roofs.size > 0 && [...roofs].some((id) => !plan.hiddenRoofs.has(id));
+      plan.hiddenStairs = new Set(
+        (state.hiddenStairs ?? []).filter((id) => stairs.has(id)),
+      );
       plan.hiddenItemFloorIds = new Set(
         (state.hiddenItems ?? []).filter((id) => itemFloors.has(String(id))),
       );
@@ -37,7 +44,9 @@ const FloorPlanSession = {
         state.hiddenPaths === undefined
           ? new Set([...(plan.hiddenPaths ?? [])].filter((id) => paths.has(id)))
           : new Set(state.hiddenPaths.filter((id) => paths.has(id)));
-      plan.collapsedVisibilityGroups = new Set(state.collapsedVisibilityGroups ?? []);
+      plan.collapsedVisibilityGroups = new Set(
+        state.collapsedVisibilityGroups ?? [],
+      );
       return true;
     } catch {
       return false;
@@ -56,7 +65,10 @@ const FloorPlanSession = {
         hiddenPaths: [...(plan.hiddenPaths ?? [])],
         collapsedVisibilityGroups: [...(plan.collapsedVisibilityGroups ?? [])],
       };
-      window.localStorage.setItem(this.visibilityStorageKey, JSON.stringify(all));
+      window.localStorage.setItem(
+        this.visibilityStorageKey,
+        JSON.stringify(all),
+      );
     } catch {
       // Storage can be unavailable in private browsing or restricted contexts.
     }
@@ -144,9 +156,7 @@ const FloorPlanSession = {
         checked ? [] : (plan.allStairs ?? []).map((stair) => stair.id),
       );
       plan.hiddenItemFloorIds = new Set(
-        checked
-          ? []
-          : FloorPlanVisibilityControls.itemFloorIds(plan),
+        checked ? [] : FloorPlanVisibilityControls.itemFloorIds(plan),
       );
       plan.hiddenPaths = new Set(
         checked ? [] : (plan.allPaths ?? []).map((path) => path.id),

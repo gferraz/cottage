@@ -142,8 +142,7 @@ const FloorPlanFacades3D = {
     view.allItems = (plan.allItems ?? [])
       .filter(inFloor)
       .filter(
-        (item) =>
-          !plan.hiddenItemFloorIds?.has(String(item.floorId ?? "")),
+        (item) => !plan.hiddenItemFloorIds?.has(String(item.floorId ?? "")),
       );
     view.allOpenings = (plan.allOpenings ?? []).filter(inFloor);
     view.allWindows = (plan.allWindows ?? []).filter(inFloor);

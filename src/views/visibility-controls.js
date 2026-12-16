@@ -120,7 +120,9 @@ const FloorPlanVisibilityControls = {
         (stair) => !plan.hiddenStairs?.has(stair.id),
       ).length;
       const paths = plan.allPaths ?? [];
-      const visiblePaths = paths.filter((path) => this.pathVisible(plan, path)).length;
+      const visiblePaths = paths.filter((path) =>
+        this.pathVisible(plan, path),
+      ).length;
       const itemFloorIds = this.itemFloorIds(plan);
       const visibleItemFloors = itemFloorIds.filter((id) =>
         this.itemFloorVisible(plan, id),
@@ -174,7 +176,9 @@ const FloorPlanVisibilityControls = {
 
   itemFloorIds(plan) {
     return [
-      ...new Set((plan.allItems ?? []).map((item) => String(item.floorId ?? ""))),
+      ...new Set(
+        (plan.allItems ?? []).map((item) => String(item.floorId ?? "")),
+      ),
     ];
   },
 
@@ -232,12 +236,14 @@ const FloorPlanVisibilityControls = {
 
   renderVisibilityOptions(plan) {
     if (!plan.floorOptions) return;
-    const collapsed = new Set([
-      ...(plan.collapsedVisibilityGroups ?? []),
-      [...plan.floorOptions.querySelectorAll("details")]
-        .filter((group) => !group.open)
-        .map((group) => group.dataset.group),
-    ].flat());
+    const collapsed = new Set(
+      [
+        ...(plan.collapsedVisibilityGroups ?? []),
+        [...plan.floorOptions.querySelectorAll("details")]
+          .filter((group) => !group.open)
+          .map((group) => group.dataset.group),
+      ].flat(),
+    );
     plan.floorOptions.replaceChildren();
     const floors = FloorPlanModel.presentationFloors(plan);
     const selected = plan.selectedFloorIds ?? new Set();
@@ -311,7 +317,11 @@ const FloorPlanVisibilityControls = {
       stairs.filter((stair) => !plan.hiddenStairs?.has(stair.id)).length +
       paths.filter((path) => this.pathVisible(plan, path)).length;
     const total =
-      floors.length + itemFloorIds.length + roofs.length + stairs.length + paths.length;
+      floors.length +
+      itemFloorIds.length +
+      roofs.length +
+      stairs.length +
+      paths.length;
     const all = option(
       "Todos",
       total > 0 && visibleCount === total,
@@ -321,7 +331,9 @@ const FloorPlanVisibilityControls = {
     all.querySelector("input").id = "floor-option-all";
     plan.floorOptions.append(all);
     if (paths.length) {
-      const visiblePaths = paths.filter((path) => this.pathVisible(plan, path)).length;
+      const visiblePaths = paths.filter((path) =>
+        this.pathVisible(plan, path),
+      ).length;
       const allPaths = option(
         "Caminhos",
         visiblePaths === paths.length,

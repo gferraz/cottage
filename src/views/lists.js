@@ -118,7 +118,6 @@ const FloorPlanLists = {
       });
       root.append(section);
     }
-
   },
 
   updateProjectOverview(plan) {

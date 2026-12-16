@@ -78,7 +78,9 @@ test("global path visibility toggles every path and preserves configured default
     resetVisibility() {
       FloorPlanVisibilityControls.resetVisibility(this);
     },
-    renderView() { return this; },
+    renderView() {
+      return this;
+    },
   };
   FloorPlanVisibilityControls.resetVisibility(plan);
 
