@@ -489,6 +489,17 @@ const FloorPlanBayWindow = {
     }
     feature.void = { ...feature };
     feature.element = rear ? null : { ...feature };
+    if (!rear) {
+      const appearance = FloorPlanOpeningDefinitions.windowAppearance(defaults);
+      feature.sashes = FloorPlanOpeningDefinitions.windowSashes(defaults.sashes);
+      feature.arrangement = appearance.arrangement;
+      feature.components = FloorPlanOpeningGeometry.windowComponents(feature, {
+        sashes: feature.sashes,
+        arrangement: feature.arrangement,
+        framing: appearance.framing,
+        direction: appearance.direction,
+      });
+    }
     return FloorPlanGeometryBox.attach(feature, { label: feature.id });
   },
 };

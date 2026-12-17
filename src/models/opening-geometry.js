@@ -1,4 +1,101 @@
 const FloorPlanOpeningGeometry = {
+  windowComponents(opening, { sashes, arrangement, framing, direction }) {
+    const sashWidth = opening.w / sashes.length;
+    const sashHeight = opening.h / sashes.length;
+    const ux = opening.diagonal ? opening.ux : opening.horizontal ? 1 : 0;
+    const uy = opening.diagonal ? opening.uy : opening.horizontal ? 0 : 1;
+    const atOffset = (offset) => ({
+      x: opening.x + ux * offset,
+      y: opening.y + uy * offset,
+    });
+    const components = sashes.map((sash, index) => ({
+      ...opening,
+      ...(arrangement === "stacked"
+        ? {
+            z0: opening.z0 + (sashes.length - 1 - index) * sashHeight,
+            h: sashHeight,
+            z1: opening.z0 + (sashes.length - index) * sashHeight,
+            w: opening.w,
+          }
+        : {
+            ...atOffset(index * sashWidth),
+            w: sashWidth,
+            h: opening.h,
+            z1: opening.z1,
+          }),
+      kind: "glass",
+      sashType: sash,
+      type: "window",
+      direction:
+        sash === "sliding"
+          ? arrangement === "stacked"
+            ? sashes.length === 1
+              ? (direction ?? "up")
+              : sashes.slice(0, index).includes("fixed")
+                ? "up"
+                : sashes.slice(index + 1).includes("fixed")
+                  ? "down"
+                  : index < sashes.length / 2
+                    ? "down"
+                    : "up"
+            : sashes.length === 1
+              ? (direction ?? "right")
+              : index < sashes.length / 2
+                ? "left"
+                : "right"
+          : undefined,
+    }));
+
+    if (framing.sill > 0) {
+      components.push({
+        ...opening,
+        ...atOffset(-framing.casing),
+        w: opening.w + 2 * framing.casing,
+        z0: opening.z0 - framing.sill,
+        z1: opening.z0,
+        h: framing.sill,
+        kind: "sill",
+        projection: framing.sillProjection,
+        type: "window",
+      });
+    }
+    if (framing.casing > 0) {
+      components.push(
+        {
+          ...opening,
+          ...atOffset(-framing.casing),
+          w: framing.casing,
+          z0: opening.z0,
+          h: opening.h + framing.casing,
+          z1: opening.z1 + framing.casing,
+          kind: "casing",
+          type: "window",
+        },
+        {
+          ...opening,
+          ...atOffset(opening.w),
+          w: framing.casing,
+          z0: opening.z0,
+          h: opening.h + framing.casing,
+          z1: opening.z1 + framing.casing,
+          kind: "casing",
+          type: "window",
+        },
+        {
+          ...opening,
+          ...atOffset(-framing.casing),
+          w: opening.w + 2 * framing.casing,
+          z0: opening.z1,
+          h: framing.casing,
+          z1: opening.z1 + framing.casing,
+          kind: "casing",
+          type: "window",
+        },
+      );
+    }
+    return components;
+  },
+
   normalizeOpening(plan, opening) {
     if (opening.bayRoomId)
       return FloorPlanBayWindow.normalizeOpening(plan, opening);
@@ -321,100 +418,17 @@ const FloorPlanOpeningGeometry = {
         FloorPlanOpeningDefinitions.doorComponents(normalized);
     }
     if (type === "window" && sashes) {
-      const sashWidth = width / sashes.length;
-      const sashHeight = height / sashes.length;
-      normalized.components = sashes.map((sash, index) => ({
-        ...openingGeometry,
-        ...(arrangement === "stacked"
-          ? {
-              z0: normalized.z0 + (sashes.length - 1 - index) * sashHeight,
-              h: sashHeight,
-              z1: normalized.z0 + (sashes.length - index) * sashHeight,
-              w: width,
-            }
-          : {
-              [horizontal ? "x" : "y"]:
-                (horizontal ? normalized.x : normalized.y) + index * sashWidth,
-              w: sashWidth,
-              h: height,
-              z1: normalized.z1,
-            }),
-        kind: "glass",
-        sashType: sash,
-        type: "window",
-        direction:
-          sash === "sliding"
-            ? arrangement === "stacked"
-              ? sashes.length === 1
-                ? (configDefaults.direction ?? "up")
-                : sashes.slice(0, index).includes("fixed")
-                  ? "up"
-                  : sashes.slice(index + 1).includes("fixed")
-                    ? "down"
-                    : index < sashes.length / 2
-                      ? "down"
-                      : "up"
-              : sashes.length === 1
-                ? (configDefaults.direction ?? "right")
-                : index < sashes.length / 2
-                  ? "left"
-                  : "right"
-            : undefined,
-      }));
-      const { sill, sillProjection, casing } =
-        FloorPlanOpeningDefinitions.windowAppearance({
+      const framing = FloorPlanOpeningDefinitions.windowAppearance({
         ...configDefaults,
         ...opening,
         sashes,
       }).framing;
-      const along = horizontal ? "x" : "y";
-      if (sill > 0) {
-        normalized.components.push({
-          ...openingGeometry,
-          [along]: normalized[along] - casing,
-          w: width + 2 * casing,
-          z0: normalized.z0 - sill,
-          z1: normalized.z0,
-          h: sill,
-          kind: "sill",
-          projection: sillProjection,
-          type: "window",
-        });
-      }
-      if (casing > 0) {
-        normalized.components.push(
-          {
-            ...openingGeometry,
-            [along]: normalized[along] - casing,
-            w: casing,
-            z0: normalized.z0,
-            h: height + casing,
-            z1: normalized.z1 + casing,
-            kind: "casing",
-            type: "window",
-          },
-          {
-            ...openingGeometry,
-            [along]: normalized[along] + width,
-            w: casing,
-            z0: normalized.z0,
-            h: height + casing,
-            z1: normalized.z1 + casing,
-            kind: "casing",
-            type: "window",
-          },
-          {
-            ...openingGeometry,
-            [along]: normalized[along] - casing,
-            w: width + 2 * casing,
-            z0: normalized.z1,
-            h: casing,
-            z1: normalized.z1 + casing,
-            kind: "casing",
-            type: "window",
-          },
-        );
-      }
+      normalized.components = this.windowComponents(normalized, {
+        sashes,
+        arrangement,
+        framing,
+        direction: configDefaults.direction,
+      });
       normalized.sashes = sashes;
       normalized.arrangement = arrangement;
     }

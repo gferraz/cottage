@@ -56,6 +56,18 @@ test("bay window generates exact floor area, three windows and a full-height sha
   for (const window of plan.allWindows) {
     assert.equal(window.framing.sill, 0.06);
     assert.equal(window.framing.casing, 0.05);
+    assert.equal(
+      window.components.filter((part) => part.kind === "glass").length,
+      1,
+    );
+    assert.equal(
+      window.components.filter((part) => part.kind === "sill").length,
+      1,
+    );
+    assert.equal(
+      window.components.filter((part) => part.kind === "casing").length,
+      3,
+    );
   }
   const opening = plan.allOpenings.find(
     (opening) => opening.id === "bay-opening-rear",

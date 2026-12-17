@@ -1287,6 +1287,17 @@ const FloorPlanFacadeElevation = {
         };
         if (envelope.w < 1e-8) return;
       }
+      const projectedComponent = (component) => {
+        const coordinate = side ? component.y : component.x;
+        if (!opening.diagonal)
+          return { start: coordinate, width: component.w };
+        const tangent = side ? opening.uy : opening.ux;
+        const end = coordinate + tangent * component.w;
+        return {
+          start: Math.min(coordinate, end),
+          width: Math.abs(end - coordinate),
+        };
+      };
       const start = side ? envelope.y : envelope.x;
       const z0 = Number(envelope.z0 ?? 0);
       const height = Number(envelope.h ?? envelope.z1 - z0);
@@ -1358,6 +1369,7 @@ const FloorPlanFacadeElevation = {
         rect.style.fill = "none";
         rect.style.stroke = "none";
         for (const component of opening.components ?? []) {
+          const projection = projectedComponent(component);
           if (
             opening.type === "window" &&
             ["sill", "casing"].includes(component.kind)
@@ -1366,13 +1378,13 @@ const FloorPlanFacadeElevation = {
           const panel = document.createElementNS(svgNamespace, "rect");
           panel.setAttribute(
             "x",
-            `${((side ? component.y : component.x) - min + padding) * scale}`,
+            `${(projection.start - min + padding) * scale}`,
           );
           panel.setAttribute(
             "y",
             `${(floorHeight - component.z1 + padding) * scale}`,
           );
-          panel.setAttribute("width", `${component.w * scale}`);
+          panel.setAttribute("width", `${projection.width * scale}`);
           panel.setAttribute("height", `${component.h * scale}`);
           panel.setAttribute(
             "fill",
@@ -1401,10 +1413,10 @@ const FloorPlanFacadeElevation = {
           ) {
             const { glazing, framing } =
               FloorPlanOpeningDefinitions.windowAppearance(opening);
-            const sashStart = side ? component.y : component.x;
+            const { start: sashStart, width: projectedWidth } = projection;
             const x0 = (sashStart - min + padding) * scale;
             const yTop = (floorHeight - component.z1 + padding) * scale;
-            const sashWidth = component.w * scale;
+            const sashWidth = projectedWidth * scale;
             const sashHeight = component.h * scale;
             const appendGridLine = (x1, y1, x2, y2) => {
               const line = document.createElementNS(svgNamespace, "line");
@@ -1436,7 +1448,7 @@ const FloorPlanFacadeElevation = {
           opening.components
             .filter((component) => component.kind === "glass")
             .forEach((component, sashIndex) => {
-            const sashX = side ? component.y : component.x;
+            const { start: sashX } = projectedComponent(component);
             const normalizedX = (sashX - start) / featureWidth;
             if (sashIndex > 0) {
               const divider = document.createElementNS(svgNamespace, "line");
@@ -1626,47 +1638,6 @@ const FloorPlanFacadeElevation = {
           if (kind === "opening") line.setAttribute("stroke-dasharray", "4 2");
           line.setAttribute("pointer-events", "none");
           featureGroup.append(line);
-        }
-        if (opening.baySide) {
-          const { sill, casing } = framing;
-          const trim = (x, y, width, height) => {
-            if (width <= 0 || height <= 0) return;
-            const panel = document.createElementNS(svgNamespace, "rect");
-            panel.setAttribute("x", `${x}`);
-            panel.setAttribute("y", `${y}`);
-            panel.setAttribute("width", `${width}`);
-            panel.setAttribute("height", `${height}`);
-            panel.setAttribute("fill", framing.color);
-            panel.setAttribute("stroke", "var(--theme-window-line)");
-            panel.setAttribute("stroke-width", "0.7");
-            featureGroup.append(panel);
-          };
-          const casingSize = casing * scale;
-          trim(
-            windowX - casingSize,
-            windowY - casingSize,
-            windowWidth + 2 * casingSize,
-            casingSize,
-          );
-          trim(
-            windowX - casingSize,
-            windowY - casingSize,
-            casingSize,
-            windowHeight + casingSize,
-          );
-          trim(
-            windowX + windowWidth,
-            windowY - casingSize,
-            casingSize,
-            windowHeight + casingSize,
-          );
-          const sillSize = sill * scale;
-          trim(
-            windowX - casingSize,
-            windowY + windowHeight,
-            windowWidth + 2 * casingSize,
-            sillSize,
-          );
         }
       }
     });

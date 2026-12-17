@@ -371,17 +371,20 @@ const FloorPlan3DWalls = {
         element: opening.element
           ? { ...opening.element, x: opening.position, y: 0 }
           : null,
+        components: opening.components?.map((component) => ({
+          ...component,
+          x:
+            opening.position +
+            (component.x - opening.x) * opening.ux +
+            (component.y - opening.y) * opening.uy,
+          y: 0,
+        })),
       }));
       wall = { ...wall, from: [0, 0, wall.z0] };
     }
     openings.forEach((opening) => {
       if (!opening.element) return;
-      const parts = opening.components ?? [
-        opening.element,
-        ...(opening.type === "window" && opening.baySide
-          ? this.bayWindowTrimParts(opening)
-          : []),
-      ];
+      const parts = opening.components ?? [opening.element];
       for (const part of parts) {
         const sillProjection =
           part.kind === "sill" ? (part.projection ?? 0) : 0;
@@ -453,56 +456,5 @@ const FloorPlan3DWalls = {
       if (opening.type === "door")
         this.renderDoorHandles({ THREE, scene, opening, wall, alongX });
     });
-  },
-
-  bayWindowTrimParts(opening) {
-    const { sill, casing, sillProjection } =
-      FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
-    const along = opening.diagonal
-      ? "x"
-      : opening.horizontal
-        ? "x"
-        : "y";
-    const x = opening.position;
-    const width = opening.w;
-    const parts = [];
-    if (sill > 0)
-      parts.push({
-        ...opening.element,
-        [along]: x - casing,
-        w: width + 2 * casing,
-        z0: opening.z0 - sill,
-        h: sill,
-        kind: "sill",
-        projection: sillProjection,
-      });
-    if (casing > 0)
-      parts.push(
-        {
-          ...opening.element,
-          [along]: x - casing,
-          w: casing,
-          z0: opening.z0,
-          h: opening.h + casing,
-          kind: "casing",
-        },
-        {
-          ...opening.element,
-          [along]: x + width,
-          w: casing,
-          z0: opening.z0,
-          h: opening.h + casing,
-          kind: "casing",
-        },
-        {
-          ...opening.element,
-          [along]: x - casing,
-          w: width + 2 * casing,
-          z0: opening.z0 + opening.h,
-          h: casing,
-          kind: "casing",
-        },
-      );
-    return parts;
   },
 };
