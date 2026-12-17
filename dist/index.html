@@ -11338,6 +11338,146 @@ const FloorPlanFacadeElevation = {
     });
   },
 
+  applyFaceVisibility(svg, defs, facadeFaces, {
+    svgNamespace,
+    index,
+    facadeEdge,
+    viewY,
+    viewWidth,
+    viewHeight,
+  }) {
+    facadeFaces.forEach((face, faceIndex) => {
+      const occluders = FloorPlanFacadeGeometry.occludingFaces(
+        face,
+        facadeFaces,
+        facadeEdge,
+      );
+      if (!occluders.length) return;
+      const mask = document.createElementNS(svgNamespace, "mask");
+      const maskId = `facade-${index}-visibility-${faceIndex}`;
+      mask.id = maskId;
+      mask.setAttribute("maskUnits", "userSpaceOnUse");
+      mask.setAttribute("x", "0");
+      mask.setAttribute("y", `${viewY}`);
+      mask.setAttribute("width", `${viewWidth}`);
+      mask.setAttribute("height", `${viewHeight}`);
+      mask.style.maskType = "luminance";
+      const background = document.createElementNS(svgNamespace, "rect");
+      background.setAttribute("x", "0");
+      background.setAttribute("y", `${viewY}`);
+      background.setAttribute("width", `${viewWidth}`);
+      background.setAttribute("height", `${viewHeight}`);
+      background.setAttribute("fill", "white");
+      mask.append(background);
+      occluders.forEach((other) => {
+        const silhouette = other.occluder.cloneNode(false);
+        silhouette.removeAttribute("class");
+        silhouette.removeAttribute("style");
+        silhouette.setAttribute("fill", "black");
+        silhouette.setAttribute("stroke", "none");
+        if (other.group.classList.contains("facade-roof-face")) {
+          silhouette.classList.add("facade-roof-occlusion");
+        }
+        mask.append(silhouette);
+      });
+      defs.append(mask);
+      face.group.setAttribute("mask", `url(#${maskId})`);
+    });
+    FloorPlanFacadeGeometry.depthOrderedFaces(facadeFaces, facadeEdge).forEach(
+      ({ group }) => svg.append(group),
+    );
+  },
+
+  renderTerrain(svg, plan, {
+    direction,
+    side,
+    svgNamespace,
+    viewWidth,
+    floorHeight,
+    padding,
+    scale,
+    terrainPoints,
+    min,
+  }) {
+    if (!plan.terrainReference) return;
+    if (["front", "rear", "left", "right"].includes(direction)) {
+      const datum = document.createElementNS(svgNamespace, "line");
+      datum.classList.add("facade-terrain-zero");
+      datum.setAttribute("x1", "0");
+      datum.setAttribute("x2", `${viewWidth}`);
+      datum.setAttribute("y1", `${(floorHeight + padding) * scale}`);
+      datum.setAttribute("y2", `${(floorHeight + padding) * scale}`);
+      datum.setAttribute("stroke", "#888");
+      datum.setAttribute("stroke-width", "1");
+      datum.setAttribute("stroke-dasharray", "6 4");
+      const title = document.createElementNS(svgNamespace, "title");
+      title.textContent = "Cota 0,00 m — referência da frente do terreno";
+      datum.append(title);
+      svg.append(datum);
+    }
+    if (!terrainPoints.every(([, z]) => Number.isFinite(z))) return;
+    const profileLine = document.createElementNS(svgNamespace, "polyline");
+    profileLine.classList.add("facade-terrain-profile");
+    profileLine.setAttribute(
+      "points",
+      terrainPoints
+        .map(
+          ([coordinate, z]) =>
+            `${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
+        )
+        .join(" "),
+    );
+    profileLine.setAttribute("fill", "none");
+    profileLine.setAttribute(
+      "stroke",
+      getComputedStyle(plan.root)
+        .getPropertyValue("--theme-terrain-boundary")
+        .trim() || "#55724d",
+    );
+    profileLine.setAttribute("stroke-width", "2");
+    if (side) {
+      profileLine.setAttribute("stroke-dasharray", "1 5");
+      profileLine.setAttribute("stroke-linecap", "round");
+    }
+    const title = document.createElementNS(svgNamespace, "title");
+    title.textContent = "Perfil do terreno — cotas definidas no projeto";
+    profileLine.append(title);
+    svg.append(profileLine);
+  },
+
+  reflectFrontLabels(svg, direction, coordinateFrame, viewWidth) {
+    if (!FloorPlanFacadeGeometry.reflectsFront(direction, coordinateFrame))
+      return;
+    const drawing = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "g",
+    );
+    drawing.classList.add("facade-front-projection");
+    drawing.setAttribute(
+      "transform",
+      FloorPlanFacadeGeometry.frontProjection(viewWidth),
+    );
+    svg.querySelectorAll("text").forEach((label) => {
+      const x = Number(label.getAttribute("x") ?? 0);
+      const transform = label.getAttribute("transform") || "";
+      const anchor = label.getAttribute("text-anchor") || "start";
+      const projected = FloorPlanFacadeGeometry.frontLabelProjection(
+        x,
+        transform,
+        anchor,
+      );
+      label.setAttribute("transform", projected.transform);
+      if (anchor !== "middle")
+        label.setAttribute("text-anchor", projected.anchor);
+    });
+    [...svg.children].forEach((element) => {
+      if (element.localName === "defs") return;
+      if (element.matches?.(".facade-front-projection")) return;
+      drawing.append(element);
+    });
+    svg.append(drawing);
+  },
+
   render(plan, facade, index, context) {
     const { svgNamespace, scale, stairs, rooms, floorHeight, roofSurfaces } =
       context;
@@ -12110,131 +12250,31 @@ const FloorPlanFacadeElevation = {
       facadeFaces,
     });
 
-    // Clip hidden edges and labels as well as fills. Painter ordering alone
-    // allows rear annotations to leak through translucent surfaces.
-    facadeFaces.forEach((face, faceIndex) => {
-      const occluders = FloorPlanFacadeGeometry.occludingFaces(
-        face,
-        facadeFaces,
-        facadeEdge,
-      );
-      if (!occluders.length) return;
-      const mask = document.createElementNS(svgNamespace, "mask");
-      const maskId = `facade-${index}-visibility-${faceIndex}`;
-      mask.id = maskId;
-      mask.setAttribute("maskUnits", "userSpaceOnUse");
-      mask.setAttribute("x", "0");
-      mask.setAttribute("y", `${viewY}`);
-      mask.setAttribute("width", `${viewWidth}`);
-      mask.setAttribute("height", `${viewHeight}`);
-      mask.style.maskType = "luminance";
-      const background = document.createElementNS(svgNamespace, "rect");
-      background.setAttribute("x", "0");
-      background.setAttribute("y", `${viewY}`);
-      background.setAttribute("width", `${viewWidth}`);
-      background.setAttribute("height", `${viewHeight}`);
-      background.setAttribute("fill", "white");
-      mask.append(background);
-      occluders.forEach((other) => {
-        const silhouette = other.occluder.cloneNode(false);
-        silhouette.removeAttribute("class");
-        silhouette.removeAttribute("style");
-        silhouette.setAttribute("fill", "black");
-        silhouette.setAttribute("stroke", "none");
-        if (other.group.classList.contains("facade-roof-face")) {
-          silhouette.classList.add("facade-roof-occlusion");
-        }
-        mask.append(silhouette);
-      });
-      defs.append(mask);
-      face.group.setAttribute("mask", `url(#${maskId})`);
+    this.applyFaceVisibility(svg, defs, facadeFaces, {
+      svgNamespace,
+      index,
+      facadeEdge,
+      viewY,
+      viewWidth,
+      viewHeight,
     });
-    FloorPlanFacadeGeometry.depthOrderedFaces(facadeFaces, facadeEdge).forEach(
-      ({ group }) => {
-        svg.append(group);
-      },
+    this.renderTerrain(svg, plan, {
+      direction,
+      side,
+      svgNamespace,
+      viewWidth,
+      floorHeight,
+      padding,
+      scale,
+      terrainPoints,
+      min,
+    });
+    this.reflectFrontLabels(
+      svg,
+      direction,
+      plan.model?.coordinateFrame,
+      viewWidth,
     );
-
-    if (plan.terrainReference) {
-      if (["front", "rear", "left", "right"].includes(direction)) {
-        const datum = document.createElementNS(svgNamespace, "line");
-        datum.classList.add("facade-terrain-zero");
-        datum.setAttribute("x1", "0");
-        datum.setAttribute("x2", `${viewWidth}`);
-        datum.setAttribute("y1", `${(floorHeight + padding) * scale}`);
-        datum.setAttribute("y2", `${(floorHeight + padding) * scale}`);
-        datum.setAttribute("stroke", "#888");
-        datum.setAttribute("stroke-width", "1");
-        datum.setAttribute("stroke-dasharray", "6 4");
-        const title = document.createElementNS(svgNamespace, "title");
-        title.textContent = "Cota 0,00 m — referência da frente do terreno";
-        datum.append(title);
-        svg.append(datum);
-      }
-      const points = terrainPoints;
-      if (points.every(([, z]) => Number.isFinite(z))) {
-        const profileLine = document.createElementNS(svgNamespace, "polyline");
-        profileLine.classList.add("facade-terrain-profile");
-        profileLine.setAttribute(
-          "points",
-          points
-            .map(
-              ([coordinate, z]) =>
-                `${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
-            )
-            .join(" "),
-        );
-        profileLine.setAttribute("fill", "none");
-        profileLine.setAttribute(
-          "stroke",
-          getComputedStyle(plan.root)
-            .getPropertyValue("--theme-terrain-boundary")
-            .trim() || "#55724d",
-        );
-        profileLine.setAttribute("stroke-width", "2");
-        if (side) {
-          profileLine.setAttribute("stroke-dasharray", "1 5");
-          profileLine.setAttribute("stroke-linecap", "round");
-        }
-        const title = document.createElementNS(svgNamespace, "title");
-        title.textContent = "Perfil do terreno — cotas definidas no projeto";
-        profileLine.append(title);
-        svg.append(profileLine);
-      }
-    }
-
-    if (
-      FloorPlanFacadeGeometry.reflectsFront(
-        direction,
-        plan.model?.coordinateFrame,
-      )
-    ) {
-      // Looking at the front reverses the plan's horizontal axis. Keep text
-      // readable while reflecting every geometric layer in the same frame.
-      const drawing = document.createElementNS(svgNamespace, "g");
-      drawing.classList.add("facade-front-projection");
-      drawing.setAttribute(
-        "transform",
-        FloorPlanFacadeGeometry.frontProjection(viewWidth),
-      );
-      svg.querySelectorAll("text").forEach((label) => {
-        const x = Number(label.getAttribute("x") ?? 0);
-        const transform = label.getAttribute("transform") || "";
-        const anchor = label.getAttribute("text-anchor") || "start";
-        const projected = FloorPlanFacadeGeometry.frontLabelProjection(
-          x,
-          transform,
-          anchor,
-        );
-        label.setAttribute("transform", projected.transform);
-        if (anchor !== "middle")
-          label.setAttribute("text-anchor", projected.anchor);
-      });
-      [...svg.children].forEach((element) => {
-        if (element !== defs) drawing.append(element);
-      });
-      svg.append(drawing);
-    }
 
     const figure = document.createElement("figure");
     figure.className = "facade-view-container";
