@@ -875,25 +875,7 @@ const FloorPlanWalls = {
       });
   },
 
-  normalizeRoomWalls(plan, config) {
-    plan.walls = new Map();
-    plan.independentWalls = new Map();
-    const floors = config.floors ?? [config];
-    const roomFloors = new Map();
-    floors.forEach((floor) => {
-      (floor.rooms ?? []).forEach((room) => {
-        roomFloors.set(room.id, floor);
-      });
-    });
-    const thickness = Number(plan.catalog.walls?.thickness ?? 0.12);
-    if (!Number.isFinite(thickness) || thickness <= 0) {
-      plan.errors.push({
-        category: "wall",
-        message: "A espessura padrão de parede precisa ser um número positivo",
-      });
-      return;
-    }
-
+  normalizeRoomWallDefinitions(plan, config, { floors, roomFloors, thickness }) {
     const roomVolumes = [];
     const signatures = new Map();
     const wallSources = [];
@@ -1132,7 +1114,10 @@ const FloorPlanWalls = {
         });
       }
     });
+    return roomVolumes;
+  },
 
+  buildRoomWallSolids(plan, config, roomVolumes) {
     const roofLimits = this.roofLimits(plan, config);
     const overheadRoofs = this.roofLimits(plan, config, true);
     const epsilon = 1e-9;
@@ -1219,7 +1204,11 @@ const FloorPlanWalls = {
       FloorPlanGeometryBox.attach(wall, { label: wall.id });
       plan.references.set(wall.id, wall);
     });
+  },
 
+  normalizeIndependentWalls(plan, config, floors, roomFloors, roomVolumes) {
+    const roofLimits = this.roofLimits(plan, config);
+    const overheadRoofs = this.roofLimits(plan, config, true);
     const groundLevel = Number(floors[0]?.z0 ?? 0);
     const terrainElevations = [
       ...Object.values(config.terrain?.corners ?? {}),
@@ -1548,6 +1537,34 @@ const FloorPlanWalls = {
         });
       }
     });
+  },
+
+  normalizeRoomWalls(plan, config) {
+    plan.walls = new Map();
+    plan.independentWalls = new Map();
+    const floors = config.floors ?? [config];
+    const roomFloors = new Map();
+    floors.forEach((floor) => {
+      (floor.rooms ?? []).forEach((room) => {
+        roomFloors.set(room.id, floor);
+      });
+    });
+    const thickness = Number(plan.catalog.walls?.thickness ?? 0.12);
+    if (!Number.isFinite(thickness) || thickness <= 0) {
+      plan.errors.push({
+        category: "wall",
+        message: "A espessura padrão de parede precisa ser um número positivo",
+      });
+      return;
+    }
+
+    const roomVolumes = this.normalizeRoomWallDefinitions(plan, config, {
+      floors,
+      roomFloors,
+      thickness,
+    });
+    this.buildRoomWallSolids(plan, config, roomVolumes);
+    this.normalizeIndependentWalls(plan, config, floors, roomFloors, roomVolumes);
 
     plan.wallRenderParts = [
       ...plan.walls.values(),
