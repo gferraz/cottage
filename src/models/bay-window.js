@@ -96,11 +96,17 @@ const FloorPlanBayWindow = {
       if (!Array.isArray(owner.roofs)) return owner;
       const roofs = owner.roofs.map((roof) => {
         if (roof.type !== "bay-hipped") return roof;
+        const normalizedRoof = Object.hasOwn(roof, "clearance")
+          ? Object.fromEntries(
+              Object.entries(roof).filter(([key]) => key !== "clearance"),
+            )
+          : roof;
         const roomId = baseRoomId(roof);
         const room = roomsById.get(roomId);
-        if (!this.isBay(room)) return { ...roof, bayRoomId: roomId };
+        if (!this.isBay(room))
+          return copyMetadata(roof, { ...normalizedRoof, bayRoomId: roomId });
         return copyMetadata(roof, {
-          ...roof,
+          ...normalizedRoof,
           bayRoomId: room.id,
           pitch: roof.pitch ?? 30,
           eave: roof.eave ?? 0.15,

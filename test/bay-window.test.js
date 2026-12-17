@@ -511,8 +511,55 @@ test("room-level bay roof clearance is rejected with a z0 diagnostic", () => {
       },
     ],
   });
-  assert.ok(plan.errors.some((error) => /clearance.*z0/.test(error.message)));
+  assert.ok(
+    plan.errors.some((error) =>
+      /remova clearance.*use z0/i.test(error.message),
+    ),
+  );
   assert.ok(Math.abs(plan.allRoofs[0].z0 - 2.3) < 1e-8);
+});
+
+test("explicit bay roof clearance is rejected and removed from normalized config", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    roofs: [
+      {
+        id: "bay-roof",
+        type: "bay-hipped",
+        base: "bay",
+        clearance: 0.5,
+        z0: 2.6,
+      },
+    ],
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        h: 3,
+        rooms: [
+          { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
+          {
+            id: "bay",
+            type: "bay-window",
+            pos: [0.8, 0],
+            size: [2.4, 0.6],
+          },
+        ],
+      },
+    ],
+  });
+  assert.ok(
+    plan.errors.some(
+      (error) =>
+        error.id === "bay-roof" &&
+        /remova clearance.*use z0/i.test(error.message),
+    ),
+  );
+  assert.equal(Object.hasOwn(plan.allRoofs[0], "clearance"), false);
+  assert.equal(Object.hasOwn(plan.currentConfig.roofs[0], "clearance"), false);
+  assert.equal(plan.allRoofs[0].z0, 2.6);
 });
 
 test("legacy bay roof IDs avoid collisions with explicit roofs", () => {

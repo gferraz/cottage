@@ -62,7 +62,19 @@ const FloorPlanProject = {
       plan[key] ??= new Set();
     plan.errors = [];
     plan.warnings = model.warnings;
+    const rejectUnsupportedBayRoofClearance = (roof) => {
+      if (roof.type === "bay-hipped" && Object.hasOwn(roof, "clearance")) {
+        plan.errors.push({
+          category: "roof",
+          id: roof.id,
+          opening: roof,
+          message: "Remova clearance da cobertura; use z0 para definir a cota.",
+        });
+      }
+    };
+    (source.roofs ?? []).forEach(rejectUnsupportedBayRoofClearance);
     for (const floor of source.floors ?? [source]) {
+      (floor.roofs ?? []).forEach(rejectUnsupportedBayRoofClearance);
       for (const room of floor.rooms ?? []) {
         if (
           room.type === "bay-window" &&
@@ -75,7 +87,7 @@ const FloorPlanProject = {
             id: room.id,
             opening: room,
             message:
-              "clearance não é aceito para coberturas de bay window; informe z0.",
+              "Remova clearance da cobertura; use z0 para definir a cota.",
           });
         }
       }

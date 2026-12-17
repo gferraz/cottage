@@ -177,6 +177,7 @@ test("the shared schema has no duplicate JSON keys and validates supported room 
   assert.ok(legacyBayRoof.anyOf[1].properties.z0);
   assert.equal(legacyBayRoof.anyOf[1].properties.clearance, undefined);
   assert.equal(schema.definitions.roof.properties.clearance, undefined);
+  assert.equal(schema.definitions.roof.additionalProperties, false);
   const stairPartType = schema.definitions["stair-part"].properties.type;
   assert.deepEqual(stairPartType.enum, ["solid-flared"]);
 });
