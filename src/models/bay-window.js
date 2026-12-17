@@ -152,19 +152,22 @@ const FloorPlanBayWindow = {
       if (roof[this.legacyRoofElevationKey] !== true) continue;
       const roomId = typeof roof.base === "string" ? roof.base : roof.base?.id;
       const room = plan.roomDefinitions.get(roomId);
-      if (!this.isBay(room)) continue;
+      if (!this.isBay(room) || plan.invalidRoomIds.has(roomId)) {
+        delete roof[this.legacyRoofElevationKey];
+        continue;
+      }
       const geometry = plan.getRoomGeometry(roomId).normalizedParts[0];
       const windowTops = this.openings(plan, room)
         .filter((opening) => opening.type === "window" && opening.baySide)
-        .map((opening) => this.windowVertical(plan, geometry, opening).z1);
-      if (!windowTops.length || !windowTops.every(Number.isFinite)) {
-        plan.errors.push({
-          category: "roof",
-          id: roof.id,
-          opening: roof,
-          message:
-            "A cobertura legada da bay window precisa de janelas com cotas válidas.",
+        .flatMap((opening) => {
+          try {
+            return [this.windowVertical(plan, geometry, opening).z1];
+          } catch {
+            // Opening validation records the detailed floor error later.
+            return [];
+          }
         });
+      if (!windowTops.length || !windowTops.every(Number.isFinite)) {
         delete roof[this.legacyRoofElevationKey];
         continue;
       }

@@ -126,6 +126,24 @@ test("the cottage plan retains its bay roof in the single top-level roof list", 
   assert.equal(FloorPlanBayWindow.roofGeometry(plan, roof).polygons.length, 3);
 });
 
+test("the active and legacy cottage plans keep the fixture bay roof elevation", () => {
+  for (const path of [
+    "plans/cottage-left-living.json5",
+    "plans/migration/legacy-site/cottage-left-living.json5",
+  ]) {
+    const plan = Object.assign(Object.create(FloorPlan.prototype), {
+      catalog: FloorPlanCatalog,
+    });
+    plan.prepareProject(FloorPlanParser.parse(fs.readFileSync(path, "utf8")));
+    const roof = plan.allRoofs.find((entry) => entry.id === "bay-suite-roof");
+    assert.ok(roof, `${path} contains the bay-suite roof`);
+    assert.ok(
+      Math.abs(FloorPlanBayWindow.roofGeometry(plan, roof).z0 - 2.54) < 1e-8,
+      `${path} resolves the roof to 2.54 m`,
+    );
+  }
+});
+
 test("omitting coordinate_system keeps Cartesian bay 3D geometry", () => {
   const config = (coordinate_system) => ({
     ...(coordinate_system ? { coordinate_system } : {}),
@@ -436,6 +454,65 @@ test("legacy bay roof z0 and pitch control migrated geometry", () => {
   assert.ok(Math.abs(result.z0 - 2.6) < 1e-8);
   assert.equal(roof.z0, result.z0);
   assert.ok(result.peakZ > result.z0);
+});
+
+test("invalid legacy bay windows report a floor error without aborting preparation", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        h: 3,
+        rooms: [
+          { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
+          {
+            id: "bay",
+            type: "bay-window",
+            pos: [0.8, 0],
+            size: [2.4, 0.6],
+            roof: true,
+            windows: [{ from: "bay-front", h: 0 }],
+          },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(plan.errors, []);
+  assert.ok(
+    [...plan.preparedProject.floorErrors.values()]
+      .flat()
+      .some((error) => error.category === "window"),
+  );
+});
+
+test("room-level bay roof clearance is rejected with a z0 diagnostic", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        h: 3,
+        rooms: [
+          { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
+          {
+            id: "bay",
+            type: "bay-window",
+            pos: [0.8, 0],
+            size: [2.4, 0.6],
+            roof: { clearance: 0.5 },
+          },
+        ],
+      },
+    ],
+  });
+  assert.ok(plan.errors.some((error) => /clearance.*z0/.test(error.message)));
+  assert.ok(Math.abs(plan.allRoofs[0].z0 - 2.3) < 1e-8);
 });
 
 test("legacy bay roof IDs avoid collisions with explicit roofs", () => {

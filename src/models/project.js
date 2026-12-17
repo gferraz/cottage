@@ -62,6 +62,24 @@ const FloorPlanProject = {
       plan[key] ??= new Set();
     plan.errors = [];
     plan.warnings = model.warnings;
+    for (const floor of source.floors ?? [source]) {
+      for (const room of floor.rooms ?? []) {
+        if (
+          room.type === "bay-window" &&
+          room.roof &&
+          typeof room.roof === "object" &&
+          Object.hasOwn(room.roof, "clearance")
+        ) {
+          plan.errors.push({
+            category: "roof",
+            id: room.id,
+            opening: room,
+            message:
+              "clearance não é aceito para coberturas de bay window; informe z0.",
+          });
+        }
+      }
+    }
     plan.itemTypes = {
       ...(plan.catalog.items ?? {}),
       ...(config["item-types"] ?? {}),

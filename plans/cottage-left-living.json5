@@ -595,7 +595,7 @@
     }
   ],
   roofs: [
-    { id: "bay-suite-roof", label: "Bay Window", type: "bay-hipped", base: "bay-suite", z0: "upper.z0 - 1.2", pitch: 30, eave: 0.15, thickness: 0.12 },
+    { id: "bay-suite-roof", label: "Bay Window", type: "bay-hipped", base: "bay-suite", z0: "upper.z0 - 0.97", pitch: 30, eave: 0.15, thickness: 0.12 },
     {
       id: "porch-roof",
       label: "Varanda",
