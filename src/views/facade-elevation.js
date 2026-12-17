@@ -39,7 +39,6 @@ const FloorPlanFacadeElevation = {
       (roomId) => plan.roomDefinitions?.get(roomId),
       (walls) => plan.normalizeWalls(walls),
     );
-    const depthDirection = facadeEdge === "min" ? 1 : -1;
     const roomFacadeDepth = (room) =>
       side
         ? facadeEdge === "min"
@@ -80,17 +79,11 @@ const FloorPlanFacadeElevation = {
       facadeEdge === "min"
         ? candidateDepth < referenceDepth - 0.01
         : candidateDepth > referenceDepth + 0.01;
-    projectedRooms.sort((first, second) => {
-      const firstDepth = roomFacadeDepth(first);
-      const secondDepth = roomFacadeDepth(second);
-      return depthDirection * (firstDepth - secondDepth);
-    });
-    const roomDepthOrder = new Map(
-      projectedRooms.map((room, roomIndex) => [room, roomIndex]),
-    );
-    surfaceRooms.sort(
-      (first, second) =>
-        roomDepthOrder.get(first.room) - roomDepthOrder.get(second.room),
+    const roomDepthOrder = FloorPlanFacadeGeometry.orderRoomSurfaces(
+      projectedRooms,
+      surfaceRooms,
+      roomFacadeDepth,
+      facadeEdge,
     );
     const roomsCoveredByCloserRoom =
       FloorPlanFacadeGeometry.coveredRoomIds(

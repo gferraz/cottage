@@ -52,6 +52,23 @@ const FloorPlanFacadeGeometry = {
     ];
   },
 
+  orderRoomSurfaces(projectedRooms, surfaceRooms, roomFacadeDepth, facadeEdge) {
+    const depthDirection = facadeEdge === "min" ? 1 : -1;
+    projectedRooms.sort(
+      (first, second) =>
+        depthDirection *
+        (roomFacadeDepth(first) - roomFacadeDepth(second)),
+    );
+    const roomDepthOrder = new Map(
+      projectedRooms.map((room, roomIndex) => [room, roomIndex]),
+    );
+    surfaceRooms.sort(
+      (first, second) =>
+        roomDepthOrder.get(first.room) - roomDepthOrder.get(second.room),
+    );
+    return roomDepthOrder;
+  },
+
   windowSymbolPoints(points, kind, direction, frame) {
     if (kind !== "opening" || direction !== "front" || frame !== "cartesian")
       return points;

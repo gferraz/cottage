@@ -335,6 +335,32 @@ test("facade span coordinates combine projected rooms and stairs along the view 
 });
 
 for (const facadeEdge of ["min", "max"]) {
+  test(`facade room surfaces are ordered by ${facadeEdge}-edge depth`, () => {
+    const rooms = [
+      { id: "far", depth: 8 },
+      { id: "near", depth: 2 },
+      { id: "middle", depth: 5 },
+    ];
+    const surfaceRooms = rooms.map((room) => ({ room }));
+    const depthOrder = FloorPlanFacadeGeometry.orderRoomSurfaces(
+      rooms,
+      surfaceRooms,
+      (room) => room.depth,
+      facadeEdge,
+    );
+    const expected = facadeEdge === "min"
+      ? ["near", "middle", "far"]
+      : ["far", "middle", "near"];
+    assert.deepEqual(rooms.map((room) => room.id), expected);
+    assert.deepEqual(
+      surfaceRooms.map(({ room }) => room.id),
+      expected,
+    );
+    assert.equal(depthOrder.get(rooms[0]), 0);
+  });
+}
+
+for (const facadeEdge of ["min", "max"]) {
   test(`facade room projection respects depth, walls, and bay defaults at ${facadeEdge}`, () => {
     const isMin = facadeEdge === "min";
     const near = isMin ? 0 : 10;
