@@ -184,6 +184,79 @@ const FloorPlanFacades3D = {
     return plan;
   },
 
+  roomBounds(plan, floors, isStairFlight) {
+    return (plan.allRooms || [])
+      .filter((entry) => !isStairFlight(plan.roomDefinitions?.get(entry.id)))
+      .map((entry) => {
+        const reference = plan.getRoomGeometry(entry.id);
+        if (!reference) return null;
+        const definition = plan.roomDefinitions?.get(entry.id);
+        const floorIndex = floors.findIndex((floor) =>
+          (floor?.rooms ?? []).includes(definition),
+        );
+        const floor = floors[floorIndex] || floors[0] || {};
+        const floorZ0 = Number(floor.z0 ?? 0);
+        const nextZ0 = Number(this.nextFloorAbove(plan, floor)?.z0);
+        const wallMaxHeight = Number(floor.h ?? 0);
+        const defaultHeight = Number.isFinite(nextZ0)
+          ? Math.min(Math.max(0, nextZ0 - floorZ0), wallMaxHeight)
+          : wallMaxHeight;
+        const nominal = reference.nominalGeometry;
+        const x0 = nominal.x, x1 = nominal.x + nominal.w;
+        const y0 = nominal.y, y1 = nominal.y + nominal.l;
+        const z0 = definition?.parts?.length ? nominal.z0 : floorZ0;
+        const z1 = definition?.parts?.length ? nominal.z1 : z0;
+        const facadeZ1 = z1 > z0 ? z1 : z0 + defaultHeight;
+        return {
+          ...reference,
+          dataset: { id: entry.id, label: entry.label || entry.id },
+          x0: () => x0, x1: () => x1,
+          y0: () => y0, y1: () => y1,
+          z0: () => z0, z1: () => facadeZ1,
+        };
+      })
+      .filter(Boolean);
+  },
+
+  stairParts(plan, floors, isStairFlight) {
+    const flights = [];
+    const landings = [];
+    const isLanding = (part) => String(part.classes || "").split(/\s+/).includes("stair-landing");
+    floors
+      .filter((floor) =>
+        plan.visibleFloorConfigs
+          ? plan.visibleFloorConfigs.includes(floor)
+          : !plan.visibleFloor || floor === plan.visibleFloor,
+      )
+      .forEach((floor) => {
+        (floor?.rooms ?? []).forEach((definition) => {
+          const parts = plan.getRoomGeometry(definition.id).normalizedParts;
+          const relevant = parts.filter((part) => isStairFlight(part) || isLanding(part));
+          const range = FloorPlanGeometry.stairGradientRange(Number(floor.z0 ?? 0), relevant);
+          flights.push(...relevant.filter(isStairFlight).map((part) => ({ ...part, stairGradient: range })));
+          landings.push(...relevant.filter(isLanding).map((part) => ({ ...part, stairGradient: range })));
+        });
+      });
+    for (const entry of plan.visibleStairs?.() ?? plan.allStairs ?? []) {
+      if (plan.hiddenStairs?.has(entry.id) || plan.invalidRoomIds?.has(entry.id)) continue;
+      const parts = plan.getRoomGeometry(entry.id).normalizedParts;
+      const range = FloorPlanGeometry.stairGradientRange(Number(entry.floor?.z0 ?? 0), parts);
+      const projected = parts.map((part) => ({ ...part, stairGradient: range, projectedStair: true }));
+      flights.push(...projected.filter(isStairFlight));
+      landings.push(...projected.filter(isLanding));
+    }
+    if (plan.visibleFloorRange || plan.visibleFloorRanges) {
+      const ranges = plan.visibleFloorRanges ?? [plan.visibleFloorRange];
+      for (const parts of [flights, landings]) {
+        for (let index = parts.length - 1; index >= 0; index -= 1) {
+          const part = parts[index];
+          if (!part.projectedStair && !ranges.some(([bottom, top]) => part.z0 < top && part.z1 >= bottom)) parts.splice(index, 1);
+        }
+      }
+    }
+    return { flights, landings };
+  },
+
   render(plan, { direction = "front" } = {}) {
     plan = this.visibilityView(plan);
     const container = plan.facade3dLayer;
@@ -241,123 +314,12 @@ const FloorPlanFacades3D = {
       String(definition?.classes || "")
         .split(/\s+/)
         .includes("stair-flight");
-    const rooms = (plan.allRooms || [])
-      .filter((entry) => !isStairFlight(plan.roomDefinitions?.get(entry.id)))
-      .map((entry) => {
-        const reference = plan.getRoomGeometry(entry.id);
-        if (!reference) return null;
-        const definition = plan.roomDefinitions?.get(entry.id);
-        const floorIndex = floors.findIndex((floor) =>
-          (floor?.rooms ?? []).includes(definition),
-        );
-        const floor = floors[floorIndex] || floors[0] || {};
-        const floorZ0 = Number(floor.z0 ?? 0);
-        const nextZ0 = Number(this.nextFloorAbove(plan, floor)?.z0);
-        const wallMaxHeight = Number(floor.h ?? 0);
-        const defaultHeight = Number.isFinite(nextZ0)
-          ? Math.min(Math.max(0, nextZ0 - floorZ0), wallMaxHeight)
-          : wallMaxHeight;
-        const nominal = reference.nominalGeometry;
-        const x0 = nominal.x,
-          x1 = nominal.x + nominal.w;
-        const y0 = nominal.y,
-          y1 = nominal.y + nominal.l;
-        // Keep the renderer's legacy floor-level fallback for simple rooms.
-        const z0 = definition?.parts?.length ? nominal.z0 : floorZ0;
-        const z1 = definition?.parts?.length ? nominal.z1 : z0;
-        const facadeZ1 = z1 > z0 ? z1 : z0 + defaultHeight;
-        return {
-          ...reference,
-          dataset: { id: entry.id, label: entry.label || entry.id },
-          x0: () => x0,
-          x1: () => x1,
-          y0: () => y0,
-          y1: () => y1,
-          z0: () => z0,
-          z1: () => facadeZ1,
-        };
-      })
-      .filter(Boolean);
-
-    const stairFlights = [];
-    const stairLandings = [];
-    floors
-      .filter((floor) =>
-        plan.visibleFloorConfigs
-          ? plan.visibleFloorConfigs.includes(floor)
-          : !plan.visibleFloor || floor === plan.visibleFloor,
-      )
-      .forEach((floor) => {
-        (floor?.rooms ?? []).forEach((definition) => {
-          const parts = plan.getRoomGeometry(definition.id).normalizedParts;
-          const stairParts = parts.filter(
-            (part) =>
-              isStairFlight(part) ||
-              String(part.classes || "")
-                .split(/\s+/)
-                .includes("stair-landing"),
-          );
-          const range = FloorPlanGeometry.stairGradientRange(
-            Number(floor.z0 ?? 0),
-            stairParts,
-          );
-          stairFlights.push(
-            ...stairParts
-              .filter(isStairFlight)
-              .map((part) => ({ ...part, stairGradient: range })),
-          );
-          stairLandings.push(
-            ...stairParts
-              .filter((part) =>
-                String(part.classes || "")
-                  .split(/\s+/)
-                  .includes("stair-landing"),
-              )
-              .map((part) => ({ ...part, stairGradient: range })),
-          );
-        });
-      });
-
-    for (const entry of plan.visibleStairs?.() ?? plan.allStairs ?? []) {
-      if (
-        plan.hiddenStairs?.has(entry.id) ||
-        plan.invalidRoomIds?.has(entry.id)
-      )
-        continue;
-      const geometry = plan.getRoomGeometry(entry.id);
-      const parts = geometry.normalizedParts;
-      const range = FloorPlanGeometry.stairGradientRange(
-        Number(entry.floor?.z0 ?? 0),
-        parts,
-      );
-      const projected = parts.map((part) => ({
-        ...part,
-        stairGradient: range,
-        projectedStair: true,
-      }));
-      stairFlights.push(...projected.filter(isStairFlight));
-      stairLandings.push(
-        ...projected.filter((part) =>
-          String(part.classes || "")
-            .split(/\s+/)
-            .includes("stair-landing"),
-        ),
-      );
-    }
-
-    if (plan.visibleFloorRange || plan.visibleFloorRanges) {
-      const ranges = plan.visibleFloorRanges ?? [plan.visibleFloorRange];
-      for (const parts of [stairFlights, stairLandings]) {
-        for (let i = parts.length - 1; i >= 0; i -= 1) {
-          const part = parts[i];
-          if (
-            !part.projectedStair &&
-            !ranges.some(([bottom, top]) => part.z0 < top && part.z1 >= bottom)
-          )
-            parts.splice(i, 1);
-        }
-      }
-    }
+    const rooms = this.roomBounds(plan, floors, isStairFlight);
+    const { flights: stairFlights, landings: stairLandings } = this.stairParts(
+      plan,
+      floors,
+      isStairFlight,
+    );
 
     const boundsSources = [
       ...rooms,

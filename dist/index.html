@@ -5430,6 +5430,37 @@ const FloorPlanModel = {
   deprecationWarningsKey: Symbol("deprecationWarnings"),
   floorHeightDerivedKey: Symbol("floor-height-derived"),
 
+  collectOpeningDeprecations(config, value, path, context, emit) {
+    const floorIds = new Set((config.floors ?? []).map((floor) => floor.id));
+    if (["", "floors", "rooms", "roofs"].includes(context)) {
+      for (const key of ["openings", "doors", "windows"]) {
+        if (!Array.isArray(value[key])) continue;
+        value[key].forEach((entry, index) => {
+          for (const position of ["x", "y"])
+            if (Object.hasOwn(entry, position)) {
+              emit(entry, position, `${path}.${key}[${index}]`, `opening-position-${position}`, `${position} para posicionar uma abertura está depreciado. Use wall com dx e dz.`);
+            }
+          if (entry.type !== undefined && (key !== "windows" || entry.type === "window")) {
+            const collection = { door: "doors", window: "windows", opening: "openings" }[entry.type];
+            const destination = key === "openings" ? (collection ?? key) : key;
+            emit(entry, "type", `${path}.${key}[${index}]`, "opening-type", `${key} com type: ${JSON.stringify(entry.type)} está depreciado. ${destination === key ? "Mantenha a entrada nesta coleção" : `Mova a entrada para ${destination}`} e remova type; a coleção determina a categoria.`);
+          }
+          const vertical = key === "openings" && floorIds.has(entry.from) && floorIds.has(entry.to);
+          if (Object.hasOwn(entry, "from") && !vertical) {
+            emit(entry, "from", `${path}.${key}[${index}]`, "opening-from", "from para indicar a parede está depreciado. Use wall; from continua aceito durante a migração.");
+          }
+        });
+      }
+    }
+    if (["", "floors"].includes(context)) {
+      (value.openings ?? []).forEach((opening, index) => {
+        if (floorIds.has(opening.from) && floorIds.has(opening.to)) {
+          emit(value.openings, String(index), `${path}.openings`, "floor-opening", "Aberturas entre pisos estão depreciadas. Mova a geometria para slab.openings, na laje a recortar, e remova from/to.");
+        }
+      });
+    }
+  },
+
   collectDeprecations(config) {
     const warnings = [];
     const emit = (value, property, path, code, message) => {
@@ -5633,74 +5664,7 @@ const FloorPlanModel = {
           "top: { under: ... } sem deslocamento está depreciado. Use top diretamente com o ID ou a lista de IDs de under.",
         );
       }
-      if (["", "floors", "rooms", "roofs"].includes(context)) {
-        for (const key of ["openings", "doors", "windows"]) {
-          if (!Array.isArray(value[key])) continue;
-          value[key].forEach((entry, index) => {
-            for (const position of ["x", "y"])
-              if (Object.hasOwn(entry, position)) {
-                emit(
-                  entry,
-                  position,
-                  `${path}.${key}[${index}]`,
-                  `opening-position-${position}`,
-                  `${position} para posicionar uma abertura está depreciado. Use wall com dx e dz.`,
-                );
-              }
-            if (
-              entry.type !== undefined &&
-              (key !== "windows" || entry.type === "window")
-            ) {
-              const collection = {
-                door: "doors",
-                window: "windows",
-                opening: "openings",
-              }[entry.type];
-              const destination =
-                key === "openings" ? (collection ?? key) : key;
-              emit(
-                entry,
-                "type",
-                `${path}.${key}[${index}]`,
-                "opening-type",
-                `${key} com type: ${JSON.stringify(entry.type)} está depreciado. ${destination === key ? "Mantenha a entrada nesta coleção" : `Mova a entrada para ${destination}`} e remova type; a coleção determina a categoria.`,
-              );
-            }
-            const floorIds = new Set(
-              (config.floors ?? []).map((floor) => floor.id),
-            );
-            const vertical =
-              key === "openings" &&
-              floorIds.has(entry.from) &&
-              floorIds.has(entry.to);
-            if (Object.hasOwn(entry, "from") && !vertical) {
-              emit(
-                entry,
-                "from",
-                `${path}.${key}[${index}]`,
-                "opening-from",
-                "from para indicar a parede está depreciado. Use wall; from continua aceito durante a migração.",
-              );
-            }
-          });
-        }
-      }
-      if (["", "floors"].includes(context)) {
-        const floorIds = new Set(
-          (config.floors ?? []).map((floor) => floor.id),
-        );
-        (value.openings ?? []).forEach((opening, index) => {
-          if (floorIds.has(opening.from) && floorIds.has(opening.to)) {
-            emit(
-              value.openings,
-              String(index),
-              `${path}.openings`,
-              "floor-opening",
-              "Aberturas entre pisos estão depreciadas. Mova a geometria para slab.openings, na laje a recortar, e remova from/to.",
-            );
-          }
-        });
-      }
+      this.collectOpeningDeprecations(config, value, path, context, emit);
       if (["", "floors"].includes(context) && Object.hasOwn(value, "slabs")) {
         emit(
           value,
@@ -14228,6 +14192,79 @@ const FloorPlanFacades3D = {
     return plan;
   },
 
+  roomBounds(plan, floors, isStairFlight) {
+    return (plan.allRooms || [])
+      .filter((entry) => !isStairFlight(plan.roomDefinitions?.get(entry.id)))
+      .map((entry) => {
+        const reference = plan.getRoomGeometry(entry.id);
+        if (!reference) return null;
+        const definition = plan.roomDefinitions?.get(entry.id);
+        const floorIndex = floors.findIndex((floor) =>
+          (floor?.rooms ?? []).includes(definition),
+        );
+        const floor = floors[floorIndex] || floors[0] || {};
+        const floorZ0 = Number(floor.z0 ?? 0);
+        const nextZ0 = Number(this.nextFloorAbove(plan, floor)?.z0);
+        const wallMaxHeight = Number(floor.h ?? 0);
+        const defaultHeight = Number.isFinite(nextZ0)
+          ? Math.min(Math.max(0, nextZ0 - floorZ0), wallMaxHeight)
+          : wallMaxHeight;
+        const nominal = reference.nominalGeometry;
+        const x0 = nominal.x, x1 = nominal.x + nominal.w;
+        const y0 = nominal.y, y1 = nominal.y + nominal.l;
+        const z0 = definition?.parts?.length ? nominal.z0 : floorZ0;
+        const z1 = definition?.parts?.length ? nominal.z1 : z0;
+        const facadeZ1 = z1 > z0 ? z1 : z0 + defaultHeight;
+        return {
+          ...reference,
+          dataset: { id: entry.id, label: entry.label || entry.id },
+          x0: () => x0, x1: () => x1,
+          y0: () => y0, y1: () => y1,
+          z0: () => z0, z1: () => facadeZ1,
+        };
+      })
+      .filter(Boolean);
+  },
+
+  stairParts(plan, floors, isStairFlight) {
+    const flights = [];
+    const landings = [];
+    const isLanding = (part) => String(part.classes || "").split(/\s+/).includes("stair-landing");
+    floors
+      .filter((floor) =>
+        plan.visibleFloorConfigs
+          ? plan.visibleFloorConfigs.includes(floor)
+          : !plan.visibleFloor || floor === plan.visibleFloor,
+      )
+      .forEach((floor) => {
+        (floor?.rooms ?? []).forEach((definition) => {
+          const parts = plan.getRoomGeometry(definition.id).normalizedParts;
+          const relevant = parts.filter((part) => isStairFlight(part) || isLanding(part));
+          const range = FloorPlanGeometry.stairGradientRange(Number(floor.z0 ?? 0), relevant);
+          flights.push(...relevant.filter(isStairFlight).map((part) => ({ ...part, stairGradient: range })));
+          landings.push(...relevant.filter(isLanding).map((part) => ({ ...part, stairGradient: range })));
+        });
+      });
+    for (const entry of plan.visibleStairs?.() ?? plan.allStairs ?? []) {
+      if (plan.hiddenStairs?.has(entry.id) || plan.invalidRoomIds?.has(entry.id)) continue;
+      const parts = plan.getRoomGeometry(entry.id).normalizedParts;
+      const range = FloorPlanGeometry.stairGradientRange(Number(entry.floor?.z0 ?? 0), parts);
+      const projected = parts.map((part) => ({ ...part, stairGradient: range, projectedStair: true }));
+      flights.push(...projected.filter(isStairFlight));
+      landings.push(...projected.filter(isLanding));
+    }
+    if (plan.visibleFloorRange || plan.visibleFloorRanges) {
+      const ranges = plan.visibleFloorRanges ?? [plan.visibleFloorRange];
+      for (const parts of [flights, landings]) {
+        for (let index = parts.length - 1; index >= 0; index -= 1) {
+          const part = parts[index];
+          if (!part.projectedStair && !ranges.some(([bottom, top]) => part.z0 < top && part.z1 >= bottom)) parts.splice(index, 1);
+        }
+      }
+    }
+    return { flights, landings };
+  },
+
   render(plan, { direction = "front" } = {}) {
     plan = this.visibilityView(plan);
     const container = plan.facade3dLayer;
@@ -14285,123 +14322,12 @@ const FloorPlanFacades3D = {
       String(definition?.classes || "")
         .split(/\s+/)
         .includes("stair-flight");
-    const rooms = (plan.allRooms || [])
-      .filter((entry) => !isStairFlight(plan.roomDefinitions?.get(entry.id)))
-      .map((entry) => {
-        const reference = plan.getRoomGeometry(entry.id);
-        if (!reference) return null;
-        const definition = plan.roomDefinitions?.get(entry.id);
-        const floorIndex = floors.findIndex((floor) =>
-          (floor?.rooms ?? []).includes(definition),
-        );
-        const floor = floors[floorIndex] || floors[0] || {};
-        const floorZ0 = Number(floor.z0 ?? 0);
-        const nextZ0 = Number(this.nextFloorAbove(plan, floor)?.z0);
-        const wallMaxHeight = Number(floor.h ?? 0);
-        const defaultHeight = Number.isFinite(nextZ0)
-          ? Math.min(Math.max(0, nextZ0 - floorZ0), wallMaxHeight)
-          : wallMaxHeight;
-        const nominal = reference.nominalGeometry;
-        const x0 = nominal.x,
-          x1 = nominal.x + nominal.w;
-        const y0 = nominal.y,
-          y1 = nominal.y + nominal.l;
-        // Keep the renderer's legacy floor-level fallback for simple rooms.
-        const z0 = definition?.parts?.length ? nominal.z0 : floorZ0;
-        const z1 = definition?.parts?.length ? nominal.z1 : z0;
-        const facadeZ1 = z1 > z0 ? z1 : z0 + defaultHeight;
-        return {
-          ...reference,
-          dataset: { id: entry.id, label: entry.label || entry.id },
-          x0: () => x0,
-          x1: () => x1,
-          y0: () => y0,
-          y1: () => y1,
-          z0: () => z0,
-          z1: () => facadeZ1,
-        };
-      })
-      .filter(Boolean);
-
-    const stairFlights = [];
-    const stairLandings = [];
-    floors
-      .filter((floor) =>
-        plan.visibleFloorConfigs
-          ? plan.visibleFloorConfigs.includes(floor)
-          : !plan.visibleFloor || floor === plan.visibleFloor,
-      )
-      .forEach((floor) => {
-        (floor?.rooms ?? []).forEach((definition) => {
-          const parts = plan.getRoomGeometry(definition.id).normalizedParts;
-          const stairParts = parts.filter(
-            (part) =>
-              isStairFlight(part) ||
-              String(part.classes || "")
-                .split(/\s+/)
-                .includes("stair-landing"),
-          );
-          const range = FloorPlanGeometry.stairGradientRange(
-            Number(floor.z0 ?? 0),
-            stairParts,
-          );
-          stairFlights.push(
-            ...stairParts
-              .filter(isStairFlight)
-              .map((part) => ({ ...part, stairGradient: range })),
-          );
-          stairLandings.push(
-            ...stairParts
-              .filter((part) =>
-                String(part.classes || "")
-                  .split(/\s+/)
-                  .includes("stair-landing"),
-              )
-              .map((part) => ({ ...part, stairGradient: range })),
-          );
-        });
-      });
-
-    for (const entry of plan.visibleStairs?.() ?? plan.allStairs ?? []) {
-      if (
-        plan.hiddenStairs?.has(entry.id) ||
-        plan.invalidRoomIds?.has(entry.id)
-      )
-        continue;
-      const geometry = plan.getRoomGeometry(entry.id);
-      const parts = geometry.normalizedParts;
-      const range = FloorPlanGeometry.stairGradientRange(
-        Number(entry.floor?.z0 ?? 0),
-        parts,
-      );
-      const projected = parts.map((part) => ({
-        ...part,
-        stairGradient: range,
-        projectedStair: true,
-      }));
-      stairFlights.push(...projected.filter(isStairFlight));
-      stairLandings.push(
-        ...projected.filter((part) =>
-          String(part.classes || "")
-            .split(/\s+/)
-            .includes("stair-landing"),
-        ),
-      );
-    }
-
-    if (plan.visibleFloorRange || plan.visibleFloorRanges) {
-      const ranges = plan.visibleFloorRanges ?? [plan.visibleFloorRange];
-      for (const parts of [stairFlights, stairLandings]) {
-        for (let i = parts.length - 1; i >= 0; i -= 1) {
-          const part = parts[i];
-          if (
-            !part.projectedStair &&
-            !ranges.some(([bottom, top]) => part.z0 < top && part.z1 >= bottom)
-          )
-            parts.splice(i, 1);
-        }
-      }
-    }
+    const rooms = this.roomBounds(plan, floors, isStairFlight);
+    const { flights: stairFlights, landings: stairLandings } = this.stairParts(
+      plan,
+      floors,
+      isStairFlight,
+    );
 
     const boundsSources = [
       ...rooms,
@@ -22365,6 +22291,31 @@ const FloorPlanTextExport = {
     });
   },
 
+  appendRoomTypeCounts(plan, lines, floors) {
+    const labels = {
+      bedroom: "Dormitório", bathroom: "Banheiro", "bay-window": "Bay window",
+      social: "Social", intimate: "Íntimo", service: "Serviço",
+      circulation: "Circulação", outdoor: "Externo", work: "Trabalho", other: "Outros",
+    };
+    const counts = new Map();
+    floors.forEach((floor) => {
+      (floor.rooms ?? []).forEach((room) => {
+        if (!room.id || room.unused === true || room.type === "bay-window" ||
+            plan.roomDefinitions.get(room.id) !== room ||
+            String(room.classes ?? "").split(/\s+/).includes("stair-flight")) return;
+        const type = String(room.type ?? "").trim().toLowerCase();
+        counts.set(type, (counts.get(type) ?? 0) + 1);
+      });
+    });
+    if (!counts.size) return;
+    lines.push("", "### Programa de cômodos", "");
+    [...counts.entries()]
+      .sort((a, b) => (labels[a[0]] ?? a[0] ?? "Sem tipo").localeCompare(labels[b[0]] ?? b[0] ?? "Sem tipo", "pt-BR"))
+      .forEach(([type, count]) => {
+        lines.push(`- ${plan.markdownText(labels[type] ?? (type || "Sem tipo"))}: ${String(count).padStart(2, "0")}`);
+      });
+  },
+
   markdownText(_plan, value) {
     return String(value ?? "")
       .replaceAll("|", "\\|")
@@ -22624,52 +22575,7 @@ const FloorPlanTextExport = {
     lines.push(
       `- **Pisos:** ${floors.map((floor) => plan.markdownText(floor.label || floor.id)).join(" · ")}`,
     );
-    const roomTypeLabels = {
-      bedroom: "Dormitório",
-      bathroom: "Banheiro",
-      "bay-window": "Bay window",
-      social: "Social",
-      intimate: "Íntimo",
-      service: "Serviço",
-      circulation: "Circulação",
-      outdoor: "Externo",
-      work: "Trabalho",
-      other: "Outros",
-    };
-    const roomTypeCounts = new Map();
-    floors.forEach((floor) => {
-      (floor.rooms ?? []).forEach((room) => {
-        if (
-          !room.id ||
-          room.unused === true ||
-          room.type === "bay-window" ||
-          plan.roomDefinitions.get(room.id) !== room ||
-          String(room.classes ?? "")
-            .split(/\s+/)
-            .includes("stair-flight")
-        )
-          return;
-        const type = String(room.type ?? "")
-          .trim()
-          .toLowerCase();
-        roomTypeCounts.set(type, (roomTypeCounts.get(type) ?? 0) + 1);
-      });
-    });
-    if (roomTypeCounts.size) {
-      lines.push("", "### Programa de cômodos", "");
-      [...roomTypeCounts.entries()]
-        .sort((a, b) =>
-          (roomTypeLabels[a[0]] ?? a[0] ?? "Sem tipo").localeCompare(
-            roomTypeLabels[b[0]] ?? b[0] ?? "Sem tipo",
-            "pt-BR",
-          ),
-        )
-        .forEach(([type, count]) => {
-          lines.push(
-            `- ${plan.markdownText(roomTypeLabels[type] ?? (type || "Sem tipo"))}: ${String(count).padStart(2, "0")}`,
-          );
-        });
-    }
+    this.appendRoomTypeCounts(plan, lines, floors);
     const asciiByStorey = storeys.map((storey) => ({
       label: storey.label,
       layout: FloorPlanAsciiExport.layout(plan, {

@@ -70,6 +70,31 @@ const FloorPlanTextExport = {
     });
   },
 
+  appendRoomTypeCounts(plan, lines, floors) {
+    const labels = {
+      bedroom: "Dormitório", bathroom: "Banheiro", "bay-window": "Bay window",
+      social: "Social", intimate: "Íntimo", service: "Serviço",
+      circulation: "Circulação", outdoor: "Externo", work: "Trabalho", other: "Outros",
+    };
+    const counts = new Map();
+    floors.forEach((floor) => {
+      (floor.rooms ?? []).forEach((room) => {
+        if (!room.id || room.unused === true || room.type === "bay-window" ||
+            plan.roomDefinitions.get(room.id) !== room ||
+            String(room.classes ?? "").split(/\s+/).includes("stair-flight")) return;
+        const type = String(room.type ?? "").trim().toLowerCase();
+        counts.set(type, (counts.get(type) ?? 0) + 1);
+      });
+    });
+    if (!counts.size) return;
+    lines.push("", "### Programa de cômodos", "");
+    [...counts.entries()]
+      .sort((a, b) => (labels[a[0]] ?? a[0] ?? "Sem tipo").localeCompare(labels[b[0]] ?? b[0] ?? "Sem tipo", "pt-BR"))
+      .forEach(([type, count]) => {
+        lines.push(`- ${plan.markdownText(labels[type] ?? (type || "Sem tipo"))}: ${String(count).padStart(2, "0")}`);
+      });
+  },
+
   markdownText(_plan, value) {
     return String(value ?? "")
       .replaceAll("|", "\\|")
@@ -329,52 +354,7 @@ const FloorPlanTextExport = {
     lines.push(
       `- **Pisos:** ${floors.map((floor) => plan.markdownText(floor.label || floor.id)).join(" · ")}`,
     );
-    const roomTypeLabels = {
-      bedroom: "Dormitório",
-      bathroom: "Banheiro",
-      "bay-window": "Bay window",
-      social: "Social",
-      intimate: "Íntimo",
-      service: "Serviço",
-      circulation: "Circulação",
-      outdoor: "Externo",
-      work: "Trabalho",
-      other: "Outros",
-    };
-    const roomTypeCounts = new Map();
-    floors.forEach((floor) => {
-      (floor.rooms ?? []).forEach((room) => {
-        if (
-          !room.id ||
-          room.unused === true ||
-          room.type === "bay-window" ||
-          plan.roomDefinitions.get(room.id) !== room ||
-          String(room.classes ?? "")
-            .split(/\s+/)
-            .includes("stair-flight")
-        )
-          return;
-        const type = String(room.type ?? "")
-          .trim()
-          .toLowerCase();
-        roomTypeCounts.set(type, (roomTypeCounts.get(type) ?? 0) + 1);
-      });
-    });
-    if (roomTypeCounts.size) {
-      lines.push("", "### Programa de cômodos", "");
-      [...roomTypeCounts.entries()]
-        .sort((a, b) =>
-          (roomTypeLabels[a[0]] ?? a[0] ?? "Sem tipo").localeCompare(
-            roomTypeLabels[b[0]] ?? b[0] ?? "Sem tipo",
-            "pt-BR",
-          ),
-        )
-        .forEach(([type, count]) => {
-          lines.push(
-            `- ${plan.markdownText(roomTypeLabels[type] ?? (type || "Sem tipo"))}: ${String(count).padStart(2, "0")}`,
-          );
-        });
-    }
+    this.appendRoomTypeCounts(plan, lines, floors);
     const asciiByStorey = storeys.map((storey) => ({
       label: storey.label,
       layout: FloorPlanAsciiExport.layout(plan, {
