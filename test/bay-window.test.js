@@ -340,6 +340,42 @@ test("an explicit bay-hipped roof produces three planes and exterior eaves", () 
   }
 });
 
+test("legacy room-level bay roof migrates into the floor roof collection", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    floors: [
+      {
+        id: "ground",
+        z0: 0.45,
+        h: 3,
+        rooms: [
+          { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
+          {
+            id: "bay",
+            type: "bay-window",
+            pos: [0.8, 0],
+            size: [2.4, 0.6],
+            roof: true,
+          },
+        ],
+      },
+    ],
+  });
+
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual([...plan.preparedProject.floorErrors.values()].flat(), []);
+  assert.equal(plan.allRoofs.length, 1);
+  assert.equal(plan.allRoofs[0].id, "bay-roof");
+  assert.equal(plan.allRoofs[0].type, "bay-hipped");
+  assert.equal(plan.currentConfig.floors[0].roofs[0].base, "bay");
+  assert.equal(
+    plan.currentConfig.floors[0].rooms.find((room) => room.id === "bay").roof,
+    undefined,
+  );
+});
+
 test("bay-hipped roofs require a bay-window room as their base", () => {
   const valid = create({ roof: true });
   const config = JSON.parse(JSON.stringify(valid.currentConfig));

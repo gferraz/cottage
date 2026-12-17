@@ -24,19 +24,66 @@ const FloorPlanBayWindow = {
   },
 
   normalizeRoofs(config) {
-    const allRooms = config.floors
-      ? config.floors.flatMap((floor) => floor.rooms ?? [])
-      : (config.rooms ?? []);
+    const copyMetadata = (source, target) =>
+      window.FloorPlanParser?.copyMetadata(source, target) ?? target;
+    const floors = config.floors ?? [config];
+    const allRooms = floors.flatMap((floor) => floor.rooms ?? []);
     const roomsById = new Map(allRooms.map((room) => [room.id, room]));
-    const normalize = (owner) => {
+    const existingRoofs = [
+      ...(config.roofs ?? []),
+      ...floors.flatMap((floor) => floor.roofs ?? []),
+    ];
+    const baseRoomId = (roof) =>
+      typeof roof.base === "string" ? roof.base : roof.base?.id;
+    const migrateLegacyRoomRoofs = (owner) => {
+      const migrated = [];
+      const rooms = (owner.rooms ?? []).map((room) => {
+        if (room.roof === undefined) return room;
+        const { roof: legacyRoof, ...cleanRoom } = room;
+        copyMetadata(room, cleanRoom);
+        if (
+          !this.isBay(room) ||
+          legacyRoof === false ||
+          existingRoofs.some(
+            (roof) =>
+              roof.type === "bay-hipped" && baseRoomId(roof) === room.id,
+          )
+        )
+          return cleanRoom;
+        const options =
+          legacyRoof && typeof legacyRoof === "object" ? legacyRoof : {};
+        const floorTop = Number(
+          owner.z1 ?? Number(owner.z0 ?? 0) + Number(owner.h ?? 0),
+        );
+        const migratedRoof = {
+          id: `${room.id}-roof`,
+          type: "bay-hipped",
+          base: room.id,
+          ...(Number.isFinite(floorTop) ? { z0: floorTop } : {}),
+          ...options,
+        };
+        existingRoofs.push(migratedRoof);
+        migrated.push(migratedRoof);
+        return cleanRoom;
+      });
+      const result = {
+        ...owner,
+        ...(owner.rooms ? { rooms } : {}),
+        ...(migrated.length
+          ? { roofs: [...(owner.roofs ?? []), ...migrated] }
+          : {}),
+      };
+      return copyMetadata(owner, result);
+    };
+    const normalize = (sourceOwner) => {
+      const owner = migrateLegacyRoomRoofs(sourceOwner);
       if (!Array.isArray(owner.roofs)) return owner;
       const roofs = owner.roofs.map((roof) => {
         if (roof.type !== "bay-hipped") return roof;
-        const roomId =
-          typeof roof.base === "string" ? roof.base : roof.base?.id;
+        const roomId = baseRoomId(roof);
         const room = roomsById.get(roomId);
         if (!this.isBay(room)) return { ...roof, bayRoomId: roomId };
-        return {
+        return copyMetadata(roof, {
           ...roof,
           bayRoomId: room.id,
           pitch: roof.pitch ?? 30,
@@ -46,16 +93,16 @@ const FloorPlanBayWindow = {
             ? "longitudinal"
             : "transverse",
           clip_intersections: roof.clip_intersections ?? false,
-        };
+        });
       });
-      return { ...owner, roofs };
+      return copyMetadata(owner, { ...owner, roofs });
     };
-    return config.floors
-      ? {
-          ...normalize(config),
-          floors: config.floors.map(normalize),
-        }
-      : normalize(config);
+    if (!config.floors) return normalize(config);
+    const result = {
+      ...normalize(config),
+      floors: config.floors.map(normalize),
+    };
+    return copyMetadata(config, result);
   },
 
   roofOptions(plan, room) {

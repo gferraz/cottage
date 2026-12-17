@@ -1679,6 +1679,23 @@
           ],
           "description": "Categoria funcional do cômodo. bay-window é o valor especial para a geometria trapezoidal de bay window."
         },
+        "roof": {
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "properties": {
+                "pitch": { "$ref": "#/definitions/coordinateValue" },
+                "eave": { "$ref": "#/definitions/coordinateValue" },
+                "thickness": { "$ref": "#/definitions/coordinateValue" },
+                "z0": { "$ref": "#/definitions/coordinateValue" }
+              },
+              "additionalProperties": false
+            }
+          ],
+          "deprecated": true,
+          "description": "Compatibilidade legada para coberturas de bay-window. É migrada para roofs como bay-hipped; prefira declarar a cobertura em roofs."
+        },
         "comfort_zones": {
           "type": "boolean",
           "description": "Gera faixas de altura livre por cômodo a partir das interseções das coberturas (1,30 / 2,10 / 3 m)."

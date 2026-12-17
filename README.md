@@ -733,7 +733,7 @@ Pisos (`floors`), telhados (`roofs`) e lajes (`slabs`) aceitam `visible: true | 
 
 ### Cômodo bay window
 
-`type: "bay-window"` gera um cômodo trapezoidal com piso na cota do pavimento, três paredes externas com janelas e um vão na base junto à casa (largura total; altura ajustada à cobertura quando presente). O vão também recorta paredes coincidentes do ambiente vizinho. A cobertura própria é opcional, ativada com `roof` no cômodo.
+`type: "bay-window"` gera um cômodo trapezoidal com piso na cota do pavimento, três paredes externas com janelas e um vão na base junto à casa (largura total; altura ajustada à cobertura quando presente). O vão também recorta paredes coincidentes do ambiente vizinho. A cobertura própria é opcional e deve ser declarada em `roofs`, como descrito abaixo.
 
 ```json5
 {

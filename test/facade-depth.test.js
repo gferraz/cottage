@@ -83,11 +83,7 @@ test("independent wall elevation spans stop at their authored path endpoints", (
       [-0.06, 0],
     ],
   ];
-  const clipped = FloorPlanFacadeGeometry.clipProjectionToSpan(
-    polygons,
-    0,
-    2,
-  );
+  const clipped = FloorPlanFacadeGeometry.clipProjectionToSpan(polygons, 0, 2);
   assert.deepEqual(clipped, [
     [
       [0, -1],
