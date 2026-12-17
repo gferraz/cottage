@@ -634,14 +634,13 @@ const FloorPlanFacades3D = {
         .filter(([, room]) => room.type === "outdoor")
         .map(([id]) => String(id)),
     );
-    const externalOpenings = FloorPlanOpenings.rendered(plan).filter(
-      (opening) => {
-        const target = String(opening.to || "exterior").split(".")[0];
-        return target === "exterior" || outdoorIds.has(target);
-      },
-    );
+    const renderedOpenings = FloorPlanOpenings.rendered(plan);
+    const externalOpenings = renderedOpenings.filter((opening) => {
+      const target = String(opening.to || "exterior").split(".")[0];
+      return target === "exterior" || outdoorIds.has(target);
+    });
     const openingsByWall = new Map();
-    FloorPlanOpenings.rendered(plan).forEach((opening) => {
+    renderedOpenings.forEach((opening) => {
       if (!opening.wallId) return;
       const features = openingsByWall.get(opening.wallId) || [];
       features.push(opening);
