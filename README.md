@@ -745,9 +745,9 @@ Pisos (`floors`), telhados (`roofs`) e lajes (`slabs`) aceitam `visible: true | 
   facing: "front",
   angle: 45,
   windows: [
-    { wall: "front", sashes: ["fixed"] },
-    { wall: "left", sashes: ["casement"] },
-    { wall: "right", sashes: ["casement"] }
+    { wall: "bay-front", sashes: ["fixed"] },
+    { wall: "bay-left", sashes: ["casement"] },
+    { wall: "bay-right", sashes: ["casement"] }
   ]
 }
 ```
@@ -756,7 +756,7 @@ A geometria aceita os mesmos retângulos envolventes dos demais cômodos (`pos/s
 
 `angle` tem padrão 45° e mede a inclinação das laterais em relação à frente. O recuo de cada lado é `profundidade / tan(angle)`. A largura externa precisa ser positiva; ângulos fora do intervalo aberto de 0° a 90° são rejeitados. Área, laje e colisões usam o trapézio real.
 
-`windows` permanece uma lista: entradas com `from: "front"`, `"left"` ou `"right"` personalizam as três janelas automáticas, relativas à face externa do bay window. Sem entradas, herdam `config.windows` e ocupam a largura disponível de cada face com margens de até 12 cm. `dx`, `w`, `dz`, `h`, modelo e aparência podem ser sobrescritos; `dz` é relativo ao piso e `z0` é absoluto. IDs automáticos: `<id>-window-front/left/right` e `<id>-opening-back`. As paredes têm IDs `<id>-front/left/right`.
+`windows` permanece uma lista. As faces são nomeadas `bay-left`, `bay-front`, `bay-right` e `bay-rear`, que é a face de conexão com a casa. Use `wall` ou `from` com os três primeiros nomes para personalizar as janelas automáticas. Sem entradas, as janelas herdam `config.windows` e ocupam a largura disponível de cada face com margens de até 12 cm. `dx`, `w`, `dz`, `h`, modelo e aparência podem ser sobrescritos; `dz` é relativo ao piso e `z0` é absoluto. Os IDs existentes das paredes e janelas são mantidos.
 
 #### Cobertura do bay window
 

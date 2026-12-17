@@ -4,6 +4,10 @@ const FloorPlanBayWindow = {
     return room?.type === "bay-window";
   },
 
+  faceName(value) {
+    return String(value ?? "").split(".").at(-1);
+  },
+
   roofOptions(plan, room) {
     const value = room.roof;
     if (value === undefined || value === false) return null;
@@ -238,7 +242,7 @@ const FloorPlanBayWindow = {
 
   faces(geometry) {
     const p = geometry.polygon;
-    return ["left", "front", "right", "rear"].map((side, i) => {
+    return ["bay-left", "bay-front", "bay-right", "bay-rear"].map((side, i) => {
       let from = p[i],
         to = p[(i + 1) % 4];
       const horizontal = Math.abs(to[1] - from[1]) < 1e-8;
@@ -277,7 +281,7 @@ const FloorPlanBayWindow = {
       : [];
     if (roof) height = roof.peakZ - geometry.z0;
     return this.faces(geometry)
-      .filter((face) => face.side !== "rear")
+      .filter((face) => face.side !== "bay-rear")
       .map((face) => {
         const { from, to, horizontal, diagonal } = face;
         const x = Math.min(from[0], to[0]) - (horizontal ? 0 : thickness / 2);
@@ -285,7 +289,7 @@ const FloorPlanBayWindow = {
         const w = Math.abs(to[0] - from[0]) || thickness;
         const l = Math.abs(to[1] - from[1]) || thickness;
         return {
-          id: `${room.id}-${face.side}`,
+          id: `${room.id}-${face.side.replace(/^bay-/, "")}`,
           type: "wall",
           state: "solid",
           sourceRoomIds: [room.id],
@@ -314,14 +318,27 @@ const FloorPlanBayWindow = {
   },
 
   openings(_plan, room) {
-    const defaults = ["left", "front", "right"].map((side) => ({
-      id: `${room.id}-window-${side}`,
+    const defaults = ["bay-left", "bay-front", "bay-right"].map((side) => ({
+      id: `${room.id}-window-${side.replace(/^bay-/, "")}`,
       from: side,
     }));
     const supplied = room.windows ?? [];
     if (!Array.isArray(supplied))
       throw new Error("windows precisa ser uma lista.");
-    const faceName = (value) => value;
+    const faceName = (value) => this.faceName(value);
+    for (const opening of supplied) {
+      if (
+        !defaults.some((entry) => entry.id === opening.id) &&
+        !defaults.some(
+          (entry) =>
+            faceName(opening.wall ?? opening.from) === entry.from,
+        )
+      ) {
+        throw new Error(
+          `Face inválida para janela de bay-window: ${opening.wall ?? opening.from}. Use bay-left, bay-front ou bay-right.`,
+        );
+      }
+    }
     const windows = defaults.map((entry) => {
       const override = supplied.find(
         (window) =>
@@ -346,9 +363,9 @@ const FloorPlanBayWindow = {
       {
         id: `${room.id}-opening-rear`,
         type: "opening",
-        from: `${room.id}.rear`,
+        from: `${room.id}.bay-rear`,
         bayRoomId: room.id,
-        baySide: "rear",
+        baySide: "bay-rear",
       },
       ...FloorPlanOpenings.collect(
         { doors: room.doors, openings: room.openings },
@@ -378,12 +395,13 @@ const FloorPlanBayWindow = {
     const roomId = opening.bayRoomId;
     const room = plan.getRoomGeometry(roomId);
     const geometry = room.normalizedParts[0];
+    const baySide = this.faceName(opening.baySide);
     const face = this.faces(geometry).find(
-      (face) => face.side === opening.baySide,
+      (face) => face.side === baySide,
     );
     const floor = plan.roomFloorConfigs.get(roomId);
     const height = geometry.h > 0 ? geometry.h : Number(floor.h);
-    const rear = face.side === "rear";
+    const rear = face.side === "bay-rear";
     const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const margin = rear ? 0 : Math.min(0.12, face.length / 5);
     const w = rear
@@ -436,7 +454,7 @@ const FloorPlanBayWindow = {
       to: "exterior",
       type: rear ? "opening" : "window",
       wall,
-      wallId: `${roomId}-${face.side}`,
+      wallId: `${roomId}-${face.side.replace(/^bay-/, "")}`,
       wallLength: face.length,
       position,
       x,

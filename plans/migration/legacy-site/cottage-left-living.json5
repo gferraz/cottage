@@ -192,9 +192,9 @@
           facing: "right",
           angle: 45,
           windows: [
-            { from: "front", model: "cottage-fixed" },
-            { from: "left", model: "cottage-casement" },
-            { from: "right", model: "cottage-casement" }
+            { from: "bay-front", model: "cottage-fixed" },
+            { from: "bay-left", model: "cottage-casement" },
+            { from: "bay-right", model: "cottage-casement" }
           ]
         },
         {
@@ -450,7 +450,7 @@
           walls: ["front", "rear"],
           doors: [{ wall: "rear", to: "circulation.part-1"}],
           windows: [
-            { from: "front", model: "cottage-casement", w: 0.6, h: 1.5, dx: 2, dz: 0.8 }
+            { from: "bay-front", model: "cottage-casement", w: 0.6, h: 1.5, dx: 2, dz: 0.8 }
           ]
         },
         {
@@ -485,7 +485,7 @@
         //   walls: ["front", "rear", "left", "right"],
         //   doors: [{ wall: "left", dy: 0.8 }],
         //   windows: [
-        //     { from: "right", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4, dz: 0.8 }
+        //     { from: "bay-right", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4, dz: 0.8 }
         //   ],
         //   items: [
         //     { type: "shower", pos: ["x1 - 0.96", "y0 + 0.06"] },
@@ -502,7 +502,7 @@
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", to: "circulation"}],
           windows: [
-            { from: "right", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4,  dz: 0.8 }
+            { from: "bay-right", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4,  dz: 0.8 }
           ],
           items: [
             { type: "twin-bed", pos: ["x0 + 0.6", "y1 - 1.9"], rotation: 180, nightstand: { side: "left" } },
@@ -518,7 +518,7 @@
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left"}],
           windows: [
-            { from: "right", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.6, dz: 0.8 }
+            { from: "bay-right", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.6, dz: 0.8 }
           ],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
@@ -536,7 +536,7 @@
           doors: [{ wall: "rear", to: "circulation", dx: "east-room.w - 0.95" }],
           windows: [
             // Janela vertical com peitoril a 0,90 m do piso.
-            { from: "left", model: "cottage-casement", w: 0.6, h: 1.5, dx: 1.5, dz: 0.8 }
+            { from: "bay-left", model: "cottage-casement", w: 0.6, h: 1.5, dx: 1.5, dz: 0.8 }
           ],
           items: [
             { type: "twin-bed", pos: ["x0 + 0.6", "y0"], nightstand: { side: "right" } },
@@ -552,7 +552,7 @@
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation" }],
           windows: [
-            { from: "left", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.1, dz: 0.8 }
+            { from: "bay-left", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.1, dz: 0.8 }
           ],
           items: [
             { type: "shower", pos: ["x0", "y1 - 1.6"], l: 1.6 },
@@ -569,7 +569,7 @@
         //   walls: ["front", "rear", "left", "right"],
         //   doors: [{ wall: "right", to: "circulation", dy: 0.1 }],
         //   windows: [
-        //     { from: "left", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4,  dz: 0.8 }
+        //     { from: "bay-left", model: "cottage-casement", w: 0.6, h: 1.5, dy: 0.4,  dz: 0.8 }
         //   ],
         //   items: [
         //     { type: "twin-bed", pos: ["x0 + 0.6", "y1 - 1.9"], rotation: 180, nightstand: { side: "left" } },

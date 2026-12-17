@@ -154,9 +154,9 @@
           facing: "right",
           angle: 45,
           windows: [
-            { wall: "front", type: "fixed" },
-            { wall: "left", type: "casement" },
-            { wall: "right", type: "casement" }
+            { wall: "bay-front", type: "fixed" },
+            { wall: "bay-left", type: "casement" },
+            { wall: "bay-right", type: "casement" }
           ]
         },
         {

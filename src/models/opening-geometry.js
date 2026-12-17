@@ -5,12 +5,24 @@ const FloorPlanOpeningGeometry = {
     const reference = FloorPlanCoordinates.internalWall(
       String(opening.wall ?? opening.from ?? ""),
     );
-    const match = reference.trim().match(/^(.+)\.(front|left|right|rear)$/);
+    const match = reference
+      .trim()
+      .match(/^(.+)\.(front|left|right|rear|bay-left|bay-front|bay-right|bay-rear)$/);
     if (!match)
       throw new Error(`Invalid opening wall reference: ${opening.from}`);
 
     const [, roomId, wall] = match;
     const room = plan.rooms.get(roomId);
+    if (
+      room?.type === "bay-window" &&
+      wall.startsWith("bay-")
+    ) {
+      return FloorPlanBayWindow.normalizeOpening(plan, {
+        ...opening,
+        bayRoomId: roomId,
+        baySide: wall,
+      });
+    }
     if (!room) {
       const config = plan.currentConfig ?? {};
       const roofs = [

@@ -41,6 +41,10 @@ test("bay window generates exact floor area, three windows and a full-height sha
   assert.ok(Math.abs(plan.netRoomAreas.get("bay") - 1.08) < 1e-8);
   assert.equal(bay.w(), 2.4);
   assert.equal(bay.normalizedParts[0].polygon.length, 4);
+  assert.deepEqual(
+    FloorPlanBayWindow.faces(bay.normalizedParts[0]).map((face) => face.side),
+    ["bay-left", "bay-front", "bay-right", "bay-rear"],
+  );
   assert.equal(
     [...plan.walls.values()].filter((wall) =>
       wall.sourceRoomIds.includes("bay"),
@@ -166,7 +170,7 @@ test("window list overrides each generated face and validates dimensions", () =>
   const plan = create({
     windows: [
       {
-        from: "front",
+        from: "bay-front",
         model: "cottage-fixed",
         h: 1,
         dz: 0.7,
@@ -174,17 +178,21 @@ test("window list overrides each generated face and validates dimensions", () =>
       },
     ],
   });
-  const front = plan.allWindows.find((window) => window.baySide === "front");
+  const front = plan.allWindows.find((window) => window.baySide === "bay-front");
   assert.equal(front.windowType, "fixed");
   assert.ok(Math.abs(front.z0 - 1.15) < 1e-8);
   assert.equal(front.h, 1);
   assert.deepEqual(front.glazing, { columns: 2, rows: 1 });
   assert.equal(plan.allWindows.length, 3);
-  const invalid = create({ windows: [{ from: "front", w: 5 }] });
+  const invalid = create({ windows: [{ from: "bay-front", w: 5 }] });
   assert.ok(
     [...invalid.preparedProject.floorErrors.values()]
       .flat()
       .some((error) => /fora da face/.test(error.message)),
+  );
+  assert.throws(
+    () => create({ windows: [{ from: "front", w: 0.9 }] }),
+    /Face inválida.*bay-front/,
   );
 });
 
@@ -279,7 +287,7 @@ test("optional roof generates three planes, exterior eaves and a high edge at th
     // The connecting opening fits below the low roof edge.
     assert.ok(
       Math.abs(
-        plan.allOpenings.find((opening) => opening.baySide === "rear").h - 2.3,
+        plan.allOpenings.find((opening) => opening.baySide === "bay-rear").h - 2.3,
       ) < 1e-8,
     );
     assert.ok(plan.allWindows.every((window) => window.z1 < g.z0));
@@ -375,8 +383,8 @@ test("roof follows the highest installed window with configurable clearance and 
   const plan = create({
     roof: { clearance: 0.25 },
     windows: [
-      { from: "front", dz: 1.1, h: 1.4 },
-      { from: "left", z0: 1.3, h: 1 },
+      { from: "bay-front", dz: 1.1, h: 1.4 },
+      { from: "bay-left", z0: 1.3, h: 1 },
     ],
   });
   const geometry = FloorPlanBayWindow.roofGeometry(plan, plan.allRoofs[0]);
@@ -384,7 +392,7 @@ test("roof follows the highest installed window with configurable clearance and 
   assert.ok(Math.abs(geometry.z0 - highest - 0.25) < 1e-8);
   assert.ok(Math.abs(geometry.z0 - 3.2) < 1e-8);
   const opening = plan.allOpenings.find(
-    (opening) => opening.baySide === "rear",
+    (opening) => opening.baySide === "bay-rear",
   );
   assert.ok(Math.abs(opening.z1 - geometry.z0) < 1e-8);
   assert.ok(opening.h < 3);
@@ -401,7 +409,7 @@ test("low bay roof keeps the parent wall above the connecting opening at full he
   const plan = create({ roof: true });
   const wall = plan.walls.get("living-front");
   const opening = plan.allOpenings.find(
-    (opening) => opening.baySide === "rear",
+    (opening) => opening.baySide === "bay-rear",
   );
   assert.ok(opening.z1 < wall.z1);
   const roofs = FloorPlanWalls.roofLimits(plan);

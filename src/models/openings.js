@@ -168,7 +168,11 @@ const FloorPlanOpenings = {
         String(entry.wall ?? entry.from ?? "").trim(),
       );
       const localSide = from;
-      const relative = roomId && /^(front|right|rear|left)$/.test(localSide);
+      const relative =
+        roomId &&
+        /^(front|right|rear|left|bay-front|bay-right|bay-rear|bay-left)$/.test(
+          localSide,
+        );
       const result = {
         ...entry,
         ...(key === "windows" && entry.type !== undefined

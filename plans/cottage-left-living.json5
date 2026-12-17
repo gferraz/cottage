@@ -209,9 +209,9 @@
           facing: "right",
           angle: 45,
           windows: [
-            { wall: "front", sashes: ["fixed"] },
-            { wall: "left",  sashes: ["casement"] },
-            { wall: "right", sashes: ["casement"] } ]
+            { wall: "bay-front", sashes: ["fixed"] },
+            { wall: "bay-left",  sashes: ["casement"] },
+            { wall: "bay-right", sashes: ["casement"] } ]
         },
         {
           id: "master-bedroom",
