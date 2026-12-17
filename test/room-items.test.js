@@ -88,14 +88,14 @@ test("room items inherit room position and elevation and generate accessories wi
   assert.equal(reloaded.allItems.length, plan.allItems.length);
 });
 
-test("post base dimensions resolve in the item context and remain integrated", () => {
+test("post plinth dimensions resolve in the item context and remain integrated", () => {
   const config = source();
   config.floors[0].items.push({
     id: "porch-post",
     type: "post",
     pos: [1, 2],
     size: [0.15, 0.15, 2.7],
-    base: { size: [0.22, 0.22, 0.12], color: "#777777" },
+    plinth: { size: [0.22, 0.22, 0.12], color: "#777777" },
   });
   const plan = prepare(config);
   assert.deepEqual(plan.errors, []);
@@ -104,27 +104,27 @@ test("post base dimensions resolve in the item context and remain integrated", (
     [post.x, post.y, post.z0, post.w, post.l, post.h],
     [xFor(plan, 1, -2), 2, 3, 0.15, 0.15, 2.7],
   );
-  assert.deepEqual(post.base, {
+  assert.deepEqual(post.plinth, {
     w: 0.22,
     l: 0.22,
     h: 0.12,
     color: "#777777",
   });
-  assert.deepEqual(plan.resolveItemType(post).base, post.base);
+  assert.deepEqual(plan.resolveItemType(post).plinth, post.plinth);
 });
 
-test("post base also accepts explicit w, l and h dimensions", () => {
+test("post plinth also accepts explicit w, l and h dimensions", () => {
   const config = source();
   config.floors[0].items.push({
     id: "porch-post-dimensions",
     type: "post",
     pos: [1, 2],
     size: [0.15, 0.15, 2.7],
-    base: { w: 0.22, l: 0.22, h: 0.12 },
+    plinth: { w: 0.22, l: 0.22, h: 0.12 },
   });
   const plan = prepare(config);
   assert.deepEqual(plan.errors, []);
-  assert.deepEqual(item(plan, "porch-post-dimensions").base, {
+  assert.deepEqual(item(plan, "porch-post-dimensions").plinth, {
     w: 0.22,
     l: 0.22,
     h: 0.12,

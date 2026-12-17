@@ -151,10 +151,10 @@ const FloorPlan3DElements = {
         chute.receiveShadow = true;
         chute.userData.domainId = item.id || "";
         group.add(chute);
-      } else if (item.type === "post" && item.base) {
-        const baseHeight = Number(item.base.h);
-        const baseWidth = Number(item.base.w);
-        const baseLength = Number(item.base.l);
+      } else if (item.type === "post" && item.plinth) {
+        const baseHeight = Number(item.plinth.h);
+        const baseWidth = Number(item.plinth.w);
+        const baseLength = Number(item.plinth.l);
         if (
           !finite(baseHeight, baseWidth, baseLength) ||
           baseHeight <= 0 ||
@@ -162,12 +162,12 @@ const FloorPlan3DElements = {
           baseWidth < w ||
           baseLength < l
         ) {
-          reportInvalid("base do post", item.id || item.label);
+          reportInvalid("plinto do post", item.id || item.label);
           return;
         }
         const baseMaterial = material.clone();
         const baseColor = plan
-          .themeFillColor(item.base.color ?? item.color ?? "item")
+          .themeFillColor(item.plinth.color ?? item.color ?? "item")
           .replace(/var\((--[\w-]+)\)/g, (_match, property) =>
             getComputedStyle(plan.root).getPropertyValue(property).trim(),
           );

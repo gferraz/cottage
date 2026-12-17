@@ -303,30 +303,30 @@ const FloorPlanItems = {
       label: item.label ?? definition.label,
       title: item.title ?? definition.title ?? definition.label,
     };
-    if (result.type === "post" && result.base) {
-      const baseW = result.base.size?.[0] ?? result.base.w;
-      const baseL = result.base.size?.[1] ?? result.base.l;
-      const baseH = result.base.size?.[2] ?? result.base.h;
-      const base = {
-        w: plan.resolve(baseW),
-        l: plan.resolve(baseL),
-        h: plan.resolve(baseH),
-        color: result.base.color ?? result.color,
+    if (result.type === "post" && result.plinth) {
+      const plinthW = result.plinth.size?.[0] ?? result.plinth.w;
+      const plinthL = result.plinth.size?.[1] ?? result.plinth.l;
+      const plinthH = result.plinth.size?.[2] ?? result.plinth.h;
+      const plinth = {
+        w: plan.resolve(plinthW),
+        l: plan.resolve(plinthL),
+        h: plan.resolve(plinthH),
+        color: result.plinth.color ?? result.color,
       };
       if (
-        ![base.w, base.l, base.h].every(Number.isFinite) ||
-        base.w <= 0 ||
-        base.l <= 0 ||
-        base.h <= 0 ||
-        base.w < plan.resolve(result.size?.[0] ?? result.w) ||
-        base.l < plan.resolve(result.size?.[1] ?? result.l) ||
-        base.h >= plan.resolve(result.size?.[2] ?? result.h)
+        ![plinth.w, plinth.l, plinth.h].every(Number.isFinite) ||
+        plinth.w <= 0 ||
+        plinth.l <= 0 ||
+        plinth.h <= 0 ||
+        plinth.w < plan.resolve(result.size?.[0] ?? result.w) ||
+        plinth.l < plan.resolve(result.size?.[1] ?? result.l) ||
+        plinth.h >= plan.resolve(result.size?.[2] ?? result.h)
       ) {
         throw new Error(
-          "Base do post precisa ser maior que o fuste e menor que sua altura total",
+          "Plinto do post precisa ser maior que o fuste e menor que sua altura total",
         );
       }
-      result.base = base;
+      result.plinth = plinth;
     }
     if (result.burners !== undefined && result.type !== "range") {
       throw new Error("Burners só pode ser usado em fogões");

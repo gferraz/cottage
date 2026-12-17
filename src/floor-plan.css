@@ -1062,11 +1062,11 @@ p {
   z-index: 1;
   left: 50%;
   top: 50%;
-  width: calc(var(--post-base-width) * 100%);
-  height: calc(var(--post-base-length) * 100%);
+  width: calc(var(--post-plinth-width) * 100%);
+  height: calc(var(--post-plinth-length) * 100%);
   content: "";
   transform: translate(-50%, -50%);
-  background: var(--post-base-color, currentColor);
+  background: var(--post-plinth-color, currentColor);
   border: 1px solid
     color-mix(in srgb, var(--theme-label, #263746) 65%, transparent);
   pointer-events: none;
