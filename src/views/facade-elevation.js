@@ -1,441 +1,137 @@
 const FloorPlanFacadeElevation = {
-  render(plan, facade, index, context) {
-    const { svgNamespace, scale, stairs, rooms, floorHeight, roofSurfaces } =
-      context;
-
-    const direction = facade.direction || "front";
-    const side = ["left", "right"].includes(direction);
-    const facadeWall =
-      direction === "front"
-        ? "front"
-        : direction === "rear"
-          ? "rear"
-          : direction === "left"
-            ? "left"
-            : "right";
-    const facadeEdge =
-      direction === "front" || direction === "left" ? "min" : "max";
-    const edge = FloorPlanFacadeGeometry.facadeDatumEdge(
-      rooms,
-      side ? "x" : "y",
-      facadeEdge,
-      (roomId) => plan.roomDefinitions?.get(roomId),
-    );
-    const facadeDepth = Number(facade.depth ?? (side ? Infinity : 3));
-    const projectedRooms = FloorPlanFacadeGeometry.roomsWithinFacade(rooms, {
-      side,
-      facadeEdge,
-      edge,
-      depth: facadeDepth,
-      explicitDepth: facade.depth !== undefined,
-      facadeWall,
-      definitionForRoom: (roomId) => plan.roomDefinitions?.get(roomId),
-      isBay: (definition) =>
-        window.FloorPlanBayWindow?.isBay(definition) ?? false,
-    });
-    const surfaceRooms = FloorPlanFacadeGeometry.surfaceRooms(
-      projectedRooms,
-      facadeWall,
-      (roomId) => plan.roomDefinitions?.get(roomId),
-      (walls) => plan.normalizeWalls(walls),
-    );
-    const roomFacadeDepth = (room) =>
-      FloorPlanFacadeGeometry.roomDepthCoordinate(room, side, facadeEdge);
-    const roomFacadeSpan = (room) =>
-      FloorPlanFacadeGeometry.roomSpanCoordinates(room, side);
-    const roofFacadeDepth = (geometry) =>
-      FloorPlanFacadeGeometry.roofBaseDepthCoordinate(
-        geometry,
-        side,
-        facadeEdge,
-      );
-    const roofFacadeSpan = (geometry) =>
-      FloorPlanFacadeGeometry.roofBaseSpanCoordinates(geometry, side);
-    const roofReachesFacade = (geometry) =>
-      FloorPlanFacadeGeometry.roofReachesFacade(geometry, {
-        side,
-        facadeEdge,
-        edge,
-        depth: facadeDepth,
-        explicitDepth: facade.depth !== undefined,
-        surfaceRooms,
-        rooms,
-      });
-    const roomDepthOrder = FloorPlanFacadeGeometry.orderRoomSurfaces(
-      projectedRooms,
-      surfaceRooms,
-      roomFacadeDepth,
-      facadeEdge,
-    );
-    const roomsCoveredByCloserRoom =
-      FloorPlanFacadeGeometry.coveredRoomIds(
-        surfaceRooms,
-        roomFacadeSpan,
-        roomFacadeDepth,
-        facadeEdge,
-      );
-    const coordinates = FloorPlanFacadeGeometry.projectionCoordinates(
-      projectedRooms,
-      stairs,
-      side,
-    );
-    if (coordinates.length === 0) return;
-    const facadeMin = Math.min(...coordinates);
-    const facadeMax = Math.max(...coordinates);
-    const roofGeometry = (roof) => {
-      if (roof.type === "bay-hipped") {
-        try {
-          return FloorPlanBayWindow.roofGeometry(plan, roof);
-        } catch {
-          return null;
-        }
-      }
-      if (roof.type === "shed") {
-        try {
-          return FloorPlanRoofs.shedGeometry(plan, roof);
-        } catch {
-          return null;
-        }
-      }
-      let base;
-      let floor;
+  renderStairs(stairs, {
+    svgNamespace,
+    side,
+    facadeEdge,
+    min,
+    padding,
+    scale,
+    floorHeight,
+    addFace,
+  }) {
+    stairs.forEach((part) => {
       try {
-        const baseDefinition = roof.base ?? roof;
-        floor = FloorPlanRoofs.floorForRoof(plan, roof, baseDefinition);
-        base = FloorPlanRoofs.resolveBase(plan, baseDefinition, floor);
-      } catch {
-        return null;
-      }
-      if (!base || !["longitudinal", "transverse"].includes(roof.orientation)) {
-        return null;
-      }
-      const baseZ1 = FloorPlanRoofGeometry.baseCeilingZ(plan, base, 0, floor);
-      return {
-        ...FloorPlanRoofGeometry.gableGeometry(plan, roof, {
-          base,
-          floor,
-          z0: roof.z0 !== undefined ? plan.resolve(roof.z0) : baseZ1,
-        }),
-        baseZ1,
-      };
-    };
-    const roofs = plan.allRoofs ?? [];
-    const facadeRoofs = FloorPlanFacadeGeometry.orderRoofsByDepth(
-      roofs,
-      roofGeometry,
-      side,
-      facadeEdge,
-    );
-    const roofIsInFrontAtBase = (geometry) =>
-      FloorPlanFacadeGeometry.roofIsInFrontAtBase(geometry, rooms, {
-        facadeWall,
-        facadeEdge,
-        roomFacadeSpan,
-        roomFacadeDepth,
-        roofFacadeSpan,
-        roofFacadeDepth,
-      });
-    // Paint complete faces back to front, keeping outlines and labels with
-    // their surface. Transparent theme colors need an opaque backing first.
-    const facadeFaces = [];
-    const addFace = (depth, elements, opaque = false) => {
-      const group = document.createElementNS(svgNamespace, "g");
-      if (opaque && elements[0]) {
-        const backing = elements[0].cloneNode(false);
-        backing.removeAttribute("class");
-        backing.style.fill =
-          getComputedStyle(plan.root)
-            .getPropertyValue("--theme-wall-fill")
-            .trim() || "#f7f7f4";
-        backing.style.fillOpacity = "1";
-        backing.style.stroke = "none";
-        group.append(backing);
-      }
-      elements.forEach((element) => {
-        group.append(element);
-      });
-      facadeFaces.push({
-        depth,
-        group,
-        occluder: opaque ? elements[0] : null,
-      });
-      return group;
-    };
-
-    facadeRoofs.forEach((roof) => {
-      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return;
-      const longitudinal = roof.orientation === "longitudinal";
-      const isVisible = longitudinal ? !side : side;
-      if (!isVisible && roof.type === "gable") return;
-      const geometry = roofGeometry(roof);
-      if (!roofReachesFacade(geometry)) return;
-      const span = side
-        ? [geometry.y0, geometry.y1]
-        : [geometry.x0, geometry.x1];
-      coordinates.push(...span);
-    });
-    const buildingOffsetY =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
-      ) || 0;
-    const terrainBounds = side ? plan.terrainReference?.bounds : null;
-    const terrainStart = terrainBounds
-      ? terrainBounds.y0 - buildingOffsetY
-      : facadeMin;
-    const terrainEnd = terrainBounds
-      ? terrainBounds.y1 - buildingOffsetY
-      : facadeMax;
-    const padding = 0.5;
-    const viewportOriginX = Number(plan.viewport?.origin?.[0] ?? 0);
-    const buildingOffsetX =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
-      ) || 0;
-    const {
-      rawMin,
-      max,
-      width,
-      configuredWidth,
-      viewportWidth,
-      frontAligned,
-      terrainFrontAligned,
-      min,
-    } = FloorPlanFacadeGeometry.viewportFrame({
-      coordinates,
-      direction,
-      configuredWidth: plan.viewport?.size?.[0],
-      padding,
-      viewportOriginX,
-      buildingOffsetX,
-    });
-    const roofTop = FloorPlanFacadeGeometry.highestVisibleRoofElevation(
-      facadeRoofs,
-      roofGeometry,
-      roofReachesFacade,
-      (thickness) => Number(plan.resolve(thickness)),
-    );
-    const roofDrop = FloorPlanFacadeGeometry.visibleRoofElevationDrop(
-      facadeRoofs,
-      side,
-      roofGeometry,
-      roofReachesFacade,
-    );
-    const terrainElevationAt = (x, y) =>
-      FloorPlanTerrainGeometry.elevationAt(
-        plan.terrainReference,
-        x + buildingOffsetX,
-        y + buildingOffsetY,
-      );
-    const { points: terrainPoints, drop: terrainDrop } =
-      FloorPlanFacadeGeometry.terrainProfile({
-        side,
-        edge,
-        start: terrainStart,
-        end: terrainEnd,
-        buildingOffsetX,
-        buildingOffsetY,
-        facadeMin,
-        facadeMax,
-        sectionBreaks: (axis, fixed) =>
-          FloorPlanTerrainGeometry.sectionBreaks(
-            plan.terrainReference,
-            axis,
-            fixed,
-          ),
-        elevationAt: (x, y) => terrainElevationAt(x, y),
-      });
-    const viewWidth = viewportWidth * scale;
-    const dimensionGap = 0.35;
-    const { roofRise, facadeDrop, viewY, viewHeight } =
-      FloorPlanFacadeGeometry.verticalFrame({
-        floorHeight,
-        roofTop,
-        roofDrop,
-        terrainDrop,
-        slabs: plan.allSlabs ?? [],
-        rooms: projectedRooms,
-        stairs,
-        padding,
-        dimensionGap,
-        scale,
-      });
-    const svg = document.createElementNS(svgNamespace, "svg");
-    svg.classList.add("facade-view");
-    svg.setAttribute("width", `${viewWidth}`);
-    svg.style.width =
-      viewportWidth > configuredWidth ? "100%" : `${viewWidth}px`;
-    svg.setAttribute("height", `${viewHeight}`);
-    svg.setAttribute("viewBox", `0 ${viewY} ${viewWidth} ${viewHeight}`);
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", facade.label || `Fachada ${index + 1}`);
-
-    const defs = document.createElementNS(svgNamespace, "defs");
-    const pattern = document.createElementNS(svgNamespace, "pattern");
-    pattern.setAttribute("id", `facade-grid-${index + 1}`);
-    if (frontAligned) {
-      pattern.setAttribute("x", `${-viewportOriginX * scale}`);
-    }
-    pattern.setAttribute("width", `${scale / 2}`);
-    pattern.setAttribute("height", `${scale / 2}`);
-    pattern.setAttribute("patternUnits", "userSpaceOnUse");
-    const gridPath = document.createElementNS(svgNamespace, "path");
-    gridPath.setAttribute("d", `M ${scale / 2} 0 L 0 0 0 ${scale / 2}`);
-    gridPath.setAttribute(
-      "stroke",
-      getComputedStyle(plan.root).getPropertyValue("--theme-grid").trim() ||
-        "rgba(0, 0, 0, 0.08)",
-    );
-    gridPath.setAttribute("stroke-width", "1");
-    gridPath.setAttribute("fill", "none");
-    pattern.append(gridPath);
-    defs.append(pattern);
-    const dimensionMarker = document.createElementNS(svgNamespace, "marker");
-    dimensionMarker.setAttribute("id", `facade-dimension-arrow-${index + 1}`);
-    dimensionMarker.setAttribute("markerWidth", "6");
-    dimensionMarker.setAttribute("markerHeight", "6");
-    dimensionMarker.setAttribute("refX", "3");
-    dimensionMarker.setAttribute("refY", "3");
-    dimensionMarker.setAttribute("orient", "auto-start-reverse");
-    dimensionMarker.setAttribute("markerUnits", "userSpaceOnUse");
-    const dimensionArrow = document.createElementNS(svgNamespace, "path");
-    dimensionArrow.setAttribute("d", "M 0 0 L 6 3 L 0 6 z");
-    dimensionArrow.setAttribute(
-      "fill",
-      getComputedStyle(plan.root).getPropertyValue("--theme-label").trim() ||
-        "#263746",
-    );
-    dimensionMarker.append(dimensionArrow);
-    defs.append(dimensionMarker);
-    svg.append(defs);
-    const grid = document.createElementNS(svgNamespace, "rect");
-    grid.setAttribute("x", "0");
-    grid.setAttribute("y", `${viewY}`);
-    grid.setAttribute("width", `${viewWidth}`);
-    grid.setAttribute("height", `${viewHeight}`);
-    grid.setAttribute("fill", `url(#facade-grid-${index + 1})`);
-    grid.classList.add("facade-grid");
-    svg.append(grid);
-
-    const dimensionStroke =
-      getComputedStyle(plan.root).getPropertyValue("--theme-label").trim() ||
-      "#263746";
-    const dimensionY =
-      (floorHeight + padding + facadeDrop + dimensionGap) * scale;
-    const dimensionX0 = (facadeMin - min + padding) * scale;
-    const dimensionX1 = (facadeMax - min + padding) * scale;
-    const horizontalDimension = document.createElementNS(svgNamespace, "line");
-    horizontalDimension.setAttribute("x1", `${dimensionX0}`);
-    horizontalDimension.setAttribute("x2", `${dimensionX1}`);
-    horizontalDimension.setAttribute("y1", `${dimensionY}`);
-    horizontalDimension.setAttribute("y2", `${dimensionY}`);
-    horizontalDimension.setAttribute("stroke", dimensionStroke);
-    horizontalDimension.setAttribute("stroke-width", "1");
-    horizontalDimension.setAttribute(
-      "marker-start",
-      `url(#facade-dimension-arrow-${index + 1})`,
-    );
-    horizontalDimension.setAttribute(
-      "marker-end",
-      `url(#facade-dimension-arrow-${index + 1})`,
-    );
-    svg.append(horizontalDimension);
-
-    const horizontalLabel = document.createElementNS(svgNamespace, "text");
-    horizontalLabel.textContent = `${plan.formatMeters(facadeMax - facadeMin)}m`;
-    horizontalLabel.setAttribute("x", `${(dimensionX0 + dimensionX1) / 2}`);
-    horizontalLabel.setAttribute("y", `${dimensionY - 0.08 * scale}`);
-    horizontalLabel.setAttribute("text-anchor", "middle");
-    horizontalLabel.setAttribute("fill", dimensionStroke);
-    horizontalLabel.setAttribute("font-size", "8");
-    svg.append(horizontalLabel);
-
-    if (frontAligned && plan.terrainReference) {
-      const terrain = plan.currentConfig?.terrain;
-      const boundary = terrain?.boundary_order ?? [];
-      const [fromId, toId] = boundary;
-      const from = terrain?.corners?.[fromId];
-      const to = terrain?.corners?.[toId];
-      const frontSegment = terrain?.segments?.find(
-        (segment) => segment.from === fromId && segment.to === toId,
-      );
-      const terrainLength = Number(
-        frontSegment?.distance ??
-          (from && to
-            ? Math.hypot(
-                Number(to.easting) - Number(from.easting),
-                Number(to.northing) - Number(from.northing),
+        const flight = String(part.classes ?? "")
+          .split(/\s+/)
+          .includes("stair-flight");
+        const boxes = flight ? FloorPlanGeometry.stairBoxes(part) : [part];
+        boxes.forEach((box) => {
+          if (!(box.h > 0)) return;
+          const start = side ? box.y : box.x;
+          const end = start + (side ? box.l : box.w);
+          const depth = side
+            ? box.x + (facadeEdge === "min" ? 0 : box.w)
+            : box.y + (facadeEdge === "min" ? 0 : box.l);
+          const bottom = (coordinate) => {
+            if (!flight || part.type === "solid-flared") return box.z0;
+            const plane = FloorPlanWalls.stairUndersidePlane(part);
+            const x = side ? depth : coordinate,
+              y = side ? coordinate : depth;
+            return Math.min(
+              box.z1,
+              Math.max(box.z0, -plane[0] * x - plane[1] * y - plane[3]),
+            );
+          };
+          const polygon = document.createElementNS(svgNamespace, "polygon");
+          polygon.classList.add("facade-stair");
+          polygon.setAttribute(
+            "points",
+            [
+              [start, bottom(start)],
+              [end, bottom(end)],
+              [end, box.z1],
+              [start, box.z1],
+            ]
+              .map(
+                ([coordinate, z]) =>
+                  `${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
               )
-            : NaN),
-      );
-      const terrainStartX = Number(plan.terrainReference.frontStart.x);
-      if (Number.isFinite(terrainStartX) && terrainLength > 0) {
-        const terrainDimensionY = dimensionY + 0.45 * scale;
-        const terrainLine = document.createElementNS(svgNamespace, "line");
-        terrainLine.classList.add("facade-terrain-front");
-        terrainLine.setAttribute(
-          "x1",
-          `${(terrainStartX - viewportOriginX) * scale}`,
-        );
-        terrainLine.setAttribute(
-          "x2",
-          `${(terrainStartX + terrainLength - viewportOriginX) * scale}`,
-        );
-        terrainLine.setAttribute("y1", `${terrainDimensionY}`);
-        terrainLine.setAttribute("y2", `${terrainDimensionY}`);
-        terrainLine.setAttribute(
-          "stroke",
-          getComputedStyle(plan.root)
-            .getPropertyValue("--theme-terrain-boundary")
-            .trim() || "#55724d",
-        );
-        terrainLine.setAttribute("stroke-width", "1.5");
-        svg.append(terrainLine);
+              .join(" "),
+          );
+          polygon.setAttribute("fill", part.colors?.riser || "#c5bba9");
+          polygon.setAttribute("stroke", "#665e52");
+          polygon.setAttribute("stroke-width", "0.75");
+          addFace(depth, [polygon], true);
+        });
+      } catch {
+        /* Invalid stairs are reported during project preparation. */
+      }
+    });
+  },
+
+  renderSlabs(plan, {
+    svgNamespace,
+    side,
+    facadeEdge,
+    min,
+    padding,
+    scale,
+    floorHeight,
+    addFace,
+    facadeFaces,
+  }) {
+    for (const slab of plan.allSlabs ?? []) {
+      const strips = new Map();
+      for (const {
+        depth,
+        start,
+        end,
+      } of FloorPlanFacadeGeometry.slabProjection(
+        slab.parts,
+        side,
+        facadeEdge,
+      )) {
+        if (!strips.has(depth)) strips.set(depth, []);
+        strips.get(depth).push([start, end]);
+      }
+      for (const [depth, spans] of strips) {
+        const merged = [];
+        for (const span of spans.sort((a, b) => a[0] - b[0])) {
+          const previous = merged.at(-1);
+          if (previous && span[0] <= previous[1] + 1e-8)
+            previous[1] = Math.max(previous[1], span[1]);
+          else merged.push([...span]);
+        }
+        for (const [start, end] of merged) {
+          const face = document.createElementNS(svgNamespace, "rect");
+          face.classList.add("facade-slab");
+          face.dataset.id = slab.key;
+          face.setAttribute("x", `${(start - min + padding) * scale}`);
+          face.setAttribute("y", `${(floorHeight - slab.z + padding) * scale}`);
+          face.setAttribute("width", `${(end - start) * scale}`);
+          face.setAttribute("height", `${slab.thickness * scale}`);
+          const slabColor = slab.color
+            ? plan.themeFillColor(slab.color)
+            : "var(--theme-wall-fill)";
+          face.style.stroke = `color-mix(in srgb, ${slabColor} 90%, #000 10%)`;
+          face.style.strokeWidth = "0.8";
+          const title = document.createElementNS(svgNamespace, "title");
+          title.textContent = `Laje: ${slab.label} · espessura ${plan.formatMeters(slab.thickness)} m`;
+          face.append(title);
+          addFace(depth, [face], true);
+          facadeFaces.at(-1).slabZ = slab.z;
+        }
       }
     }
+  },
 
-    const verticalDimension = document.createElementNS(svgNamespace, "line");
-    const verticalDimensionX = frontAligned
-      ? (max - min + padding + dimensionGap) * scale
-      : (rawMin - min + padding - dimensionGap) * scale;
-    const verticalDimensionY0 = (padding - roofRise) * scale;
-    // The vertical cota measures from the highest visible point down to
-    // the facade base, not to the separate horizontal dimension line.
-    const verticalDimensionY1 = (floorHeight + padding) * scale;
-    verticalDimension.setAttribute("x1", `${verticalDimensionX}`);
-    verticalDimension.setAttribute("x2", `${verticalDimensionX}`);
-    verticalDimension.setAttribute("y1", `${verticalDimensionY0}`);
-    verticalDimension.setAttribute("y2", `${verticalDimensionY1}`);
-    verticalDimension.setAttribute("stroke", dimensionStroke);
-    verticalDimension.setAttribute("stroke-width", "1");
-    verticalDimension.setAttribute(
-      "marker-start",
-      `url(#facade-dimension-arrow-${index + 1})`,
-    );
-    verticalDimension.setAttribute(
-      "marker-end",
-      `url(#facade-dimension-arrow-${index + 1})`,
-    );
-    svg.append(verticalDimension);
-
-    const verticalLabel = document.createElementNS(svgNamespace, "text");
-    const verticalLabelX =
-      verticalDimensionX + (frontAligned ? 0.16 : -0.16) * scale;
-    verticalLabel.textContent = `${plan.formatMeters(floorHeight + roofRise)}m`;
-    verticalLabel.setAttribute("x", `${verticalLabelX}`);
-    verticalLabel.setAttribute(
-      "y",
-      `${(verticalDimensionY0 + verticalDimensionY1) / 2}`,
-    );
-    verticalLabel.setAttribute("text-anchor", "middle");
-    verticalLabel.setAttribute("fill", dimensionStroke);
-    verticalLabel.setAttribute("font-size", "8");
-    verticalLabel.setAttribute(
-      "transform",
-      `rotate(-90 ${verticalLabelX} ${(verticalDimensionY0 + verticalDimensionY1) / 2})`,
-    );
-    svg.append(verticalLabel);
-
-    facadeRoofs.forEach((roof) => {
+  renderRoofs(roofs, {
+    plan,
+    svg,
+    svgNamespace,
+    side,
+    facadeEdge,
+    min,
+    padding,
+    scale,
+    floorHeight,
+    roofSurfaces,
+    roofGeometry,
+    roofReachesFacade,
+    roofIsInFrontAtBase,
+    addFace,
+  }) {
+    roofs.forEach((roof) => {
       if (plan.hiddenRoofs?.has(roof.id)) return;
       const geometry = roofGeometry(roof);
       if (!roofReachesFacade(geometry)) return;
@@ -552,355 +248,163 @@ const FloorPlanFacadeElevation = {
         roofFace.append(label);
       }
     });
+  },
 
-    const facadeWalls = [facadeWall];
-    const facadeRoomIds = new Set(
-      projectedRooms.map((room) => String(room.dataset.id || "")),
+  renderDimensions(plan, svg, {
+    svgNamespace,
+    index,
+    facadeMin,
+    facadeMax,
+    min,
+    max,
+    rawMin,
+    padding,
+    scale,
+    floorHeight,
+    facadeDrop,
+    dimensionGap,
+    roofRise,
+    frontAligned,
+    viewportOriginX,
+  }) {
+    const dimensionStroke =
+      getComputedStyle(plan.root).getPropertyValue("--theme-label").trim() ||
+      "#263746";
+    const dimensionY =
+      (floorHeight + padding + facadeDrop + dimensionGap) * scale;
+    const dimensionX0 = (facadeMin - min + padding) * scale;
+    const dimensionX1 = (facadeMax - min + padding) * scale;
+    const horizontalDimension = document.createElementNS(svgNamespace, "line");
+    horizontalDimension.setAttribute("x1", `${dimensionX0}`);
+    horizontalDimension.setAttribute("x2", `${dimensionX1}`);
+    horizontalDimension.setAttribute("y1", `${dimensionY}`);
+    horizontalDimension.setAttribute("y2", `${dimensionY}`);
+    horizontalDimension.setAttribute("stroke", dimensionStroke);
+    horizontalDimension.setAttribute("stroke-width", "1");
+    horizontalDimension.setAttribute(
+      "marker-start",
+      `url(#facade-dimension-arrow-${index + 1})`,
     );
-    const outdoorRoomIds = new Set(
-      [...(plan.roomDefinitions?.entries() ?? [])]
-        .filter(([, room]) => room.type === "outdoor")
-        .map(([id]) => String(id)),
+    horizontalDimension.setAttribute(
+      "marker-end",
+      `url(#facade-dimension-arrow-${index + 1})`,
     );
-    const outdoorSideEdges = side
-      ? [...outdoorRoomIds].flatMap((id) => {
-          try {
-            const room = plan.getRoomGeometry(id);
-            return [room.x0(), room.x1()];
-          } catch {
-            return [];
-          }
-        })
-      : [];
-    const facadeOpenings = FloorPlanOpenings.rendered(plan).filter(
-      (opening) =>
-        (opening.to === "exterior" ||
-          outdoorRoomIds.has(String(opening.to || "").split(".")[0])) &&
-        (opening.diagonal || facadeWalls.includes(opening.wall)) &&
-        facadeRoomIds.has(String(opening.roomId || "")),
-    );
-    const facadeItems = plan.allItems.length
-      ? plan.allItems
-      : plan.itemElements;
-    const itemValue = (item, property) =>
-      typeof item[property] === "function" ? item[property]() : item[property];
-    facadeItems
-      .filter((item) =>
-        FloorPlanVisibilityControls.itemFloorVisible(
-          plan,
-          item.floorId ?? item.dataset?.floorId,
-        ),
-      )
-      .filter(
-        (item) =>
-          item.type === "post" ||
-          (item.classList
-            ? item.classList.contains("railing")
-            : String(item.classes || "")
-                .split(/\s+/)
-                .includes("railing")),
-      )
-      .filter((item) => {
-        const itemX = itemValue(item, "x");
-        const itemY = itemValue(item, "y");
-        const itemW = itemValue(item, "w");
-        const itemL = itemValue(item, "l");
-        const near = side ? itemX : itemY;
-        const far = side ? itemX + itemW : itemY + itemL;
-        const atEdge = side
-          ? near <= edge + 0.1 && far >= edge - 0.1
-          : facadeEdge === "min"
-            ? near <= edge + 0.1
-            : far >= edge - 0.1;
-        const atOutdoorEdge =
-          side &&
-          outdoorSideEdges.some(
-            (outdoorEdge) =>
-              near <= outdoorEdge + 0.1 && far >= outdoorEdge - 0.1,
-          );
-        const parallel = side ? itemL >= itemW : itemW >= itemL;
-        return (atEdge || atOutdoorEdge) && parallel;
-      })
-      .forEach((item) => {
-        const itemStart = side ? itemValue(item, "y") : itemValue(item, "x");
-        const itemEnd =
-          itemStart + (side ? itemValue(item, "l") : itemValue(item, "w"));
-        if (item.type === "post") {
-          const post = document.createElementNS(svgNamespace, "rect");
-          const z0 = itemValue(item, "z0");
-          const height = itemValue(item, "h");
-          post.setAttribute("x", `${(itemStart - min + padding) * scale}`);
-          post.setAttribute(
-            "y",
-            `${(floorHeight - z0 - height + padding) * scale}`,
-          );
-          post.setAttribute("width", `${(itemEnd - itemStart) * scale}`);
-          post.setAttribute("height", `${height * scale}`);
-          post.setAttribute("fill", plan.themeFillColor(item.color ?? "item"));
-          post.classList.add("facade-post");
-          post.dataset.id = item.dataset?.id || item.id || "";
-          const near = side ? itemValue(item, "x") : itemValue(item, "y");
-          const far =
-            near + (side ? itemValue(item, "w") : itemValue(item, "l"));
-          addFace(facadeEdge === "min" ? near : far, [post]);
-          return;
-        }
-        const cuts = facadeOpenings
-          .filter((opening) => opening.type === "opening")
-          .map((opening) => {
-            const start = side ? opening.y : opening.x;
-            return [start, start + Number(opening.w ?? 0)];
-          })
-          .filter(
-            ([start, end]) =>
-              Number.isFinite(start) &&
-              Number.isFinite(end) &&
-              start < itemEnd &&
-              end > itemStart,
-          )
-          .sort(([first], [second]) => first - second);
-        const fragmentEnds = [
-          itemStart,
-          ...cuts.flatMap(([start, end]) => [
-            Math.max(itemStart, start),
-            Math.min(itemEnd, end),
-          ]),
-          itemEnd,
-        ];
-        const z0 = itemValue(item, "z0");
-        const height = itemValue(item, "h");
-        for (
-          let fragmentIndex = 0;
-          fragmentIndex < fragmentEnds.length - 1;
-          fragmentIndex += 2
-        ) {
-          const start = fragmentEnds[fragmentIndex];
-          const end = fragmentEnds[fragmentIndex + 1];
-          if (end - start <= 0.01) continue;
-          const railing = document.createElementNS(svgNamespace, "g");
-          const x0 = (start - min + padding) * scale;
-          const run = (end - start) * scale;
-          const top = (floorHeight - z0 - height + padding) * scale;
-          const railThickness = Math.min(0.055, height * 0.08) * scale;
-          const color = plan.themeFillColor(item.color ?? "#ffffff");
-          const addBoard = (x, y, width, boardHeight, className) => {
-            const board = document.createElementNS(svgNamespace, "rect");
-            board.setAttribute("x", `${x}`);
-            board.setAttribute("y", `${y}`);
-            board.setAttribute("width", `${width}`);
-            board.setAttribute("height", `${boardHeight}`);
-            board.setAttribute("fill", color);
-            board.classList.add("facade-railing", className);
-            railing.append(board);
-          };
-          addBoard(x0, top, run, railThickness, "facade-railing-top");
-          addBoard(
-            x0,
-            top + height * scale - railThickness,
-            run,
-            railThickness,
-            "facade-railing-bottom",
-          );
-          const postWidth = Math.max(1, 0.045 * scale);
-          const count = Math.max(2, Math.floor((end - start) / 0.16));
-          const postHeight = Math.max(0, height * scale - railThickness * 2);
-          for (let index = 0; index < count; index++) {
-            const postX = x0 + ((index + 0.5) * run) / count - postWidth / 2;
-            addBoard(
-              postX,
-              top + railThickness,
-              postWidth,
-              postHeight,
-              "facade-railing-post",
-            );
-          }
-          railing.dataset.id = item.dataset?.id || item.id || "";
-          const near = side ? itemValue(item, "x") : itemValue(item, "y");
-          const far =
-            near + (side ? itemValue(item, "w") : itemValue(item, "l"));
-          addFace(facadeEdge === "min" ? near : far, [railing]);
-        }
-      });
+    svg.append(horizontalDimension);
 
-    (plan.allPaths ?? [])
-      .filter(
-        (path) =>
-          path.type === "fence" &&
-          FloorPlanVisibilityControls.pathVisible(plan, path) &&
-          path.centerline?.length === 2,
-      )
-      .forEach((path) => {
-        const [first, last] = path.centerline;
-        const dx = last[0] - first[0];
-        const dy = last[1] - first[1];
-        const alongSide = Math.abs(dy) >= Math.abs(dx);
-        if (alongSide !== side) return;
-        const pathDepth = side
-          ? (first[0] + last[0]) / 2
-          : (first[1] + last[1]) / 2;
-        const start = Math.max(
-          facadeMin,
-          side ? Math.min(first[1], last[1]) : Math.min(first[0], last[0]),
-        );
-        const end = Math.min(
-          facadeMax,
-          side ? Math.max(first[1], last[1]) : Math.max(first[0], last[0]),
-        );
-        const span = end - start;
-        const height = Number(path.height);
-        if (span <= 0.01 || height <= 0) return;
-        const zAt = (coordinate) => {
-          const t =
-            (coordinate - (side ? first[1] : first[0])) / (side ? dy : dx);
-          if (path.followsTerrain) {
-            const x = first[0] + dx * t;
-            const y = first[1] + dy * t;
-            return terrainElevationAt(x, y) ?? 0;
-          }
-          return (
-            Number(first[2] ?? 0) +
-            (Number(last[2] ?? first[2] ?? 0) - Number(first[2] ?? 0)) * t
-          );
-        };
-        const xAt = (coordinate) => (coordinate - min + padding) * scale;
-        const yAt = (z) => (floorHeight - z + padding) * scale;
-        const color = path.color || "#755d42";
-        const group = document.createElementNS(svgNamespace, "g");
-        const railThickness = Math.min(0.08, height * 0.09) * scale;
-        const postReveal = Math.min(0.16, height * 0.14);
-        const addRailLine = (elevation) => {
-          const rail = document.createElementNS(svgNamespace, "polyline");
-          const points = Array.from(
-            { length: Math.max(2, Math.ceil(span / 0.16)) + 1 },
-            (_, index) => {
-              const coordinate =
-                start + (span * index) / Math.max(2, Math.ceil(span / 0.16));
-              return `${xAt(coordinate)},${yAt(zAt(coordinate) + elevation)}`;
-            },
-          );
-          rail.setAttribute("points", points.join(" "));
-          rail.setAttribute("stroke", color);
-          rail.setAttribute("stroke-width", `${railThickness}`);
-          rail.setAttribute("stroke-linecap", "square");
-          rail.setAttribute("stroke-linejoin", "round");
-          rail.setAttribute("fill", "none");
-          rail.classList.add("facade-fence-rail");
-          group.append(rail);
-        };
-        addRailLine(railThickness / scale / 2);
-        addRailLine(height - postReveal - railThickness / scale / 2);
-        const count = Math.max(2, Math.floor(span / 0.16));
-        const postWidth = Math.max(1, 0.045 * scale);
-        for (let index = 0; index < count; index++) {
-          const coordinate = start + ((index + 0.5) * span) / count;
-          const post = document.createElementNS(svgNamespace, "rect");
-          post.setAttribute("x", `${xAt(coordinate) - postWidth / 2}`);
-          post.setAttribute("y", `${yAt(zAt(coordinate) + height)}`);
-          post.setAttribute("width", `${postWidth}`);
-          post.setAttribute("height", `${height * scale}`);
-          post.setAttribute("fill", color);
-          post.classList.add("facade-fence-post");
-          group.append(post);
-        }
-        group.dataset.id = path.id;
-        addFace(pathDepth, [group]);
-      });
+    const horizontalLabel = document.createElementNS(svgNamespace, "text");
+    horizontalLabel.textContent = `${plan.formatMeters(facadeMax - facadeMin)}m`;
+    horizontalLabel.setAttribute("x", `${(dimensionX0 + dimensionX1) / 2}`);
+    horizontalLabel.setAttribute("y", `${dimensionY - 0.08 * scale}`);
+    horizontalLabel.setAttribute("text-anchor", "middle");
+    horizontalLabel.setAttribute("fill", dimensionStroke);
+    horizontalLabel.setAttribute("font-size", "8");
+    svg.append(horizontalLabel);
 
-    const appendWallOutline = (polygons, className, id, wallColor) => {
-      const edges = FloorPlanWallGeometry.elevationOutline(polygons);
-      const outline = document.createElementNS(svgNamespace, "path");
-      outline.setAttribute(
-        "d",
-        edges
-          .map(
-            ([coordinate, z], i) =>
-              `${i % 2 ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
-          )
-          .join(" "),
+    if (frontAligned && plan.terrainReference) {
+      const terrain = plan.currentConfig?.terrain;
+      const boundary = terrain?.boundary_order ?? [];
+      const [fromId, toId] = boundary;
+      const from = terrain?.corners?.[fromId];
+      const to = terrain?.corners?.[toId];
+      const frontSegment = terrain?.segments?.find(
+        (segment) => segment.from === fromId && segment.to === toId,
       );
-      outline.classList.add(className);
-      outline.dataset.id = id || "";
-      outline.style.fill = "none";
-      const baseColor = wallColor || "var(--theme-wall-fill)";
-      outline.style.stroke = `color-mix(in srgb, ${baseColor} 90%, #000 10%)`;
-      outline.style.strokeWidth = "0.8";
-      svg.append(outline);
-      return outline;
-    };
-
-    const roomSection = (
-      room,
-      geometry,
-      compoundPart,
-      start,
-      end,
-      base,
-      top,
-    ) => {
-      const roomId = String(room.dataset.id || "");
-      const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
-        candidate.sourceSides?.some(
-          (source) =>
-            source.roomId === roomId &&
-            source.side === facadeWall &&
-            (compoundPart ? source.partId === geometry.id : !source.partId),
-        ),
-      );
-      const polygons = wall?.solids
-        ? FloorPlanWallGeometry.projectWallSolids(wall.solids, side)
-        : [
-            [
-              [start, base],
-              [end, base],
-              [end, top],
-              [start, top],
-            ],
-          ];
-      const path = polygons
-        .map(
-          (polygon) =>
-            `${polygon
-              .map(
-                ([coordinate, z], i) =>
-                  `${i ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
+      const terrainLength = Number(
+        frontSegment?.distance ??
+          (from && to
+            ? Math.hypot(
+                Number(to.easting) - Number(from.easting),
+                Number(to.northing) - Number(from.northing),
               )
-              .join(" ")} Z`,
-        )
-        .join(" ");
-      return {
-        path,
-        polygons,
-        wallColor: wall?.color ? plan.themeFillColor(wall.color) : undefined,
-      };
-    };
-
-    const roofBehindRoom = (room) => {
-      const [roomStart, roomEnd] = roomFacadeSpan(room);
-      const roomDepth = roomFacadeDepth(room);
-      return facadeRoofs.some((roof) => {
-        if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return false;
-        const geometry = roofGeometry(roof);
-        if (!geometry || !roofReachesFacade(geometry)) return false;
-        const [roofStart, roofEnd] = roofFacadeSpan(geometry);
-        const overlapsAxis =
-          Math.min(roomEnd, roofEnd) - Math.max(roomStart, roofStart) > 0.001;
-        return (
-          overlapsAxis &&
-          FloorPlanFacadeGeometry.isStrictlyInFront(
-            roomDepth,
-            roofFacadeDepth(geometry),
-            facadeEdge,
-          )
+            : NaN),
+      );
+      const terrainStartX = Number(plan.terrainReference.frontStart.x);
+      if (Number.isFinite(terrainStartX) && terrainLength > 0) {
+        const terrainDimensionY = dimensionY + 0.45 * scale;
+        const terrainLine = document.createElementNS(svgNamespace, "line");
+        terrainLine.classList.add("facade-terrain-front");
+        terrainLine.setAttribute(
+          "x1",
+          `${(terrainStartX - viewportOriginX) * scale}`,
         );
-      });
-    };
+        terrainLine.setAttribute(
+          "x2",
+          `${(terrainStartX + terrainLength - viewportOriginX) * scale}`,
+        );
+        terrainLine.setAttribute("y1", `${terrainDimensionY}`);
+        terrainLine.setAttribute("y2", `${terrainDimensionY}`);
+        terrainLine.setAttribute(
+          "stroke",
+          getComputedStyle(plan.root)
+            .getPropertyValue("--theme-terrain-boundary")
+            .trim() || "#55724d",
+        );
+        terrainLine.setAttribute("stroke-width", "1.5");
+        svg.append(terrainLine);
+      }
+    }
 
+    const verticalDimension = document.createElementNS(svgNamespace, "line");
+    const verticalDimensionX = frontAligned
+      ? (max - min + padding + dimensionGap) * scale
+      : (rawMin - min + padding - dimensionGap) * scale;
+    const verticalDimensionY0 = (padding - roofRise) * scale;
+    const verticalDimensionY1 = (floorHeight + padding) * scale;
+    verticalDimension.setAttribute("x1", `${verticalDimensionX}`);
+    verticalDimension.setAttribute("x2", `${verticalDimensionX}`);
+    verticalDimension.setAttribute("y1", `${verticalDimensionY0}`);
+    verticalDimension.setAttribute("y2", `${verticalDimensionY1}`);
+    verticalDimension.setAttribute("stroke", dimensionStroke);
+    verticalDimension.setAttribute("stroke-width", "1");
+    verticalDimension.setAttribute(
+      "marker-start",
+      `url(#facade-dimension-arrow-${index + 1})`,
+    );
+    verticalDimension.setAttribute(
+      "marker-end",
+      `url(#facade-dimension-arrow-${index + 1})`,
+    );
+    svg.append(verticalDimension);
+
+    const verticalLabel = document.createElementNS(svgNamespace, "text");
+    const verticalLabelX =
+      verticalDimensionX + (frontAligned ? 0.16 : -0.16) * scale;
+    verticalLabel.textContent = `${plan.formatMeters(floorHeight + roofRise)}m`;
+    verticalLabel.setAttribute("x", `${verticalLabelX}`);
+    verticalLabel.setAttribute(
+      "y",
+      `${(verticalDimensionY0 + verticalDimensionY1) / 2}`,
+    );
+    verticalLabel.setAttribute("text-anchor", "middle");
+    verticalLabel.setAttribute("fill", dimensionStroke);
+    verticalLabel.setAttribute("font-size", "8");
+    verticalLabel.setAttribute(
+      "transform",
+      `rotate(-90 ${verticalLabelX} ${(verticalDimensionY0 + verticalDimensionY1) / 2})`,
+    );
+    svg.append(verticalLabel);
+  },
+
+  renderRoomSurfaces(surfaceRooms, {
+    plan,
+    svg,
+    svgNamespace,
+    side,
+    min,
+    padding,
+    scale,
+    floorHeight,
+    facadeEdge,
+    roomsCoveredByCloserRoom,
+    definitionForRoom,
+    roofBehindRoom,
+    roomSection,
+    roomFacadeDepth,
+    appendWallOutline,
+    addFace,
+  }) {
     surfaceRooms.forEach(({ room, geometry, compoundPart }) => {
-      if (
-        window.FloorPlanBayWindow?.isBay(
-          plan.roomDefinitions.get(room.dataset.id),
-        )
-      )
+      if (window.FloorPlanBayWindow?.isBay(definitionForRoom(room.dataset.id)))
         return;
       if (!roofBehindRoom(room)) return;
       const start = compoundPart
@@ -929,18 +433,13 @@ const FloorPlanFacadeElevation = {
     });
 
     surfaceRooms.forEach(({ room, geometry, compoundPart }) => {
-      if (
-        window.FloorPlanBayWindow?.isBay(
-          plan.roomDefinitions.get(room.dataset.id),
-        )
-      )
+      if (window.FloorPlanBayWindow?.isBay(definitionForRoom(room.dataset.id)))
         return;
       if (
         !compoundPart &&
         roomsCoveredByCloserRoom.has(String(room.dataset.id || ""))
-      ) {
+      )
         return;
-      }
       const start = compoundPart
         ? side
           ? geometry.y
@@ -1019,7 +518,26 @@ const FloorPlanFacadeElevation = {
         roomFace.append(label);
       }
     });
+  },
 
+  renderIndependentWalls(plan, {
+    facadeWall,
+    side,
+    facadeEdge,
+    edge,
+    facadeDepth,
+    explicitDepth,
+    terrainOffset,
+    svgNamespace,
+    min,
+    padding,
+    scale,
+    floorHeight,
+    svg,
+    appendWallOutline,
+    addFace,
+    facadeFaces,
+  }) {
     const projectedIndependentWalls = [];
     // An open near side can expose the opposite wall, as in the garage.
     // Include those real walls and let the normal depth masks hide covered areas.
@@ -1050,7 +568,7 @@ const FloorPlanFacadeElevation = {
             : depth >= edge - facadeDepth;
         // Recessed upper walls can remain visible above nearer rooms.
         // Only an explicit depth should omit them; visibility masks handle occlusion.
-        if (facade.depth !== undefined && !inFacadeDepth) return;
+        if (explicitDepth && !inFacadeDepth) return;
         projectedIndependentWalls.push({ wall, segmentIndex, depth });
       });
     });
@@ -1114,7 +632,21 @@ const FloorPlanFacadeElevation = {
       addFace(depth, [face, outline], true);
       if (wall.base === "terrain") facadeFaces.at(-1).foundationTop = wall.topZ;
     });
+  },
 
+  renderOpenings(facadeOpenings, {
+    plan,
+    side,
+    direction,
+    svgNamespace,
+    index,
+    svg,
+    min,
+    padding,
+    scale,
+    floorHeight,
+    addFace,
+  }) {
     facadeOpenings.forEach((opening) => {
       let envelope = opening.components ? opening.void : opening;
       if (opening.diagonal) {
@@ -1482,102 +1014,779 @@ const FloorPlanFacadeElevation = {
         }
       }
     });
+  },
 
-    // Stairs are architectural solids independent of room walls.
-    stairs.forEach((part) => {
-      try {
-        const flight = String(part.classes ?? "")
-          .split(/\s+/)
-          .includes("stair-flight");
-        const boxes = flight ? FloorPlanGeometry.stairBoxes(part) : [part];
-        boxes.forEach((box) => {
-          if (!(box.h > 0)) return;
-          const start = side ? box.y : box.x;
-          const end = start + (side ? box.l : box.w);
-          const depth = side
-            ? box.x + (facadeEdge === "min" ? 0 : box.w)
-            : box.y + (facadeEdge === "min" ? 0 : box.l);
-          const bottom = (coordinate) => {
-            if (!flight || part.type === "solid-flared") return box.z0;
-            const plane = FloorPlanWalls.stairUndersidePlane(part);
-            const x = side ? depth : coordinate,
-              y = side ? coordinate : depth;
-            return Math.min(
-              box.z1,
-              Math.max(box.z0, -plane[0] * x - plane[1] * y - plane[3]),
-            );
-          };
-          const polygon = document.createElementNS(svgNamespace, "polygon");
-          polygon.classList.add("facade-stair");
-          polygon.setAttribute(
-            "points",
-            [
-              [start, bottom(start)],
-              [end, bottom(end)],
-              [end, box.z1],
-              [start, box.z1],
-            ]
-              .map(
-                ([coordinate, z]) =>
-                  `${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
-              )
-              .join(" "),
-          );
-          polygon.setAttribute("fill", part.colors?.riser || "#c5bba9");
-          polygon.setAttribute("stroke", "#665e52");
-          polygon.setAttribute("stroke-width", "0.75");
-          addFace(depth, [polygon], true);
-        });
-      } catch {
-        /* Invalid stairs are reported during project preparation. */
-      }
+  render(plan, facade, index, context) {
+    const { svgNamespace, scale, stairs, rooms, floorHeight, roofSurfaces } =
+      context;
+
+    const direction = facade.direction || "front";
+    const side = ["left", "right"].includes(direction);
+    const facadeWall =
+      direction === "front"
+        ? "front"
+        : direction === "rear"
+          ? "rear"
+          : direction === "left"
+            ? "left"
+            : "right";
+    const facadeEdge =
+      direction === "front" || direction === "left" ? "min" : "max";
+    const edge = FloorPlanFacadeGeometry.facadeDatumEdge(
+      rooms,
+      side ? "x" : "y",
+      facadeEdge,
+      (roomId) => plan.roomDefinitions?.get(roomId),
+    );
+    const facadeDepth = Number(facade.depth ?? (side ? Infinity : 3));
+    const projectedRooms = FloorPlanFacadeGeometry.roomsWithinFacade(rooms, {
+      side,
+      facadeEdge,
+      edge,
+      depth: facadeDepth,
+      explicitDepth: facade.depth !== undefined,
+      facadeWall,
+      definitionForRoom: (roomId) => plan.roomDefinitions?.get(roomId),
+      isBay: (definition) =>
+        window.FloorPlanBayWindow?.isBay(definition) ?? false,
     });
-
-    // Project each concrete strip at its own depth so walls and roofs can
-    // conceal it without filling the open space beneath the slab.
-    for (const slab of plan.allSlabs ?? []) {
-      const strips = new Map();
-      for (const {
-        depth,
-        start,
-        end,
-      } of FloorPlanFacadeGeometry.slabProjection(
-        slab.parts,
+    const surfaceRooms = FloorPlanFacadeGeometry.surfaceRooms(
+      projectedRooms,
+      facadeWall,
+      (roomId) => plan.roomDefinitions?.get(roomId),
+      (walls) => plan.normalizeWalls(walls),
+    );
+    const roomFacadeDepth = (room) =>
+      FloorPlanFacadeGeometry.roomDepthCoordinate(room, side, facadeEdge);
+    const roomFacadeSpan = (room) =>
+      FloorPlanFacadeGeometry.roomSpanCoordinates(room, side);
+    const roofFacadeDepth = (geometry) =>
+      FloorPlanFacadeGeometry.roofBaseDepthCoordinate(
+        geometry,
         side,
         facadeEdge,
-      )) {
-        if (!strips.has(depth)) strips.set(depth, []);
-        strips.get(depth).push([start, end]);
-      }
-      for (const [depth, spans] of strips) {
-        const merged = [];
-        for (const span of spans.sort((a, b) => a[0] - b[0])) {
-          const previous = merged.at(-1);
-          if (previous && span[0] <= previous[1] + 1e-8)
-            previous[1] = Math.max(previous[1], span[1]);
-          else merged.push([...span]);
+      );
+    const roofFacadeSpan = (geometry) =>
+      FloorPlanFacadeGeometry.roofBaseSpanCoordinates(geometry, side);
+    const roofReachesFacade = (geometry) =>
+      FloorPlanFacadeGeometry.roofReachesFacade(geometry, {
+        side,
+        facadeEdge,
+        edge,
+        depth: facadeDepth,
+        explicitDepth: facade.depth !== undefined,
+        surfaceRooms,
+        rooms,
+      });
+    const roomDepthOrder = FloorPlanFacadeGeometry.orderRoomSurfaces(
+      projectedRooms,
+      surfaceRooms,
+      roomFacadeDepth,
+      facadeEdge,
+    );
+    const roomsCoveredByCloserRoom =
+      FloorPlanFacadeGeometry.coveredRoomIds(
+        surfaceRooms,
+        roomFacadeSpan,
+        roomFacadeDepth,
+        facadeEdge,
+      );
+    const coordinates = FloorPlanFacadeGeometry.projectionCoordinates(
+      projectedRooms,
+      stairs,
+      side,
+    );
+    if (coordinates.length === 0) return;
+    const facadeMin = Math.min(...coordinates);
+    const facadeMax = Math.max(...coordinates);
+    const roofGeometry = (roof) => {
+      if (roof.type === "bay-hipped") {
+        try {
+          return FloorPlanBayWindow.roofGeometry(plan, roof);
+        } catch {
+          return null;
         }
-        for (const [start, end] of merged) {
-          const face = document.createElementNS(svgNamespace, "rect");
-          face.classList.add("facade-slab");
-          face.dataset.id = slab.key;
-          face.setAttribute("x", `${(start - min + padding) * scale}`);
-          face.setAttribute("y", `${(floorHeight - slab.z + padding) * scale}`);
-          face.setAttribute("width", `${(end - start) * scale}`);
-          face.setAttribute("height", `${slab.thickness * scale}`);
-          const slabColor = slab.color
-            ? plan.themeFillColor(slab.color)
-            : "var(--theme-wall-fill)";
-          face.style.stroke = `color-mix(in srgb, ${slabColor} 90%, #000 10%)`;
-          face.style.strokeWidth = "0.8";
-          const title = document.createElementNS(svgNamespace, "title");
-          title.textContent = `Laje: ${slab.label} · espessura ${plan.formatMeters(slab.thickness)} m`;
-          face.append(title);
-          addFace(depth, [face], true);
-          facadeFaces.at(-1).slabZ = slab.z;
+      }
+      if (roof.type === "shed") {
+        try {
+          return FloorPlanRoofs.shedGeometry(plan, roof);
+        } catch {
+          return null;
         }
       }
+      let base;
+      let floor;
+      try {
+        const baseDefinition = roof.base ?? roof;
+        floor = FloorPlanRoofs.floorForRoof(plan, roof, baseDefinition);
+        base = FloorPlanRoofs.resolveBase(plan, baseDefinition, floor);
+      } catch {
+        return null;
+      }
+      if (!base || !["longitudinal", "transverse"].includes(roof.orientation)) {
+        return null;
+      }
+      const baseZ1 = FloorPlanRoofGeometry.baseCeilingZ(plan, base, 0, floor);
+      return {
+        ...FloorPlanRoofGeometry.gableGeometry(plan, roof, {
+          base,
+          floor,
+          z0: roof.z0 !== undefined ? plan.resolve(roof.z0) : baseZ1,
+        }),
+        baseZ1,
+      };
+    };
+    const roofs = plan.allRoofs ?? [];
+    const facadeRoofs = FloorPlanFacadeGeometry.orderRoofsByDepth(
+      roofs,
+      roofGeometry,
+      side,
+      facadeEdge,
+    );
+    const roofIsInFrontAtBase = (geometry) =>
+      FloorPlanFacadeGeometry.roofIsInFrontAtBase(geometry, rooms, {
+        facadeWall,
+        facadeEdge,
+        roomFacadeSpan,
+        roomFacadeDepth,
+        roofFacadeSpan,
+        roofFacadeDepth,
+      });
+    // Paint complete faces back to front, keeping outlines and labels with
+    // their surface. Transparent theme colors need an opaque backing first.
+    const facadeFaces = [];
+    const addFace = (depth, elements, opaque = false) => {
+      const group = document.createElementNS(svgNamespace, "g");
+      if (opaque && elements[0]) {
+        const backing = elements[0].cloneNode(false);
+        backing.removeAttribute("class");
+        backing.style.fill =
+          getComputedStyle(plan.root)
+            .getPropertyValue("--theme-wall-fill")
+            .trim() || "#f7f7f4";
+        backing.style.fillOpacity = "1";
+        backing.style.stroke = "none";
+        group.append(backing);
+      }
+      elements.forEach((element) => {
+        group.append(element);
+      });
+      facadeFaces.push({
+        depth,
+        group,
+        occluder: opaque ? elements[0] : null,
+      });
+      return group;
+    };
+
+    facadeRoofs.forEach((roof) => {
+      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return;
+      const longitudinal = roof.orientation === "longitudinal";
+      const isVisible = longitudinal ? !side : side;
+      if (!isVisible && roof.type === "gable") return;
+      const geometry = roofGeometry(roof);
+      if (!roofReachesFacade(geometry)) return;
+      const span = side
+        ? [geometry.y0, geometry.y1]
+        : [geometry.x0, geometry.x1];
+      coordinates.push(...span);
+    });
+    const buildingOffsetY =
+      Number.parseFloat(
+        getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
+      ) || 0;
+    const terrainBounds = side ? plan.terrainReference?.bounds : null;
+    const terrainStart = terrainBounds
+      ? terrainBounds.y0 - buildingOffsetY
+      : facadeMin;
+    const terrainEnd = terrainBounds
+      ? terrainBounds.y1 - buildingOffsetY
+      : facadeMax;
+    const padding = 0.5;
+    const viewportOriginX = Number(plan.viewport?.origin?.[0] ?? 0);
+    const buildingOffsetX =
+      Number.parseFloat(
+        getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
+      ) || 0;
+    const {
+      rawMin,
+      max,
+      width,
+      configuredWidth,
+      viewportWidth,
+      frontAligned,
+      terrainFrontAligned,
+      min,
+    } = FloorPlanFacadeGeometry.viewportFrame({
+      coordinates,
+      direction,
+      configuredWidth: plan.viewport?.size?.[0],
+      padding,
+      viewportOriginX,
+      buildingOffsetX,
+    });
+    const roofTop = FloorPlanFacadeGeometry.highestVisibleRoofElevation(
+      facadeRoofs,
+      roofGeometry,
+      roofReachesFacade,
+      (thickness) => Number(plan.resolve(thickness)),
+    );
+    const roofDrop = FloorPlanFacadeGeometry.visibleRoofElevationDrop(
+      facadeRoofs,
+      side,
+      roofGeometry,
+      roofReachesFacade,
+    );
+    const terrainElevationAt = (x, y) =>
+      FloorPlanTerrainGeometry.elevationAt(
+        plan.terrainReference,
+        x + buildingOffsetX,
+        y + buildingOffsetY,
+      );
+    const { points: terrainPoints, drop: terrainDrop } =
+      FloorPlanFacadeGeometry.terrainProfile({
+        side,
+        edge,
+        start: terrainStart,
+        end: terrainEnd,
+        buildingOffsetX,
+        buildingOffsetY,
+        facadeMin,
+        facadeMax,
+        sectionBreaks: (axis, fixed) =>
+          FloorPlanTerrainGeometry.sectionBreaks(
+            plan.terrainReference,
+            axis,
+            fixed,
+          ),
+        elevationAt: (x, y) => terrainElevationAt(x, y),
+      });
+    const viewWidth = viewportWidth * scale;
+    const dimensionGap = 0.35;
+    const { roofRise, facadeDrop, viewY, viewHeight } =
+      FloorPlanFacadeGeometry.verticalFrame({
+        floorHeight,
+        roofTop,
+        roofDrop,
+        terrainDrop,
+        slabs: plan.allSlabs ?? [],
+        rooms: projectedRooms,
+        stairs,
+        padding,
+        dimensionGap,
+        scale,
+      });
+    const svg = document.createElementNS(svgNamespace, "svg");
+    svg.classList.add("facade-view");
+    svg.setAttribute("width", `${viewWidth}`);
+    svg.style.width =
+      viewportWidth > configuredWidth ? "100%" : `${viewWidth}px`;
+    svg.setAttribute("height", `${viewHeight}`);
+    svg.setAttribute("viewBox", `0 ${viewY} ${viewWidth} ${viewHeight}`);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", facade.label || `Fachada ${index + 1}`);
+
+    const defs = document.createElementNS(svgNamespace, "defs");
+    const pattern = document.createElementNS(svgNamespace, "pattern");
+    pattern.setAttribute("id", `facade-grid-${index + 1}`);
+    if (frontAligned) {
+      pattern.setAttribute("x", `${-viewportOriginX * scale}`);
     }
+    pattern.setAttribute("width", `${scale / 2}`);
+    pattern.setAttribute("height", `${scale / 2}`);
+    pattern.setAttribute("patternUnits", "userSpaceOnUse");
+    const gridPath = document.createElementNS(svgNamespace, "path");
+    gridPath.setAttribute("d", `M ${scale / 2} 0 L 0 0 0 ${scale / 2}`);
+    gridPath.setAttribute(
+      "stroke",
+      getComputedStyle(plan.root).getPropertyValue("--theme-grid").trim() ||
+        "rgba(0, 0, 0, 0.08)",
+    );
+    gridPath.setAttribute("stroke-width", "1");
+    gridPath.setAttribute("fill", "none");
+    pattern.append(gridPath);
+    defs.append(pattern);
+    const dimensionMarker = document.createElementNS(svgNamespace, "marker");
+    dimensionMarker.setAttribute("id", `facade-dimension-arrow-${index + 1}`);
+    dimensionMarker.setAttribute("markerWidth", "6");
+    dimensionMarker.setAttribute("markerHeight", "6");
+    dimensionMarker.setAttribute("refX", "3");
+    dimensionMarker.setAttribute("refY", "3");
+    dimensionMarker.setAttribute("orient", "auto-start-reverse");
+    dimensionMarker.setAttribute("markerUnits", "userSpaceOnUse");
+    const dimensionArrow = document.createElementNS(svgNamespace, "path");
+    dimensionArrow.setAttribute("d", "M 0 0 L 6 3 L 0 6 z");
+    dimensionArrow.setAttribute(
+      "fill",
+      getComputedStyle(plan.root).getPropertyValue("--theme-label").trim() ||
+        "#263746",
+    );
+    dimensionMarker.append(dimensionArrow);
+    defs.append(dimensionMarker);
+    svg.append(defs);
+    const grid = document.createElementNS(svgNamespace, "rect");
+    grid.setAttribute("x", "0");
+    grid.setAttribute("y", `${viewY}`);
+    grid.setAttribute("width", `${viewWidth}`);
+    grid.setAttribute("height", `${viewHeight}`);
+    grid.setAttribute("fill", `url(#facade-grid-${index + 1})`);
+    grid.classList.add("facade-grid");
+    svg.append(grid);
+
+    this.renderDimensions(plan, svg, {
+      svgNamespace,
+      index,
+      facadeMin,
+      facadeMax,
+      min,
+      max,
+      rawMin,
+      padding,
+      scale,
+      floorHeight,
+      facadeDrop,
+      dimensionGap,
+      roofRise,
+      frontAligned,
+      viewportOriginX,
+    });
+
+    this.renderRoofs(facadeRoofs, {
+      plan,
+      svg,
+      svgNamespace,
+      side,
+      facadeEdge,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      roofSurfaces,
+      roofGeometry,
+      roofReachesFacade,
+      roofIsInFrontAtBase,
+      addFace,
+    });
+
+    const facadeWalls = [facadeWall];
+    const facadeRoomIds = new Set(
+      projectedRooms.map((room) => String(room.dataset.id || "")),
+    );
+    const outdoorRoomIds = new Set(
+      [...(plan.roomDefinitions?.entries() ?? [])]
+        .filter(([, room]) => room.type === "outdoor")
+        .map(([id]) => String(id)),
+    );
+    const outdoorSideEdges = side
+      ? [...outdoorRoomIds].flatMap((id) => {
+          try {
+            const room = plan.getRoomGeometry(id);
+            return [room.x0(), room.x1()];
+          } catch {
+            return [];
+          }
+        })
+      : [];
+    const facadeOpenings = FloorPlanOpenings.rendered(plan).filter(
+      (opening) =>
+        (opening.to === "exterior" ||
+          outdoorRoomIds.has(String(opening.to || "").split(".")[0])) &&
+        (opening.diagonal || facadeWalls.includes(opening.wall)) &&
+        facadeRoomIds.has(String(opening.roomId || "")),
+    );
+    const facadeItems = plan.allItems.length
+      ? plan.allItems
+      : plan.itemElements;
+    const itemValue = (item, property) =>
+      typeof item[property] === "function" ? item[property]() : item[property];
+    facadeItems
+      .filter((item) =>
+        FloorPlanVisibilityControls.itemFloorVisible(
+          plan,
+          item.floorId ?? item.dataset?.floorId,
+        ),
+      )
+      .filter(
+        (item) =>
+          item.type === "post" ||
+          (item.classList
+            ? item.classList.contains("railing")
+            : String(item.classes || "")
+                .split(/\s+/)
+                .includes("railing")),
+      )
+      .filter((item) => {
+        const itemX = itemValue(item, "x");
+        const itemY = itemValue(item, "y");
+        const itemW = itemValue(item, "w");
+        const itemL = itemValue(item, "l");
+        const near = side ? itemX : itemY;
+        const far = side ? itemX + itemW : itemY + itemL;
+        const atEdge = side
+          ? near <= edge + 0.1 && far >= edge - 0.1
+          : facadeEdge === "min"
+            ? near <= edge + 0.1
+            : far >= edge - 0.1;
+        const atOutdoorEdge =
+          side &&
+          outdoorSideEdges.some(
+            (outdoorEdge) =>
+              near <= outdoorEdge + 0.1 && far >= outdoorEdge - 0.1,
+          );
+        const parallel = side ? itemL >= itemW : itemW >= itemL;
+        return (atEdge || atOutdoorEdge) && parallel;
+      })
+      .forEach((item) => {
+        const itemStart = side ? itemValue(item, "y") : itemValue(item, "x");
+        const itemEnd =
+          itemStart + (side ? itemValue(item, "l") : itemValue(item, "w"));
+        if (item.type === "post") {
+          const post = document.createElementNS(svgNamespace, "rect");
+          const z0 = itemValue(item, "z0");
+          const height = itemValue(item, "h");
+          post.setAttribute("x", `${(itemStart - min + padding) * scale}`);
+          post.setAttribute(
+            "y",
+            `${(floorHeight - z0 - height + padding) * scale}`,
+          );
+          post.setAttribute("width", `${(itemEnd - itemStart) * scale}`);
+          post.setAttribute("height", `${height * scale}`);
+          post.setAttribute("fill", plan.themeFillColor(item.color ?? "item"));
+          post.classList.add("facade-post");
+          post.dataset.id = item.dataset?.id || item.id || "";
+          const near = side ? itemValue(item, "x") : itemValue(item, "y");
+          const far =
+            near + (side ? itemValue(item, "w") : itemValue(item, "l"));
+          addFace(facadeEdge === "min" ? near : far, [post]);
+          return;
+        }
+        const cuts = facadeOpenings
+          .filter((opening) => opening.type === "opening")
+          .map((opening) => {
+            const start = side ? opening.y : opening.x;
+            return [start, start + Number(opening.w ?? 0)];
+          })
+          .filter(
+            ([start, end]) =>
+              Number.isFinite(start) &&
+              Number.isFinite(end) &&
+              start < itemEnd &&
+              end > itemStart,
+          )
+          .sort(([first], [second]) => first - second);
+        const fragmentEnds = [
+          itemStart,
+          ...cuts.flatMap(([start, end]) => [
+            Math.max(itemStart, start),
+            Math.min(itemEnd, end),
+          ]),
+          itemEnd,
+        ];
+        const z0 = itemValue(item, "z0");
+        const height = itemValue(item, "h");
+        for (
+          let fragmentIndex = 0;
+          fragmentIndex < fragmentEnds.length - 1;
+          fragmentIndex += 2
+        ) {
+          const start = fragmentEnds[fragmentIndex];
+          const end = fragmentEnds[fragmentIndex + 1];
+          if (end - start <= 0.01) continue;
+          const railing = document.createElementNS(svgNamespace, "g");
+          const x0 = (start - min + padding) * scale;
+          const run = (end - start) * scale;
+          const top = (floorHeight - z0 - height + padding) * scale;
+          const railThickness = Math.min(0.055, height * 0.08) * scale;
+          const color = plan.themeFillColor(item.color ?? "#ffffff");
+          const addBoard = (x, y, width, boardHeight, className) => {
+            const board = document.createElementNS(svgNamespace, "rect");
+            board.setAttribute("x", `${x}`);
+            board.setAttribute("y", `${y}`);
+            board.setAttribute("width", `${width}`);
+            board.setAttribute("height", `${boardHeight}`);
+            board.setAttribute("fill", color);
+            board.classList.add("facade-railing", className);
+            railing.append(board);
+          };
+          addBoard(x0, top, run, railThickness, "facade-railing-top");
+          addBoard(
+            x0,
+            top + height * scale - railThickness,
+            run,
+            railThickness,
+            "facade-railing-bottom",
+          );
+          const postWidth = Math.max(1, 0.045 * scale);
+          const count = Math.max(2, Math.floor((end - start) / 0.16));
+          const postHeight = Math.max(0, height * scale - railThickness * 2);
+          for (let index = 0; index < count; index++) {
+            const postX = x0 + ((index + 0.5) * run) / count - postWidth / 2;
+            addBoard(
+              postX,
+              top + railThickness,
+              postWidth,
+              postHeight,
+              "facade-railing-post",
+            );
+          }
+          railing.dataset.id = item.dataset?.id || item.id || "";
+          const near = side ? itemValue(item, "x") : itemValue(item, "y");
+          const far =
+            near + (side ? itemValue(item, "w") : itemValue(item, "l"));
+          addFace(facadeEdge === "min" ? near : far, [railing]);
+        }
+      });
+
+    (plan.allPaths ?? [])
+      .filter(
+        (path) =>
+          path.type === "fence" &&
+          FloorPlanVisibilityControls.pathVisible(plan, path) &&
+          path.centerline?.length === 2,
+      )
+      .forEach((path) => {
+        const [first, last] = path.centerline;
+        const dx = last[0] - first[0];
+        const dy = last[1] - first[1];
+        const alongSide = Math.abs(dy) >= Math.abs(dx);
+        if (alongSide !== side) return;
+        const pathDepth = side
+          ? (first[0] + last[0]) / 2
+          : (first[1] + last[1]) / 2;
+        const start = Math.max(
+          facadeMin,
+          side ? Math.min(first[1], last[1]) : Math.min(first[0], last[0]),
+        );
+        const end = Math.min(
+          facadeMax,
+          side ? Math.max(first[1], last[1]) : Math.max(first[0], last[0]),
+        );
+        const span = end - start;
+        const height = Number(path.height);
+        if (span <= 0.01 || height <= 0) return;
+        const zAt = (coordinate) => {
+          const t =
+            (coordinate - (side ? first[1] : first[0])) / (side ? dy : dx);
+          if (path.followsTerrain) {
+            const x = first[0] + dx * t;
+            const y = first[1] + dy * t;
+            return terrainElevationAt(x, y) ?? 0;
+          }
+          return (
+            Number(first[2] ?? 0) +
+            (Number(last[2] ?? first[2] ?? 0) - Number(first[2] ?? 0)) * t
+          );
+        };
+        const xAt = (coordinate) => (coordinate - min + padding) * scale;
+        const yAt = (z) => (floorHeight - z + padding) * scale;
+        const color = path.color || "#755d42";
+        const group = document.createElementNS(svgNamespace, "g");
+        const railThickness = Math.min(0.08, height * 0.09) * scale;
+        const postReveal = Math.min(0.16, height * 0.14);
+        const addRailLine = (elevation) => {
+          const rail = document.createElementNS(svgNamespace, "polyline");
+          const points = Array.from(
+            { length: Math.max(2, Math.ceil(span / 0.16)) + 1 },
+            (_, index) => {
+              const coordinate =
+                start + (span * index) / Math.max(2, Math.ceil(span / 0.16));
+              return `${xAt(coordinate)},${yAt(zAt(coordinate) + elevation)}`;
+            },
+          );
+          rail.setAttribute("points", points.join(" "));
+          rail.setAttribute("stroke", color);
+          rail.setAttribute("stroke-width", `${railThickness}`);
+          rail.setAttribute("stroke-linecap", "square");
+          rail.setAttribute("stroke-linejoin", "round");
+          rail.setAttribute("fill", "none");
+          rail.classList.add("facade-fence-rail");
+          group.append(rail);
+        };
+        addRailLine(railThickness / scale / 2);
+        addRailLine(height - postReveal - railThickness / scale / 2);
+        const count = Math.max(2, Math.floor(span / 0.16));
+        const postWidth = Math.max(1, 0.045 * scale);
+        for (let index = 0; index < count; index++) {
+          const coordinate = start + ((index + 0.5) * span) / count;
+          const post = document.createElementNS(svgNamespace, "rect");
+          post.setAttribute("x", `${xAt(coordinate) - postWidth / 2}`);
+          post.setAttribute("y", `${yAt(zAt(coordinate) + height)}`);
+          post.setAttribute("width", `${postWidth}`);
+          post.setAttribute("height", `${height * scale}`);
+          post.setAttribute("fill", color);
+          post.classList.add("facade-fence-post");
+          group.append(post);
+        }
+        group.dataset.id = path.id;
+        addFace(pathDepth, [group]);
+      });
+
+    const appendWallOutline = (polygons, className, id, wallColor) => {
+      const edges = FloorPlanWallGeometry.elevationOutline(polygons);
+      const outline = document.createElementNS(svgNamespace, "path");
+      outline.setAttribute(
+        "d",
+        edges
+          .map(
+            ([coordinate, z], i) =>
+              `${i % 2 ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
+          )
+          .join(" "),
+      );
+      outline.classList.add(className);
+      outline.dataset.id = id || "";
+      outline.style.fill = "none";
+      const baseColor = wallColor || "var(--theme-wall-fill)";
+      outline.style.stroke = `color-mix(in srgb, ${baseColor} 90%, #000 10%)`;
+      outline.style.strokeWidth = "0.8";
+      svg.append(outline);
+      return outline;
+    };
+
+    const roomSection = (
+      room,
+      geometry,
+      compoundPart,
+      start,
+      end,
+      base,
+      top,
+    ) => {
+      const roomId = String(room.dataset.id || "");
+      const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
+        candidate.sourceSides?.some(
+          (source) =>
+            source.roomId === roomId &&
+            source.side === facadeWall &&
+            (compoundPart ? source.partId === geometry.id : !source.partId),
+        ),
+      );
+      const polygons = wall?.solids
+        ? FloorPlanWallGeometry.projectWallSolids(wall.solids, side)
+        : [
+            [
+              [start, base],
+              [end, base],
+              [end, top],
+              [start, top],
+            ],
+          ];
+      const path = polygons
+        .map(
+          (polygon) =>
+            `${polygon
+              .map(
+                ([coordinate, z], i) =>
+                  `${i ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
+              )
+              .join(" ")} Z`,
+        )
+        .join(" ");
+      return {
+        path,
+        polygons,
+        wallColor: wall?.color ? plan.themeFillColor(wall.color) : undefined,
+      };
+    };
+
+    const roofBehindRoom = (room) => {
+      const [roomStart, roomEnd] = roomFacadeSpan(room);
+      const roomDepth = roomFacadeDepth(room);
+      return facadeRoofs.some((roof) => {
+        if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return false;
+        const geometry = roofGeometry(roof);
+        if (!geometry || !roofReachesFacade(geometry)) return false;
+        const [roofStart, roofEnd] = roofFacadeSpan(geometry);
+        const overlapsAxis =
+          Math.min(roomEnd, roofEnd) - Math.max(roomStart, roofStart) > 0.001;
+        return (
+          overlapsAxis &&
+          FloorPlanFacadeGeometry.isStrictlyInFront(
+            roomDepth,
+            roofFacadeDepth(geometry),
+            facadeEdge,
+          )
+        );
+      });
+    };
+
+    this.renderRoomSurfaces(surfaceRooms, {
+      plan,
+      svg,
+      svgNamespace,
+      side,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      facadeEdge,
+      roomsCoveredByCloserRoom,
+      definitionForRoom: (roomId) => plan.roomDefinitions.get(roomId),
+      roofBehindRoom,
+      roomSection,
+      roomFacadeDepth,
+      appendWallOutline,
+      addFace,
+    });
+
+    this.renderIndependentWalls(plan, {
+      facadeWall,
+      side,
+      facadeEdge,
+      edge,
+      facadeDepth,
+      explicitDepth: facade.depth !== undefined,
+      terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
+      svgNamespace,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      svg,
+      appendWallOutline,
+      addFace,
+      facadeFaces,
+    });
+
+    this.renderOpenings(facadeOpenings, {
+      plan,
+      side,
+      direction,
+      svgNamespace,
+      index,
+      svg,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      addFace,
+    });
+
+    // Stairs are architectural solids independent of room walls.
+    this.renderStairs(stairs, {
+      svgNamespace,
+      side,
+      facadeEdge,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      addFace,
+    });
+
+    // Project concrete strips at their own depths so walls and roofs can
+    // conceal them without filling the open space beneath each slab.
+    this.renderSlabs(plan, {
+      svgNamespace,
+      side,
+      facadeEdge,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      addFace,
+      facadeFaces,
+    });
 
     // Clip hidden edges and labels as well as fills. Painter ordering alone
     // allows rear annotations to leak through translucent surfaces.
