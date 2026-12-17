@@ -304,11 +304,13 @@ const FloorPlanItems = {
       title: item.title ?? definition.title ?? definition.label,
     };
     if (result.type === "post" && result.base) {
-      const [baseW, baseL] = result.base.size ?? [];
+      const baseW = result.base.size?.[0] ?? result.base.w;
+      const baseL = result.base.size?.[1] ?? result.base.l;
+      const baseH = result.base.size?.[2] ?? result.base.h;
       const base = {
         w: plan.resolve(baseW),
         l: plan.resolve(baseL),
-        h: plan.resolve(result.base.h),
+        h: plan.resolve(baseH),
         color: result.base.color ?? result.color,
       };
       if (

@@ -2157,7 +2157,7 @@
         },
         "base": {
           "type": "object",
-          "description": "Alargamento integrado à base de um post. Centralizado sob o fuste e incluído em sua altura total.",
+          "description": "Paralelepípedo integrado à base de um post. Centralizado sob o fuste; suas dimensões são largura em X, profundidade em Y e altura em Z, em metros.",
           "additionalProperties": false,
           "properties": {
             "size": {
@@ -2168,23 +2168,42 @@
                   { "type": "string", "minLength": 1 }
                 ]
               },
-              "minItems": 2,
-              "maxItems": 2,
-              "description": "Largura em X e profundidade em Y, em metros."
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "w": {
+              "$ref": "#/definitions/coordinateValue",
+              "description": "Largura da base em X, em metros."
+            },
+            "l": {
+              "$ref": "#/definitions/coordinateValue",
+              "description": "Profundidade da base em Y, em metros."
             },
             "h": {
-              "anyOf": [
-                { "type": "number", "exclusiveMinimum": 0 },
-                { "type": "string", "minLength": 1 }
-              ],
-              "description": "Altura da base, em metros."
+              "$ref": "#/definitions/coordinateValue",
+              "description": "Altura da base em Z, em metros."
             },
             "color": {
               "type": "string",
               "description": "Token do catálogo ou cor CSS para a base."
             }
           },
-          "required": ["size", "h"]
+          "oneOf": [
+            {
+              "required": ["size"],
+              "not": {
+                "anyOf": [
+                  { "required": ["w"] },
+                  { "required": ["l"] },
+                  { "required": ["h"] }
+                ]
+              }
+            },
+            {
+              "required": ["w", "l", "h"],
+              "not": { "required": ["size"] }
+            }
+          ]
         },
         "id": {
           "type": "string",
