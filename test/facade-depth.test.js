@@ -384,36 +384,6 @@ test("facade span coordinates combine projected rooms and stairs along the view 
 });
 
 for (const facadeEdge of ["min", "max"]) {
-  test(`facade room surfaces are ordered by ${facadeEdge}-edge depth`, () => {
-    const rooms = [
-      { id: "far", depth: 8 },
-      { id: "near", depth: 2 },
-      { id: "middle", depth: 5 },
-    ];
-    const surfaceRooms = rooms.map((room) => ({ room }));
-    const depthOrder = FloorPlanFacadeGeometry.orderRoomSurfaces(
-      rooms,
-      surfaceRooms,
-      (room) => room.depth,
-      facadeEdge,
-    );
-    const expected =
-      facadeEdge === "min"
-        ? ["near", "middle", "far"]
-        : ["far", "middle", "near"];
-    assert.deepEqual(
-      rooms.map((room) => room.id),
-      expected,
-    );
-    assert.deepEqual(
-      surfaceRooms.map(({ room }) => room.id),
-      expected,
-    );
-    assert.equal(depthOrder.get(rooms[0]), 0);
-  });
-}
-
-for (const facadeEdge of ["min", "max"]) {
   test(`facade depth comparisons preserve the 0.01 m tolerance at ${facadeEdge}`, () => {
     const frontDepth = facadeEdge === "min" ? 2.995 : 3.005;
     const clearlyFrontDepth = facadeEdge === "min" ? 2.97 : 3.03;
@@ -649,17 +619,13 @@ test("facade viewport frame preserves cadastral alignment and side fit", () => {
   });
   assert.deepEqual(
     {
-      width: front.width,
       viewportWidth: front.viewportWidth,
       frontAligned: front.frontAligned,
-      terrainFrontAligned: front.terrainFrontAligned,
       min: front.min,
     },
     {
-      width: 6,
       viewportWidth: 4,
       frontAligned: true,
-      terrainFrontAligned: true,
       min: 17.5,
     },
   );
@@ -668,14 +634,12 @@ test("facade viewport frame preserves cadastral alignment and side fit", () => {
     direction: "rear",
   });
   assert.equal(rear.frontAligned, false);
-  assert.equal(rear.terrainFrontAligned, true);
   assert.equal(rear.min, front.min);
   const side = FloorPlanFacadeGeometry.viewportFrame({
     ...base,
     direction: "left",
   });
   assert.equal(side.frontAligned, false);
-  assert.equal(side.terrainFrontAligned, false);
   assert.equal(side.viewportWidth, 7);
   assert.equal(side.min, 2);
 });

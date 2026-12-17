@@ -50,12 +50,9 @@ const FloorPlanFacadeGeometry = {
     return {
       rawMin,
       max,
-      width,
       configuredWidth,
       viewportWidth,
       frontAligned,
-      terrainFrontAligned,
-      horizontalOrigin,
       min: horizontalOrigin + padding,
     };
   },
@@ -192,22 +189,6 @@ const FloorPlanFacadeGeometry = {
         (floorHeight + padding * 2 + roofRise + facadeDrop + dimensionGap) *
         scale,
     };
-  },
-
-  orderRoomSurfaces(projectedRooms, surfaceRooms, roomFacadeDepth, facadeEdge) {
-    const depthDirection = facadeEdge === "min" ? 1 : -1;
-    projectedRooms.sort(
-      (first, second) =>
-        depthDirection * (roomFacadeDepth(first) - roomFacadeDepth(second)),
-    );
-    const roomDepthOrder = new Map(
-      projectedRooms.map((room, roomIndex) => [room, roomIndex]),
-    );
-    surfaceRooms.sort(
-      (first, second) =>
-        roomDepthOrder.get(first.room) - roomDepthOrder.get(second.room),
-    );
-    return roomDepthOrder;
   },
 
   orderRoofsByDepth(roofs, geometryForRoof, side, facadeEdge) {
