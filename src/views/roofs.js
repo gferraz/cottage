@@ -89,6 +89,7 @@ const FloorPlanRoofs = {
 
   render(plan, roofs = []) {
     if (!plan.guidesLayer) return;
+    const style = FloorPlanViewStyle.read(plan);
     const svg = "http://www.w3.org/2000/svg";
     const create = (name, attributes = {}) => {
       const element = document.createElementNS(svg, name);
@@ -183,14 +184,8 @@ const FloorPlanRoofs = {
             `Rectangular-prism geometry does not apply to roof "${roof.id || index + 1}"; use bounds()`,
           );
         };
-        const offsetX =
-          Number.parseFloat(
-            getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
-          ) || 0;
-        const offsetY =
-          Number.parseFloat(
-            getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
-          ) || 0;
+        const offsetX = style.number("--building-offset-x");
+        const offsetY = style.number("--building-offset-y");
         const px0 = x0 + offsetX;
         const px1 = x1 + offsetX;
         const py0 = y0 + offsetY;
@@ -241,13 +236,14 @@ const FloorPlanRoofs = {
         });
         boundary.style.fill = "none";
         const gradientId = `roof-gradient-${index + 1}`;
-        const roofStyle = getComputedStyle(plan.root);
-        const gradientDark =
-          roofStyle.getPropertyValue("--theme-roof-gradient-dark").trim() ||
-          "#a84f31";
-        const gradientLight =
-          roofStyle.getPropertyValue("--theme-roof-gradient-light").trim() ||
-          "#f1c0a0";
+        const gradientDark = style.value(
+          "--theme-roof-gradient-dark",
+          "#a84f31",
+        );
+        const gradientLight = style.value(
+          "--theme-roof-gradient-light",
+          "#f1c0a0",
+        );
         const gradient = create("linearGradient", {
           id: gradientId,
           x1: px0,

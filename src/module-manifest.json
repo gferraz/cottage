@@ -1,5 +1,9 @@
 [
   {
+    "src": "views/style.js",
+    "nodeSafe": true
+  },
+  {
     "src": "config/parser.js?v=metadata-20261206",
     "nodeSafe": true
   },

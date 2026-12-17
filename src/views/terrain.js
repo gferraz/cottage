@@ -50,14 +50,9 @@ const FloorPlanTerrain = {
       throw new Error("Building position needs numeric x and y values");
     }
 
-    const planOffsetX =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--plan-offset-x"),
-      ) || 0;
-    const planOffsetY =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--plan-offset-y"),
-      ) || 0;
+    const style = FloorPlanViewStyle.read(plan);
+    const planOffsetX = style.number("--plan-offset-x");
+    const planOffsetY = style.number("--plan-offset-y");
     const anchorPoint =
       anchor === "terrain.front-start"
         ? plan.terrainReference?.frontStart || {

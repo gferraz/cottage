@@ -1163,20 +1163,14 @@ const FloorPlanFacadeElevation = {
   render(plan, facade, index, context) {
     const { svgNamespace, scale, stairs, rooms, floorHeight, roofSurfaces } =
       context;
-    const rootStyle = getComputedStyle(plan.root);
-    const styleValue = (property, fallback) =>
-      rootStyle.getPropertyValue(property).trim() || fallback;
+    const style = FloorPlanViewStyle.read(plan);
     const theme = {
-      label: styleValue("--theme-label", "#263746"),
-      wallFill: styleValue("--theme-wall-fill", "#f7f7f4"),
-      terrainBoundary: styleValue("--theme-terrain-boundary", "#55724d"),
-      grid: styleValue("--theme-grid", "rgba(0, 0, 0, 0.08)"),
-      buildingOffsetX:
-        Number.parseFloat(rootStyle.getPropertyValue("--building-offset-x")) ||
-        0,
-      buildingOffsetY:
-        Number.parseFloat(rootStyle.getPropertyValue("--building-offset-y")) ||
-        0,
+      label: style.value("--theme-label", "#263746"),
+      wallFill: style.value("--theme-wall-fill", "#f7f7f4"),
+      terrainBoundary: style.value("--theme-terrain-boundary", "#55724d"),
+      grid: style.value("--theme-grid", "rgba(0, 0, 0, 0.08)"),
+      buildingOffsetX: style.number("--building-offset-x"),
+      buildingOffsetY: style.number("--building-offset-y"),
     };
 
     const direction = facade.direction || "front";

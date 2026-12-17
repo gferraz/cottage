@@ -8,11 +8,9 @@ const FloorPlanPathView = {
 
   render(plan) {
     if (!plan.terrainLayer) return;
-    const style = getComputedStyle(plan.root);
-    const offset = (axis) =>
-      parseFloat(style.getPropertyValue(`--building-offset-${axis}`)) || 0;
-    const x0 = offset("x"),
-      y0 = offset("y");
+    const style = FloorPlanViewStyle.read(plan);
+    const x0 = style.number("--building-offset-x");
+    const y0 = style.number("--building-offset-y");
     const create = (name) =>
       document.createElementNS("http://www.w3.org/2000/svg", name);
     for (const path of plan.allPaths ?? []) {

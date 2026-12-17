@@ -1,6 +1,9 @@
 const FloorPlanGuides = {
   render(plan, guides = []) {
     if (!plan.guidesLayer) return;
+    const style = FloorPlanViewStyle.read(plan);
+    const offsetX = style.number("--building-offset-x");
+    const offsetY = style.number("--building-offset-y");
     const svg = "http://www.w3.org/2000/svg";
     const create = (name, attributes = {}) => {
       const element = document.createElementNS(svg, name);
@@ -65,14 +68,6 @@ const FloorPlanGuides = {
         return;
       }
 
-      const offsetX =
-        Number.parseFloat(
-          getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
-        ) || 0;
-      const offsetY =
-        Number.parseFloat(
-          getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
-        ) || 0;
       const [localX, localY] = values;
       const x = localX + offsetX;
       const y = localY + offsetY;

@@ -317,6 +317,7 @@ const FloorPlanFacades3D = {
     delete container.dataset.threeWaiting;
 
     const THREE = window.THREE;
+    const style = FloorPlanViewStyle.read(plan);
     const finite = (...values) => values.every(Number.isFinite);
     const reportInvalid = (kind, id, error) => {
       const detail = error ? `: ${error.message || String(error)}` : ".";
@@ -331,14 +332,8 @@ const FloorPlanFacades3D = {
     const height = 840;
     const floors = plan.currentConfig?.floors ?? [plan.currentConfig];
     const terrainProfile = plan.terrainReference;
-    const buildingOffsetX =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
-      ) || 0;
-    const buildingOffsetY =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
-      ) || 0;
+    const buildingOffsetX = style.number("--building-offset-x");
+    const buildingOffsetY = style.number("--building-offset-y");
     const hasTerrainProfile =
       terrainProfile &&
       FloorPlanTerrainGeometry.elevationAt(
@@ -577,18 +572,12 @@ const FloorPlanFacades3D = {
     container.append(renderer.domElement);
 
     const wallMaterial = new THREE.MeshLambertMaterial({
-      color:
-        getComputedStyle(plan.root)
-          .getPropertyValue("--theme-wall-fill")
-          .trim() || "#e8dfd1",
+      color: style.value("--theme-wall-fill", "#e8dfd1"),
       side: THREE.DoubleSide,
     });
     const wallLineMaterial = new THREE.LineBasicMaterial({ color: "#30302d" });
     const roofMaterial = new THREE.MeshLambertMaterial({
-      color:
-        getComputedStyle(plan.root)
-          .getPropertyValue("--theme-roof-surface")
-          .trim() || "#b45c3d",
+      color: style.value("--theme-roof-surface", "#b45c3d"),
       transparent: true,
       opacity: 0.55,
       side: THREE.DoubleSide,

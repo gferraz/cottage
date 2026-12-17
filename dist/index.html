@@ -3180,6 +3180,24 @@ body:has(.hide-headroom) #comfort-legend {
     </script>
 
     <script data-bundled-scripts>
+const FloorPlanViewStyle = {
+  read(plan) {
+    const declaration = getComputedStyle(plan.root);
+    return {
+      value(name, fallback = "") {
+        return declaration.getPropertyValue(name).trim() || fallback;
+      },
+      number(name, fallback = 0) {
+        const value = Number.parseFloat(declaration.getPropertyValue(name));
+        return Number.isFinite(value) ? value : fallback;
+      },
+    };
+  },
+};
+
+window.FloorPlanViewStyle = FloorPlanViewStyle;
+
+
 const FloorPlanParser = {
   locations: new WeakMap(),
   propertyLocations: new WeakMap(),
@@ -8517,11 +8535,9 @@ const FloorPlanPathView = {
 
   render(plan) {
     if (!plan.terrainLayer) return;
-    const style = getComputedStyle(plan.root);
-    const offset = (axis) =>
-      parseFloat(style.getPropertyValue(`--building-offset-${axis}`)) || 0;
-    const x0 = offset("x"),
-      y0 = offset("y");
+    const style = FloorPlanViewStyle.read(plan);
+    const x0 = style.number("--building-offset-x");
+    const y0 = style.number("--building-offset-y");
     const create = (name) =>
       document.createElementNS("http://www.w3.org/2000/svg", name);
     for (const path of plan.allPaths ?? []) {
@@ -9331,14 +9347,9 @@ const FloorPlanTerrain = {
       throw new Error("Building position needs numeric x and y values");
     }
 
-    const planOffsetX =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--plan-offset-x"),
-      ) || 0;
-    const planOffsetY =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--plan-offset-y"),
-      ) || 0;
+    const style = FloorPlanViewStyle.read(plan);
+    const planOffsetX = style.number("--plan-offset-x");
+    const planOffsetY = style.number("--plan-offset-y");
     const anchorPoint =
       anchor === "terrain.front-start"
         ? plan.terrainReference?.frontStart || {
@@ -9634,6 +9645,9 @@ window.FloorPlanTerrain = FloorPlanTerrain;
 const FloorPlanGuides = {
   render(plan, guides = []) {
     if (!plan.guidesLayer) return;
+    const style = FloorPlanViewStyle.read(plan);
+    const offsetX = style.number("--building-offset-x");
+    const offsetY = style.number("--building-offset-y");
     const svg = "http://www.w3.org/2000/svg";
     const create = (name, attributes = {}) => {
       const element = document.createElementNS(svg, name);
@@ -9698,14 +9712,6 @@ const FloorPlanGuides = {
         return;
       }
 
-      const offsetX =
-        Number.parseFloat(
-          getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
-        ) || 0;
-      const offsetY =
-        Number.parseFloat(
-          getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
-        ) || 0;
       const [localX, localY] = values;
       const x = localX + offsetX;
       const y = localY + offsetY;
@@ -11507,20 +11513,14 @@ const FloorPlanFacadeElevation = {
   render(plan, facade, index, context) {
     const { svgNamespace, scale, stairs, rooms, floorHeight, roofSurfaces } =
       context;
-    const rootStyle = getComputedStyle(plan.root);
-    const styleValue = (property, fallback) =>
-      rootStyle.getPropertyValue(property).trim() || fallback;
+    const style = FloorPlanViewStyle.read(plan);
     const theme = {
-      label: styleValue("--theme-label", "#263746"),
-      wallFill: styleValue("--theme-wall-fill", "#f7f7f4"),
-      terrainBoundary: styleValue("--theme-terrain-boundary", "#55724d"),
-      grid: styleValue("--theme-grid", "rgba(0, 0, 0, 0.08)"),
-      buildingOffsetX:
-        Number.parseFloat(rootStyle.getPropertyValue("--building-offset-x")) ||
-        0,
-      buildingOffsetY:
-        Number.parseFloat(rootStyle.getPropertyValue("--building-offset-y")) ||
-        0,
+      label: style.value("--theme-label", "#263746"),
+      wallFill: style.value("--theme-wall-fill", "#f7f7f4"),
+      terrainBoundary: style.value("--theme-terrain-boundary", "#55724d"),
+      grid: style.value("--theme-grid", "rgba(0, 0, 0, 0.08)"),
+      buildingOffsetX: style.number("--building-offset-x"),
+      buildingOffsetY: style.number("--building-offset-y"),
     };
 
     const direction = facade.direction || "front";
@@ -14332,6 +14332,7 @@ const FloorPlanFacades3D = {
     delete container.dataset.threeWaiting;
 
     const THREE = window.THREE;
+    const style = FloorPlanViewStyle.read(plan);
     const finite = (...values) => values.every(Number.isFinite);
     const reportInvalid = (kind, id, error) => {
       const detail = error ? `: ${error.message || String(error)}` : ".";
@@ -14346,14 +14347,8 @@ const FloorPlanFacades3D = {
     const height = 840;
     const floors = plan.currentConfig?.floors ?? [plan.currentConfig];
     const terrainProfile = plan.terrainReference;
-    const buildingOffsetX =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
-      ) || 0;
-    const buildingOffsetY =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
-      ) || 0;
+    const buildingOffsetX = style.number("--building-offset-x");
+    const buildingOffsetY = style.number("--building-offset-y");
     const hasTerrainProfile =
       terrainProfile &&
       FloorPlanTerrainGeometry.elevationAt(
@@ -14592,18 +14587,12 @@ const FloorPlanFacades3D = {
     container.append(renderer.domElement);
 
     const wallMaterial = new THREE.MeshLambertMaterial({
-      color:
-        getComputedStyle(plan.root)
-          .getPropertyValue("--theme-wall-fill")
-          .trim() || "#e8dfd1",
+      color: style.value("--theme-wall-fill", "#e8dfd1"),
       side: THREE.DoubleSide,
     });
     const wallLineMaterial = new THREE.LineBasicMaterial({ color: "#30302d" });
     const roofMaterial = new THREE.MeshLambertMaterial({
-      color:
-        getComputedStyle(plan.root)
-          .getPropertyValue("--theme-roof-surface")
-          .trim() || "#b45c3d",
+      color: style.value("--theme-roof-surface", "#b45c3d"),
       transparent: true,
       opacity: 0.55,
       side: THREE.DoubleSide,
@@ -15537,6 +15526,7 @@ const FloorPlanRoofs = {
 
   render(plan, roofs = []) {
     if (!plan.guidesLayer) return;
+    const style = FloorPlanViewStyle.read(plan);
     const svg = "http://www.w3.org/2000/svg";
     const create = (name, attributes = {}) => {
       const element = document.createElementNS(svg, name);
@@ -15631,14 +15621,8 @@ const FloorPlanRoofs = {
             `Rectangular-prism geometry does not apply to roof "${roof.id || index + 1}"; use bounds()`,
           );
         };
-        const offsetX =
-          Number.parseFloat(
-            getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
-          ) || 0;
-        const offsetY =
-          Number.parseFloat(
-            getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
-          ) || 0;
+        const offsetX = style.number("--building-offset-x");
+        const offsetY = style.number("--building-offset-y");
         const px0 = x0 + offsetX;
         const px1 = x1 + offsetX;
         const py0 = y0 + offsetY;
@@ -15689,13 +15673,14 @@ const FloorPlanRoofs = {
         });
         boundary.style.fill = "none";
         const gradientId = `roof-gradient-${index + 1}`;
-        const roofStyle = getComputedStyle(plan.root);
-        const gradientDark =
-          roofStyle.getPropertyValue("--theme-roof-gradient-dark").trim() ||
-          "#a84f31";
-        const gradientLight =
-          roofStyle.getPropertyValue("--theme-roof-gradient-light").trim() ||
-          "#f1c0a0";
+        const gradientDark = style.value(
+          "--theme-roof-gradient-dark",
+          "#a84f31",
+        );
+        const gradientLight = style.value(
+          "--theme-roof-gradient-light",
+          "#f1c0a0",
+        );
         const gradient = create("linearGradient", {
           id: gradientId,
           x1: px0,
