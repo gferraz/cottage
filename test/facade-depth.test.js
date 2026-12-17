@@ -273,6 +273,49 @@ test("facade surface selection respects room walls and compound-part overrides",
   );
 });
 
+test("facade datum ignores stair flights unless they are the only rooms", () => {
+  const room = (id, x0, x1, y0, y1) => ({
+    dataset: { id },
+    x0: () => x0,
+    x1: () => x1,
+    y0: () => y0,
+    y1: () => y1,
+  });
+  const rooms = [room("stair", -5, -4, 1, 2), room("living", 0, 6, 0, 8)];
+  const definitions = new Map([
+    ["stair", { classes: "stair-flight" }],
+    ["living", { classes: "living-room" }],
+  ]);
+  const definitionForRoom = (id) => definitions.get(id);
+  assert.equal(
+    FloorPlanFacadeGeometry.facadeDatumEdge(
+      rooms,
+      "x",
+      "min",
+      definitionForRoom,
+    ),
+    0,
+  );
+  assert.equal(
+    FloorPlanFacadeGeometry.facadeDatumEdge(
+      [rooms[0]],
+      "x",
+      "min",
+      definitionForRoom,
+    ),
+    -5,
+  );
+  assert.equal(
+    FloorPlanFacadeGeometry.facadeDatumEdge(
+      rooms,
+      "y",
+      "max",
+      definitionForRoom,
+    ),
+    8,
+  );
+});
+
 for (const facadeEdge of ["min", "max"]) {
   test(`facade room projection respects depth, walls, and bay defaults at ${facadeEdge}`, () => {
     const isMin = facadeEdge === "min";

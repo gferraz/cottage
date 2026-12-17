@@ -13,30 +13,14 @@ const FloorPlanFacadeElevation = {
           : direction === "left"
             ? "left"
             : "right";
-    const facadeAxis = side ? "x" : "y";
     const facadeEdge =
       direction === "front" || direction === "left" ? "min" : "max";
-    const facadeDatumRooms = rooms.filter(
-      (room) =>
-        !String(
-          plan.roomDefinitions?.get(String(room.dataset.id || ""))?.classes ||
-            "",
-        )
-          .split(/\s+/)
-          .includes("stair-flight"),
+    const edge = FloorPlanFacadeGeometry.facadeDatumEdge(
+      rooms,
+      side ? "x" : "y",
+      facadeEdge,
+      (roomId) => plan.roomDefinitions?.get(roomId),
     );
-    const edgeValues = (facadeDatumRooms.length ? facadeDatumRooms : rooms).map(
-      (room) =>
-        facadeAxis === "x"
-          ? facadeEdge === "min"
-            ? room.x0()
-            : room.x1()
-          : facadeEdge === "min"
-            ? room.y0()
-            : room.y1(),
-    );
-    const edge =
-      facadeEdge === "min" ? Math.min(...edgeValues) : Math.max(...edgeValues);
     const facadeDepth = Number(facade.depth ?? (side ? Infinity : 3));
     const projectedRooms = FloorPlanFacadeGeometry.roomsWithinFacade(rooms, {
       side,

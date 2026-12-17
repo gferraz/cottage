@@ -24,6 +24,23 @@ const FloorPlanFacadeGeometry = {
       : configuredWidth;
   },
 
+  facadeDatumEdge(rooms, facadeAxis, facadeEdge, definitionForRoom) {
+    const datumRooms = rooms.filter(
+      (room) =>
+        !String(definitionForRoom(String(room.dataset.id || ""))?.classes || "")
+          .split(/\s+/)
+          .includes("stair-flight"),
+    );
+    const edgeValues = (datumRooms.length ? datumRooms : rooms).map((room) => {
+      const start = facadeAxis === "x" ? room.x0() : room.y0();
+      const end = facadeAxis === "x" ? room.x1() : room.y1();
+      return facadeEdge === "min" ? start : end;
+    });
+    return facadeEdge === "min"
+      ? Math.min(...edgeValues)
+      : Math.max(...edgeValues);
+  },
+
   windowSymbolPoints(points, kind, direction, frame) {
     if (kind !== "opening" || direction !== "front" || frame !== "cartesian")
       return points;
