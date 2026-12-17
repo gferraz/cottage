@@ -82,6 +82,52 @@ const FloorPlanFacadeGeometry = {
       : [geometry.baseX0, geometry.baseX1];
   },
 
+  terrainProfile({
+    side,
+    edge,
+    start,
+    end,
+    buildingOffsetX,
+    buildingOffsetY,
+    facadeMin,
+    facadeMax,
+    sectionBreaks,
+    elevationAt,
+  }) {
+    const axis = side ? "y" : "x";
+    const terrainOffset = side ? buildingOffsetY : buildingOffsetX;
+    const fixed = edge + (side ? buildingOffsetX : buildingOffsetY);
+    const coordinates = [
+      start,
+      ...sectionBreaks(axis, fixed)
+        .map((value) => value - terrainOffset)
+        .filter((value) => value > start && value < end),
+      end,
+    ];
+    const points = coordinates.map((coordinate) => [
+      coordinate,
+      side ? elevationAt(edge, coordinate) : elevationAt(coordinate, edge),
+    ]);
+    // Keep the elevation frame fixed even when the terrain extends beyond it.
+    const frameCoordinates = [
+      facadeMin,
+      facadeMax,
+      ...coordinates.filter(
+        (value) => value > facadeMin && value < facadeMax,
+      ),
+    ];
+    const drop = Math.max(
+      0,
+      ...frameCoordinates.map((coordinate) => {
+        const elevation = side
+          ? elevationAt(edge, coordinate)
+          : elevationAt(coordinate, edge);
+        return Number.isFinite(elevation) ? -elevation : 0;
+      }),
+    );
+    return { coordinates, points, drop };
+  },
+
   orderRoomSurfaces(projectedRooms, surfaceRooms, roomFacadeDepth, facadeEdge) {
     const depthDirection = facadeEdge === "min" ? 1 : -1;
     projectedRooms.sort(

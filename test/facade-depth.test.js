@@ -503,6 +503,53 @@ for (const side of [false, true]) {
   }
 }
 
+test("terrain facade profile maps section breaks and keeps the facade frame fixed", () => {
+  const profile = FloorPlanFacadeGeometry.terrainProfile({
+    side: false,
+    edge: 2,
+    start: 0,
+    end: 10,
+    buildingOffsetX: 1,
+    buildingOffsetY: 2,
+    facadeMin: 1,
+    facadeMax: 4,
+    sectionBreaks: (axis, fixed) => {
+      assert.equal(axis, "x");
+      assert.equal(fixed, 4);
+      return [1, 3, 5, 9];
+    },
+    elevationAt: (x, y) => -x - y,
+  });
+  assert.deepEqual(profile.coordinates, [0, 2, 4, 8, 10]);
+  assert.deepEqual(
+    profile.points,
+    [[0, -2], [2, -4], [4, -6], [8, -10], [10, -12]],
+  );
+  assert.equal(profile.drop, 6);
+});
+
+test("side terrain facade profile samples the lateral axis and ignores missing elevations", () => {
+  const profile = FloorPlanFacadeGeometry.terrainProfile({
+    side: true,
+    edge: 5,
+    start: 2,
+    end: 8,
+    buildingOffsetX: 1,
+    buildingOffsetY: 2,
+    facadeMin: 3,
+    facadeMax: 7,
+    sectionBreaks: (axis, fixed) => {
+      assert.equal(axis, "y");
+      assert.equal(fixed, 6);
+      return [2, 5, 10];
+    },
+    elevationAt: (x, y) => (y === 3 ? null : -y),
+  });
+  assert.deepEqual(profile.coordinates, [2, 3, 8]);
+  assert.deepEqual(profile.points, [[2, -2], [3, null], [8, -8]]);
+  assert.equal(profile.drop, 7);
+});
+
 for (const facadeEdge of ["min", "max"]) {
   test(`facade room projection respects depth, walls, and bay defaults at ${facadeEdge}`, () => {
     const isMin = facadeEdge === "min";

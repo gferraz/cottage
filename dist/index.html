@@ -9778,6 +9778,52 @@ const FloorPlanFacadeGeometry = {
       : [geometry.baseX0, geometry.baseX1];
   },
 
+  terrainProfile({
+    side,
+    edge,
+    start,
+    end,
+    buildingOffsetX,
+    buildingOffsetY,
+    facadeMin,
+    facadeMax,
+    sectionBreaks,
+    elevationAt,
+  }) {
+    const axis = side ? "y" : "x";
+    const terrainOffset = side ? buildingOffsetY : buildingOffsetX;
+    const fixed = edge + (side ? buildingOffsetX : buildingOffsetY);
+    const coordinates = [
+      start,
+      ...sectionBreaks(axis, fixed)
+        .map((value) => value - terrainOffset)
+        .filter((value) => value > start && value < end),
+      end,
+    ];
+    const points = coordinates.map((coordinate) => [
+      coordinate,
+      side ? elevationAt(edge, coordinate) : elevationAt(coordinate, edge),
+    ]);
+    // Keep the elevation frame fixed even when the terrain extends beyond it.
+    const frameCoordinates = [
+      facadeMin,
+      facadeMax,
+      ...coordinates.filter(
+        (value) => value > facadeMin && value < facadeMax,
+      ),
+    ];
+    const drop = Math.max(
+      0,
+      ...frameCoordinates.map((coordinate) => {
+        const elevation = side
+          ? elevationAt(edge, coordinate)
+          : elevationAt(coordinate, edge);
+        return Number.isFinite(elevation) ? -elevation : 0;
+      }),
+    );
+    return { coordinates, points, drop };
+  },
+
   orderRoomSurfaces(projectedRooms, surfaceRooms, roomFacadeDepth, facadeEdge) {
     const depthDirection = facadeEdge === "min" ? 1 : -1;
     projectedRooms.sort(
@@ -10419,42 +10465,24 @@ const FloorPlanFacadeElevation = {
         x + buildingOffsetX,
         y + buildingOffsetY,
       );
-    const terrainAxis = side ? "y" : "x";
-    const terrainOffset = side ? buildingOffsetY : buildingOffsetX;
-    const terrainCoordinates = [
-      terrainStart,
-      ...FloorPlanTerrainGeometry.sectionBreaks(
-        plan.terrainReference,
-        terrainAxis,
-        edge + (side ? buildingOffsetX : buildingOffsetY),
-      )
-        .map((value) => value - terrainOffset)
-        .filter((value) => value > terrainStart && value < terrainEnd),
-      terrainEnd,
-    ];
-    const terrainPoints = terrainCoordinates.map((coordinate) => [
-      coordinate,
-      side
-        ? terrainElevationAt(edge, coordinate)
-        : terrainElevationAt(coordinate, edge),
-    ]);
-    // The extended terrain profile must not resize or recenter the elevations.
-    const terrainFrameCoordinates = [
-      facadeMin,
-      facadeMax,
-      ...terrainCoordinates.filter(
-        (value) => value > facadeMin && value < facadeMax,
-      ),
-    ];
-    const terrainDrop = Math.max(
-      0,
-      ...terrainFrameCoordinates.map((coordinate) => {
-        const z = side
-          ? terrainElevationAt(edge, coordinate)
-          : terrainElevationAt(coordinate, edge);
-        return Number.isFinite(z) ? -z : 0;
-      }),
-    );
+    const { points: terrainPoints, drop: terrainDrop } =
+      FloorPlanFacadeGeometry.terrainProfile({
+        side,
+        edge,
+        start: terrainStart,
+        end: terrainEnd,
+        buildingOffsetX,
+        buildingOffsetY,
+        facadeMin,
+        facadeMax,
+        sectionBreaks: (axis, fixed) =>
+          FloorPlanTerrainGeometry.sectionBreaks(
+            plan.terrainReference,
+            axis,
+            fixed,
+          ),
+        elevationAt: (x, y) => terrainElevationAt(x, y),
+      });
     const viewWidth = viewportWidth * scale;
     const viewY = -roofRise * scale;
     const dimensionGap = 0.35;
