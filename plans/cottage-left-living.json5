@@ -314,6 +314,20 @@
               size: [0.15, 0.15, 2.7],
               base: { size: [0.22, 0.22], h: 0.12 }
             },
+            {
+              id: "porch-entry-right-post",
+              type: "post",
+              pos: ["foyer.x1 - 0.5", "y0"],
+              size: [0.15, 0.15, 2.7],
+              base: { size: [0.22, 0.22], h: 0.12 }
+            },
+            {
+              id: "porch-front-right-post",
+              type: "post",
+              pos: ["x1 - 0.15", "y0"],
+              size: [0.15, 0.15, 2.7],
+              base: { size: [0.22, 0.22], h: 0.12 }
+            },
             // Guarda-corpo frontal com vão alinhado à porta do foyer.
             { type: "railing", pos: ["x0", "y0"], size: [0.5, 0.08, 1.1] },
             { type: "railing", pos: ["foyer.x1 - 0.5", "y0"], size: [4.6, 0.08, 1.1] },
