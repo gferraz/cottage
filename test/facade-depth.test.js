@@ -222,6 +222,59 @@ for (const edge of ["min", "max"]) {
 }
 
 for (const facadeEdge of ["min", "max"]) {
+  test(`roof facade reach includes projected walls at ${facadeEdge} depth`, () => {
+    const geometry = {
+      x0: 0,
+      x1: 4,
+      y0: 0,
+      y1: 4,
+      baseX0: 0,
+      baseX1: 4,
+      baseY0: 0,
+      baseY1: 4,
+    };
+    const side = false;
+    const rooms = [
+      {
+        x0: () => 0,
+        x1: () => 4,
+        y0: () => 0,
+        y1: () => 4,
+      },
+    ];
+    const surfaceRooms = [
+      {
+        compoundPart: false,
+        room: rooms[0],
+        geometry: rooms[0],
+      },
+    ];
+    assert.equal(
+      FloorPlanFacadeGeometry.roofReachesFacade(geometry, {
+        side,
+        facadeEdge,
+        edge: facadeEdge === "min" ? 0 : 4,
+        depth: 0,
+        explicitDepth: false,
+        surfaceRooms,
+        rooms,
+      }),
+      true,
+    );
+    assert.equal(
+      FloorPlanFacadeGeometry.roofReachesFacade(geometry, {
+        side,
+        facadeEdge,
+        edge: facadeEdge === "min" ? -1 : 5,
+        depth: 0,
+        explicitDepth: true,
+        surfaceRooms: [],
+        rooms,
+      }),
+      false,
+    );
+  });
+
   test(`a recessed bay roof projects into the ${facadeEdge} facade unless an explicit depth excludes it`, () => {
     const geometry = {
       bayRoomId: "bay-suite",

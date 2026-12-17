@@ -74,6 +74,64 @@ const FloorPlanFacadeGeometry = {
     );
   },
 
+  roofReachesFacade(geometry, {
+    side,
+    facadeEdge,
+    edge,
+    depth,
+    explicitDepth,
+    surfaceRooms,
+    rooms,
+  }) {
+    if (!geometry) return false;
+    const roofNear = side ? geometry.x0 : geometry.y0;
+    const roofFar = side ? geometry.x1 : geometry.y1;
+    const coversProjectedWall = surfaceRooms.some(
+      ({ geometry: roomGeometry, compoundPart }) => {
+        const x0 = compoundPart ? roomGeometry.x : roomGeometry.x0();
+        const x1 = compoundPart
+          ? roomGeometry.x + roomGeometry.w
+          : roomGeometry.x1();
+        const y0 = compoundPart ? roomGeometry.y : roomGeometry.y0();
+        const y1 = compoundPart
+          ? roomGeometry.y + roomGeometry.l
+          : roomGeometry.y1();
+        const coordinate = side
+          ? facadeEdge === "min"
+            ? x0
+            : x1
+          : facadeEdge === "min"
+            ? y0
+            : y1;
+        const roofStart = side ? geometry.baseY0 : geometry.baseX0;
+        const roofEnd = side ? geometry.baseY1 : geometry.baseX1;
+        const start = side ? y0 : x0;
+        const end = side ? y1 : x1;
+        return (
+          coordinate >= roofNear - 0.01 &&
+          coordinate <= roofFar + 0.01 &&
+          Math.min(end, roofEnd) - Math.max(start, roofStart) > 0.001
+        );
+      },
+    );
+    if (
+      !this.roofWithinDepth(geometry, {
+        side,
+        facadeEdge,
+        edge,
+        depth,
+        explicitDepth,
+        coversProjectedWall,
+      })
+    )
+      return false;
+    return rooms.some((room) => {
+      const roomNear = side ? room.x0() : room.y0();
+      const roomFar = side ? room.x1() : room.y1();
+      return Math.min(roofFar, roomFar) - Math.max(roofNear, roomNear) > 0.001;
+    });
+  },
+
   includesWall(wall, facadeWall) {
     return (
       Boolean(wall.bayFace) ||
