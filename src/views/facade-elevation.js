@@ -1243,28 +1243,17 @@ const FloorPlanFacadeElevation = {
           : first.depth - second.depth,
       )
       .forEach(({ wall, depth, segmentIndex }) => {
-        const solids = wall.geometryParts
-          ? wall.geometryParts.find((part) => part.pathSegment === segmentIndex)
-              ?.solids
-          : wall.solids;
-        const polygons = FloorPlanWallGeometry.projectWallSolids(
-          solids ?? [],
-          side,
-          wall.base === "terrain" ? plan.terrainReference : null,
-          { x: buildingOffsetX, y: buildingOffsetY },
-        );
-        const pathStart = wall.path?.points?.[segmentIndex];
-        const pathEnd = wall.path?.points?.[segmentIndex + 1];
-        const spanStart = side ? pathStart?.[1] : pathStart?.[0];
-        const spanEnd = side ? pathEnd?.[1] : pathEnd?.[0];
         const boundedPolygons =
-          Number.isFinite(spanStart) && Number.isFinite(spanEnd)
-            ? FloorPlanFacadeGeometry.clipProjectionToSpan(
-                polygons,
-                spanStart,
-                spanEnd,
-              )
-            : polygons;
+          FloorPlanFacadeGeometry.boundedWallSilhouettes(
+            wall,
+            segmentIndex,
+            side,
+            {
+              terrainReference:
+                wall.base === "terrain" ? plan.terrainReference : null,
+              terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
+            },
+          );
         if (!boundedPolygons.length) return;
         // Adjacent segments in the same facade plane share one silhouette.
         // Outlining each separately exposes their internal vertical seam.

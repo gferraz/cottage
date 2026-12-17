@@ -94,6 +94,47 @@ test("independent wall elevation spans stop at their authored path endpoints", (
   ]);
 });
 
+test("bounded wall silhouettes select and clip each projected path segment", () => {
+  const wall = {
+    path: {
+      points: [
+        [0, 0],
+        [2, 0],
+        [2, 3],
+      ],
+    },
+    geometryParts: [
+      {
+        pathSegment: 0,
+        solids: [FloorPlanWallGeometry.boxFaces(-0.06, 0, -1, 2.06, 0.12, 0)],
+      },
+      {
+        pathSegment: 1,
+        solids: [FloorPlanWallGeometry.boxFaces(1.9, -0.06, -2, 2.1, 3.06, 0)],
+      },
+    ],
+  };
+
+  const horizontal = FloorPlanFacadeGeometry.boundedWallSilhouettes(
+    wall,
+    0,
+    false,
+  );
+  const vertical = FloorPlanFacadeGeometry.boundedWallSilhouettes(
+    wall,
+    1,
+    true,
+  );
+  assert.deepEqual(
+    [Math.min(...horizontal.flat().map(([span]) => span)), Math.max(...horizontal.flat().map(([span]) => span))],
+    [0, 2],
+  );
+  assert.deepEqual(
+    [Math.min(...vertical.flat().map(([span]) => span)), Math.max(...vertical.flat().map(([span]) => span))],
+    [0, 3],
+  );
+});
+
 test("bay faces and their windows share a depth in every elevation", () => {
   const wall = {
     bayFace: "left",

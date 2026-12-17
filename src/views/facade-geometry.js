@@ -142,6 +142,31 @@ const FloorPlanFacadeGeometry = {
       .filter((polygon) => polygon.length >= 3);
   },
 
+  boundedWallSilhouettes(
+    wall,
+    segmentIndex,
+    side,
+    { terrainReference = null, terrainOffset = null } = {},
+  ) {
+    const solids = wall.geometryParts
+      ? wall.geometryParts.find((part) => part.pathSegment === segmentIndex)
+          ?.solids
+      : wall.solids;
+    const polygons = FloorPlanWallGeometry.projectWallSolids(
+      solids ?? [],
+      side,
+      terrainReference,
+      terrainOffset,
+    );
+    const pathStart = wall.path?.points?.[segmentIndex];
+    const pathEnd = wall.path?.points?.[segmentIndex + 1];
+    const spanStart = side ? pathStart?.[1] : pathStart?.[0];
+    const spanEnd = side ? pathEnd?.[1] : pathEnd?.[0];
+    return Number.isFinite(spanStart) && Number.isFinite(spanEnd)
+      ? this.clipProjectionToSpan(polygons, spanStart, spanEnd)
+      : polygons;
+  },
+
   openingDepth(opening, wall, side) {
     if (opening.bayRoomId && wall) {
       const axis = side ? 0 : 1;
