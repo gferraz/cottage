@@ -127,6 +127,30 @@ test("2D car and table definitions receive useful 3D heights without duplicating
   assert.ok(Math.abs(groups[1].children[0].geometry.size[2] - 0.075) < 1e-9);
 });
 
+test("posts render as a narrower stem over an integrated wider base", () => {
+  const { groups, errors } = render([
+    {
+      id: "porch-post",
+      type: "post",
+      x: 1,
+      y: 2,
+      w: 0.15,
+      l: 0.15,
+      z0: 0.4,
+      h: 2.7,
+      base: { w: 0.22, l: 0.22, h: 0.12, color: "concrete" },
+    },
+  ]);
+  assert.deepEqual(errors, []);
+  assert.equal(groups[0].children.length, 2);
+  const [stem, base] = groups[0].children;
+  assert.deepEqual(stem.geometry.size, [0.15, 0.15, 2.58]);
+  assert.ok(Math.abs(stem.position.z - 1.41) < 1e-9);
+  assert.deepEqual(base.geometry.size, [0.22, 0.22, 0.12]);
+  assert.ok(Math.abs(base.position.z - 0.06) < 1e-9);
+  assert.equal(base.material.color.value, "concrete");
+});
+
 test("rugs without an explicit height stay one centimeter above their floor", () => {
   for (const definition of [{ type: "rug" }]) {
     for (const height of [0, 0.02]) {

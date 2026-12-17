@@ -202,6 +202,20 @@ const FloorPlanDom = {
     if (data.type === "round-table") {
       element.style.borderRadius = "50%";
     }
+    if (data.type === "post" && data.base) {
+      const baseWidth = Number(data.base.w);
+      const baseLength = Number(data.base.l);
+      const baseHeight = Number(data.base.h);
+      if ([baseWidth, baseLength, baseHeight].every(Number.isFinite)) {
+        element.style.setProperty("--post-base-width", baseWidth / w);
+        element.style.setProperty("--post-base-length", baseLength / l);
+        element.style.setProperty("--post-base-height", baseHeight / h);
+        element.style.setProperty(
+          "--post-base-color",
+          plan.themeFillColor(data.base.color ?? data.color ?? "item"),
+        );
+      }
+    }
     if (data.color)
       element.style.backgroundColor = plan.themeFillColor(data.color);
     element.style.setProperty("--x", x);

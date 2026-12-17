@@ -2155,6 +2155,37 @@
             }
           }
         },
+        "base": {
+          "type": "object",
+          "description": "Alargamento integrado à base de um post. Centralizado sob o fuste e incluído em sua altura total.",
+          "additionalProperties": false,
+          "properties": {
+            "size": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  { "type": "number", "exclusiveMinimum": 0 },
+                  { "type": "string", "minLength": 1 }
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Largura em X e profundidade em Y, em metros."
+            },
+            "h": {
+              "anyOf": [
+                { "type": "number", "exclusiveMinimum": 0 },
+                { "type": "string", "minLength": 1 }
+              ],
+              "description": "Altura da base, em metros."
+            },
+            "color": {
+              "type": "string",
+              "description": "Token do catálogo ou cor CSS para a base."
+            }
+          },
+          "required": ["size", "h"]
+        },
         "id": {
           "type": "string",
           "minLength": 1

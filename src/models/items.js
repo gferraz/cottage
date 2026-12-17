@@ -303,6 +303,29 @@ const FloorPlanItems = {
       label: item.label ?? definition.label,
       title: item.title ?? definition.title ?? definition.label,
     };
+    if (result.type === "post" && result.base) {
+      const [baseW, baseL] = result.base.size ?? [];
+      const base = {
+        w: plan.resolve(baseW),
+        l: plan.resolve(baseL),
+        h: plan.resolve(result.base.h),
+        color: result.base.color ?? result.color,
+      };
+      if (
+        ![base.w, base.l, base.h].every(Number.isFinite) ||
+        base.w <= 0 ||
+        base.l <= 0 ||
+        base.h <= 0 ||
+        base.w < plan.resolve(result.size?.[0] ?? result.w) ||
+        base.l < plan.resolve(result.size?.[1] ?? result.l) ||
+        base.h >= plan.resolve(result.size?.[2] ?? result.h)
+      ) {
+        throw new Error(
+          "Base do post precisa ser maior que o fuste e menor que sua altura total",
+        );
+      }
+      result.base = base;
+    }
     if (result.burners !== undefined && result.type !== "range") {
       throw new Error("Burners só pode ser usado em fogões");
     }

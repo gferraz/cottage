@@ -63,6 +63,12 @@
     "classes": "architectural railing",
     "color": "#ffffff"
   },
+  "post": {
+    "label": "Pilar",
+    "size": [0.15, 0.15, 2.7],
+    "classes": "architectural post",
+    "color": "#ffffff"
+  },
   "stair-railing": {
     "label": "Guarda-corpo da escada",
     "size": [1, 0.08, 1.1],

@@ -151,6 +151,46 @@ const FloorPlan3DElements = {
         chute.receiveShadow = true;
         chute.userData.domainId = item.id || "";
         group.add(chute);
+      } else if (item.type === "post" && item.base) {
+        const baseHeight = Number(item.base.h);
+        const baseWidth = Number(item.base.w);
+        const baseLength = Number(item.base.l);
+        if (
+          !finite(baseHeight, baseWidth, baseLength) ||
+          baseHeight <= 0 ||
+          baseHeight >= h ||
+          baseWidth < w ||
+          baseLength < l
+        ) {
+          reportInvalid("base do post", item.id || item.label);
+          return;
+        }
+        const baseMaterial = material.clone();
+        const baseColor = plan
+          .themeFillColor(item.base.color ?? item.color ?? "item")
+          .replace(/var\((--[\w-]+)\)/g, (_match, property) =>
+            getComputedStyle(plan.root).getPropertyValue(property).trim(),
+          );
+        baseMaterial.color.set(baseColor);
+        const stemHeight = h - baseHeight;
+        const stem = new THREE.Mesh(
+          new THREE.BoxGeometry(w, l, stemHeight),
+          material,
+        );
+        stem.position.z = baseHeight + stemHeight / 2;
+        stem.castShadow = true;
+        stem.receiveShadow = true;
+        stem.userData.domainId = item.id || "";
+        group.add(stem);
+        const base = new THREE.Mesh(
+          new THREE.BoxGeometry(baseWidth, baseLength, baseHeight),
+          baseMaterial,
+        );
+        base.position.z = baseHeight / 2;
+        base.castShadow = true;
+        base.receiveShadow = true;
+        base.userData.domainId = item.id || "";
+        group.add(base);
       } else if (item.type === "range") {
         box(1, 1, 0.94, 0, 0, 0.47, light);
         box(1, 1, 0.04, 0, 0, 0.96, glass);
