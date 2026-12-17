@@ -1176,23 +1176,17 @@ const FloorPlanWalls = {
               wall.basePlane,
             );
       }
-      wall.touchedRoomIds = roomVolumes
-        .filter(
-          (room) =>
-            Math.min(x1, room.x1) - Math.max(x0, room.x0) > epsilon &&
-            Math.min(y1, room.y1) - Math.max(y0, room.y0) > epsilon &&
-            Math.min(z1, room.z1) - Math.max(z0, room.z0) > epsilon,
-        )
-        .map((room) => room.id);
-      wall.adjacentEnclosedRoomIds = roomVolumes
-        .filter(
-          (room) =>
-            !room.outdoor &&
-            Math.min(x1, room.x1) - Math.max(x0, room.x0) > epsilon &&
-            Math.min(y1, room.y1) - Math.max(y0, room.y0) > epsilon &&
-            Math.min(z1, room.z1) - Math.max(z0, room.z0) > epsilon,
-        )
-        .map((room) => room.id);
+      wall.touchedRoomIds = [];
+      wall.adjacentEnclosedRoomIds = [];
+      roomVolumes.forEach((room) => {
+        const overlaps =
+          Math.min(x1, room.x1) - Math.max(x0, room.x0) > epsilon &&
+          Math.min(y1, room.y1) - Math.max(y0, room.y0) > epsilon &&
+          Math.min(z1, room.z1) - Math.max(z0, room.z0) > epsilon;
+        if (!overlaps) return;
+        wall.touchedRoomIds.push(room.id);
+        if (!room.outdoor) wall.adjacentEnclosedRoomIds.push(room.id);
+      });
       if (!wall.touchedRoomIds.length) {
         plan.errors.push({
           category: "wall",

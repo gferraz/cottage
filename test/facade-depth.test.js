@@ -141,6 +141,26 @@ test("bounded wall silhouettes select and clip each projected path segment", () 
   );
 });
 
+test("facade room wall index preserves the first wall for each source", () => {
+  const roomWall = { sourceSides: [{ roomId: "living", side: "front" }] };
+  const duplicateRoomWall = {
+    sourceSides: [{ roomId: "living", side: "front" }],
+  };
+  const partWall = {
+    sourceSides: [{ roomId: "living", side: "front", partId: "wing" }],
+  };
+  const index = FloorPlanFacadeElevation.roomWallIndex(
+    new Map([
+      ["room", roomWall],
+      ["duplicate", duplicateRoomWall],
+      ["part", partWall],
+    ]),
+  );
+  assert.equal(index.room("living", "front"), roomWall);
+  assert.equal(index.part("living", "front", "wing"), partWall);
+  assert.equal(index.part("living", "front", "missing"), undefined);
+});
+
 test("independent facade walls pass the supplied terrain offset to projection", () => {
   const terrainOffset = { x: 4, y: 7 };
   const original = FloorPlanFacadeGeometry.boundedWallSilhouettes;

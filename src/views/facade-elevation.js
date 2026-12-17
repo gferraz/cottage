@@ -386,6 +386,40 @@ const FloorPlanFacadeElevation = {
     svg.append(verticalLabel);
   },
 
+  roomWallIndex(walls) {
+    const roomEntries = new Map();
+    const partEntries = new Map();
+    for (const wall of walls?.values() ?? []) {
+      for (const source of wall.sourceSides ?? []) {
+        const roomId = String(source.roomId);
+        let roomSides = roomEntries.get(roomId);
+        if (!roomSides) {
+          roomSides = new Map();
+          roomEntries.set(roomId, roomSides);
+        }
+        if (!source.partId && !roomSides.has(source.side))
+          roomSides.set(source.side, wall);
+
+        let roomPartSides = partEntries.get(roomId);
+        if (!roomPartSides) {
+          roomPartSides = new Map();
+          partEntries.set(roomId, roomPartSides);
+        }
+        let sideParts = roomPartSides.get(source.side);
+        if (!sideParts) {
+          sideParts = new Map();
+          roomPartSides.set(source.side, sideParts);
+        }
+        if (!sideParts.has(source.partId)) sideParts.set(source.partId, wall);
+      }
+    }
+    return {
+      room: (roomId, side) => roomEntries.get(String(roomId))?.get(side),
+      part: (roomId, side, partId) =>
+        partEntries.get(String(roomId))?.get(side)?.get(partId),
+    };
+  },
+
   renderRoomSurfaces(surfaceRooms, frame) {
     const {
       plan,
@@ -1185,6 +1219,7 @@ const FloorPlanFacadeElevation = {
             : "right";
     const facadeEdge =
       direction === "front" || direction === "left" ? "min" : "max";
+    const roomWallIndex = this.roomWallIndex(plan.walls);
     const edge = FloorPlanFacadeGeometry.facadeDatumEdge(
       rooms,
       side ? "x" : "y",
@@ -1493,14 +1528,9 @@ const FloorPlanFacadeElevation = {
       top,
     ) => {
       const roomId = String(room.dataset.id || "");
-      const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
-        candidate.sourceSides?.some(
-          (source) =>
-            source.roomId === roomId &&
-            source.side === facadeWall &&
-            (compoundPart ? source.partId === geometry.id : !source.partId),
-        ),
-      );
+      const wall = compoundPart
+        ? roomWallIndex.part(roomId, facadeWall, geometry.id)
+        : roomWallIndex.room(roomId, facadeWall);
       const polygons = wall?.solids
         ? FloorPlanWallGeometry.projectWallSolids(wall.solids, side)
         : [

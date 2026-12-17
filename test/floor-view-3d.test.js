@@ -23,6 +23,24 @@ test("3D scene mirror preserves the center and keeps the other axes unchanged", 
   assert.deepEqual(scene.position, { x: 0, y: 0, z: 0 });
 });
 
+test("3D floor lookup caches room ownership and the next overlapping floor", () => {
+  const room = { id: "room" };
+  const floors = [
+    { id: "ground", z0: 0, rooms: [room] },
+    { id: "mezzanine", z0: 1, rooms: [room] },
+    { id: "upper", z0: 3, rooms: [] },
+  ];
+  const floorLookup = renderer.floorLookup(
+    { currentConfig: { floors } },
+    floors,
+  );
+  assert.equal(floorLookup.byRoom.get(room), floors[0]);
+  assert.equal(floorLookup.byFloor.get(floors[0]).index, 0);
+  assert.equal(floorLookup.byFloor.get(floors[0]).nextZ0, 1);
+  assert.equal(floorLookup.byFloor.get(floors[1]).nextZ0, 3);
+  assert.ok(Number.isNaN(floorLookup.byFloor.get(floors[2]).nextZ0));
+});
+
 test("unscoped terrain plinth reaches the ground when viewed from a lower split floor", () => {
   const source = plan();
   source.currentConfig.floors = [
