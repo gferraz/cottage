@@ -8,22 +8,62 @@ const FloorPlanBayWindow = {
     return String(value ?? "").split(".").at(-1);
   },
 
+  roofForRoom(plan, room) {
+    const config = plan.currentConfig ?? {};
+    const roofs = config.floors
+      ? [
+          ...(config.roofs ?? []),
+          ...config.floors.flatMap((floor) => floor.roofs ?? []),
+        ]
+      : (config.roofs ?? []);
+    return roofs.find(
+      (roof) =>
+        roof.type === "bay-hipped" && roof.bayRoomId === room.id,
+    );
+  },
+
+  normalizeRoofs(config) {
+    const allRooms = config.floors
+      ? config.floors.flatMap((floor) => floor.rooms ?? [])
+      : (config.rooms ?? []);
+    const roomsById = new Map(allRooms.map((room) => [room.id, room]));
+    const normalize = (owner) => {
+      if (!Array.isArray(owner.roofs)) return owner;
+      const roofs = owner.roofs.map((roof) => {
+        if (roof.type !== "bay-hipped") return roof;
+        const roomId = typeof roof.base === "string" ? roof.base : roof.base?.id;
+        const room = roomsById.get(roomId);
+        if (!this.isBay(room)) return { ...roof, bayRoomId: roomId };
+        return {
+          ...roof,
+          bayRoomId: room.id,
+          pitch: roof.pitch ?? 30,
+          eave: roof.eave ?? 0.15,
+          thickness: roof.thickness ?? 0.12,
+          orientation: ["left", "right"].includes(room.facing)
+            ? "longitudinal"
+            : "transverse",
+          clip_intersections: roof.clip_intersections ?? false,
+        };
+      });
+      return { ...owner, roofs };
+    };
+    return config.floors
+      ? {
+          ...normalize(config),
+          floors: config.floors.map(normalize),
+        }
+      : normalize(config);
+  },
+
   roofOptions(plan, room) {
-    const value = room.roof;
-    if (value === undefined || value === false) return null;
-    if (
-      value !== true &&
-      (!value || typeof value !== "object" || Array.isArray(value))
-    ) {
-      throw new Error(
-        "roof do bay window precisa ser true, false ou um objeto.",
-      );
-    }
-    const options = value === true ? {} : value;
+    const roof = this.roofForRoom(plan, room);
+    if (!roof) return null;
+    const options = roof;
     const pitch = plan.resolve(options.pitch ?? 30);
     const eave = plan.resolve(options.eave ?? 0.15);
     const thickness = plan.resolve(options.thickness ?? 0.12);
-    const clearance = plan.resolve(options.clearance ?? 0.2);
+    if (options.z0 !== undefined) plan.resolve(options.z0);
     if (!Number.isFinite(pitch) || pitch <= 0 || pitch >= 90)
       throw new Error(
         "A inclinação do telhado do bay window deve estar entre 0 e 90 graus.",
@@ -34,61 +74,27 @@ const FloorPlanBayWindow = {
       throw new Error(
         "A espessura do telhado do bay window precisa ser não negativa.",
       );
-    if (!Number.isFinite(clearance) || clearance < 0)
-      throw new Error(
-        "A faixa acima das janelas (roof.clearance) precisa ser não negativa.",
-      );
-    return { pitch, eave, thickness, clearance };
-  },
-
-  expandRoofs(config) {
-    const expand = (floor) => {
-      const generated = (floor.rooms ?? [])
-        .filter(
-          (room) =>
-            this.isBay(room) && room.roof !== undefined && room.roof !== false,
-        )
-        .map((room) => ({
-          id: `${room.id}-roof`,
-          label: `Cobertura — ${room.label || room.id}`,
-          type: "bay-hip",
-          base: room.id,
-          bayRoomId: room.id,
-          floorId: floor.id,
-          orientation: ["left", "right"].includes(room.facing)
-            ? "longitudinal"
-            : "transverse",
-          pitch: room.roof?.pitch ?? 30,
-          eave: room.roof?.eave ?? 0.15,
-          thickness: room.roof?.thickness ?? 0.12,
-          rake: 0,
-          clip_intersections: false,
-        }));
-      // Reloading an already prepared config must not duplicate generated roofs.
-      const roofs = (floor.roofs ?? []).filter(
-        (roof) => roof.type !== "bay-hip" || !roof.bayRoomId,
-      );
-      return generated.length || roofs.length !== (floor.roofs ?? []).length
-        ? { ...floor, roofs: [...roofs, ...generated] }
-        : floor;
-    };
-    return config.floors
-      ? { ...config, floors: config.floors.map(expand) }
-      : expand(config);
+    return { pitch, eave, thickness };
   },
 
   roofGeometry(plan, roof, includeEaves = true) {
-    const room = plan.roomDefinitions.get(roof.bayRoomId);
+    const roomId = typeof roof.base === "string" ? roof.base : roof.base?.id;
+    const room = plan.roomDefinitions.get(roomId);
     if (!this.isBay(room))
-      throw new Error("A cobertura bay-hip precisa de um cômodo bay-window.");
+      throw new Error(
+        "O telhado bay-hipped precisa de um cômodo bay-window como base.",
+      );
     const options = this.roofOptions(plan, room);
     if (!options) throw new Error("Cobertura do bay window desativada.");
     const base = plan.getRoomGeometry(room.id);
     const geometry = base.normalizedParts[0];
-    const windowTops = this.openings(plan, room)
-      .filter((opening) => opening.type === "window" && opening.baySide)
-      .map((opening) => this.windowVertical(plan, geometry, opening).z1);
-    const z0 = Math.max(...windowTops) + options.clearance;
+    const floor = plan.roomFloorConfigs.get(room.id);
+    const z0 =
+      roof.z0 === undefined
+        ? FloorPlanRoofGeometry.baseCeilingZ(plan, base, 0, floor)
+        : plan.resolve(roof.z0);
+    if (!Number.isFinite(z0))
+      throw new Error("z0 do telhado bay-hipped precisa ser uma cota numérica.");
     const p = geometry.polygon;
     const signed = p.reduce((sum, point, i) => {
       const next = p[(i + 1) % p.length];
@@ -263,7 +269,7 @@ const FloorPlanBayWindow = {
   walls(plan, room, geometry, height, thickness) {
     const options = this.roofOptions(plan, room);
     const roof = options
-      ? this.roofGeometry(plan, { bayRoomId: room.id })
+      ? this.roofGeometry(plan, this.roofForRoom(plan, room))
       : null;
     const cap = roof
       ? [
@@ -412,10 +418,11 @@ const FloorPlanBayWindow = {
       : plan.resolve(opening.dx ?? (face.length - w) / 2);
     const vertical = rear ? null : this.windowVertical(plan, geometry, opening);
     const z0 = rear ? geometry.z0 : vertical.z0;
-    const roof =
-      rear && this.roofOptions(plan, plan.roomDefinitions.get(roomId))
-        ? this.roofGeometry(plan, { bayRoomId: roomId })
-        : null;
+    const bayRoom = plan.roomDefinitions.get(roomId);
+    const roofDefinition = this.roofForRoom(plan, bayRoom);
+    const roof = rear && roofDefinition
+      ? this.roofGeometry(plan, roofDefinition)
+      : null;
     // A rectangular connecting opening must fit below the lowest roof edge.
     const h = rear
       ? Math.min(height, roof ? roof.z0 - geometry.z0 : height)

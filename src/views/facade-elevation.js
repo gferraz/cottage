@@ -151,7 +151,7 @@ const FloorPlanFacadeElevation = {
     const facadeMin = Math.min(...coordinates);
     const facadeMax = Math.max(...coordinates);
     const roofGeometry = (roof) => {
-      if (roof.type === "bay-hip") {
+      if (roof.type === "bay-hipped") {
         try {
           return FloorPlanBayWindow.roofGeometry(plan, roof);
         } catch {
@@ -313,7 +313,7 @@ const FloorPlanFacadeElevation = {
     };
 
     facadeRoofs.forEach((roof) => {
-      if (!["gable", "shed", "bay-hip"].includes(roof.type)) return;
+      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return;
       const longitudinal = roof.orientation === "longitudinal";
       const isVisible = longitudinal ? !side : side;
       if (!isVisible && roof.type === "gable") return;
@@ -363,7 +363,7 @@ const FloorPlanFacadeElevation = {
     // by those expressions, so do not include it in the origin twice.
     const min = horizontalOrigin + padding;
     const roofTop = facadeRoofs.reduce((highest, roof) => {
-      if (!["gable", "shed", "bay-hip"].includes(roof.type)) return highest;
+      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return highest;
       const geometry = roofGeometry(roof);
       return roofReachesFacade(geometry)
         ? Math.max(
@@ -378,7 +378,7 @@ const FloorPlanFacadeElevation = {
     // the roof's full rise from its own base.
     const roofRise = Math.max(0, roofTop - floorHeight);
     const roofDrop = facadeRoofs.reduce((lowest, roof) => {
-      if (!["gable", "shed", "bay-hip"].includes(roof.type)) return lowest;
+      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return lowest;
       const isVisible = roof.orientation === "longitudinal" ? !side : side;
       const geometry = roofGeometry(roof);
       if (!isVisible || !roofReachesFacade(geometry)) return lowest;
@@ -1041,7 +1041,7 @@ const FloorPlanFacadeElevation = {
       const [roomStart, roomEnd] = roomFacadeSpan(room);
       const roomDepth = roomFacadeDepth(room);
       return facadeRoofs.some((roof) => {
-        if (!["gable", "shed", "bay-hip"].includes(roof.type)) return false;
+        if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return false;
         const geometry = roofGeometry(roof);
         if (!geometry || !roofReachesFacade(geometry)) return false;
         const [roofStart, roofEnd] = roofFacadeSpan(geometry);

@@ -18,7 +18,7 @@ const FloorPlanRoofs = {
   },
 
   axisLabel(plan, roof, length) {
-    if (roof.type === "bay-hip") return "Três águas · encostado à casa";
+    if (roof.type === "bay-hipped") return "Três águas · encostado à casa";
     if (roof.type !== "shed")
       return `${plan.roofOrientationLabel(roof.orientation)} · ${plan.formatMeters(length)} m`;
     const slope =
@@ -105,7 +105,7 @@ const FloorPlanRoofs = {
     roofs.forEach((roof, index) => {
       try {
         this.eavePitch(roof);
-        if (!["gable", "shed", "bay-hip"].includes(roof.type))
+        if (!["gable", "shed", "bay-hipped"].includes(roof.type))
           throw new Error(`Unsupported roof type: ${roof.type || "undefined"}`);
         const baseDefinition = roof.base ?? roof;
         if (
@@ -123,7 +123,7 @@ const FloorPlanRoofs = {
         }
 
         const hip =
-          roof.type === "bay-hip"
+          roof.type === "bay-hipped"
             ? FloorPlanBayWindow.roofGeometry(plan, roof)
             : null;
         const shed =

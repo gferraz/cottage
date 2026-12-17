@@ -135,7 +135,11 @@ const FloorPlanModel = {
           );
         }
       }
-      if (context === "roofs" && Object.hasOwn(value, "eave")) {
+      if (
+        context === "roofs" &&
+        Object.hasOwn(value, "eave") &&
+        value.type !== "bay-hipped"
+      ) {
         emit(
           value,
           "eave",
@@ -792,7 +796,7 @@ const FloorPlanModel = {
     );
     config = this.resolveFloorLevels(this.applyDefaults(config));
     if (window.FloorPlanBayWindow)
-      config = FloorPlanBayWindow.expandRoofs(config);
+      config = FloorPlanBayWindow.normalizeRoofs(config);
     FloorPlanCoordinates.markNormalized(
       config,
       coordinateState,

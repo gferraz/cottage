@@ -330,7 +330,7 @@ const FloorPlanRoofGeometry = {
       } catch {
         return [];
       }
-      if (roof.type === "bay-hip") {
+      if (roof.type === "bay-hipped") {
         try {
           const geometry = FloorPlanBayWindow.roofGeometry(plan, roof);
           return [

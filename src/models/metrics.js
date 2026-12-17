@@ -59,7 +59,7 @@ const FloorPlanMetrics = {
     }
     for (const roof of plan.allRoofs ?? []) {
       try {
-        if (roof.type === "bay-hip") {
+        if (roof.type === "bay-hipped") {
           for (const surface of FloorPlanRoofGeometry.intersectingSurfaces(
             plan,
             [roof],
@@ -285,7 +285,7 @@ const FloorPlanMetrics = {
       {
         gable: "duas águas",
         shed: "uma água",
-        "bay-hip": "três águas (bay window)",
+        "bay-hipped": "três águas (bay window)",
       }[type] ||
       type ||
       "—"

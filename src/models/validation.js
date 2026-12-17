@@ -1,4 +1,32 @@
 const FloorPlanValidation = {
+  validateBayHippedRoofs(config) {
+    const floors = config.floors ?? [config];
+    const rooms = new Map(
+      floors.flatMap((floor) =>
+        (floor.rooms ?? []).map((room) => [room.id, room]),
+      ),
+    );
+    const roofs = floors.flatMap((floor) =>
+      (floor.roofs ?? []).map((roof) => ({ roof, floor })),
+    );
+    if (config.floors)
+      (config.roofs ?? []).forEach((roof) => roofs.push({ roof, floor: null }));
+    return roofs.flatMap(({ roof }) => {
+      if (roof.type !== "bay-hipped") return [];
+      const baseId = typeof roof.base === "string" ? roof.base : roof.base?.id;
+      const base = rooms.get(baseId);
+      if (base?.type === "bay-window") return [];
+      return [
+        {
+          category: "roof",
+          id: roof.id,
+          opening: roof,
+          message: `O telhado bay-hipped precisa de base vinculada a um cômodo type: "bay-window". Base informada: ${baseId ?? "ausente"}.`,
+        },
+      ];
+    });
+  },
+
   isReservedId(id) {
     return ["x0", "y0", "z0"].includes(
       String(id ?? "")

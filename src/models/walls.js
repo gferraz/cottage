@@ -425,7 +425,7 @@ const FloorPlanWalls = {
         ]
       : (plan.allRoofs ?? []);
     return roofs.flatMap((roof) => {
-      if (roof.type === "bay-hip") {
+      if (roof.type === "bay-hipped") {
         try {
           const { peakZ, bounds, slopes } = FloorPlanBayWindow.roofGeometry(
             plan,

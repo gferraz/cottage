@@ -7,10 +7,23 @@ window.FloorPlanWindowLibrary = FloorPlanParser.parse(
   fs.readFileSync("test/fixtures/lib/windows.json5", "utf8"),
 );
 const create = (bay = {}) => {
+  const { roof, ...roomOptions } = bay;
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     catalog: FloorPlanCatalog,
   });
   plan.prepareProject({
+    roofs:
+      roof === undefined || roof === false
+        ? []
+        : [
+            {
+              id: "bay-roof",
+              type: "bay-hipped",
+              base: "bay",
+              z0: 3.45,
+              ...(roof === true ? {} : roof),
+            },
+          ],
     floors: [
       {
         id: "ground",
@@ -23,7 +36,7 @@ const create = (bay = {}) => {
             type: "bay-window",
             pos: [0.8, 0],
             size: [2.4, 0.6],
-            ...bay,
+            ...roomOptions,
           },
         ],
       },
@@ -93,9 +106,33 @@ test("bay window generates exact floor area, three windows and a full-height sha
   assert.ok(Math.abs(slabArea - 17.08) < 1e-8);
 });
 
+test("the cottage plan retains its bay roof in the single top-level roof list", () => {
+  const config = FloorPlanParser.parse(
+    fs.readFileSync("plans/cottage-left-living.json5", "utf8"),
+  );
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject(config);
+
+  const roof = plan.allRoofs.find((entry) => entry.id === "bay-suite-roof");
+  assert.ok(roof, "bay-suite-roof remains in the parsed plan");
+  assert.equal(roof.type, "bay-hipped");
+  assert.equal(roof.base, "bay-suite");
+  assert.ok(
+    !plan.errors.some((error) => error.id === "bay-suite-roof"),
+    "the bay roof resolves without a self-reference",
+  );
+  assert.equal(
+    FloorPlanBayWindow.roofGeometry(plan, roof).polygons.length,
+    3,
+  );
+});
+
 test("omitting coordinate_system keeps Cartesian bay 3D geometry", () => {
   const config = (coordinate_system) => ({
     ...(coordinate_system ? { coordinate_system } : {}),
+    roofs: [{ id: "bay-roof", type: "bay-hipped", base: "bay", z0: 3 }],
     floors: [
       {
         id: "ground",
@@ -109,7 +146,6 @@ test("omitting coordinate_system keeps Cartesian bay 3D geometry", () => {
             pos: [3.4, 1.4],
             size: [0.6, 2.4],
             facing: "right",
-            roof: true,
           },
         ],
       },
@@ -121,9 +157,7 @@ test("omitting coordinate_system keeps Cartesian bay 3D geometry", () => {
     });
     plan.prepareProject(config(coordinate_system));
     const bay = plan.getRoomGeometry("bay").normalizedParts[0];
-    const roof = FloorPlanBayWindow.roofGeometry(plan, {
-      bayRoomId: "bay",
-    });
+    const roof = FloorPlanBayWindow.roofGeometry(plan, plan.allRoofs[0]);
     const walls = [...plan.walls.values()].filter((wall) =>
       wall.sourceRoomIds.includes("bay"),
     );
@@ -247,7 +281,7 @@ test("cottage suite bay prepares on the right side with a shared opening", () =>
   );
 });
 
-test("optional roof generates three planes, exterior eaves and a high edge at the house", () => {
+test("an explicit bay-hipped roof produces three planes and exterior eaves", () => {
   assert.equal(create().allRoofs.length, 0);
   assert.equal(create({ roof: false }).allRoofs.length, 0);
   for (const facing of ["front", "rear", "left", "right"]) {
@@ -270,7 +304,7 @@ test("optional roof generates three planes, exterior eaves and a high edge at th
       [g.baseX0, g.baseX1, g.baseY0, g.baseY1],
       [nominal.x, nominal.x + nominal.w, nominal.y, nominal.y + nominal.l],
     );
-    assert.ok(Math.abs(g.z0 - 2.75) < 1e-8);
+    assert.ok(Math.abs(g.z0 - 3.45) < 1e-8);
     assert.ok(Math.abs(g.peakZ - g.z0 - 0.6 * Math.tan(Math.PI / 6)) < 1e-8);
     assert.ok(Math.abs(g.minZ - g.z0 + 0.15 * Math.tan(Math.PI / 6)) < 1e-8);
     const footprint = plan.getRoomGeometry("bay").normalizedParts[0].polygon;
@@ -299,11 +333,27 @@ test("optional roof generates three planes, exterior eaves and a high edge at th
     // The connecting opening fits below the low roof edge.
     assert.ok(
       Math.abs(
-        plan.allOpenings.find((opening) => opening.baySide === "bay-rear").h - 2.3,
+        plan.allOpenings.find((opening) => opening.baySide === "bay-rear").h - 3,
       ) < 1e-8,
     );
     assert.ok(plan.allWindows.every((window) => window.z1 < g.z0));
   }
+});
+
+test("bay-hipped roofs require a bay-window room as their base", () => {
+  const valid = create({ roof: true });
+  const config = JSON.parse(JSON.stringify(valid.currentConfig));
+  delete config.floors[0].z1;
+  config.roofs[0].base = "living";
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject(config);
+  assert.ok(
+    plan.errors.some((error) =>
+      /bay-hipped precisa de base vinculada/.test(error.message),
+    ),
+  );
 });
 
 test("roof custom values control slopes, eaves and thickness and survive reload without duplicates", () => {
@@ -318,17 +368,14 @@ test("roof custom values control slopes, eaves and thickness and survive reload 
   );
   assert.ok(Math.abs(area - 1.08) < 1e-8);
   const prepared = FloorPlanModel.fromConfig(plan.currentConfig);
-  assert.equal(prepared.floors[0].roofs.length, 1);
-  assert.equal(prepared.floors[0].roofs[0].id, "bay-roof");
+  assert.equal(prepared.config.roofs.length, 1);
+  assert.equal(prepared.config.roofs[0].id, "bay-roof");
   for (const roof of [
-    null,
-    [],
-    "yes",
     { pitch: 0 },
     { pitch: 90 },
     { eave: -0.1 },
     { thickness: -1 },
-    { clearance: -0.1 },
+    { z0: "unknown-roof-height" },
   ]) {
     assert.equal(
       create({ roof }).invalidRoomIds.has("bay"),
@@ -391,34 +438,46 @@ test("bay roof exports exact metrics and diagonal roof edges to DXF", () => {
   }
 });
 
-test("roof follows the highest installed window with configurable clearance and a matching opening", () => {
+test("bay roof z0 is an absolute elevation independent of its windows", () => {
   const plan = create({
-    roof: { clearance: 0.25 },
+    roof: { z0: 3.2 },
     windows: [
       { from: "bay-front", dz: 1.1, h: 1.4 },
       { from: "bay-left", z0: 1.3, h: 1 },
     ],
   });
   const geometry = FloorPlanBayWindow.roofGeometry(plan, plan.allRoofs[0]);
-  const highest = Math.max(...plan.allWindows.map((window) => window.z1));
-  assert.ok(Math.abs(geometry.z0 - highest - 0.25) < 1e-8);
   assert.ok(Math.abs(geometry.z0 - 3.2) < 1e-8);
   const opening = plan.allOpenings.find(
     (opening) => opening.baySide === "bay-rear",
   );
   assert.ok(Math.abs(opening.z1 - geometry.z0) < 1e-8);
   assert.ok(opening.h < 3);
-  const clear = create({ roof: { clearance: 0 } });
-  const roof = FloorPlanBayWindow.roofGeometry(clear, clear.allRoofs[0]);
-  assert.ok(
-    Math.abs(
-      roof.z0 - Math.max(...clear.allWindows.map((window) => window.z1)),
-    ) < 1e-8,
+  const defaultRoof = create({ roof: true });
+  const config = JSON.parse(JSON.stringify(defaultRoof.currentConfig));
+  delete config.floors[0].z1;
+  delete config.roofs[0].z0;
+  defaultRoof.prepareProject(config);
+  const base = FloorPlanRoofGeometry.resolveBase(
+    defaultRoof,
+    "bay",
+    defaultRoof.roomFloorConfigs.get("bay"),
   );
+  const defaultZ0 = FloorPlanRoofGeometry.baseCeilingZ(
+    defaultRoof,
+    base,
+    0,
+    defaultRoof.roomFloorConfigs.get("bay"),
+  );
+  const roof = FloorPlanBayWindow.roofGeometry(
+    defaultRoof,
+    defaultRoof.allRoofs[0],
+  );
+  assert.ok(Math.abs(roof.z0 - defaultZ0) < 1e-8);
 });
 
 test("low bay roof keeps the parent wall above the connecting opening at full height", () => {
-  const plan = create({ roof: true });
+  const plan = create({ roof: { z0: 2.75 } });
   const wall = plan.walls.get("living-front");
   const opening = plan.allOpenings.find(
     (opening) => opening.baySide === "bay-rear",

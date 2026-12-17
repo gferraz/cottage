@@ -507,7 +507,7 @@ const FloorPlanLists = {
         FloorPlanRoofs.formatOverhang(plan, FloorPlanRoofs.eavePair(roof)),
         FloorPlanRoofs.formatOverhang(plan, roof.rake),
       ];
-      if (base && Number.isFinite(pitch) && roof.type !== "bay-hip") {
+      if (base && Number.isFinite(pitch) && roof.type !== "bay-hipped") {
         const longitudinal = roof.orientation === "longitudinal";
         const baseWidth = base.w();
         const baseLength = base.l();
@@ -549,7 +549,7 @@ const FloorPlanLists = {
           FloorPlanRoofs.formatOverhang(plan, roof.rake),
         ];
       }
-      if (roof.type === "bay-hip") {
+      if (roof.type === "bay-hipped") {
         try {
           const g = FloorPlanBayWindow.roofGeometry(plan, roof);
           values = [
