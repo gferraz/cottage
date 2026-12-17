@@ -242,6 +242,23 @@ const FloorPlanFacadeGeometry = {
     });
   },
 
+  highestVisibleRoofElevation(
+    roofs,
+    geometryForRoof,
+    roofReachesFacade,
+    resolveThickness,
+  ) {
+    return roofs.reduce((highest, roof) => {
+      if (!["gable", "shed", "bay-hipped"].includes(roof.type))
+        return highest;
+      const geometry = geometryForRoof(roof);
+      if (!roofReachesFacade(geometry)) return highest;
+      const peak =
+        geometry?.peakZ ?? (geometry?.z0 ?? 0) + (geometry?.rise ?? 0);
+      return Math.max(highest, peak + resolveThickness(roof.thickness ?? 0.12));
+    }, 0);
+  },
+
   windowSymbolPoints(points, kind, direction, frame) {
     if (kind !== "opening" || direction !== "front" || frame !== "cartesian")
       return points;

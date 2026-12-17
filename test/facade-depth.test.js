@@ -503,6 +503,28 @@ for (const side of [false, true]) {
   }
 }
 
+test("facade roof top uses visible supported roofs and includes thickness", () => {
+  const roofs = [
+    { id: "gable", type: "gable", thickness: "0.2" },
+    { id: "shed", type: "shed" },
+    { id: "ignored", type: "flat" },
+    { id: "recessed", type: "bay-hipped" },
+  ];
+  const geometries = new Map([
+    ["gable", { peakZ: 4 }],
+    ["shed", { z0: 2, rise: 1 }],
+    ["ignored", { peakZ: 20 }],
+    ["recessed", { peakZ: 10 }],
+  ]);
+  const roofTop = FloorPlanFacadeGeometry.highestVisibleRoofElevation(
+    roofs,
+    (roof) => geometries.get(roof.id),
+    (geometry) => geometry?.peakZ !== 10,
+    Number,
+  );
+  assert.equal(roofTop, 4.2);
+});
+
 test("terrain facade profile maps section breaks and keeps the facade frame fixed", () => {
   const profile = FloorPlanFacadeGeometry.terrainProfile({
     side: false,

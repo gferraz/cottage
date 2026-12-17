@@ -208,17 +208,12 @@ const FloorPlanFacadeElevation = {
       viewportOriginX,
       buildingOffsetX,
     });
-    const roofTop = facadeRoofs.reduce((highest, roof) => {
-      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return highest;
-      const geometry = roofGeometry(roof);
-      return roofReachesFacade(geometry)
-        ? Math.max(
-            highest,
-            (geometry?.peakZ ?? (geometry?.z0 ?? 0) + (geometry?.rise ?? 0)) +
-              Number(plan.resolve(roof.thickness ?? 0.12)),
-          )
-        : highest;
-    }, 0);
+    const roofTop = FloorPlanFacadeGeometry.highestVisibleRoofElevation(
+      facadeRoofs,
+      roofGeometry,
+      roofReachesFacade,
+      (thickness) => Number(plan.resolve(thickness)),
+    );
     const roofDrop = facadeRoofs.reduce((lowest, roof) => {
       if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return lowest;
       const isVisible = roof.orientation === "longitudinal" ? !side : side;
