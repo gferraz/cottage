@@ -47,7 +47,10 @@ const FloorPlanFacadeElevation = {
               )
               .join(" "),
           );
-          polygon.setAttribute("fill", part.colors?.riser || "#c5bba9");
+          polygon.setAttribute(
+            "fill",
+            plan.themeFillColor(part.colors?.riser || "#c5bba9"),
+          );
           polygon.setAttribute("stroke", "#665e52");
           polygon.setAttribute("stroke-width", "0.75");
           addFace(depth, [polygon], true);
@@ -797,13 +800,15 @@ const FloorPlanFacadeElevation = {
             "fill",
             opening.type === "window" &&
               ["sill", "casing", "frame"].includes(component.kind)
-              ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing
-                  .color
+              ? plan.themeFillColor(
+                  FloorPlanOpeningDefinitions.windowAppearance(opening).framing
+                    .color,
+                )
               : component.kind === "frame"
                 ? "#78604b"
                 : component.kind === "glass"
-                  ? "var(--theme-window)"
-                  : "#d6b58d",
+                  ? style.value("--theme-window", "#9db6c4")
+                  : style.value("--theme-opening", "#e8c99c"),
           );
           panel.setAttribute(
             "stroke",
@@ -831,7 +836,7 @@ const FloorPlanFacadeElevation = {
               line.setAttribute("y1", `${y1}`);
               line.setAttribute("x2", `${x2}`);
               line.setAttribute("y2", `${y2}`);
-              line.setAttribute("stroke", framing.color);
+              line.setAttribute("stroke", plan.themeColor(framing.color));
               line.setAttribute(
                 "stroke-width",
                 `${Math.max(1, framing.mullion * scale)}`,
@@ -886,7 +891,7 @@ const FloorPlanFacadeElevation = {
                     `${(floorHeight - z0 - height + padding) * scale}`,
                   );
                 }
-                divider.setAttribute("stroke", framing.color);
+                divider.setAttribute("stroke", plan.themeColor(framing.color));
                 divider.setAttribute(
                   "stroke-width",
                   `${Math.max(1, framing.frame * scale)}`,
@@ -1035,7 +1040,9 @@ const FloorPlanFacadeElevation = {
           line.setAttribute("y2", `${windowY + y2 * windowHeight}`);
           line.setAttribute(
             "stroke",
-            kind === "opening" ? "#454545" : framing.color,
+            kind === "opening"
+              ? style.value("--theme-opening-line", "#454545")
+              : plan.themeColor(framing.color),
           );
           line.setAttribute(
             "stroke-width",
@@ -1836,7 +1843,7 @@ const FloorPlanFacadeElevation = {
         };
         const xAt = (coordinate) => (coordinate - min + padding) * scale;
         const yAt = (z) => (floorHeight - z + padding) * scale;
-        const color = path.color || "#755d42";
+        const color = plan.themeColor(path.color || "#755d42");
         const group = document.createElementNS(svgNamespace, "g");
         const railThickness = Math.min(0.08, height * 0.09) * scale;
         const postReveal = Math.min(0.16, height * 0.14);

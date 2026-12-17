@@ -250,15 +250,11 @@ class FloorPlan {
   }
 
   themeColor(color) {
-    const value = this.theme.colors?.[color];
-    return typeof value === "string" ? value : value?.line || color || "#777";
+    return FloorPlanColors.themedValue(this, color, "line");
   }
 
   themeFillColor(color) {
-    const value = this.theme.colors?.[color];
-    return typeof value === "string"
-      ? value
-      : value?.fill || value?.line || color || "transparent";
+    return FloorPlanColors.themedValue(this, color, "fill");
   }
 
   normalizeOverlapTargets(value) {

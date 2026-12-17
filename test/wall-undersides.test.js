@@ -154,7 +154,12 @@ test("stair meshes leave the inclined underside clear instead of filling down to
   const elements = vm.runInNewContext(
     fs.readFileSync("src/views/3d/elements.js", "utf8") +
       "\nFloorPlan3DElements;",
-    { FloorPlanWalls: walls, FloorPlanWallGeometry, FloorPlanGeometry },
+    {
+      FloorPlanWalls: walls,
+      FloorPlanWallGeometry,
+      FloorPlanGeometry,
+      FloorPlanColors,
+    },
   );
   class BufferGeometry {
     setAttribute(_name, value) {

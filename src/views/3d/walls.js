@@ -1,6 +1,7 @@
 // biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DWalls = {
   render(context) {
+    context.colorTools ??= FloorPlanColors.create(context.plan);
     const { plan, openingsByWall } = context;
     const renderedOpenings = FloorPlanOpenings.rendered(plan);
     (plan.wallRenderParts || []).forEach((wall) => {
@@ -34,10 +35,11 @@ const FloorPlan3DWalls = {
           );
         });
         const material = wall.color
-          ? new context.THREE.MeshLambertMaterial({
-              color: plan.themeFillColor(wall.color),
-              side: context.THREE.DoubleSide,
-            })
+          ? context.colorTools.createMaterial(
+              context.THREE.MeshLambertMaterial,
+              wall.color,
+              { side: context.THREE.DoubleSide },
+            )
           : context.wallMaterial;
         this.renderRoomWall({
           ...context,
@@ -51,9 +53,14 @@ const FloorPlan3DWalls = {
     });
   },
 
-  renderDoorHandles({ THREE, scene, opening, wall, alongX }) {
+  renderDoorHandles({ THREE, scene, opening, wall, alongX, colorTools }) {
     const handle = FloorPlanOpenings.doorHandle(opening);
-    const material = new THREE.MeshLambertMaterial({ color: "#655d54" });
+    const material = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      "#655d54",
+      {},
+      { themed: false },
+    );
     const add = (along, across, elevation, length, depth, height) => {
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(
@@ -87,13 +94,16 @@ const FloorPlan3DWalls = {
     }
   },
 
-  renderWindowGrid({ THREE, scene, opening, part, wall, alongX }) {
+  renderWindowGrid({ THREE, scene, opening, part, wall, alongX, colorTools }) {
     const {
       glazing: { columns, rows },
       framing,
     } = FloorPlanOpeningDefinitions.windowAppearance(opening);
     if (columns === 1 && rows === 1) return;
-    const material = new THREE.MeshLambertMaterial({ color: framing.color });
+    const material = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      framing.color,
+    );
     const thickness = Math.min(
       framing.mullion,
       part.w / columns / 5,
@@ -149,6 +159,7 @@ const FloorPlan3DWalls = {
     buildingOffsetY,
     windowMaterial,
     doorMaterial,
+    colorTools,
     finite,
     reportInvalid,
   }) {
@@ -338,10 +349,12 @@ const FloorPlan3DWalls = {
       concreteGeometry.computeVertexNormals();
       const concrete = new THREE.Mesh(
         concreteGeometry,
-        new THREE.MeshLambertMaterial({
-          color: "#c9c5ba",
-          side: THREE.DoubleSide,
-        }),
+        context.colorTools.createMaterial(
+          THREE.MeshLambertMaterial,
+          "#c9c5ba",
+          { side: THREE.DoubleSide },
+          { themed: false },
+        ),
       );
       concrete.userData.domainId = key;
       concrete.castShadow = true;
@@ -399,16 +412,18 @@ const FloorPlan3DWalls = {
             ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing
                 .color
             : "#78604b";
+        const needsFraming =
+          part.kind === "frame" ||
+          part.kind === "sill" ||
+          part.kind === "casing";
         const feature = new THREE.Mesh(
           new THREE.BoxGeometry(
             alongX ? part.w : sillProjection ? sillDepth : 0.04,
             alongX ? (sillProjection ? sillDepth : 0.04) : part.w,
             part.h,
           ),
-          part.kind === "frame" ||
-            part.kind === "sill" ||
-            part.kind === "casing"
-            ? new THREE.MeshLambertMaterial({ color: framingColor })
+          needsFraming
+            ? colorTools.createMaterial(THREE.MeshLambertMaterial, framingColor)
             : part.type === "window"
               ? windowMaterial
               : doorMaterial,
@@ -426,25 +441,41 @@ const FloorPlan3DWalls = {
           part.kind !== "sill" &&
           part.kind !== "casing"
         )
-          this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+          this.renderWindowGrid({
+            THREE,
+            scene,
+            opening,
+            part,
+            wall,
+            alongX,
+            colorTools,
+          });
         if (
           part.type === "window" &&
           opening.sashes &&
           (part.kind === "glass" ||
             (!opening.components && !["sill", "casing"].includes(part.kind)))
         ) {
-          this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+          this.renderWindowGrid({
+            THREE,
+            scene,
+            opening,
+            part,
+            wall,
+            alongX,
+            colorTools,
+          });
           const frame = new THREE.Mesh(
             new THREE.BoxGeometry(
               alongX ? 0.025 : 0.04,
               alongX ? 0.04 : 0.025,
               part.h,
             ),
-            new THREE.MeshLambertMaterial({
-              color:
-                FloorPlanOpeningDefinitions.windowAppearance(opening).framing
-                  .color,
-            }),
+            colorTools.createMaterial(
+              THREE.MeshLambertMaterial,
+              FloorPlanOpeningDefinitions.windowAppearance(opening).framing
+                .color,
+            ),
           );
           frame.position.set(
             alongX ? part.x : wall.from[0],
@@ -455,7 +486,14 @@ const FloorPlan3DWalls = {
         }
       }
       if (opening.type === "door")
-        this.renderDoorHandles({ THREE, scene, opening, wall, alongX });
+        this.renderDoorHandles({
+          THREE,
+          scene,
+          opening,
+          wall,
+          alongX,
+          colorTools,
+        });
     });
   },
 };

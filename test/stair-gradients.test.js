@@ -132,6 +132,7 @@ test("3D tread and landing at equal heights receive equal colors without changin
       "\nFloorPlan3DElements;",
     {
       FloorPlanGeometry: geometry,
+      FloorPlanColors,
       getComputedStyle: () => ({
         getPropertyValue: (key) =>
           key === "--theme-circulation"
@@ -141,12 +142,20 @@ test("3D tread and landing at equal heights receive equal colors without changin
     },
   );
   const original = material();
+  const colorTools = FloorPlanColors.create(
+    {},
+    {
+      value: (key) =>
+        key === "--theme-circulation" ? "rgba(245, 238, 222, 0.95)" : "#b4afa3",
+    },
+  );
   const first = elements.heightMaterial(
     { root: {} },
     { Color },
     original,
     { stairGradient: range },
     1,
+    colorTools,
   );
   const second = elements.heightMaterial(
     { root: {} },
@@ -154,6 +163,7 @@ test("3D tread and landing at equal heights receive equal colors without changin
     original,
     { stairGradient: range },
     1,
+    colorTools,
   );
   assert.equal(first.color.value, second.color.value);
   assert.ok(first.color.value.startsWith("rgb(245, 238, 222):#b4afa3:"));

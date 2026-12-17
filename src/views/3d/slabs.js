@@ -172,8 +172,13 @@ const FloorPlanSlabs = {
     }
   },
 
-  render({ plan, THREE, scene }) {
-    const material = new THREE.MeshLambertMaterial({ color: "#c9c5ba" });
+  render({ plan, THREE, scene, colorTools = null }) {
+    colorTools ??= FloorPlanColors.create(plan);
+    const material = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      "#c9c5ba",
+      {},
+    );
     for (const slab of plan.allSlabs ?? []) {
       if (
         plan.selectedFloorIds &&

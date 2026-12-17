@@ -7,6 +7,7 @@ const path = require("node:path");
 const elements = vm.runInNewContext(
   fs.readFileSync(path.join(__dirname, "../src/views/3d/elements.js"), "utf8") +
     "\nFloorPlan3DElements;",
+  { FloorPlanColors },
 );
 
 const render = (items) => {
@@ -60,7 +61,7 @@ const render = (items) => {
     clone: material,
   });
   elements.renderItems({
-    plan: { allItems: items, themeFillColor: (value) => value },
+    plan: { allItems: items, theme: { colors: {} } },
     THREE: { Group, Mesh, BoxGeometry, CylinderGeometry },
     scene: { add: (group) => groups.push(group) },
     wallMaterial: material(),

@@ -593,37 +593,58 @@ const FloorPlanFacades3D = {
     renderer.domElement.tabIndex = 0;
     container.append(renderer.domElement);
 
-    const wallMaterial = new THREE.MeshLambertMaterial({
-      color: style.value("--theme-wall-fill", "#e8dfd1"),
-      side: THREE.DoubleSide,
-    });
-    const wallLineMaterial = new THREE.LineBasicMaterial({ color: "#30302d" });
-    const roofMaterial = new THREE.MeshLambertMaterial({
-      color: style.value("--theme-roof-surface", "#b45c3d"),
-      transparent: true,
-      opacity: 0.55,
-      side: THREE.DoubleSide,
-    });
-    const roofEdgeMaterial = new THREE.MeshLambertMaterial({
-      color: plan.themeFillColor("casca-de-pinus"),
-      side: THREE.DoubleSide,
-    });
-    const roofLineMaterial = new THREE.LineBasicMaterial({ color: "#8c432d" });
-    const windowMaterial = new THREE.MeshLambertMaterial({
-      color: "#b9d5e5",
-      transparent: true,
-      opacity: 0.4,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const doorMaterial = new THREE.MeshLambertMaterial({
-      color: "#d6b58d",
-      side: THREE.DoubleSide,
-    });
-    const terrainMaterial = new THREE.MeshLambertMaterial({
-      color: "#9dbb8b",
-      side: THREE.DoubleSide,
-    });
+    const wallMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      style.value("--theme-wall-fill", "#e8dfd1"),
+      { side: THREE.DoubleSide },
+      { themed: false },
+    );
+    const wallLineMaterial = colorTools.createMaterial(
+      THREE.LineBasicMaterial,
+      style.value("--theme-wall", "#30302d"),
+      {},
+      { themed: false },
+    );
+    const roofMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      style.value("--theme-roof-surface", "#b45c3d"),
+      { transparent: true, opacity: 0.55, side: THREE.DoubleSide },
+      { themed: false },
+    );
+    const roofEdgeMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      "casca-de-pinus",
+      { side: THREE.DoubleSide },
+    );
+    const roofLineMaterial = colorTools.createMaterial(
+      THREE.LineBasicMaterial,
+      style.value("--theme-roof-line", "#8c432d"),
+      {},
+      { themed: false },
+    );
+    const windowMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      style.value("--theme-window", "#b9d5e5"),
+      {
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      },
+      { themed: false },
+    );
+    const doorMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      style.value("--theme-opening", "#d6b58d"),
+      { side: THREE.DoubleSide },
+      { themed: false },
+    );
+    const terrainMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      "#9dbb8b",
+      { side: THREE.DoubleSide },
+      { themed: false },
+    );
     const solarConfig = {
       ...plan.currentConfig,
       solar: {

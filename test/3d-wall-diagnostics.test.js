@@ -12,6 +12,7 @@ test("3D walls reuse rendered openings and report a failed wall while continuing
     `${fs.readFileSync("src/views/3d/walls.js", "utf8")}\nFloorPlan3DWalls;`,
     {
       window: {},
+      FloorPlanColors,
       FloorPlanWalls: { roofLimits: () => [] },
       FloorPlanWallGeometry: { coincidentOpeningCuts: () => [] },
       FloorPlanOpenings: {
@@ -45,6 +46,7 @@ test("3D walls ignore openings outside a clipped visible floor range", () => {
     `${fs.readFileSync("src/views/3d/walls.js", "utf8")}\nFloorPlan3DWalls;`,
     {
       window: {},
+      FloorPlanColors,
       FloorPlanWalls: { roofLimits: () => [] },
       FloorPlanWallGeometry: { coincidentOpeningCuts: () => [] },
       FloorPlanOpenings: { rendered: () => [] },

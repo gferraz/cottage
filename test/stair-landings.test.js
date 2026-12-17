@@ -9,6 +9,7 @@ const elements = vm.runInNewContext(
   fs.readFileSync(path.join(__dirname, "../src/views/3d/elements.js"), "utf8") +
     "\nFloorPlan3DElements;",
   {
+    FloorPlanColors,
     getComputedStyle: () => ({
       getPropertyValue: () => "rgba(205, 177, 125, 0.45)",
     }),
@@ -18,6 +19,17 @@ const elements = vm.runInNewContext(
 const render = (stairLandings) => {
   const meshes = [],
     errors = [];
+  const plan = {
+    theme: {
+      colors: {
+        hazel: "var(--theme-hazel)",
+        terracotta: "#b15232",
+      },
+    },
+  };
+  const colorTools = FloorPlanColors.create(plan, {
+    value: () => "rgba(205, 177, 125, 0.45)",
+  });
   class PlaneGeometry {
     constructor(w, l) {
       this.size = [w, l];
@@ -36,12 +48,8 @@ const render = (stairLandings) => {
     }
   }
   elements.render({
-    plan: {
-      root: {},
-      themeFillColor: (color) =>
-        ({ hazel: "var(--theme-hazel)", terracotta: "#b15232" })[color] ||
-        color,
-    },
+    plan,
+    colorTools,
     THREE: { PlaneGeometry, Mesh, DoubleSide: 2 },
     scene: { add: (mesh) => meshes.push(mesh) },
     stairFlights: [],

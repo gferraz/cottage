@@ -3197,6 +3197,71 @@ const FloorPlanViewStyle = {
 
 window.FloorPlanViewStyle = FloorPlanViewStyle;
 
+const FloorPlanColors = {
+  themedValue(plan, color, purpose = "fill") {
+    const value = plan.theme?.colors?.[color];
+    if (typeof value === "string") return value;
+    return purpose === "line"
+      ? value?.line || color || "#777"
+      : value?.fill || value?.line || color || "transparent";
+  },
+
+  create(plan, style) {
+    const parsedColors = new Map();
+    let declaration;
+    const styleValue = (name) => {
+      if (style) return style.value(name);
+      declaration ??= getComputedStyle(plan.root);
+      return declaration.getPropertyValue(name).trim();
+    };
+    const resolveCssColor = (
+      value,
+      { purpose = "fill", themed = true } = {},
+    ) => {
+      const source = themed
+        ? this.themedValue(plan, value, purpose)
+        : String(value ?? "");
+      const key = `${purpose}:${themed}:${source}`;
+      if (parsedColors.has(key)) return parsedColors.get(key);
+      const resolved = source.replace(
+        /var\(\s*(--[\w-]+)(?:\s*,\s*([^()]*))?\s*\)/g,
+        (_match, property, fallback) => styleValue(property) || fallback || "",
+      );
+      const rgba = resolved.match(
+        /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/i,
+      );
+      const result = Object.freeze(
+        rgba
+          ? {
+              css: resolved,
+              color: `rgb(${rgba[1]}, ${rgba[2]}, ${rgba[3]})`,
+              opacity: Number(rgba[4]),
+            }
+          : { css: resolved, color: resolved, opacity: 1 },
+      );
+      parsedColors.set(key, result);
+      return result;
+    };
+    const applyMaterialColor = (material, value, options) => {
+      const resolved = resolveCssColor(value, options);
+      material.color.set(resolved.color);
+      if (resolved.opacity < 1) {
+        material.opacity *= resolved.opacity;
+        material.transparent = material.opacity < 1;
+      }
+      return material;
+    };
+    const createMaterial = (Material, color, properties = {}, colorOptions) => {
+      const material = new Material(properties);
+      applyMaterialColor(material, color, colorOptions);
+      return material;
+    };
+    return { resolveCssColor, applyMaterialColor, createMaterial };
+  },
+};
+
+window.FloorPlanColors = FloorPlanColors;
+
 
 const FloorPlanParser = {
   locations: new WeakMap(),
@@ -8629,9 +8694,17 @@ const FloorPlanPathView = {
 
   render3D(
     plan,
-    { THREE, scene, terrainProfile, buildingOffsetX = 0, buildingOffsetY = 0 },
+    {
+      THREE,
+      scene,
+      terrainProfile,
+      buildingOffsetX = 0,
+      buildingOffsetY = 0,
+      colorTools,
+    },
     surface,
   ) {
+    colorTools ??= FloorPlanColors.create(plan);
     for (const path of plan.allPaths ?? []) {
       if (!FloorPlanVisibilityControls.pathVisible(plan, path)) continue;
       if (
@@ -8663,9 +8736,12 @@ const FloorPlanPathView = {
         const fence = new THREE.Group();
         fence.name = path.label ?? path.id;
         fence.userData.domainId = path.id;
-        const material = new THREE.MeshStandardMaterial({
-          color: this.color(plan, path),
-        });
+        const material = colorTools.createMaterial(
+          THREE.MeshStandardMaterial,
+          path.color ?? (path.type === "sidewalk" ? "#d8d2c6" : "#c8c3b5"),
+          {},
+          { purpose: "line" },
+        );
         const depth = Math.max(path.thickness, 0.035);
         const railHeight = Math.min(0.08, path.height * 0.09);
         const postReveal = Math.min(0.16, path.height * 0.14);
@@ -8742,12 +8818,16 @@ const FloorPlanPathView = {
         new THREE.Float32BufferAttribute(positions, 3),
       );
       geometry.computeVertexNormals();
-      const material = new THREE.MeshStandardMaterial({
-        color: this.color(plan, path),
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
-      });
+      const material = colorTools.createMaterial(
+        THREE.MeshStandardMaterial,
+        path.color ?? (path.type === "sidewalk" ? "#d8d2c6" : "#c8c3b5"),
+        {
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        },
+        { purpose: "line" },
+      );
       const mesh = new THREE.Mesh(geometry, material);
       mesh.name = path.label ?? path.id;
       mesh.castShadow = true;
@@ -10454,7 +10534,10 @@ const FloorPlanFacadeElevation = {
               )
               .join(" "),
           );
-          polygon.setAttribute("fill", part.colors?.riser || "#c5bba9");
+          polygon.setAttribute(
+            "fill",
+            plan.themeFillColor(part.colors?.riser || "#c5bba9"),
+          );
           polygon.setAttribute("stroke", "#665e52");
           polygon.setAttribute("stroke-width", "0.75");
           addFace(depth, [polygon], true);
@@ -11204,13 +11287,15 @@ const FloorPlanFacadeElevation = {
             "fill",
             opening.type === "window" &&
               ["sill", "casing", "frame"].includes(component.kind)
-              ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing
-                  .color
+              ? plan.themeFillColor(
+                  FloorPlanOpeningDefinitions.windowAppearance(opening).framing
+                    .color,
+                )
               : component.kind === "frame"
                 ? "#78604b"
                 : component.kind === "glass"
-                  ? "var(--theme-window)"
-                  : "#d6b58d",
+                  ? style.value("--theme-window", "#9db6c4")
+                  : style.value("--theme-opening", "#e8c99c"),
           );
           panel.setAttribute(
             "stroke",
@@ -11238,7 +11323,7 @@ const FloorPlanFacadeElevation = {
               line.setAttribute("y1", `${y1}`);
               line.setAttribute("x2", `${x2}`);
               line.setAttribute("y2", `${y2}`);
-              line.setAttribute("stroke", framing.color);
+              line.setAttribute("stroke", plan.themeColor(framing.color));
               line.setAttribute(
                 "stroke-width",
                 `${Math.max(1, framing.mullion * scale)}`,
@@ -11293,7 +11378,7 @@ const FloorPlanFacadeElevation = {
                     `${(floorHeight - z0 - height + padding) * scale}`,
                   );
                 }
-                divider.setAttribute("stroke", framing.color);
+                divider.setAttribute("stroke", plan.themeColor(framing.color));
                 divider.setAttribute(
                   "stroke-width",
                   `${Math.max(1, framing.frame * scale)}`,
@@ -11442,7 +11527,9 @@ const FloorPlanFacadeElevation = {
           line.setAttribute("y2", `${windowY + y2 * windowHeight}`);
           line.setAttribute(
             "stroke",
-            kind === "opening" ? "#454545" : framing.color,
+            kind === "opening"
+              ? style.value("--theme-opening-line", "#454545")
+              : plan.themeColor(framing.color),
           );
           line.setAttribute(
             "stroke-width",
@@ -12243,7 +12330,7 @@ const FloorPlanFacadeElevation = {
         };
         const xAt = (coordinate) => (coordinate - min + padding) * scale;
         const yAt = (z) => (floorHeight - z + padding) * scale;
-        const color = path.color || "#755d42";
+        const color = plan.themeColor(path.color || "#755d42");
         const group = document.createElementNS(svgNamespace, "g");
         const railThickness = Math.min(0.08, height * 0.09) * scale;
         const postReveal = Math.min(0.16, height * 0.14);
@@ -12626,8 +12713,13 @@ const FloorPlanSlabs = {
     }
   },
 
-  render({ plan, THREE, scene }) {
-    const material = new THREE.MeshLambertMaterial({ color: "#c9c5ba" });
+  render({ plan, THREE, scene, colorTools = null }) {
+    colorTools ??= FloorPlanColors.create(plan);
+    const material = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      "#c9c5ba",
+      {},
+    );
     for (const slab of plan.allSlabs ?? []) {
       if (
         plan.selectedFloorIds &&
@@ -12724,6 +12816,7 @@ const FloorPlan3DSite = {
 // biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DWalls = {
   render(context) {
+    context.colorTools ??= FloorPlanColors.create(context.plan);
     const { plan, openingsByWall } = context;
     const renderedOpenings = FloorPlanOpenings.rendered(plan);
     (plan.wallRenderParts || []).forEach((wall) => {
@@ -12757,10 +12850,11 @@ const FloorPlan3DWalls = {
           );
         });
         const material = wall.color
-          ? new context.THREE.MeshLambertMaterial({
-              color: plan.themeFillColor(wall.color),
-              side: context.THREE.DoubleSide,
-            })
+          ? context.colorTools.createMaterial(
+              context.THREE.MeshLambertMaterial,
+              wall.color,
+              { side: context.THREE.DoubleSide },
+            )
           : context.wallMaterial;
         this.renderRoomWall({
           ...context,
@@ -12774,9 +12868,14 @@ const FloorPlan3DWalls = {
     });
   },
 
-  renderDoorHandles({ THREE, scene, opening, wall, alongX }) {
+  renderDoorHandles({ THREE, scene, opening, wall, alongX, colorTools }) {
     const handle = FloorPlanOpenings.doorHandle(opening);
-    const material = new THREE.MeshLambertMaterial({ color: "#655d54" });
+    const material = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      "#655d54",
+      {},
+      { themed: false },
+    );
     const add = (along, across, elevation, length, depth, height) => {
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(
@@ -12810,13 +12909,16 @@ const FloorPlan3DWalls = {
     }
   },
 
-  renderWindowGrid({ THREE, scene, opening, part, wall, alongX }) {
+  renderWindowGrid({ THREE, scene, opening, part, wall, alongX, colorTools }) {
     const {
       glazing: { columns, rows },
       framing,
     } = FloorPlanOpeningDefinitions.windowAppearance(opening);
     if (columns === 1 && rows === 1) return;
-    const material = new THREE.MeshLambertMaterial({ color: framing.color });
+    const material = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      framing.color,
+    );
     const thickness = Math.min(
       framing.mullion,
       part.w / columns / 5,
@@ -12872,6 +12974,7 @@ const FloorPlan3DWalls = {
     buildingOffsetY,
     windowMaterial,
     doorMaterial,
+    colorTools,
     finite,
     reportInvalid,
   }) {
@@ -13061,10 +13164,12 @@ const FloorPlan3DWalls = {
       concreteGeometry.computeVertexNormals();
       const concrete = new THREE.Mesh(
         concreteGeometry,
-        new THREE.MeshLambertMaterial({
-          color: "#c9c5ba",
-          side: THREE.DoubleSide,
-        }),
+        context.colorTools.createMaterial(
+          THREE.MeshLambertMaterial,
+          "#c9c5ba",
+          { side: THREE.DoubleSide },
+          { themed: false },
+        ),
       );
       concrete.userData.domainId = key;
       concrete.castShadow = true;
@@ -13122,16 +13227,18 @@ const FloorPlan3DWalls = {
             ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing
                 .color
             : "#78604b";
+        const needsFraming =
+          part.kind === "frame" ||
+          part.kind === "sill" ||
+          part.kind === "casing";
         const feature = new THREE.Mesh(
           new THREE.BoxGeometry(
             alongX ? part.w : sillProjection ? sillDepth : 0.04,
             alongX ? (sillProjection ? sillDepth : 0.04) : part.w,
             part.h,
           ),
-          part.kind === "frame" ||
-            part.kind === "sill" ||
-            part.kind === "casing"
-            ? new THREE.MeshLambertMaterial({ color: framingColor })
+          needsFraming
+            ? colorTools.createMaterial(THREE.MeshLambertMaterial, framingColor)
             : part.type === "window"
               ? windowMaterial
               : doorMaterial,
@@ -13149,25 +13256,41 @@ const FloorPlan3DWalls = {
           part.kind !== "sill" &&
           part.kind !== "casing"
         )
-          this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+          this.renderWindowGrid({
+            THREE,
+            scene,
+            opening,
+            part,
+            wall,
+            alongX,
+            colorTools,
+          });
         if (
           part.type === "window" &&
           opening.sashes &&
           (part.kind === "glass" ||
             (!opening.components && !["sill", "casing"].includes(part.kind)))
         ) {
-          this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
+          this.renderWindowGrid({
+            THREE,
+            scene,
+            opening,
+            part,
+            wall,
+            alongX,
+            colorTools,
+          });
           const frame = new THREE.Mesh(
             new THREE.BoxGeometry(
               alongX ? 0.025 : 0.04,
               alongX ? 0.04 : 0.025,
               part.h,
             ),
-            new THREE.MeshLambertMaterial({
-              color:
-                FloorPlanOpeningDefinitions.windowAppearance(opening).framing
-                  .color,
-            }),
+            colorTools.createMaterial(
+              THREE.MeshLambertMaterial,
+              FloorPlanOpeningDefinitions.windowAppearance(opening).framing
+                .color,
+            ),
           );
           frame.position.set(
             alongX ? part.x : wall.from[0],
@@ -13178,7 +13301,14 @@ const FloorPlan3DWalls = {
         }
       }
       if (opening.type === "door")
-        this.renderDoorHandles({ THREE, scene, opening, wall, alongX });
+        this.renderDoorHandles({
+          THREE,
+          scene,
+          opening,
+          wall,
+          alongX,
+          colorTools,
+        });
     });
   },
 };
@@ -13187,43 +13317,7 @@ const FloorPlan3DWalls = {
 // biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DElements = {
   createColorTools(plan, style) {
-    const parsedColors = new Map();
-    let declaration;
-    const styleValue = (name) => {
-      if (style) return style.value(name);
-      declaration ??= getComputedStyle(plan.root);
-      return declaration.getPropertyValue(name).trim();
-    };
-    const resolveCssColor = (value, { themed = true } = {}) => {
-      const source = themed ? plan.themeFillColor(value) : String(value ?? "");
-      const key = `${themed ? "theme" : "raw"}:${source}`;
-      if (parsedColors.has(key)) return parsedColors.get(key);
-      const resolved = source.replace(
-        /var\((--[\w-]+)\)/g,
-        (_match, property) => styleValue(property),
-      );
-      const rgba = resolved.match(
-        /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/i,
-      );
-      const result = rgba
-        ? {
-            color: `rgb(${rgba[1]}, ${rgba[2]}, ${rgba[3]})`,
-            opacity: Number(rgba[4]),
-          }
-        : { color: resolved, opacity: 1 };
-      parsedColors.set(key, result);
-      return result;
-    };
-    const applyMaterialColor = (material, value, options) => {
-      const resolved = resolveCssColor(value, options);
-      material.color.set(resolved.color);
-      if (resolved.opacity < 1) {
-        material.opacity *= resolved.opacity;
-        material.transparent = material.opacity < 1;
-      }
-      return material;
-    };
-    return { resolveCssColor, applyMaterialColor };
+    return FloorPlanColors.create(plan, style);
   },
 
   heightMaterial(plan, THREE, baseMaterial, stair, z, colorTools) {
@@ -13321,7 +13415,7 @@ const FloorPlan3DElements = {
       }
       const detailMaterial = (color) => {
         const result = material.clone();
-        result.color.set(color);
+        colorTools.applyMaterialColor(result, color, { themed: false });
         return result;
       };
       const light = detailMaterial("#e9e2d6");
@@ -13614,13 +13708,19 @@ const FloorPlan3DElements = {
         );
         if (solidStair) {
           const riserMaterial = wallMaterial.clone();
-          riserMaterial.color.set(stair.colors?.riser || "#c5bba9");
+          colorTools.applyMaterialColor(
+            riserMaterial,
+            stair.colors?.riser || "#c5bba9",
+          );
           const treadMaterial = plan.stairAboveHeadroom?.get(stair.ownerId)
             ?.active
             ? material.clone()
             : wallMaterial.clone();
           if (!plan.stairAboveHeadroom?.get(stair.ownerId)?.active)
-            treadMaterial.color.set(stair.colors?.thread || "#928c7e");
+            colorTools.applyMaterialColor(
+              treadMaterial,
+              stair.colors?.thread || "#928c7e",
+            );
           let start = 0;
           solid.forEach((face) => {
             const count = (face.length - 2) * 3;
@@ -14706,37 +14806,58 @@ const FloorPlanFacades3D = {
     renderer.domElement.tabIndex = 0;
     container.append(renderer.domElement);
 
-    const wallMaterial = new THREE.MeshLambertMaterial({
-      color: style.value("--theme-wall-fill", "#e8dfd1"),
-      side: THREE.DoubleSide,
-    });
-    const wallLineMaterial = new THREE.LineBasicMaterial({ color: "#30302d" });
-    const roofMaterial = new THREE.MeshLambertMaterial({
-      color: style.value("--theme-roof-surface", "#b45c3d"),
-      transparent: true,
-      opacity: 0.55,
-      side: THREE.DoubleSide,
-    });
-    const roofEdgeMaterial = new THREE.MeshLambertMaterial({
-      color: plan.themeFillColor("casca-de-pinus"),
-      side: THREE.DoubleSide,
-    });
-    const roofLineMaterial = new THREE.LineBasicMaterial({ color: "#8c432d" });
-    const windowMaterial = new THREE.MeshLambertMaterial({
-      color: "#b9d5e5",
-      transparent: true,
-      opacity: 0.4,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const doorMaterial = new THREE.MeshLambertMaterial({
-      color: "#d6b58d",
-      side: THREE.DoubleSide,
-    });
-    const terrainMaterial = new THREE.MeshLambertMaterial({
-      color: "#9dbb8b",
-      side: THREE.DoubleSide,
-    });
+    const wallMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      style.value("--theme-wall-fill", "#e8dfd1"),
+      { side: THREE.DoubleSide },
+      { themed: false },
+    );
+    const wallLineMaterial = colorTools.createMaterial(
+      THREE.LineBasicMaterial,
+      style.value("--theme-wall", "#30302d"),
+      {},
+      { themed: false },
+    );
+    const roofMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      style.value("--theme-roof-surface", "#b45c3d"),
+      { transparent: true, opacity: 0.55, side: THREE.DoubleSide },
+      { themed: false },
+    );
+    const roofEdgeMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      "casca-de-pinus",
+      { side: THREE.DoubleSide },
+    );
+    const roofLineMaterial = colorTools.createMaterial(
+      THREE.LineBasicMaterial,
+      style.value("--theme-roof-line", "#8c432d"),
+      {},
+      { themed: false },
+    );
+    const windowMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      style.value("--theme-window", "#b9d5e5"),
+      {
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      },
+      { themed: false },
+    );
+    const doorMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      style.value("--theme-opening", "#d6b58d"),
+      { side: THREE.DoubleSide },
+      { themed: false },
+    );
+    const terrainMaterial = colorTools.createMaterial(
+      THREE.MeshLambertMaterial,
+      "#9dbb8b",
+      { side: THREE.DoubleSide },
+      { themed: false },
+    );
     const solarConfig = {
       ...plan.currentConfig,
       solar: {
@@ -26730,8 +26851,9 @@ const FloorPlanStairHeadroomView = {
             part.handrails === "both"
               ? [0, 1]
               : [part.handrails === "left" ? leftIndex : 1 - leftIndex];
-          const railColor =
-            part.colors?.handrail ?? part.colors?.railing ?? "#f5f2e9";
+          const railColor = plan.themeColor(
+            part.colors?.handrail ?? part.colors?.railing ?? "#f5f2e9",
+          );
           for (const sideIndex of sideIndexes) {
             const side = sides[sideIndex];
             const from = horizontal
@@ -28680,15 +28802,11 @@ class FloorPlan {
   }
 
   themeColor(color) {
-    const value = this.theme.colors?.[color];
-    return typeof value === "string" ? value : value?.line || color || "#777";
+    return FloorPlanColors.themedValue(this, color, "line");
   }
 
   themeFillColor(color) {
-    const value = this.theme.colors?.[color];
-    return typeof value === "string"
-      ? value
-      : value?.fill || value?.line || color || "transparent";
+    return FloorPlanColors.themedValue(this, color, "fill");
   }
 
   normalizeOverlapTargets(value) {

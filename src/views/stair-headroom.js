@@ -179,8 +179,9 @@ const FloorPlanStairHeadroomView = {
             part.handrails === "both"
               ? [0, 1]
               : [part.handrails === "left" ? leftIndex : 1 - leftIndex];
-          const railColor =
-            part.colors?.handrail ?? part.colors?.railing ?? "#f5f2e9";
+          const railColor = plan.themeColor(
+            part.colors?.handrail ?? part.colors?.railing ?? "#f5f2e9",
+          );
           for (const sideIndex of sideIndexes) {
             const side = sides[sideIndex];
             const from = horizontal

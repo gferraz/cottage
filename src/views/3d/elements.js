@@ -1,43 +1,7 @@
 // biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DElements = {
   createColorTools(plan, style) {
-    const parsedColors = new Map();
-    let declaration;
-    const styleValue = (name) => {
-      if (style) return style.value(name);
-      declaration ??= getComputedStyle(plan.root);
-      return declaration.getPropertyValue(name).trim();
-    };
-    const resolveCssColor = (value, { themed = true } = {}) => {
-      const source = themed ? plan.themeFillColor(value) : String(value ?? "");
-      const key = `${themed ? "theme" : "raw"}:${source}`;
-      if (parsedColors.has(key)) return parsedColors.get(key);
-      const resolved = source.replace(
-        /var\((--[\w-]+)\)/g,
-        (_match, property) => styleValue(property),
-      );
-      const rgba = resolved.match(
-        /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/i,
-      );
-      const result = rgba
-        ? {
-            color: `rgb(${rgba[1]}, ${rgba[2]}, ${rgba[3]})`,
-            opacity: Number(rgba[4]),
-          }
-        : { color: resolved, opacity: 1 };
-      parsedColors.set(key, result);
-      return result;
-    };
-    const applyMaterialColor = (material, value, options) => {
-      const resolved = resolveCssColor(value, options);
-      material.color.set(resolved.color);
-      if (resolved.opacity < 1) {
-        material.opacity *= resolved.opacity;
-        material.transparent = material.opacity < 1;
-      }
-      return material;
-    };
-    return { resolveCssColor, applyMaterialColor };
+    return FloorPlanColors.create(plan, style);
   },
 
   heightMaterial(plan, THREE, baseMaterial, stair, z, colorTools) {
@@ -135,7 +99,7 @@ const FloorPlan3DElements = {
       }
       const detailMaterial = (color) => {
         const result = material.clone();
-        result.color.set(color);
+        colorTools.applyMaterialColor(result, color, { themed: false });
         return result;
       };
       const light = detailMaterial("#e9e2d6");
@@ -428,13 +392,19 @@ const FloorPlan3DElements = {
         );
         if (solidStair) {
           const riserMaterial = wallMaterial.clone();
-          riserMaterial.color.set(stair.colors?.riser || "#c5bba9");
+          colorTools.applyMaterialColor(
+            riserMaterial,
+            stair.colors?.riser || "#c5bba9",
+          );
           const treadMaterial = plan.stairAboveHeadroom?.get(stair.ownerId)
             ?.active
             ? material.clone()
             : wallMaterial.clone();
           if (!plan.stairAboveHeadroom?.get(stair.ownerId)?.active)
-            treadMaterial.color.set(stair.colors?.thread || "#928c7e");
+            colorTools.applyMaterialColor(
+              treadMaterial,
+              stair.colors?.thread || "#928c7e",
+            );
           let start = 0;
           solid.forEach((face) => {
             const count = (face.length - 2) * 3;

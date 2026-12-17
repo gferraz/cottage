@@ -114,6 +114,7 @@ test("front and rear elevation render their rooms, windows, and doors", () => {
     secondaryFacadeLayer: root,
     model: { coordinateSystem: "cartesian" },
     themeFillColor: () => "#ddd",
+    themeColor: (color) => color,
     floors: [],
   };
   const rooms = ["front", "rear"].map((direction) => ({

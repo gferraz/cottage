@@ -234,7 +234,7 @@ test("headroom appearance replaces the gradient in 2D and 3D with the same discr
   const elements = require("node:vm").runInNewContext(
     require("node:fs").readFileSync("src/views/3d/elements.js", "utf8") +
       "\nFloorPlan3DElements;",
-    { FloorPlanStairHeadroom },
+    { FloorPlanStairHeadroom, FloorPlanColors },
   );
   const material = elements.heightMaterial(plan, {}, base, part, step.z1);
   assert.equal(material.color.value, "rgb(240, 140, 35)");

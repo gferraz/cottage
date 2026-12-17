@@ -6,7 +6,11 @@ globalThis.window = globalThis;
 test("3D slabs follow independent floor selections", () => {
   const groups = [];
   const THREE = {
-    MeshLambertMaterial: class {},
+    MeshLambertMaterial: class {
+      constructor() {
+        this.color = { set: (value) => (this.colorValue = value) };
+      }
+    },
     Group: class {
       constructor() {
         this.userData = {};

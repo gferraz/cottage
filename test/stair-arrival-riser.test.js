@@ -6,7 +6,7 @@ const path = require("node:path");
 const FloorPlan3DElements = require("node:vm").runInNewContext(
   fs.readFileSync(path.join(__dirname, "../src/views/3d/elements.js"), "utf8") +
     "\nFloorPlan3DElements;",
-  { FloorPlanGeometry, FloorPlanWalls, FloorPlanWallGeometry },
+  { FloorPlanGeometry, FloorPlanWalls, FloorPlanWallGeometry, FloorPlanColors },
 );
 
 const close = (actual, expected) =>

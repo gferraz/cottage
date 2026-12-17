@@ -32,9 +32,17 @@ const FloorPlanPathView = {
 
   render3D(
     plan,
-    { THREE, scene, terrainProfile, buildingOffsetX = 0, buildingOffsetY = 0 },
+    {
+      THREE,
+      scene,
+      terrainProfile,
+      buildingOffsetX = 0,
+      buildingOffsetY = 0,
+      colorTools,
+    },
     surface,
   ) {
+    colorTools ??= FloorPlanColors.create(plan);
     for (const path of plan.allPaths ?? []) {
       if (!FloorPlanVisibilityControls.pathVisible(plan, path)) continue;
       if (
@@ -66,9 +74,12 @@ const FloorPlanPathView = {
         const fence = new THREE.Group();
         fence.name = path.label ?? path.id;
         fence.userData.domainId = path.id;
-        const material = new THREE.MeshStandardMaterial({
-          color: this.color(plan, path),
-        });
+        const material = colorTools.createMaterial(
+          THREE.MeshStandardMaterial,
+          path.color ?? (path.type === "sidewalk" ? "#d8d2c6" : "#c8c3b5"),
+          {},
+          { purpose: "line" },
+        );
         const depth = Math.max(path.thickness, 0.035);
         const railHeight = Math.min(0.08, path.height * 0.09);
         const postReveal = Math.min(0.16, path.height * 0.14);
@@ -145,12 +156,16 @@ const FloorPlanPathView = {
         new THREE.Float32BufferAttribute(positions, 3),
       );
       geometry.computeVertexNormals();
-      const material = new THREE.MeshStandardMaterial({
-        color: this.color(plan, path),
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
-      });
+      const material = colorTools.createMaterial(
+        THREE.MeshStandardMaterial,
+        path.color ?? (path.type === "sidewalk" ? "#d8d2c6" : "#c8c3b5"),
+        {
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        },
+        { purpose: "line" },
+      );
       const mesh = new THREE.Mesh(geometry, material);
       mesh.name = path.label ?? path.id;
       mesh.castShadow = true;

@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const FloorPlan3DElements = vm.runInNewContext(
   `${fs.readFileSync("src/views/3d/elements.js", "utf8")}\nFloorPlan3DElements;`,
+  { FloorPlanColors },
 );
 
 test("3D color tools cache resolved CSS colors and preserve alpha", () => {
@@ -20,7 +21,13 @@ test("3D color tools cache resolved CSS colors and preserve alpha", () => {
     },
   };
   const plan = {
-    themeFillColor: (color) => (color === "item" ? "var(--item-fill)" : color),
+    theme: {
+      colors: {
+        item: "var(--item-fill)",
+        red: "#c94c4c",
+        accent: { line: "#222222", fill: "rgba(1, 2, 3, 0.5)" },
+      },
+    },
   };
   const colors = FloorPlan3DElements.createColorTools(plan, style);
   const resolvedItem = colors.resolveCssColor("item");
@@ -30,6 +37,16 @@ test("3D color tools cache resolved CSS colors and preserve alpha", () => {
   assert.equal(
     colors.resolveCssColor("var(--theme-circulation)", { themed: false }).color,
     "rgb(1, 2, 3)",
+  );
+  assert.equal(colors.resolveCssColor("red").color, "#c94c4c");
+  assert.equal(FloorPlanColors.themedValue(plan, "accent", "line"), "#222222");
+  assert.equal(
+    FloorPlanColors.themedValue(plan, "accent", "fill"),
+    "rgba(1, 2, 3, 0.5)",
+  );
+  assert.equal(
+    colors.resolveCssColor("var(--missing, #123456)", { themed: false }).color,
+    "#123456",
   );
 
   let appliedColor;
@@ -46,5 +63,5 @@ test("3D color tools cache resolved CSS colors and preserve alpha", () => {
   assert.equal(appliedColor, "rgb(10, 20, 30)");
   assert.ok(Math.abs(material.opacity - 0.32) < 1e-12);
   assert.equal(material.transparent, true);
-  assert.equal(styleReads, 2);
+  assert.equal(styleReads, 3);
 });
