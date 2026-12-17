@@ -599,6 +599,10 @@ p {
   stroke: #777;
   stroke-width: 1;
 }
+.facade-post {
+  stroke: #777;
+  stroke-width: 1;
+}
 .facade-slab {
   fill: var(--theme-slab-fill, #b8b8b0);
   stroke-width: 0.8;
@@ -1065,6 +1069,12 @@ p {
   background: var(--post-base-color, currentColor);
   border: 1px solid color-mix(in srgb, var(--theme-label, #263746) 65%, transparent);
   pointer-events: none;
+}
+[data-item-type="post"] {
+  z-index: 19;
+  opacity: 1;
+  border: 1px solid #777;
+  background: #fff !important;
 }
 .plan-item.layer-hidden,
 .plan-item.plan-hidden {

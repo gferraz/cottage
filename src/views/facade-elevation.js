@@ -777,11 +777,12 @@ const FloorPlanFacadeElevation = {
         ),
       )
       .filter((item) =>
-        item.classList
+        item.type === "post" ||
+        (item.classList
           ? item.classList.contains("railing")
           : String(item.classes || "")
               .split(/\s+/)
-              .includes("railing"),
+              .includes("railing")),
       )
       .filter((item) => {
         const itemX = itemValue(item, "x");
@@ -808,6 +809,26 @@ const FloorPlanFacadeElevation = {
         const itemStart = side ? itemValue(item, "y") : itemValue(item, "x");
         const itemEnd =
           itemStart + (side ? itemValue(item, "l") : itemValue(item, "w"));
+        if (item.type === "post") {
+          const post = document.createElementNS(svgNamespace, "rect");
+          const z0 = itemValue(item, "z0");
+          const height = itemValue(item, "h");
+          post.setAttribute("x", `${(itemStart - min + padding) * scale}`);
+          post.setAttribute(
+            "y",
+            `${(floorHeight - z0 - height + padding) * scale}`,
+          );
+          post.setAttribute("width", `${(itemEnd - itemStart) * scale}`);
+          post.setAttribute("height", `${height * scale}`);
+          post.setAttribute("fill", plan.themeFillColor(item.color ?? "item"));
+          post.classList.add("facade-post");
+          post.dataset.id = item.dataset?.id || item.id || "";
+          const near = side ? itemValue(item, "x") : itemValue(item, "y");
+          const far =
+            near + (side ? itemValue(item, "w") : itemValue(item, "l"));
+          addFace(facadeEdge === "min" ? near : far, [post]);
+          return;
+        }
         const cuts = facadeOpenings
           .filter((opening) => opening.type === "opening")
           .map((opening) => {
