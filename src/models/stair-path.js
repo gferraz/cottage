@@ -143,12 +143,20 @@ const FloorPlanStairPath = {
       fail(stair, "informe anchor com x0/x1 e y0/y1");
     }
     if (stair.rotation)
-      fail(stair, "o percurso aceita somente direções ortogonais, sem rotation");
+      fail(
+        stair,
+        "o percurso aceita somente direções ortogonais, sem rotation",
+      );
     const xKey = anchor && (Object.hasOwn(anchor, "x0") ? "x0" : "x1");
     const yKey = anchor && (Object.hasOwn(anchor, "y0") ? "y0" : "y1");
     let point = anchor
-      ? [number(anchor[xKey], stair, xKey, false), number(anchor[yKey], stair, yKey, false)]
-      : stair.pos.slice(0, 2).map((value) => number(value, stair, "pos", false));
+      ? [
+          number(anchor[xKey], stair, xKey, false),
+          number(anchor[yKey], stair, yKey, false),
+        ]
+      : stair.pos
+          .slice(0, 2)
+          .map((value) => number(value, stair, "pos", false));
     const z = number(
       anchor
         ? (anchor.z0 ?? anchor.z1 ?? plan.currentFloorHeight ?? 0)

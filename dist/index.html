@@ -5429,6 +5429,45 @@ const FloorPlanModel = {
   // Symbol metadata survives internal object spreads but is omitted by JSON.stringify.
   deprecationWarningsKey: Symbol("deprecationWarnings"),
   floorHeightDerivedKey: Symbol("floor-height-derived"),
+  roomTypeLabels: {
+    bedroom: "Dormitório",
+    bathroom: "Banheiro",
+    "bay-window": "Bay window",
+    social: "Social",
+    intimate: "Íntimo",
+    service: "Serviço",
+    circulation: "Circulação",
+    outdoor: "Externo",
+    work: "Trabalho",
+    other: "Outros",
+  },
+
+  roomTypeLabel(type) {
+    return this.roomTypeLabels[type] ?? (type || "Sem tipo");
+  },
+
+  roomTypeCounts(floors, roomDefinitions) {
+    const counts = new Map();
+    floors.forEach((floor) => {
+      (floor.rooms ?? []).forEach((room) => {
+        if (
+          !room.id ||
+          room.unused === true ||
+          room.type === "bay-window" ||
+          roomDefinitions.get(room.id) !== room ||
+          String(room.classes ?? "")
+            .split(/\s+/)
+            .includes("stair-flight")
+        )
+          return;
+        const type = String(room.type ?? "")
+          .trim()
+          .toLowerCase();
+        counts.set(type, (counts.get(type) ?? 0) + 1);
+      });
+    });
+    return counts;
+  },
 
   collectOpeningDeprecations(config, value, path, context, emit) {
     const floorIds = new Set((config.floors ?? []).map((floor) => floor.id));
@@ -5438,16 +5477,44 @@ const FloorPlanModel = {
         value[key].forEach((entry, index) => {
           for (const position of ["x", "y"])
             if (Object.hasOwn(entry, position)) {
-              emit(entry, position, `${path}.${key}[${index}]`, `opening-position-${position}`, `${position} para posicionar uma abertura está depreciado. Use wall com dx e dz.`);
+              emit(
+                entry,
+                position,
+                `${path}.${key}[${index}]`,
+                `opening-position-${position}`,
+                `${position} para posicionar uma abertura está depreciado. Use wall com dx e dz.`,
+              );
             }
-          if (entry.type !== undefined && (key !== "windows" || entry.type === "window")) {
-            const collection = { door: "doors", window: "windows", opening: "openings" }[entry.type];
+          if (
+            entry.type !== undefined &&
+            (key !== "windows" || entry.type === "window")
+          ) {
+            const collection = {
+              door: "doors",
+              window: "windows",
+              opening: "openings",
+            }[entry.type];
             const destination = key === "openings" ? (collection ?? key) : key;
-            emit(entry, "type", `${path}.${key}[${index}]`, "opening-type", `${key} com type: ${JSON.stringify(entry.type)} está depreciado. ${destination === key ? "Mantenha a entrada nesta coleção" : `Mova a entrada para ${destination}`} e remova type; a coleção determina a categoria.`);
+            emit(
+              entry,
+              "type",
+              `${path}.${key}[${index}]`,
+              "opening-type",
+              `${key} com type: ${JSON.stringify(entry.type)} está depreciado. ${destination === key ? "Mantenha a entrada nesta coleção" : `Mova a entrada para ${destination}`} e remova type; a coleção determina a categoria.`,
+            );
           }
-          const vertical = key === "openings" && floorIds.has(entry.from) && floorIds.has(entry.to);
+          const vertical =
+            key === "openings" &&
+            floorIds.has(entry.from) &&
+            floorIds.has(entry.to);
           if (Object.hasOwn(entry, "from") && !vertical) {
-            emit(entry, "from", `${path}.${key}[${index}]`, "opening-from", "from para indicar a parede está depreciado. Use wall; from continua aceito durante a migração.");
+            emit(
+              entry,
+              "from",
+              `${path}.${key}[${index}]`,
+              "opening-from",
+              "from para indicar a parede está depreciado. Use wall; from continua aceito durante a migração.",
+            );
           }
         });
       }
@@ -5455,7 +5522,13 @@ const FloorPlanModel = {
     if (["", "floors"].includes(context)) {
       (value.openings ?? []).forEach((opening, index) => {
         if (floorIds.has(opening.from) && floorIds.has(opening.to)) {
-          emit(value.openings, String(index), `${path}.openings`, "floor-opening", "Aberturas entre pisos estão depreciadas. Mova a geometria para slab.openings, na laje a recortar, e remova from/to.");
+          emit(
+            value.openings,
+            String(index),
+            `${path}.openings`,
+            "floor-opening",
+            "Aberturas entre pisos estão depreciadas. Mova a geometria para slab.openings, na laje a recortar, e remova from/to.",
+          );
         }
       });
     }
@@ -6995,7 +7068,9 @@ const FloorPlanExport = {
         if (!metrics) return;
         const { x0, x1, y0, y1, ridgeX0, ridgeY0, ridgeX1, ridgeY1 } = metrics;
         if (roof.type === "bay-hipped" || roof.eaves?.pitch !== undefined) {
-          const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan, [roof]);
+          const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan, [
+            roof,
+          ]);
           const edges = FloorPlanRoofGeometry.surfaceEdges(
             surfaces.flatMap((entry) => entry.polygons),
           );
@@ -7004,24 +7079,46 @@ const FloorPlanExport = {
               b = edges[i + 1];
             line("ROOFS", a[0], a[1], b[0], b[1], a[2], b[2]);
           }
-          if (roof.label) text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
+          if (roof.label)
+            text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
           return;
         }
         if (roof.type === "shed") {
           metrics.polygon.forEach((point, index) => {
             const next = metrics.polygon[(index + 1) % metrics.polygon.length];
-            line("ROOFS", point[0], point[1], next[0], next[1], point[2], next[2]);
+            line(
+              "ROOFS",
+              point[0],
+              point[1],
+              next[0],
+              next[1],
+              point[2],
+              next[2],
+            );
           });
-          if (roof.label) text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
+          if (roof.label)
+            text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
           return;
         }
         line("ROOFS", x0, y0, x1, y0, metrics.baseElevation);
         line("ROOFS", x1, y0, x1, y1, metrics.baseElevation);
         line("ROOFS", x1, y1, x0, y1, metrics.baseElevation);
         line("ROOFS", x0, y1, x0, y0, metrics.baseElevation);
-        line("ROOF_RIDGES", ridgeX0, ridgeY0, ridgeX1, ridgeY1, metrics.baseElevation + metrics.rise);
+        line(
+          "ROOF_RIDGES",
+          ridgeX0,
+          ridgeY0,
+          ridgeX1,
+          ridgeY1,
+          metrics.baseElevation + metrics.rise,
+        );
         if (roof.label)
-          text("ROOF_LABELS", roof.label, (ridgeX0 + ridgeX1) / 2, (ridgeY0 + ridgeY1) / 2);
+          text(
+            "ROOF_LABELS",
+            roof.label,
+            (ridgeX0 + ridgeX1) / 2,
+            (ridgeY0 + ridgeY1) / 2,
+          );
       } catch {
         // Invalid roofs are already reported by the application.
       }
@@ -7041,7 +7138,9 @@ const FloorPlanExport = {
       intervals.set(key, values);
     });
     wallSegments.forEach(({ horizontal, coordinate, start, end, layer }) => {
-      const cuts = intervals.get(`${horizontal ? "h" : "v"}:${coordinate.toFixed(6)}`) ?? [];
+      const cuts =
+        intervals.get(`${horizontal ? "h" : "v"}:${coordinate.toFixed(6)}`) ??
+        [];
       const relevant = cuts
         .filter(([cutStart, cutEnd]) => cutEnd > start && cutStart < end)
         .sort((a, b) => a[0] - b[0]);
@@ -7050,7 +7149,8 @@ const FloorPlanExport = {
         const clippedStart = Math.max(start, cutStart);
         const clippedEnd = Math.min(end, cutEnd);
         if (clippedStart > cursor) {
-          if (horizontal) line(layer, cursor, coordinate, clippedStart, coordinate);
+          if (horizontal)
+            line(layer, cursor, coordinate, clippedStart, coordinate);
           else line(layer, coordinate, cursor, coordinate, clippedStart);
         }
         cursor = Math.max(cursor, clippedEnd);
@@ -7065,12 +7165,23 @@ const FloorPlanExport = {
   appendOpeningEntities(features, { line, arc }) {
     features.forEach((feature) => {
       const { x, y, w, horizontal, type } = feature;
-      const layer = type === "window" ? "WINDOWS" : type === "opening" ? "OPENINGS" : "DOORS";
+      const layer =
+        type === "window"
+          ? "WINDOWS"
+          : type === "opening"
+            ? "OPENINGS"
+            : "DOORS";
       if (type === "window" && feature.diagonal) {
         for (const sign of [-1, 1]) {
           const ox = -feature.uy * 0.07 * sign,
             oy = feature.ux * 0.07 * sign;
-          line(layer, x + ox, y + oy, x + feature.ux * w + ox, y + feature.uy * w + oy);
+          line(
+            layer,
+            x + ox,
+            y + oy,
+            x + feature.ux * w + ox,
+            y + feature.uy * w + oy,
+          );
         }
         return;
       }
@@ -7086,11 +7197,18 @@ const FloorPlanExport = {
         return;
       }
       if (type === "opening") return;
-      const { origin, start, finish, sweep } = FloorPlanOpenings.doorSymbol(feature);
-      const cx = x + origin[0], cy = y + origin[1];
+      const { origin, start, finish, sweep } =
+        FloorPlanOpenings.doorSymbol(feature);
+      const cx = x + origin[0],
+        cy = y + origin[1];
       line(layer, cx, cy, x + finish[0], y + finish[1]);
-      const degrees = (point) => ((Math.atan2(point[1] - origin[1], point[0] - origin[0]) * 180) / Math.PI + 360) % 360;
-      const a = degrees(start), b = degrees(finish);
+      const degrees = (point) =>
+        ((Math.atan2(point[1] - origin[1], point[0] - origin[0]) * 180) /
+          Math.PI +
+          360) %
+        360;
+      const a = degrees(start),
+        b = degrees(finish);
       arc(layer, cx, cy, w, sweep ? a : b, sweep ? b : a);
     });
   },
@@ -9670,9 +9788,7 @@ const FloorPlanFacadeGeometry = {
     const rawMin = Math.min(...coordinates);
     const max = Math.max(...coordinates);
     const width = Math.max(max - rawMin, 1);
-    const configuredWidth = Number(
-      configuredWidthValue ?? width + padding * 2,
-    );
+    const configuredWidth = Number(configuredWidthValue ?? width + padding * 2);
     const viewportWidth = this.viewportWidth(
       direction,
       configuredWidth,
@@ -9785,9 +9901,7 @@ const FloorPlanFacadeGeometry = {
     const frameCoordinates = [
       facadeMin,
       facadeMax,
-      ...coordinates.filter(
-        (value) => value > facadeMin && value < facadeMax,
-      ),
+      ...coordinates.filter((value) => value > facadeMin && value < facadeMax),
     ];
     const drop = Math.max(
       0,
@@ -9837,8 +9951,7 @@ const FloorPlanFacadeGeometry = {
     const depthDirection = facadeEdge === "min" ? 1 : -1;
     projectedRooms.sort(
       (first, second) =>
-        depthDirection *
-        (roomFacadeDepth(first) - roomFacadeDepth(second)),
+        depthDirection * (roomFacadeDepth(first) - roomFacadeDepth(second)),
     );
     const roomDepthOrder = new Map(
       projectedRooms.map((room, roomIndex) => [room, roomIndex]),
@@ -9884,8 +9997,7 @@ const FloorPlanFacadeGeometry = {
     resolveThickness,
   ) {
     return roofs.reduce((highest, roof) => {
-      if (!["gable", "shed", "bay-hipped"].includes(roof.type))
-        return highest;
+      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return highest;
       const geometry = geometryForRoof(roof);
       if (!roofReachesFacade(geometry)) return highest;
       const peak =
@@ -9954,12 +10066,7 @@ const FloorPlanFacadeGeometry = {
     });
   },
 
-  coveredRoomIds(
-    surfaceRooms,
-    roomFacadeSpan,
-    roomFacadeDepth,
-    facadeEdge,
-  ) {
+  coveredRoomIds(surfaceRooms, roomFacadeSpan, roomFacadeDepth, facadeEdge) {
     const coveredRoomIds = new Set();
     surfaceRooms.forEach(({ room }) => {
       const roomId = String(room.dataset.id || "");
@@ -9977,11 +10084,7 @@ const FloorPlanFacadeGeometry = {
         return (
           overlapsHeight &&
           coversAxis &&
-          this.isStrictlyInFront(
-            roomFacadeDepth(other),
-            roomDepth,
-            facadeEdge,
-          )
+          this.isStrictlyInFront(roomFacadeDepth(other), roomDepth, facadeEdge)
         );
       });
       if (isCovered) coveredRoomIds.add(roomId);
@@ -10029,9 +10132,7 @@ const FloorPlanFacadeGeometry = {
       const near = side ? room.x0() : room.y0();
       const far = side ? room.x1() : room.y1();
       const withinDepth =
-        facadeEdge === "min"
-          ? near <= edge + depth
-          : far >= edge - depth;
+        facadeEdge === "min" ? near <= edge + depth : far >= edge - depth;
       const wallState = room.wallState?.(facadeWall);
       return (
         withinDepth ||
@@ -10058,15 +10159,10 @@ const FloorPlanFacadeGeometry = {
     );
   },
 
-  roofReachesFacade(geometry, {
-    side,
-    facadeEdge,
-    edge,
-    depth,
-    explicitDepth,
-    surfaceRooms,
-    rooms,
-  }) {
+  roofReachesFacade(
+    geometry,
+    { side, facadeEdge, edge, depth, explicitDepth, surfaceRooms, rooms },
+  ) {
     if (!geometry) return false;
     const roofNear = side ? geometry.x0 : geometry.y0;
     const roofFar = side ? geometry.x1 : geometry.y1;
@@ -10139,11 +10235,7 @@ const FloorPlanFacadeGeometry = {
         Math.min(roofEnd, roomEnd) - Math.max(roofStart, roomStart) > 0.001;
       return (
         overlapsAxis &&
-        this.isAtOrInFront(
-          roofDepth,
-          roomFacadeDepth(room),
-          facadeEdge,
-        )
+        this.isAtOrInFront(roofDepth, roomFacadeDepth(room), facadeEdge)
       );
     });
   },
@@ -10260,16 +10352,19 @@ window.FloorPlanFacadeGeometry = FloorPlanFacadeGeometry;
 
 
 const FloorPlanFacadeElevation = {
-  renderStairs(stairs, {
-    svgNamespace,
-    side,
-    facadeEdge,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    addFace,
-  }) {
+  renderStairs(
+    stairs,
+    {
+      svgNamespace,
+      side,
+      facadeEdge,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      addFace,
+    },
+  ) {
     stairs.forEach((part) => {
       try {
         const flight = String(part.classes ?? "")
@@ -10320,17 +10415,20 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderSlabs(plan, {
-    svgNamespace,
-    side,
-    facadeEdge,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    addFace,
-    facadeFaces,
-  }) {
+  renderSlabs(
+    plan,
+    {
+      svgNamespace,
+      side,
+      facadeEdge,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      addFace,
+      facadeFaces,
+    },
+  ) {
     for (const slab of plan.allSlabs ?? []) {
       const strips = new Map();
       for (const {
@@ -10376,22 +10474,25 @@ const FloorPlanFacadeElevation = {
     }
   },
 
-  renderRoofs(roofs, {
-    plan,
-    svg,
-    svgNamespace,
-    side,
-    facadeEdge,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    roofSurfaces,
-    roofGeometry,
-    roofReachesFacade,
-    roofIsInFrontAtBase,
-    addFace,
-  }) {
+  renderRoofs(
+    roofs,
+    {
+      plan,
+      svg,
+      svgNamespace,
+      side,
+      facadeEdge,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      roofSurfaces,
+      roofGeometry,
+      roofReachesFacade,
+      roofIsInFrontAtBase,
+      addFace,
+    },
+  ) {
     roofs.forEach((roof) => {
       if (plan.hiddenRoofs?.has(roof.id)) return;
       const geometry = roofGeometry(roof);
@@ -10511,23 +10612,27 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderDimensions(plan, svg, {
-    svgNamespace,
-    index,
-    facadeMin,
-    facadeMax,
-    min,
-    max,
-    rawMin,
-    padding,
-    scale,
-    floorHeight,
-    facadeDrop,
-    dimensionGap,
-    roofRise,
-    frontAligned,
-    viewportOriginX,
-  }) {
+  renderDimensions(
+    plan,
+    svg,
+    {
+      svgNamespace,
+      index,
+      facadeMin,
+      facadeMax,
+      min,
+      max,
+      rawMin,
+      padding,
+      scale,
+      floorHeight,
+      facadeDrop,
+      dimensionGap,
+      roofRise,
+      frontAligned,
+      viewportOriginX,
+    },
+  ) {
     const dimensionStroke =
       getComputedStyle(plan.root).getPropertyValue("--theme-label").trim() ||
       "#263746";
@@ -10646,23 +10751,26 @@ const FloorPlanFacadeElevation = {
     svg.append(verticalLabel);
   },
 
-  renderRoomSurfaces(surfaceRooms, {
-    plan,
-    svg,
-    svgNamespace,
-    side,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    roomsCoveredByCloserRoom,
-    definitionForRoom,
-    roofBehindRoom,
-    roomSection,
-    roomFacadeDepth,
-    appendWallOutline,
-    addFace,
-  }) {
+  renderRoomSurfaces(
+    surfaceRooms,
+    {
+      plan,
+      svg,
+      svgNamespace,
+      side,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      roomsCoveredByCloserRoom,
+      definitionForRoom,
+      roofBehindRoom,
+      roomSection,
+      roomFacadeDepth,
+      appendWallOutline,
+      addFace,
+    },
+  ) {
     surfaceRooms.forEach(({ room, geometry, compoundPart }) => {
       if (window.FloorPlanBayWindow?.isBay(definitionForRoom(room.dataset.id)))
         return;
@@ -10780,24 +10888,27 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderIndependentWalls(plan, {
-    facadeWall,
-    side,
-    facadeEdge,
-    edge,
-    facadeDepth,
-    explicitDepth,
-    terrainOffset,
-    svgNamespace,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    svg,
-    appendWallOutline,
-    addFace,
-    facadeFaces,
-  }) {
+  renderIndependentWalls(
+    plan,
+    {
+      facadeWall,
+      side,
+      facadeEdge,
+      edge,
+      facadeDepth,
+      explicitDepth,
+      terrainOffset,
+      svgNamespace,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      svg,
+      appendWallOutline,
+      addFace,
+      facadeFaces,
+    },
+  ) {
     const projectedIndependentWalls = [];
     // An open near side can expose the opposite wall, as in the garage.
     // Include those real walls and let the normal depth masks hide covered areas.
@@ -10894,19 +11005,22 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderOpenings(facadeOpenings, {
-    plan,
-    side,
-    direction,
-    svgNamespace,
-    index,
-    svg,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    addFace,
-  }) {
+  renderOpenings(
+    facadeOpenings,
+    {
+      plan,
+      side,
+      direction,
+      svgNamespace,
+      index,
+      svg,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      addFace,
+    },
+  ) {
     facadeOpenings.forEach((opening) => {
       let envelope = opening.components ? opening.void : opening;
       if (opening.diagonal) {
@@ -11276,14 +11390,12 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  applyFaceVisibility(svg, defs, facadeFaces, {
-    svgNamespace,
-    index,
-    facadeEdge,
-    viewY,
-    viewWidth,
-    viewHeight,
-  }) {
+  applyFaceVisibility(
+    svg,
+    defs,
+    facadeFaces,
+    { svgNamespace, index, facadeEdge, viewY, viewWidth, viewHeight },
+  ) {
     facadeFaces.forEach((face, faceIndex) => {
       const occluders = FloorPlanFacadeGeometry.occludingFaces(
         face,
@@ -11328,17 +11440,21 @@ const FloorPlanFacadeElevation = {
     );
   },
 
-  renderTerrain(svg, plan, {
-    direction,
-    side,
-    svgNamespace,
-    viewWidth,
-    floorHeight,
-    padding,
-    scale,
-    terrainPoints,
-    min,
-  }) {
+  renderTerrain(
+    svg,
+    plan,
+    {
+      direction,
+      side,
+      svgNamespace,
+      viewWidth,
+      floorHeight,
+      padding,
+      scale,
+      terrainPoints,
+      min,
+    },
+  ) {
     if (!plan.terrainReference) return;
     if (["front", "rear", "left", "right"].includes(direction)) {
       const datum = document.createElementNS(svgNamespace, "line");
@@ -11388,10 +11504,7 @@ const FloorPlanFacadeElevation = {
   reflectFrontLabels(svg, direction, coordinateFrame, viewWidth) {
     if (!FloorPlanFacadeGeometry.reflectsFront(direction, coordinateFrame))
       return;
-    const drawing = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "g",
-    );
+    const drawing = document.createElementNS("http://www.w3.org/2000/svg", "g");
     drawing.classList.add("facade-front-projection");
     drawing.setAttribute(
       "transform",
@@ -11480,13 +11593,12 @@ const FloorPlanFacadeElevation = {
         surfaceRooms,
         rooms,
       });
-    const roomsCoveredByCloserRoom =
-      FloorPlanFacadeGeometry.coveredRoomIds(
-        surfaceRooms,
-        roomFacadeSpan,
-        roomFacadeDepth,
-        facadeEdge,
-      );
+    const roomsCoveredByCloserRoom = FloorPlanFacadeGeometry.coveredRoomIds(
+      surfaceRooms,
+      roomFacadeSpan,
+      roomFacadeDepth,
+      facadeEdge,
+    );
     const coordinates = FloorPlanFacadeGeometry.projectionCoordinates(
       projectedRooms,
       stairs,
@@ -11604,21 +11716,15 @@ const FloorPlanFacadeElevation = {
       Number.parseFloat(
         getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
       ) || 0;
-    const {
-      rawMin,
-      max,
-      configuredWidth,
-      viewportWidth,
-      frontAligned,
-      min,
-    } = FloorPlanFacadeGeometry.viewportFrame({
-      coordinates,
-      direction,
-      configuredWidth: plan.viewport?.size?.[0],
-      padding,
-      viewportOriginX,
-      buildingOffsetX,
-    });
+    const { rawMin, max, configuredWidth, viewportWidth, frontAligned, min } =
+      FloorPlanFacadeGeometry.viewportFrame({
+        coordinates,
+        direction,
+        configuredWidth: plan.viewport?.size?.[0],
+        padding,
+        viewportOriginX,
+        buildingOffsetX,
+      });
     const roofTop = FloorPlanFacadeGeometry.highestVisibleRoofElevation(
       facadeRoofs,
       roofGeometry,
@@ -14203,17 +14309,22 @@ const FloorPlanFacades3D = {
           ? Math.min(Math.max(0, nextZ0 - floorZ0), wallMaxHeight)
           : wallMaxHeight;
         const nominal = reference.nominalGeometry;
-        const x0 = nominal.x, x1 = nominal.x + nominal.w;
-        const y0 = nominal.y, y1 = nominal.y + nominal.l;
+        const x0 = nominal.x,
+          x1 = nominal.x + nominal.w;
+        const y0 = nominal.y,
+          y1 = nominal.y + nominal.l;
         const z0 = definition?.parts?.length ? nominal.z0 : floorZ0;
         const z1 = definition?.parts?.length ? nominal.z1 : z0;
         const facadeZ1 = z1 > z0 ? z1 : z0 + defaultHeight;
         return {
           ...reference,
           dataset: { id: entry.id, label: entry.label || entry.id },
-          x0: () => x0, x1: () => x1,
-          y0: () => y0, y1: () => y1,
-          z0: () => z0, z1: () => facadeZ1,
+          x0: () => x0,
+          x1: () => x1,
+          y0: () => y0,
+          y1: () => y1,
+          z0: () => z0,
+          z1: () => facadeZ1,
         };
       })
       .filter(Boolean);
@@ -14222,7 +14333,10 @@ const FloorPlanFacades3D = {
   stairParts(plan, floors, isStairFlight) {
     const flights = [];
     const landings = [];
-    const isLanding = (part) => String(part.classes || "").split(/\s+/).includes("stair-landing");
+    const isLanding = (part) =>
+      String(part.classes || "")
+        .split(/\s+/)
+        .includes("stair-landing");
     floors
       .filter((floor) =>
         plan.visibleFloorConfigs
@@ -14232,17 +14346,41 @@ const FloorPlanFacades3D = {
       .forEach((floor) => {
         (floor?.rooms ?? []).forEach((definition) => {
           const parts = plan.getRoomGeometry(definition.id).normalizedParts;
-          const relevant = parts.filter((part) => isStairFlight(part) || isLanding(part));
-          const range = FloorPlanGeometry.stairGradientRange(Number(floor.z0 ?? 0), relevant);
-          flights.push(...relevant.filter(isStairFlight).map((part) => ({ ...part, stairGradient: range })));
-          landings.push(...relevant.filter(isLanding).map((part) => ({ ...part, stairGradient: range })));
+          const relevant = parts.filter(
+            (part) => isStairFlight(part) || isLanding(part),
+          );
+          const range = FloorPlanGeometry.stairGradientRange(
+            Number(floor.z0 ?? 0),
+            relevant,
+          );
+          flights.push(
+            ...relevant
+              .filter(isStairFlight)
+              .map((part) => ({ ...part, stairGradient: range })),
+          );
+          landings.push(
+            ...relevant
+              .filter(isLanding)
+              .map((part) => ({ ...part, stairGradient: range })),
+          );
         });
       });
     for (const entry of plan.visibleStairs?.() ?? plan.allStairs ?? []) {
-      if (plan.hiddenStairs?.has(entry.id) || plan.invalidRoomIds?.has(entry.id)) continue;
+      if (
+        plan.hiddenStairs?.has(entry.id) ||
+        plan.invalidRoomIds?.has(entry.id)
+      )
+        continue;
       const parts = plan.getRoomGeometry(entry.id).normalizedParts;
-      const range = FloorPlanGeometry.stairGradientRange(Number(entry.floor?.z0 ?? 0), parts);
-      const projected = parts.map((part) => ({ ...part, stairGradient: range, projectedStair: true }));
+      const range = FloorPlanGeometry.stairGradientRange(
+        Number(entry.floor?.z0 ?? 0),
+        parts,
+      );
+      const projected = parts.map((part) => ({
+        ...part,
+        stairGradient: range,
+        projectedStair: true,
+      }));
       flights.push(...projected.filter(isStairFlight));
       landings.push(...projected.filter(isLanding));
     }
@@ -14251,7 +14389,11 @@ const FloorPlanFacades3D = {
       for (const parts of [flights, landings]) {
         for (let index = parts.length - 1; index >= 0; index -= 1) {
           const part = parts[index];
-          if (!part.projectedStair && !ranges.some(([bottom, top]) => part.z0 < top && part.z1 >= bottom)) parts.splice(index, 1);
+          if (
+            !part.projectedStair &&
+            !ranges.some(([bottom, top]) => part.z0 < top && part.z1 >= bottom)
+          )
+            parts.splice(index, 1);
         }
       }
     }
@@ -18053,7 +18195,11 @@ const FloorPlanWalls = {
       });
   },
 
-  normalizeRoomWallDefinitions(plan, config, { floors, roomFloors, thickness }) {
+  normalizeRoomWallDefinitions(
+    plan,
+    config,
+    { floors, roomFloors, thickness, roofLimits },
+  ) {
     const roomVolumes = [];
     const signatures = new Map();
     const wallSources = [];
@@ -18120,12 +18266,11 @@ const FloorPlanWalls = {
           );
         const roofOnly = ["roofs", "roof"].includes(definition.top);
         if (roofOnly) {
-          const limits = this.roofLimits(plan, config);
-          if (!limits.length)
+          if (!roofLimits.length)
             throw new Error(
               'A parede com top: "roofs" precisa de um telhado válido',
             );
-          height = Math.max(...limits.map((roof) => roof.peakZ)) - floorZ0;
+          height = Math.max(...roofLimits.map((roof) => roof.peakZ)) - floorZ0;
         } else if (this.topLevel(definition.top) !== undefined) {
           height = plan.resolve(this.topLevel(definition.top)) - floorZ0;
         }
@@ -18295,9 +18440,7 @@ const FloorPlanWalls = {
     return roomVolumes;
   },
 
-  buildRoomWallSolids(plan, config, roomVolumes) {
-    const roofLimits = this.roofLimits(plan, config);
-    const overheadRoofs = this.roofLimits(plan, config, true);
+  buildRoomWallSolids(plan, roomVolumes, roofLimits, overheadRoofs) {
     const epsilon = 1e-9;
     plan.walls.forEach((wall) => {
       const [x0, y0, z0] = wall.pos;
@@ -18384,9 +18527,15 @@ const FloorPlanWalls = {
     });
   },
 
-  normalizeIndependentWalls(plan, config, floors, roomFloors, roomVolumes) {
-    const roofLimits = this.roofLimits(plan, config);
-    const overheadRoofs = this.roofLimits(plan, config, true);
+  normalizeIndependentWalls(
+    plan,
+    config,
+    floors,
+    roomFloors,
+    roomVolumes,
+    roofLimits,
+    overheadRoofs,
+  ) {
     const groundLevel = Number(floors[0]?.z0 ?? 0);
     const terrainElevations = [
       ...Object.values(config.terrain?.corners ?? {}),
@@ -18736,13 +18885,24 @@ const FloorPlanWalls = {
       return;
     }
 
+    const roofLimits = this.roofLimits(plan, config);
+    const overheadRoofs = this.roofLimits(plan, config, true);
     const roomVolumes = this.normalizeRoomWallDefinitions(plan, config, {
       floors,
       roomFloors,
       thickness,
+      roofLimits,
     });
-    this.buildRoomWallSolids(plan, config, roomVolumes);
-    this.normalizeIndependentWalls(plan, config, floors, roomFloors, roomVolumes);
+    this.buildRoomWallSolids(plan, roomVolumes, roofLimits, overheadRoofs);
+    this.normalizeIndependentWalls(
+      plan,
+      config,
+      floors,
+      roomFloors,
+      roomVolumes,
+      roofLimits,
+      overheadRoofs,
+    );
 
     plan.wallRenderParts = [
       ...plan.walls.values(),
@@ -21476,41 +21636,8 @@ const FloorPlanLists = {
       ? `${plan.formatMeters(envelope.width)} × ${plan.formatMeters(envelope.length)} × ${plan.formatMeters(envelope.height)} m`
       : "—";
 
-    const typeLabels = {
-      bedroom: "Dormitório",
-      bathroom: "Banheiro",
-      "bay-window": "Bay window",
-      social: "Social",
-      intimate: "Íntimo",
-      service: "Serviço",
-      circulation: "Circulação",
-      outdoor: "Externo",
-      work: "Trabalho",
-      other: "Outros",
-    };
-    const typeLabel = (type) => typeLabels[type] ?? (type || "Sem tipo");
-    const counts = new Map();
-    floors.forEach((floor) => {
-      (floor.rooms ?? []).forEach((room) => {
-        if (
-          !room.id ||
-          room.unused === true ||
-          room.type === "bay-window" ||
-          plan.roomDefinitions.get(room.id) !== room
-        )
-          return;
-        if (
-          String(room.classes ?? "")
-            .split(/\s+/)
-            .includes("stair-flight")
-        )
-          return;
-        const type = String(room.type ?? "")
-          .trim()
-          .toLowerCase();
-        counts.set(type, (counts.get(type) ?? 0) + 1);
-      });
-    });
+    const typeLabel = (type) => FloorPlanModel.roomTypeLabel(type);
+    const counts = FloorPlanModel.roomTypeCounts(floors, plan.roomDefinitions);
     const roomTypes = document.querySelector("#project-room-types");
     roomTypes?.replaceChildren();
     [...counts.entries()]
@@ -22285,27 +22412,20 @@ const FloorPlanTextExport = {
   },
 
   appendRoomTypeCounts(plan, lines, floors) {
-    const labels = {
-      bedroom: "Dormitório", bathroom: "Banheiro", "bay-window": "Bay window",
-      social: "Social", intimate: "Íntimo", service: "Serviço",
-      circulation: "Circulação", outdoor: "Externo", work: "Trabalho", other: "Outros",
-    };
-    const counts = new Map();
-    floors.forEach((floor) => {
-      (floor.rooms ?? []).forEach((room) => {
-        if (!room.id || room.unused === true || room.type === "bay-window" ||
-            plan.roomDefinitions.get(room.id) !== room ||
-            String(room.classes ?? "").split(/\s+/).includes("stair-flight")) return;
-        const type = String(room.type ?? "").trim().toLowerCase();
-        counts.set(type, (counts.get(type) ?? 0) + 1);
-      });
-    });
+    const counts = FloorPlanModel.roomTypeCounts(floors, plan.roomDefinitions);
     if (!counts.size) return;
     lines.push("", "### Programa de cômodos", "");
     [...counts.entries()]
-      .sort((a, b) => (labels[a[0]] ?? a[0] ?? "Sem tipo").localeCompare(labels[b[0]] ?? b[0] ?? "Sem tipo", "pt-BR"))
+      .sort((a, b) =>
+        FloorPlanModel.roomTypeLabel(a[0]).localeCompare(
+          FloorPlanModel.roomTypeLabel(b[0]),
+          "pt-BR",
+        ),
+      )
       .forEach(([type, count]) => {
-        lines.push(`- ${plan.markdownText(labels[type] ?? (type || "Sem tipo"))}: ${String(count).padStart(2, "0")}`);
+        lines.push(
+          `- ${plan.markdownText(FloorPlanModel.roomTypeLabel(type))}: ${String(count).padStart(2, "0")}`,
+        );
       });
   },
 
@@ -22933,12 +23053,20 @@ const FloorPlanStairPath = {
       fail(stair, "informe anchor com x0/x1 e y0/y1");
     }
     if (stair.rotation)
-      fail(stair, "o percurso aceita somente direções ortogonais, sem rotation");
+      fail(
+        stair,
+        "o percurso aceita somente direções ortogonais, sem rotation",
+      );
     const xKey = anchor && (Object.hasOwn(anchor, "x0") ? "x0" : "x1");
     const yKey = anchor && (Object.hasOwn(anchor, "y0") ? "y0" : "y1");
     let point = anchor
-      ? [number(anchor[xKey], stair, xKey, false), number(anchor[yKey], stair, yKey, false)]
-      : stair.pos.slice(0, 2).map((value) => number(value, stair, "pos", false));
+      ? [
+          number(anchor[xKey], stair, xKey, false),
+          number(anchor[yKey], stair, yKey, false),
+        ]
+      : stair.pos
+          .slice(0, 2)
+          .map((value) => number(value, stair, "pos", false));
     const z = number(
       anchor
         ? (anchor.z0 ?? anchor.z1 ?? plan.currentFloorHeight ?? 0)
@@ -24200,7 +24328,9 @@ const FloorPlanGeometryDomain = {
 
   resolveCopyDefinition(plan, data) {
     if (typeof data.copy !== "string" || !data.copy.trim()) {
-      throw new Error("Copy precisa informar o ID de uma referência geométrica");
+      throw new Error(
+        "Copy precisa informar o ID de uma referência geométrica",
+      );
     }
     if (
       [
@@ -24248,9 +24378,7 @@ const FloorPlanGeometryDomain = {
       l <= 0 ||
       h < 0
     ) {
-      throw new Error(
-        `Copy precisa de uma geometria retangular válida: ${id}`,
-      );
+      throw new Error(`Copy precisa de uma geometria retangular válida: ${id}`);
     }
     return { ...data, x, y, w, l, z0, z1: z0 + h, h };
   },
@@ -24286,7 +24414,9 @@ const FloorPlanGeometryDomain = {
       throw new Error("Rectangle precisa usar valores numéricos");
     }
     if (x1Value === x0Value || y1Value === y0Value) {
-      throw new Error("Rectangle precisa ter largura e altura diferentes de zero");
+      throw new Error(
+        "Rectangle precisa ter largura e altura diferentes de zero",
+      );
     }
     const z0 = rectangleOrigin.z0;
     const authoredZ1 =
@@ -24302,9 +24432,7 @@ const FloorPlanGeometryDomain = {
         data.h !== undefined &&
         plan.resolve(data.h) !== Math.abs(authoredZ1 - z0))
     ) {
-      throw new Error(
-        "Com z1, h deve corresponder à diferença entre z0 e z1",
-      );
+      throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
     }
     return {
       ...data,
@@ -24671,8 +24799,7 @@ const FloorPlanGeometryDomain = {
       throw new Error("Rotation precisa ser um ângulo numérico em graus");
     }
     data = { ...data, rotation: ((rotation % 360) + 360) % 360 };
-    if (data.copy !== undefined)
-      return this.resolveCopyDefinition(plan, data);
+    if (data.copy !== undefined) return this.resolveCopyDefinition(plan, data);
     const isStair = data.classes?.split(/\s+/).includes("stair-flight");
     if (data.inset !== undefined && data.outset !== undefined) {
       throw new Error("Uma geometria não pode combinar inset e outset");

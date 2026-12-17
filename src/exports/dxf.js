@@ -287,7 +287,9 @@ const FloorPlanExport = {
         if (!metrics) return;
         const { x0, x1, y0, y1, ridgeX0, ridgeY0, ridgeX1, ridgeY1 } = metrics;
         if (roof.type === "bay-hipped" || roof.eaves?.pitch !== undefined) {
-          const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan, [roof]);
+          const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan, [
+            roof,
+          ]);
           const edges = FloorPlanRoofGeometry.surfaceEdges(
             surfaces.flatMap((entry) => entry.polygons),
           );
@@ -296,24 +298,46 @@ const FloorPlanExport = {
               b = edges[i + 1];
             line("ROOFS", a[0], a[1], b[0], b[1], a[2], b[2]);
           }
-          if (roof.label) text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
+          if (roof.label)
+            text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
           return;
         }
         if (roof.type === "shed") {
           metrics.polygon.forEach((point, index) => {
             const next = metrics.polygon[(index + 1) % metrics.polygon.length];
-            line("ROOFS", point[0], point[1], next[0], next[1], point[2], next[2]);
+            line(
+              "ROOFS",
+              point[0],
+              point[1],
+              next[0],
+              next[1],
+              point[2],
+              next[2],
+            );
           });
-          if (roof.label) text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
+          if (roof.label)
+            text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
           return;
         }
         line("ROOFS", x0, y0, x1, y0, metrics.baseElevation);
         line("ROOFS", x1, y0, x1, y1, metrics.baseElevation);
         line("ROOFS", x1, y1, x0, y1, metrics.baseElevation);
         line("ROOFS", x0, y1, x0, y0, metrics.baseElevation);
-        line("ROOF_RIDGES", ridgeX0, ridgeY0, ridgeX1, ridgeY1, metrics.baseElevation + metrics.rise);
+        line(
+          "ROOF_RIDGES",
+          ridgeX0,
+          ridgeY0,
+          ridgeX1,
+          ridgeY1,
+          metrics.baseElevation + metrics.rise,
+        );
         if (roof.label)
-          text("ROOF_LABELS", roof.label, (ridgeX0 + ridgeX1) / 2, (ridgeY0 + ridgeY1) / 2);
+          text(
+            "ROOF_LABELS",
+            roof.label,
+            (ridgeX0 + ridgeX1) / 2,
+            (ridgeY0 + ridgeY1) / 2,
+          );
       } catch {
         // Invalid roofs are already reported by the application.
       }
@@ -333,7 +357,9 @@ const FloorPlanExport = {
       intervals.set(key, values);
     });
     wallSegments.forEach(({ horizontal, coordinate, start, end, layer }) => {
-      const cuts = intervals.get(`${horizontal ? "h" : "v"}:${coordinate.toFixed(6)}`) ?? [];
+      const cuts =
+        intervals.get(`${horizontal ? "h" : "v"}:${coordinate.toFixed(6)}`) ??
+        [];
       const relevant = cuts
         .filter(([cutStart, cutEnd]) => cutEnd > start && cutStart < end)
         .sort((a, b) => a[0] - b[0]);
@@ -342,7 +368,8 @@ const FloorPlanExport = {
         const clippedStart = Math.max(start, cutStart);
         const clippedEnd = Math.min(end, cutEnd);
         if (clippedStart > cursor) {
-          if (horizontal) line(layer, cursor, coordinate, clippedStart, coordinate);
+          if (horizontal)
+            line(layer, cursor, coordinate, clippedStart, coordinate);
           else line(layer, coordinate, cursor, coordinate, clippedStart);
         }
         cursor = Math.max(cursor, clippedEnd);
@@ -357,12 +384,23 @@ const FloorPlanExport = {
   appendOpeningEntities(features, { line, arc }) {
     features.forEach((feature) => {
       const { x, y, w, horizontal, type } = feature;
-      const layer = type === "window" ? "WINDOWS" : type === "opening" ? "OPENINGS" : "DOORS";
+      const layer =
+        type === "window"
+          ? "WINDOWS"
+          : type === "opening"
+            ? "OPENINGS"
+            : "DOORS";
       if (type === "window" && feature.diagonal) {
         for (const sign of [-1, 1]) {
           const ox = -feature.uy * 0.07 * sign,
             oy = feature.ux * 0.07 * sign;
-          line(layer, x + ox, y + oy, x + feature.ux * w + ox, y + feature.uy * w + oy);
+          line(
+            layer,
+            x + ox,
+            y + oy,
+            x + feature.ux * w + ox,
+            y + feature.uy * w + oy,
+          );
         }
         return;
       }
@@ -378,11 +416,18 @@ const FloorPlanExport = {
         return;
       }
       if (type === "opening") return;
-      const { origin, start, finish, sweep } = FloorPlanOpenings.doorSymbol(feature);
-      const cx = x + origin[0], cy = y + origin[1];
+      const { origin, start, finish, sweep } =
+        FloorPlanOpenings.doorSymbol(feature);
+      const cx = x + origin[0],
+        cy = y + origin[1];
       line(layer, cx, cy, x + finish[0], y + finish[1]);
-      const degrees = (point) => ((Math.atan2(point[1] - origin[1], point[0] - origin[0]) * 180) / Math.PI + 360) % 360;
-      const a = degrees(start), b = degrees(finish);
+      const degrees = (point) =>
+        ((Math.atan2(point[1] - origin[1], point[0] - origin[0]) * 180) /
+          Math.PI +
+          360) %
+        360;
+      const a = degrees(start),
+        b = degrees(finish);
       arc(layer, cx, cy, w, sweep ? a : b, sweep ? b : a);
     });
   },

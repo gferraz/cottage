@@ -145,7 +145,12 @@ test("independent facade walls pass the supplied terrain offset to projection", 
   const terrainOffset = { x: 4, y: 7 };
   const original = FloorPlanFacadeGeometry.boundedWallSilhouettes;
   let receivedOptions;
-  FloorPlanFacadeGeometry.boundedWallSilhouettes = (_wall, _segment, _side, options) => {
+  FloorPlanFacadeGeometry.boundedWallSilhouettes = (
+    _wall,
+    _segment,
+    _side,
+    options,
+  ) => {
     receivedOptions = options;
     return [];
   };
@@ -153,11 +158,19 @@ test("independent facade walls pass the supplied terrain offset to projection", 
     FloorPlanFacadeElevation.renderIndependentWalls(
       {
         independentWalls: new Map([
-          ["garden-wall", {
-            id: "garden-wall",
-            base: "terrain",
-            path: { points: [[0, 0], [2, 0]] },
-          }],
+          [
+            "garden-wall",
+            {
+              id: "garden-wall",
+              base: "terrain",
+              path: {
+                points: [
+                  [0, 0],
+                  [2, 0],
+                ],
+              },
+            },
+          ],
         ]),
         walls: new Map(),
         terrainReference: { profile: true },
@@ -285,11 +298,7 @@ test("facade surface selection respects room walls and compound-part overrides",
       "compound",
       {
         walls: { front: "solid" },
-        parts: [
-          { id: "a" },
-          { id: "b" },
-          { id: "c" },
-        ],
+        parts: [{ id: "a" }, { id: "b" }, { id: "c" }],
       },
     ],
   ]);
@@ -388,10 +397,14 @@ for (const facadeEdge of ["min", "max"]) {
       (room) => room.depth,
       facadeEdge,
     );
-    const expected = facadeEdge === "min"
-      ? ["near", "middle", "far"]
-      : ["far", "middle", "near"];
-    assert.deepEqual(rooms.map((room) => room.id), expected);
+    const expected =
+      facadeEdge === "min"
+        ? ["near", "middle", "far"]
+        : ["far", "middle", "near"];
+    assert.deepEqual(
+      rooms.map((room) => room.id),
+      expected,
+    );
     assert.deepEqual(
       surfaceRooms.map(({ room }) => room.id),
       expected,
@@ -471,17 +484,24 @@ for (const side of [false, true]) {
         ["near", { x0: 2, x1: 3, y0: 2, y1: 3 }],
         ["invalid", null],
       ]);
-      const expected = facadeEdge === "min"
-        ? ["invalid", "near", "far"]
-        : ["far", "near", "invalid"];
+      const expected =
+        facadeEdge === "min"
+          ? ["invalid", "near", "far"]
+          : ["far", "near", "invalid"];
       const ordered = FloorPlanFacadeGeometry.orderRoofsByDepth(
         roofs,
         (roof) => geometry.get(roof.id),
         side,
         facadeEdge,
       );
-      assert.deepEqual(ordered.map((roof) => roof.id), expected);
-      assert.deepEqual(roofs.map((roof) => roof.id), ["far", "near", "invalid"]);
+      assert.deepEqual(
+        ordered.map((roof) => roof.id),
+        expected,
+      );
+      assert.deepEqual(
+        roofs.map((roof) => roof.id),
+        ["far", "near", "invalid"],
+      );
     });
   }
 }
@@ -516,11 +536,7 @@ for (const side of [false, true]) {
           ? 20
           : 28;
       assert.equal(
-        FloorPlanFacadeGeometry.roomDepthCoordinate(
-          room,
-          side,
-          facadeEdge,
-        ),
+        FloorPlanFacadeGeometry.roomDepthCoordinate(room, side, facadeEdge),
         expectedDepth,
       );
       assert.deepEqual(
@@ -609,10 +625,13 @@ test("terrain facade profile maps section breaks and keeps the facade frame fixe
     elevationAt: (x, y) => -x - y,
   });
   assert.deepEqual(profile.coordinates, [0, 2, 4, 8, 10]);
-  assert.deepEqual(
-    profile.points,
-    [[0, -2], [2, -4], [4, -6], [8, -10], [10, -12]],
-  );
+  assert.deepEqual(profile.points, [
+    [0, -2],
+    [2, -4],
+    [4, -6],
+    [8, -10],
+    [10, -12],
+  ]);
   assert.equal(profile.drop, 6);
 });
 
@@ -712,10 +731,14 @@ test("side terrain facade profile samples the lateral axis and ignores missing e
       assert.equal(fixed, 6);
       return [2, 5, 10];
     },
-    elevationAt: (x, y) => (y === 3 ? null : -y),
+    elevationAt: (_x, y) => (y === 3 ? null : -y),
   });
   assert.deepEqual(profile.coordinates, [2, 3, 8]);
-  assert.deepEqual(profile.points, [[2, -2], [3, null], [8, -8]]);
+  assert.deepEqual(profile.points, [
+    [2, -2],
+    [3, null],
+    [8, -8],
+  ]);
   assert.equal(profile.drop, 7);
 });
 
@@ -786,8 +809,8 @@ for (const facadeEdge of ["min", "max"]) {
       room,
     }));
     assert.deepEqual(
-      [...
-        FloorPlanFacadeGeometry.coveredRoomIds(
+      [
+        ...FloorPlanFacadeGeometry.coveredRoomIds(
           surfaceRooms,
           (room) => room.span,
           (room) => room.depth,

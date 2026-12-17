@@ -2,6 +2,45 @@ const FloorPlanModel = {
   // Symbol metadata survives internal object spreads but is omitted by JSON.stringify.
   deprecationWarningsKey: Symbol("deprecationWarnings"),
   floorHeightDerivedKey: Symbol("floor-height-derived"),
+  roomTypeLabels: {
+    bedroom: "Dormitório",
+    bathroom: "Banheiro",
+    "bay-window": "Bay window",
+    social: "Social",
+    intimate: "Íntimo",
+    service: "Serviço",
+    circulation: "Circulação",
+    outdoor: "Externo",
+    work: "Trabalho",
+    other: "Outros",
+  },
+
+  roomTypeLabel(type) {
+    return this.roomTypeLabels[type] ?? (type || "Sem tipo");
+  },
+
+  roomTypeCounts(floors, roomDefinitions) {
+    const counts = new Map();
+    floors.forEach((floor) => {
+      (floor.rooms ?? []).forEach((room) => {
+        if (
+          !room.id ||
+          room.unused === true ||
+          room.type === "bay-window" ||
+          roomDefinitions.get(room.id) !== room ||
+          String(room.classes ?? "")
+            .split(/\s+/)
+            .includes("stair-flight")
+        )
+          return;
+        const type = String(room.type ?? "")
+          .trim()
+          .toLowerCase();
+        counts.set(type, (counts.get(type) ?? 0) + 1);
+      });
+    });
+    return counts;
+  },
 
   collectOpeningDeprecations(config, value, path, context, emit) {
     const floorIds = new Set((config.floors ?? []).map((floor) => floor.id));
@@ -11,16 +50,44 @@ const FloorPlanModel = {
         value[key].forEach((entry, index) => {
           for (const position of ["x", "y"])
             if (Object.hasOwn(entry, position)) {
-              emit(entry, position, `${path}.${key}[${index}]`, `opening-position-${position}`, `${position} para posicionar uma abertura está depreciado. Use wall com dx e dz.`);
+              emit(
+                entry,
+                position,
+                `${path}.${key}[${index}]`,
+                `opening-position-${position}`,
+                `${position} para posicionar uma abertura está depreciado. Use wall com dx e dz.`,
+              );
             }
-          if (entry.type !== undefined && (key !== "windows" || entry.type === "window")) {
-            const collection = { door: "doors", window: "windows", opening: "openings" }[entry.type];
+          if (
+            entry.type !== undefined &&
+            (key !== "windows" || entry.type === "window")
+          ) {
+            const collection = {
+              door: "doors",
+              window: "windows",
+              opening: "openings",
+            }[entry.type];
             const destination = key === "openings" ? (collection ?? key) : key;
-            emit(entry, "type", `${path}.${key}[${index}]`, "opening-type", `${key} com type: ${JSON.stringify(entry.type)} está depreciado. ${destination === key ? "Mantenha a entrada nesta coleção" : `Mova a entrada para ${destination}`} e remova type; a coleção determina a categoria.`);
+            emit(
+              entry,
+              "type",
+              `${path}.${key}[${index}]`,
+              "opening-type",
+              `${key} com type: ${JSON.stringify(entry.type)} está depreciado. ${destination === key ? "Mantenha a entrada nesta coleção" : `Mova a entrada para ${destination}`} e remova type; a coleção determina a categoria.`,
+            );
           }
-          const vertical = key === "openings" && floorIds.has(entry.from) && floorIds.has(entry.to);
+          const vertical =
+            key === "openings" &&
+            floorIds.has(entry.from) &&
+            floorIds.has(entry.to);
           if (Object.hasOwn(entry, "from") && !vertical) {
-            emit(entry, "from", `${path}.${key}[${index}]`, "opening-from", "from para indicar a parede está depreciado. Use wall; from continua aceito durante a migração.");
+            emit(
+              entry,
+              "from",
+              `${path}.${key}[${index}]`,
+              "opening-from",
+              "from para indicar a parede está depreciado. Use wall; from continua aceito durante a migração.",
+            );
           }
         });
       }
@@ -28,7 +95,13 @@ const FloorPlanModel = {
     if (["", "floors"].includes(context)) {
       (value.openings ?? []).forEach((opening, index) => {
         if (floorIds.has(opening.from) && floorIds.has(opening.to)) {
-          emit(value.openings, String(index), `${path}.openings`, "floor-opening", "Aberturas entre pisos estão depreciadas. Mova a geometria para slab.openings, na laje a recortar, e remova from/to.");
+          emit(
+            value.openings,
+            String(index),
+            `${path}.openings`,
+            "floor-opening",
+            "Aberturas entre pisos estão depreciadas. Mova a geometria para slab.openings, na laje a recortar, e remova from/to.",
+          );
         }
       });
     }

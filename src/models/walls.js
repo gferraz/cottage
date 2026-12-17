@@ -875,7 +875,11 @@ const FloorPlanWalls = {
       });
   },
 
-  normalizeRoomWallDefinitions(plan, config, { floors, roomFloors, thickness }) {
+  normalizeRoomWallDefinitions(
+    plan,
+    config,
+    { floors, roomFloors, thickness, roofLimits },
+  ) {
     const roomVolumes = [];
     const signatures = new Map();
     const wallSources = [];
@@ -942,12 +946,11 @@ const FloorPlanWalls = {
           );
         const roofOnly = ["roofs", "roof"].includes(definition.top);
         if (roofOnly) {
-          const limits = this.roofLimits(plan, config);
-          if (!limits.length)
+          if (!roofLimits.length)
             throw new Error(
               'A parede com top: "roofs" precisa de um telhado válido',
             );
-          height = Math.max(...limits.map((roof) => roof.peakZ)) - floorZ0;
+          height = Math.max(...roofLimits.map((roof) => roof.peakZ)) - floorZ0;
         } else if (this.topLevel(definition.top) !== undefined) {
           height = plan.resolve(this.topLevel(definition.top)) - floorZ0;
         }
@@ -1117,9 +1120,7 @@ const FloorPlanWalls = {
     return roomVolumes;
   },
 
-  buildRoomWallSolids(plan, config, roomVolumes) {
-    const roofLimits = this.roofLimits(plan, config);
-    const overheadRoofs = this.roofLimits(plan, config, true);
+  buildRoomWallSolids(plan, roomVolumes, roofLimits, overheadRoofs) {
     const epsilon = 1e-9;
     plan.walls.forEach((wall) => {
       const [x0, y0, z0] = wall.pos;
@@ -1206,9 +1207,15 @@ const FloorPlanWalls = {
     });
   },
 
-  normalizeIndependentWalls(plan, config, floors, roomFloors, roomVolumes) {
-    const roofLimits = this.roofLimits(plan, config);
-    const overheadRoofs = this.roofLimits(plan, config, true);
+  normalizeIndependentWalls(
+    plan,
+    config,
+    floors,
+    roomFloors,
+    roomVolumes,
+    roofLimits,
+    overheadRoofs,
+  ) {
     const groundLevel = Number(floors[0]?.z0 ?? 0);
     const terrainElevations = [
       ...Object.values(config.terrain?.corners ?? {}),
@@ -1558,13 +1565,24 @@ const FloorPlanWalls = {
       return;
     }
 
+    const roofLimits = this.roofLimits(plan, config);
+    const overheadRoofs = this.roofLimits(plan, config, true);
     const roomVolumes = this.normalizeRoomWallDefinitions(plan, config, {
       floors,
       roomFloors,
       thickness,
+      roofLimits,
     });
-    this.buildRoomWallSolids(plan, config, roomVolumes);
-    this.normalizeIndependentWalls(plan, config, floors, roomFloors, roomVolumes);
+    this.buildRoomWallSolids(plan, roomVolumes, roofLimits, overheadRoofs);
+    this.normalizeIndependentWalls(
+      plan,
+      config,
+      floors,
+      roomFloors,
+      roomVolumes,
+      roofLimits,
+      overheadRoofs,
+    );
 
     plan.wallRenderParts = [
       ...plan.walls.values(),

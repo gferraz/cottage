@@ -1,14 +1,17 @@
 const FloorPlanFacadeElevation = {
-  renderStairs(stairs, {
-    svgNamespace,
-    side,
-    facadeEdge,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    addFace,
-  }) {
+  renderStairs(
+    stairs,
+    {
+      svgNamespace,
+      side,
+      facadeEdge,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      addFace,
+    },
+  ) {
     stairs.forEach((part) => {
       try {
         const flight = String(part.classes ?? "")
@@ -59,17 +62,20 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderSlabs(plan, {
-    svgNamespace,
-    side,
-    facadeEdge,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    addFace,
-    facadeFaces,
-  }) {
+  renderSlabs(
+    plan,
+    {
+      svgNamespace,
+      side,
+      facadeEdge,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      addFace,
+      facadeFaces,
+    },
+  ) {
     for (const slab of plan.allSlabs ?? []) {
       const strips = new Map();
       for (const {
@@ -115,22 +121,25 @@ const FloorPlanFacadeElevation = {
     }
   },
 
-  renderRoofs(roofs, {
-    plan,
-    svg,
-    svgNamespace,
-    side,
-    facadeEdge,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    roofSurfaces,
-    roofGeometry,
-    roofReachesFacade,
-    roofIsInFrontAtBase,
-    addFace,
-  }) {
+  renderRoofs(
+    roofs,
+    {
+      plan,
+      svg,
+      svgNamespace,
+      side,
+      facadeEdge,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      roofSurfaces,
+      roofGeometry,
+      roofReachesFacade,
+      roofIsInFrontAtBase,
+      addFace,
+    },
+  ) {
     roofs.forEach((roof) => {
       if (plan.hiddenRoofs?.has(roof.id)) return;
       const geometry = roofGeometry(roof);
@@ -250,23 +259,27 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderDimensions(plan, svg, {
-    svgNamespace,
-    index,
-    facadeMin,
-    facadeMax,
-    min,
-    max,
-    rawMin,
-    padding,
-    scale,
-    floorHeight,
-    facadeDrop,
-    dimensionGap,
-    roofRise,
-    frontAligned,
-    viewportOriginX,
-  }) {
+  renderDimensions(
+    plan,
+    svg,
+    {
+      svgNamespace,
+      index,
+      facadeMin,
+      facadeMax,
+      min,
+      max,
+      rawMin,
+      padding,
+      scale,
+      floorHeight,
+      facadeDrop,
+      dimensionGap,
+      roofRise,
+      frontAligned,
+      viewportOriginX,
+    },
+  ) {
     const dimensionStroke =
       getComputedStyle(plan.root).getPropertyValue("--theme-label").trim() ||
       "#263746";
@@ -385,23 +398,26 @@ const FloorPlanFacadeElevation = {
     svg.append(verticalLabel);
   },
 
-  renderRoomSurfaces(surfaceRooms, {
-    plan,
-    svg,
-    svgNamespace,
-    side,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    roomsCoveredByCloserRoom,
-    definitionForRoom,
-    roofBehindRoom,
-    roomSection,
-    roomFacadeDepth,
-    appendWallOutline,
-    addFace,
-  }) {
+  renderRoomSurfaces(
+    surfaceRooms,
+    {
+      plan,
+      svg,
+      svgNamespace,
+      side,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      roomsCoveredByCloserRoom,
+      definitionForRoom,
+      roofBehindRoom,
+      roomSection,
+      roomFacadeDepth,
+      appendWallOutline,
+      addFace,
+    },
+  ) {
     surfaceRooms.forEach(({ room, geometry, compoundPart }) => {
       if (window.FloorPlanBayWindow?.isBay(definitionForRoom(room.dataset.id)))
         return;
@@ -519,24 +535,27 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderIndependentWalls(plan, {
-    facadeWall,
-    side,
-    facadeEdge,
-    edge,
-    facadeDepth,
-    explicitDepth,
-    terrainOffset,
-    svgNamespace,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    svg,
-    appendWallOutline,
-    addFace,
-    facadeFaces,
-  }) {
+  renderIndependentWalls(
+    plan,
+    {
+      facadeWall,
+      side,
+      facadeEdge,
+      edge,
+      facadeDepth,
+      explicitDepth,
+      terrainOffset,
+      svgNamespace,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      svg,
+      appendWallOutline,
+      addFace,
+      facadeFaces,
+    },
+  ) {
     const projectedIndependentWalls = [];
     // An open near side can expose the opposite wall, as in the garage.
     // Include those real walls and let the normal depth masks hide covered areas.
@@ -633,19 +652,22 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderOpenings(facadeOpenings, {
-    plan,
-    side,
-    direction,
-    svgNamespace,
-    index,
-    svg,
-    min,
-    padding,
-    scale,
-    floorHeight,
-    addFace,
-  }) {
+  renderOpenings(
+    facadeOpenings,
+    {
+      plan,
+      side,
+      direction,
+      svgNamespace,
+      index,
+      svg,
+      min,
+      padding,
+      scale,
+      floorHeight,
+      addFace,
+    },
+  ) {
     facadeOpenings.forEach((opening) => {
       let envelope = opening.components ? opening.void : opening;
       if (opening.diagonal) {
@@ -1015,14 +1037,12 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  applyFaceVisibility(svg, defs, facadeFaces, {
-    svgNamespace,
-    index,
-    facadeEdge,
-    viewY,
-    viewWidth,
-    viewHeight,
-  }) {
+  applyFaceVisibility(
+    svg,
+    defs,
+    facadeFaces,
+    { svgNamespace, index, facadeEdge, viewY, viewWidth, viewHeight },
+  ) {
     facadeFaces.forEach((face, faceIndex) => {
       const occluders = FloorPlanFacadeGeometry.occludingFaces(
         face,
@@ -1067,17 +1087,21 @@ const FloorPlanFacadeElevation = {
     );
   },
 
-  renderTerrain(svg, plan, {
-    direction,
-    side,
-    svgNamespace,
-    viewWidth,
-    floorHeight,
-    padding,
-    scale,
-    terrainPoints,
-    min,
-  }) {
+  renderTerrain(
+    svg,
+    plan,
+    {
+      direction,
+      side,
+      svgNamespace,
+      viewWidth,
+      floorHeight,
+      padding,
+      scale,
+      terrainPoints,
+      min,
+    },
+  ) {
     if (!plan.terrainReference) return;
     if (["front", "rear", "left", "right"].includes(direction)) {
       const datum = document.createElementNS(svgNamespace, "line");
@@ -1127,10 +1151,7 @@ const FloorPlanFacadeElevation = {
   reflectFrontLabels(svg, direction, coordinateFrame, viewWidth) {
     if (!FloorPlanFacadeGeometry.reflectsFront(direction, coordinateFrame))
       return;
-    const drawing = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "g",
-    );
+    const drawing = document.createElementNS("http://www.w3.org/2000/svg", "g");
     drawing.classList.add("facade-front-projection");
     drawing.setAttribute(
       "transform",
@@ -1219,13 +1240,12 @@ const FloorPlanFacadeElevation = {
         surfaceRooms,
         rooms,
       });
-    const roomsCoveredByCloserRoom =
-      FloorPlanFacadeGeometry.coveredRoomIds(
-        surfaceRooms,
-        roomFacadeSpan,
-        roomFacadeDepth,
-        facadeEdge,
-      );
+    const roomsCoveredByCloserRoom = FloorPlanFacadeGeometry.coveredRoomIds(
+      surfaceRooms,
+      roomFacadeSpan,
+      roomFacadeDepth,
+      facadeEdge,
+    );
     const coordinates = FloorPlanFacadeGeometry.projectionCoordinates(
       projectedRooms,
       stairs,
@@ -1343,21 +1363,15 @@ const FloorPlanFacadeElevation = {
       Number.parseFloat(
         getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
       ) || 0;
-    const {
-      rawMin,
-      max,
-      configuredWidth,
-      viewportWidth,
-      frontAligned,
-      min,
-    } = FloorPlanFacadeGeometry.viewportFrame({
-      coordinates,
-      direction,
-      configuredWidth: plan.viewport?.size?.[0],
-      padding,
-      viewportOriginX,
-      buildingOffsetX,
-    });
+    const { rawMin, max, configuredWidth, viewportWidth, frontAligned, min } =
+      FloorPlanFacadeGeometry.viewportFrame({
+        coordinates,
+        direction,
+        configuredWidth: plan.viewport?.size?.[0],
+        padding,
+        viewportOriginX,
+        buildingOffsetX,
+      });
     const roofTop = FloorPlanFacadeGeometry.highestVisibleRoofElevation(
       facadeRoofs,
       roofGeometry,

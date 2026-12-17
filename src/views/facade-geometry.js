@@ -35,9 +35,7 @@ const FloorPlanFacadeGeometry = {
     const rawMin = Math.min(...coordinates);
     const max = Math.max(...coordinates);
     const width = Math.max(max - rawMin, 1);
-    const configuredWidth = Number(
-      configuredWidthValue ?? width + padding * 2,
-    );
+    const configuredWidth = Number(configuredWidthValue ?? width + padding * 2);
     const viewportWidth = this.viewportWidth(
       direction,
       configuredWidth,
@@ -150,9 +148,7 @@ const FloorPlanFacadeGeometry = {
     const frameCoordinates = [
       facadeMin,
       facadeMax,
-      ...coordinates.filter(
-        (value) => value > facadeMin && value < facadeMax,
-      ),
+      ...coordinates.filter((value) => value > facadeMin && value < facadeMax),
     ];
     const drop = Math.max(
       0,
@@ -202,8 +198,7 @@ const FloorPlanFacadeGeometry = {
     const depthDirection = facadeEdge === "min" ? 1 : -1;
     projectedRooms.sort(
       (first, second) =>
-        depthDirection *
-        (roomFacadeDepth(first) - roomFacadeDepth(second)),
+        depthDirection * (roomFacadeDepth(first) - roomFacadeDepth(second)),
     );
     const roomDepthOrder = new Map(
       projectedRooms.map((room, roomIndex) => [room, roomIndex]),
@@ -249,8 +244,7 @@ const FloorPlanFacadeGeometry = {
     resolveThickness,
   ) {
     return roofs.reduce((highest, roof) => {
-      if (!["gable", "shed", "bay-hipped"].includes(roof.type))
-        return highest;
+      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return highest;
       const geometry = geometryForRoof(roof);
       if (!roofReachesFacade(geometry)) return highest;
       const peak =
@@ -319,12 +313,7 @@ const FloorPlanFacadeGeometry = {
     });
   },
 
-  coveredRoomIds(
-    surfaceRooms,
-    roomFacadeSpan,
-    roomFacadeDepth,
-    facadeEdge,
-  ) {
+  coveredRoomIds(surfaceRooms, roomFacadeSpan, roomFacadeDepth, facadeEdge) {
     const coveredRoomIds = new Set();
     surfaceRooms.forEach(({ room }) => {
       const roomId = String(room.dataset.id || "");
@@ -342,11 +331,7 @@ const FloorPlanFacadeGeometry = {
         return (
           overlapsHeight &&
           coversAxis &&
-          this.isStrictlyInFront(
-            roomFacadeDepth(other),
-            roomDepth,
-            facadeEdge,
-          )
+          this.isStrictlyInFront(roomFacadeDepth(other), roomDepth, facadeEdge)
         );
       });
       if (isCovered) coveredRoomIds.add(roomId);
@@ -394,9 +379,7 @@ const FloorPlanFacadeGeometry = {
       const near = side ? room.x0() : room.y0();
       const far = side ? room.x1() : room.y1();
       const withinDepth =
-        facadeEdge === "min"
-          ? near <= edge + depth
-          : far >= edge - depth;
+        facadeEdge === "min" ? near <= edge + depth : far >= edge - depth;
       const wallState = room.wallState?.(facadeWall);
       return (
         withinDepth ||
@@ -423,15 +406,10 @@ const FloorPlanFacadeGeometry = {
     );
   },
 
-  roofReachesFacade(geometry, {
-    side,
-    facadeEdge,
-    edge,
-    depth,
-    explicitDepth,
-    surfaceRooms,
-    rooms,
-  }) {
+  roofReachesFacade(
+    geometry,
+    { side, facadeEdge, edge, depth, explicitDepth, surfaceRooms, rooms },
+  ) {
     if (!geometry) return false;
     const roofNear = side ? geometry.x0 : geometry.y0;
     const roofFar = side ? geometry.x1 : geometry.y1;
@@ -504,11 +482,7 @@ const FloorPlanFacadeGeometry = {
         Math.min(roofEnd, roomEnd) - Math.max(roofStart, roomStart) > 0.001;
       return (
         overlapsAxis &&
-        this.isAtOrInFront(
-          roofDepth,
-          roomFacadeDepth(room),
-          facadeEdge,
-        )
+        this.isAtOrInFront(roofDepth, roomFacadeDepth(room), facadeEdge)
       );
     });
   },

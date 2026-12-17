@@ -262,41 +262,8 @@ const FloorPlanLists = {
       ? `${plan.formatMeters(envelope.width)} × ${plan.formatMeters(envelope.length)} × ${plan.formatMeters(envelope.height)} m`
       : "—";
 
-    const typeLabels = {
-      bedroom: "Dormitório",
-      bathroom: "Banheiro",
-      "bay-window": "Bay window",
-      social: "Social",
-      intimate: "Íntimo",
-      service: "Serviço",
-      circulation: "Circulação",
-      outdoor: "Externo",
-      work: "Trabalho",
-      other: "Outros",
-    };
-    const typeLabel = (type) => typeLabels[type] ?? (type || "Sem tipo");
-    const counts = new Map();
-    floors.forEach((floor) => {
-      (floor.rooms ?? []).forEach((room) => {
-        if (
-          !room.id ||
-          room.unused === true ||
-          room.type === "bay-window" ||
-          plan.roomDefinitions.get(room.id) !== room
-        )
-          return;
-        if (
-          String(room.classes ?? "")
-            .split(/\s+/)
-            .includes("stair-flight")
-        )
-          return;
-        const type = String(room.type ?? "")
-          .trim()
-          .toLowerCase();
-        counts.set(type, (counts.get(type) ?? 0) + 1);
-      });
-    });
+    const typeLabel = (type) => FloorPlanModel.roomTypeLabel(type);
+    const counts = FloorPlanModel.roomTypeCounts(floors, plan.roomDefinitions);
     const roomTypes = document.querySelector("#project-room-types");
     roomTypes?.replaceChildren();
     [...counts.entries()]

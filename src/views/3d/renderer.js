@@ -202,17 +202,22 @@ const FloorPlanFacades3D = {
           ? Math.min(Math.max(0, nextZ0 - floorZ0), wallMaxHeight)
           : wallMaxHeight;
         const nominal = reference.nominalGeometry;
-        const x0 = nominal.x, x1 = nominal.x + nominal.w;
-        const y0 = nominal.y, y1 = nominal.y + nominal.l;
+        const x0 = nominal.x,
+          x1 = nominal.x + nominal.w;
+        const y0 = nominal.y,
+          y1 = nominal.y + nominal.l;
         const z0 = definition?.parts?.length ? nominal.z0 : floorZ0;
         const z1 = definition?.parts?.length ? nominal.z1 : z0;
         const facadeZ1 = z1 > z0 ? z1 : z0 + defaultHeight;
         return {
           ...reference,
           dataset: { id: entry.id, label: entry.label || entry.id },
-          x0: () => x0, x1: () => x1,
-          y0: () => y0, y1: () => y1,
-          z0: () => z0, z1: () => facadeZ1,
+          x0: () => x0,
+          x1: () => x1,
+          y0: () => y0,
+          y1: () => y1,
+          z0: () => z0,
+          z1: () => facadeZ1,
         };
       })
       .filter(Boolean);
@@ -221,7 +226,10 @@ const FloorPlanFacades3D = {
   stairParts(plan, floors, isStairFlight) {
     const flights = [];
     const landings = [];
-    const isLanding = (part) => String(part.classes || "").split(/\s+/).includes("stair-landing");
+    const isLanding = (part) =>
+      String(part.classes || "")
+        .split(/\s+/)
+        .includes("stair-landing");
     floors
       .filter((floor) =>
         plan.visibleFloorConfigs
@@ -231,17 +239,41 @@ const FloorPlanFacades3D = {
       .forEach((floor) => {
         (floor?.rooms ?? []).forEach((definition) => {
           const parts = plan.getRoomGeometry(definition.id).normalizedParts;
-          const relevant = parts.filter((part) => isStairFlight(part) || isLanding(part));
-          const range = FloorPlanGeometry.stairGradientRange(Number(floor.z0 ?? 0), relevant);
-          flights.push(...relevant.filter(isStairFlight).map((part) => ({ ...part, stairGradient: range })));
-          landings.push(...relevant.filter(isLanding).map((part) => ({ ...part, stairGradient: range })));
+          const relevant = parts.filter(
+            (part) => isStairFlight(part) || isLanding(part),
+          );
+          const range = FloorPlanGeometry.stairGradientRange(
+            Number(floor.z0 ?? 0),
+            relevant,
+          );
+          flights.push(
+            ...relevant
+              .filter(isStairFlight)
+              .map((part) => ({ ...part, stairGradient: range })),
+          );
+          landings.push(
+            ...relevant
+              .filter(isLanding)
+              .map((part) => ({ ...part, stairGradient: range })),
+          );
         });
       });
     for (const entry of plan.visibleStairs?.() ?? plan.allStairs ?? []) {
-      if (plan.hiddenStairs?.has(entry.id) || plan.invalidRoomIds?.has(entry.id)) continue;
+      if (
+        plan.hiddenStairs?.has(entry.id) ||
+        plan.invalidRoomIds?.has(entry.id)
+      )
+        continue;
       const parts = plan.getRoomGeometry(entry.id).normalizedParts;
-      const range = FloorPlanGeometry.stairGradientRange(Number(entry.floor?.z0 ?? 0), parts);
-      const projected = parts.map((part) => ({ ...part, stairGradient: range, projectedStair: true }));
+      const range = FloorPlanGeometry.stairGradientRange(
+        Number(entry.floor?.z0 ?? 0),
+        parts,
+      );
+      const projected = parts.map((part) => ({
+        ...part,
+        stairGradient: range,
+        projectedStair: true,
+      }));
       flights.push(...projected.filter(isStairFlight));
       landings.push(...projected.filter(isLanding));
     }
@@ -250,7 +282,11 @@ const FloorPlanFacades3D = {
       for (const parts of [flights, landings]) {
         for (let index = parts.length - 1; index >= 0; index -= 1) {
           const part = parts[index];
-          if (!part.projectedStair && !ranges.some(([bottom, top]) => part.z0 < top && part.z1 >= bottom)) parts.splice(index, 1);
+          if (
+            !part.projectedStair &&
+            !ranges.some(([bottom, top]) => part.z0 < top && part.z1 >= bottom)
+          )
+            parts.splice(index, 1);
         }
       }
     }

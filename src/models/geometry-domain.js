@@ -196,7 +196,9 @@ const FloorPlanGeometryDomain = {
 
   resolveCopyDefinition(plan, data) {
     if (typeof data.copy !== "string" || !data.copy.trim()) {
-      throw new Error("Copy precisa informar o ID de uma referência geométrica");
+      throw new Error(
+        "Copy precisa informar o ID de uma referência geométrica",
+      );
     }
     if (
       [
@@ -244,9 +246,7 @@ const FloorPlanGeometryDomain = {
       l <= 0 ||
       h < 0
     ) {
-      throw new Error(
-        `Copy precisa de uma geometria retangular válida: ${id}`,
-      );
+      throw new Error(`Copy precisa de uma geometria retangular válida: ${id}`);
     }
     return { ...data, x, y, w, l, z0, z1: z0 + h, h };
   },
@@ -282,7 +282,9 @@ const FloorPlanGeometryDomain = {
       throw new Error("Rectangle precisa usar valores numéricos");
     }
     if (x1Value === x0Value || y1Value === y0Value) {
-      throw new Error("Rectangle precisa ter largura e altura diferentes de zero");
+      throw new Error(
+        "Rectangle precisa ter largura e altura diferentes de zero",
+      );
     }
     const z0 = rectangleOrigin.z0;
     const authoredZ1 =
@@ -298,9 +300,7 @@ const FloorPlanGeometryDomain = {
         data.h !== undefined &&
         plan.resolve(data.h) !== Math.abs(authoredZ1 - z0))
     ) {
-      throw new Error(
-        "Com z1, h deve corresponder à diferença entre z0 e z1",
-      );
+      throw new Error("Com z1, h deve corresponder à diferença entre z0 e z1");
     }
     return {
       ...data,
@@ -667,8 +667,7 @@ const FloorPlanGeometryDomain = {
       throw new Error("Rotation precisa ser um ângulo numérico em graus");
     }
     data = { ...data, rotation: ((rotation % 360) + 360) % 360 };
-    if (data.copy !== undefined)
-      return this.resolveCopyDefinition(plan, data);
+    if (data.copy !== undefined) return this.resolveCopyDefinition(plan, data);
     const isStair = data.classes?.split(/\s+/).includes("stair-flight");
     if (data.inset !== undefined && data.outset !== undefined) {
       throw new Error("Uma geometria não pode combinar inset e outset");
