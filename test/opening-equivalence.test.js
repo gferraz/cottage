@@ -287,18 +287,18 @@ test("independent windows preserve identity and geometry when moved out of rooms
     ...window,
     type: "window",
     w: 2,
-    leaves: ["fixed", "sliding", "sliding", "fixed"],
+    sashes: ["fixed", "sliding", "sliding", "fixed"],
   });
   assert.equal(composite.components.length, 4);
   assert.ok(
-    composite.components.every((leaf) => Math.abs(leaf.w - 0.5) < 1e-9),
+    composite.components.every((sash) => Math.abs(sash.w - 0.5) < 1e-9),
   );
   assert.deepEqual(
-    composite.components.map((leaf) => leaf.leafType),
+    composite.components.map((sash) => sash.sashType),
     ["fixed", "sliding", "sliding", "fixed"],
   );
   assert.deepEqual(
-    composite.components.map((leaf) => leaf.direction),
+    composite.components.map((sash) => sash.direction),
     [undefined, "left", "right", undefined],
   );
   independent.plan.currentFloorHeight = 3;
@@ -446,7 +446,7 @@ test("transom true derives a fixed window from the resolved door on every floor"
   );
 });
 
-test("door frame expands the wall cut while preserving the leaf dimensions", () => {
+test("door frame expands the wall cut while preserving the sash dimensions", () => {
   const door = {
     type: "door",
     horizontal: true,

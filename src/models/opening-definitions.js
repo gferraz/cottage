@@ -7,26 +7,26 @@ const FloorPlanOpeningDefinitions = {
     tilt: "Basculante",
   },
 
-  windowLeaves(leaves) {
+  windowSashes(sashes) {
     if (
-      !Array.isArray(leaves) ||
-      leaves.length < 1 ||
-      leaves.length > 32 ||
-      !leaves.every((leaf) =>
-        ["fixed", "sliding", "casement", "awning", "tilt"].includes(leaf),
+      !Array.isArray(sashes) ||
+      sashes.length < 1 ||
+      sashes.length > 32 ||
+      !sashes.every((sash) =>
+        ["fixed", "sliding", "casement", "awning", "tilt"].includes(sash),
       )
     ) {
       throw new Error(
-        "leaves deve ser uma lista de 1 a 32 folhas fixed, sliding, casement, awning ou tilt",
+        "sashes deve ser uma lista de 1 a 32 folhas fixed, sliding, casement, awning ou tilt",
       );
     }
-    return [...leaves];
+    return [...sashes];
   },
 
   windowAppearance(opening) {
     const type =
-      opening.leaves?.length === 1
-        ? opening.leaves[0]
+      opening.sashes?.length === 1
+        ? opening.sashes[0]
         : (opening.windowType ??
           (opening.type === undefined || opening.type === "window"
             ? "fixed"
@@ -97,13 +97,13 @@ const FloorPlanOpeningDefinitions = {
       ...model,
       ...configDefaults,
       ...opening,
-      leaves: opening.leaves ??
+      sashes: opening.sashes ??
         (opening.type && opening.type !== "window"
           ? [opening.type]
           : undefined) ??
         (opening.windowType ? [opening.windowType] : undefined) ??
-        configDefaults.leaves ??
-        model?.leaves ?? [legacyType ?? "fixed"],
+        configDefaults.sashes ??
+        model?.sashes ?? [legacyType ?? "fixed"],
     };
   },
 
@@ -136,7 +136,7 @@ const FloorPlanOpeningDefinitions = {
       part("frame", -frame, frame, door.z0, door.h + frame),
       part("frame", door.w, frame, door.z0, door.h + frame),
       part("frame", 0, door.w, door.z1, frame),
-      part("leaf", 0, door.w, door.z0, door.h),
+      part("sash", 0, door.w, door.z0, door.h),
     ];
   },
 

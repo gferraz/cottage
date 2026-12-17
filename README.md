@@ -672,13 +672,13 @@ windows: [{
 
 ### Movimento das folhas e grade de vidros
 
-`leaves` define o movimento de cada folha: `fixed` (fixa), `casement` (de abrir), `sliding` (de correr), `awning` (maxim-ar) ou `tilt` (basculante). Sem `leaves`, a janela herda `config.windows.leaves` ou é fixa. A disposição pode ser `side-by-side` (padrão) ou `stacked`. A fachada mostra a grade e os símbolos de movimento; eles são esquemáticos e não definem lado de dobradiça.
+`sashes` define o movimento de cada folha: `fixed` (fixa), `casement` (de abrir), `sliding` (de correr), `awning` (maxim-ar) ou `tilt` (basculante). Sem `sashes`, a janela herda `config.windows.sashes` ou é fixa. A disposição pode ser `side-by-side` (padrão) ou `stacked`. A fachada mostra a grade e os símbolos de movimento; eles são esquemáticos e não definem lado de dobradiça.
 
 `glazing: { columns: 2, rows: 3 }` divide a janela em seis panos de vidro. Cada valor aceita inteiros de 1 a 32; `1 × 1` representa vidro inteiro. Sem `glazing`, a janela usa `config.windows.glazing` ou, na ausência desse valor, quatro colunas e quatro linhas. A lista de janelas informa o movimento das folhas e a grade. As subdivisões aparecem nas fachadas e como montantes sólidos na perspectiva 3D; a planta baixa mantém sua representação simplificada.
 
 ```json5
 { id: "janela-sala", wall: "sala.front", dx: 1.25, dz: 1.1,
-  w: 0.7, h: 1.5, leaves: ["casement"], glazing: { columns: 1, rows: 3 } }
+  w: 0.7, h: 1.5, sashes: ["casement"], glazing: { columns: 1, rows: 3 } }
 ```
 
 A grade representa subdivisões do vidro, não uma proteção metálica externa.
@@ -689,7 +689,7 @@ A grade representa subdivisões do vidro, não uma proteção metálica externa.
 
 Presets reutilizáveis específicos continuam disponíveis em [`lib/windows.json5`](lib/windows.json5); `model` seleciona um deles e propriedades locais prevalecem. As dimensões padrão do aplicativo são largura 0,9 m, altura 1,5 m e peitoril 0,9 m.
 
-Janelas `sliding` aceitam `direction: "left"`, `"right"`, `"up"` ou `"down"`, indicando para onde a folha se move na vista da fachada. Em composições `leaves`, folhas iguais compartilham dimensões e aparência, e as folhas móveis correm em direção à folha fixa mais próxima.
+Janelas `sliding` aceitam `direction: "left"`, `"right"`, `"up"` ou `"down"`, indicando para onde a folha se move na vista da fachada. Em composições `sashes`, folhas iguais compartilham dimensões e aparência, e as folhas móveis correm em direção à folha fixa mais próxima.
 
 Com `pos` e `rotation`, a rotação é aplicada antes do posicionamento: `pos` indica o canto mínimo do retângulo envolvente do objeto rotacionado, sem incluir cadeiras ou acessórios. `size` mantém as dimensões locais. Por exemplo, `pos: [0.3, 0.3], size: [2.7, 1.1], rotation: 90` ocupa X de 0,30 a 1,40 m e Y de 0,30 a 3,00 m. As formas `x/y`, `rectangle` e `from/to` mantêm a convenção nominal.
 
@@ -741,9 +741,9 @@ Pisos (`floors`), telhados (`roofs`) e lajes (`slabs`) aceitam `visible: true | 
   facing: "front",
   angle: 45,
   windows: [
-    { wall: "front", leaves: ["fixed"] },
-    { wall: "left", leaves: ["casement"] },
-    { wall: "right", leaves: ["casement"] }
+    { wall: "front", sashes: ["fixed"] },
+    { wall: "left", sashes: ["casement"] },
+    { wall: "right", sashes: ["casement"] }
   ]
 }
 ```

@@ -221,9 +221,9 @@ test("window types and glazing generate distinct facade symbols and validate sub
   );
 });
 
-test("composite windows validate equal fixed and sliding leaves", () => {
+test("composite windows validate equal fixed and sliding sashes", () => {
   assert.deepEqual(
-    FloorPlanOpeningDefinitions.windowLeaves([
+    FloorPlanOpeningDefinitions.windowSashes([
       "fixed",
       "sliding",
       "sliding",
@@ -231,10 +231,10 @@ test("composite windows validate equal fixed and sliding leaves", () => {
     ]),
     ["fixed", "sliding", "sliding", "fixed"],
   );
-  for (const leaves of [[], Array(33).fill("fixed"), ["unknown"], "fixed"]) {
+  for (const sashes of [[], Array(33).fill("fixed"), ["unknown"], "fixed"]) {
     assert.throws(
-      () => FloorPlanOpeningDefinitions.windowLeaves(leaves),
-      /leaves deve ser/,
+      () => FloorPlanOpeningDefinitions.windowSashes(sashes),
+      /sashes deve ser/,
     );
   }
 });
@@ -256,7 +256,7 @@ test("wall accepts local and qualified references without changing the source", 
   assert.equal(config.doors[0].wall, "quarto.rear");
 });
 
-test("door symbols put the hinge and leaf on the correct side for every wall", () => {
+test("door symbols put the hinge and door panel on the correct side for every wall", () => {
   assert.deepEqual(FloorPlanOpeningDefinitions.doorAppearance({}), {
     hinge: "start",
     opens: "inside",

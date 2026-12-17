@@ -136,7 +136,7 @@ config: {
   walls: { base: 0, thickness: 0.12, top: "roofs", color: "desejo-ambar" },
   roofs: { type: "gable", pitch: 30, eave: 0.3, rake: 0.2 },
   doors: { w: 0.8, h: 2.1, z0: 0 },
-  windows: { w: 1.2, h: 1.0, z0: 0.9, leaves: ["sliding"] },
+  windows: { w: 1.2, h: 1.0, z0: 0.9, sashes: ["sliding"] },
   openings: { w: 1.0, h: 2.1, z0: 0 },
 },
 theme: { colors: { wall: "#38332e", furniture: "#a98260" } },
@@ -223,7 +223,7 @@ doors: [
 ],
 windows: [
   { id: "living-window", wall: "living.rear", dx: "living.w / 2 - 0.75",
-    w: 1.5, h: 1.2, dz: 0.9, leaves: ["sliding", "fixed"],
+    w: 1.5, h: 1.2, dz: 0.9, sashes: ["sliding", "fixed"],
     arrangement: "side-by-side", glazing: { columns: 2, rows: 3 } },
 ],
 openings: [
@@ -231,7 +231,7 @@ openings: [
 ],
 ```
 
-Portas aceitam `hinge: "start" | "end"`, `opens: "inside" | "outside"`, `angle` (maior que 0 e até 180 graus) e `transom`. Janelas aceitam `leaves` com `fixed`, `sliding`, `casement`, `awning` ou `tilt`, `arrangement: "side-by-side" | "stacked"`, `direction` e uma grade `glazing: {columns, rows}`. `model` pode selecionar um preset em `lib/windows.json5`. `w`, `h`, `dx`, `dz` e aparências locais sobrescrevem o padrão configurado.
+Portas aceitam `hinge: "start" | "end"`, `opens: "inside" | "outside"`, `angle` (maior que 0 e até 180 graus) e `transom`. Janelas aceitam `sashes` com `fixed`, `sliding`, `casement`, `awning` ou `tilt`, `arrangement: "side-by-side" | "stacked"`, `direction` e uma grade `glazing: {columns, rows}`. `model` pode selecionar um preset em `lib/windows.json5`. `w`, `h`, `dx`, `dz` e aparências locais sobrescrevem o padrão configurado.
 
 Campos `from`, `to`, `x`, `y`, `position` e `z0` ainda são aceitos em algumas coleções por compatibilidade; prefira `wall`, `dx`, `dz`, `w` e `h`. O schema marca explicitamente alguns campos legados como depreciados.
 

@@ -272,7 +272,7 @@ const FloorPlanVisibilityControls = {
       entries,
       isSelected,
       change,
-      leaf,
+      renderEntry,
       afterChildren = null,
     ) => {
       const details = document.createElement("details");
@@ -299,7 +299,7 @@ const FloorPlanVisibilityControls = {
       const children = document.createElement("div");
       children.className = "visibility-children";
       entries.forEach((entry) => {
-        children.append(leaf(entry));
+        children.append(renderEntry(entry));
       });
       afterChildren?.(children);
       details.append(children);

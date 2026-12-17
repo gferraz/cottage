@@ -244,7 +244,7 @@ test("elevation retains uncovered ends and follows the ridge inside the wall spa
       .some(([t, z]) => Math.abs(t - 0.5) < 1e-8 && Math.abs(z - 6) < 1e-8),
   );
 });
-test("elevation uses the highest roof and leaves walls at other depths intact", () => {
+test("elevation uses the highest roof and keeps walls at other depths intact", () => {
   const polygon = [
     [0, 0],
     [1, 0],

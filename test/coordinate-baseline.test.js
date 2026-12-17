@@ -538,7 +538,7 @@ test("DXF door geometry respects end hinge, outside swing and a 45-degree angle"
   const arc = entities.find(
     (entry) => entry.type === "ARC" && entry["8"] === "DOORS",
   );
-  const leaf = entities.find(
+  const doorPanel = entities.find(
     (entry) => entry.type === "LINE" && entry["8"] === "DOORS",
   );
   assert.deepEqual(
@@ -546,7 +546,7 @@ test("DXF door geometry respects end hinge, outside swing and a 45-degree angle"
     [2, 0, 1, 180, 225],
   );
   assert.deepEqual(
-    ["10", "20", "11", "21"].map((key) => round(Number(leaf[key]))),
+    ["10", "20", "11", "21"].map((key) => round(Number(doorPanel[key]))),
     [2, 0, 1.292893, round(-Math.SQRT1_2)],
   );
 });

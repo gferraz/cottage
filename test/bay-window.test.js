@@ -393,7 +393,7 @@ test("roof follows the highest installed window with configurable clearance and 
   );
 });
 
-test("low bay roof leaves the parent wall above the connecting opening at full height", () => {
+test("low bay roof keeps the parent wall above the connecting opening at full height", () => {
   const plan = create({ roof: true });
   const wall = plan.walls.get("living-front");
   const opening = plan.allOpenings.find(

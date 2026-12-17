@@ -74,7 +74,7 @@ const FloorPlan3DWalls = {
       scene.add(mesh);
     };
     for (const face of [-1, 1]) {
-      // A short spindle lifts the lever clear of the 4 cm door leaf.
+      // A short spindle lifts the lever clear of the 4 cm door sash.
       add(handle.start, face * 0.035, handle.z, 0.025, 0.03, 0.025);
       add(
         (handle.start + handle.end) / 2,
@@ -396,9 +396,9 @@ const FloorPlan3DWalls = {
         );
         feature.renderOrder = 9;
         scene.add(feature);
-        if (part.type === "window" && !opening.leaves)
+        if (part.type === "window" && !opening.sashes)
           this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
-        if (part.type === "window" && opening.leaves) {
+        if (part.type === "window" && opening.sashes) {
           this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
           const frame = new THREE.Mesh(
             new THREE.BoxGeometry(

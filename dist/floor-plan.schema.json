@@ -551,7 +551,7 @@
               "minLength": 1,
               "description": "Modelo padrão de janela em lib/windows.json5."
             },
-            "leaves": {
+            "sashes": {
               "type": "array",
               "items": {
                 "type": "string",
@@ -606,7 +606,7 @@
               "type": "string",
               "enum": ["fixed", "casement", "sliding", "awning", "tilt"],
               "deprecated": true,
-              "description": "Legado: use leaves para definir o movimento de cada folha."
+              "description": "Legado: use sashes para definir o movimento de cada folha."
             },
             "direction": {
               "type": "string",
@@ -3907,7 +3907,7 @@
           "enum": ["left", "right", "up", "down"],
           "description": "Direção de movimento da folha deslizante."
         },
-        "leaves": {
+        "sashes": {
           "type": "array",
           "items": {
             "type": "string",
@@ -4017,7 +4017,7 @@
           "type": "string",
           "enum": ["fixed", "casement", "sliding", "awning", "tilt"],
           "deprecated": true,
-          "description": "Legado: use leaves para definir o movimento de cada folha."
+          "description": "Legado: use sashes para definir o movimento de cada folha."
         },
         "wall": {
           "type": "string",

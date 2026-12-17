@@ -58,7 +58,7 @@ test("terrain-based walls follow plateaus and slopes in both axes after building
   }
 });
 
-test("terrain at or above the wall top leaves no visible wall", () => {
+test("terrain at or above the wall top hides the wall", () => {
   const site = { frontY: 0, rearY: 4, frontZ: 0.1, rearZ: 0.1 };
   assert.deepEqual(
     FloorPlanWallGeometry.terrainSolids(

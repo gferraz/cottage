@@ -10,7 +10,7 @@
     floors: { h: "params.floor_height" },
     roofs: { rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
     walls: { thickness: 0.12, color: "reboco-marfim" },
-    windows: { leaves: ["sliding"], glazing: { columns: 4, rows: 4 }, framing: { frame: 0.05, mullion: 0.025, color: "#f3f0e8" } }
+    windows: { sashes: ["sliding"], glazing: { columns: 4, rows: 4 }, framing: { frame: 0.05, mullion: 0.025, color: "#f3f0e8" } }
   },
   parameters: {
     floor_height: "18 * params.level_riser",
@@ -192,7 +192,7 @@
           to: ["main.x1", "main.y1"],
           walls: ["front", "rear", "left", "right"],
           // Janelas laterais com venezianas externas de abrir previstas.
-          windows: [{ leaves: ["casement"], wall: "right", w: 0.8 }],
+          windows: [{ sashes: ["casement"], wall: "right", w: 0.8 }],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
             { type: "toilet", pos: ["xc - 0.2", "y1 - 0.76"], rotation: 180 },
@@ -208,7 +208,7 @@
           size: [0.6, 2.4],
           facing: "right",
           angle: 45,
-          windows: [{wall: "front", leaves: ["fixed"] }, {wall: "left", leaves: ["casement"] }, {wall: "right", leaves: ["casement"] } ]
+          windows: [{wall: "front", sashes: ["fixed"] }, {wall: "left", sashes: ["casement"] }, {wall: "right", sashes: ["casement"] } ]
         },
         {
           id: "master-bedroom",
@@ -276,8 +276,8 @@
           ],
           walls: ["front", "rear", "left", "right"],
           windows: [
-            { leaves: ["casement"], wall: "left", dx: 0.5 },
-            { leaves: ["casement"], wall: "left", dx: 2.7 },
+            { sashes: ["casement"], wall: "left", dx: 0.5 },
+            { sashes: ["casement"], wall: "left", dx: 2.7 },
             // Duas janelas de 0,70 m lado a lado, centralizadas na parede frontal.
             { wall: "front", w: 0.7, dx: "living.w / 2 - 0.7", dz: 1.1, direction: "up" },
             { wall: "front", w: 0.7, dx: "living.w / 2", dz: 1.1, direction: "up" }
@@ -292,9 +292,9 @@
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", to: "foyer", dy: 0.5, transom: true }],
           windows: [
-            { leaves: ["casement"], wall: "right", dx: 0.5 },
+            { sashes: ["casement"], wall: "right", dx: 0.5 },
             // Janela frontal de 1,80 m: folhas externas fixas e centrais de correr.
-            { wall: "front", dx: 1.15, w: 1.8, dz: 1.05, leaves: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
+            { wall: "front", dx: 1.15, w: 1.8, dz: 1.05, sashes: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
           ]
         },
         {
@@ -379,8 +379,8 @@
           doors: [{ wall: "rear", to: "terrace", dx: 0.2, w: 1 }],
           // Conjunto de seis folhas nos fundos e quatro na lateral, com atributos compartilhados.
           windows: [
-            { wall: "rear",  dx: 2.5, dz: 1.05, w: 2.7, h: 1.2, leaves: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
-            { wall: "right", dx: 0.6, dz: 1.05,                 leaves: ["casement"] }
+            { wall: "rear",  dx: 2.5, dz: 1.05, w: 2.7, h: 1.2, sashes: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
+            { wall: "right", dx: 0.6, dz: 1.05,                 sashes: ["casement"] }
           ],
           items: [
             // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
@@ -475,7 +475,7 @@
           to:   ["knee-front-right.x0", "circulation.y0"],
           walls: ["front", "rear", "left"],
           doors: [{ wall: "rear", to: "circulation.part-1"}],
-          windows: [{ wall: "front", leaves: ["casement"], dx: 3.3, dz: 0.8 }, { wall: "front", leaves: ["casement"], dx: 2.3, dz: 0.8 }],
+          windows: [{ wall: "front", sashes: ["casement"], dx: 3.3, dz: 0.8 }, { wall: "front", sashes: ["casement"], dx: 2.3, dz: 0.8 }],
           items: [
             { type: "twin-bed", pos: ["x0", "y0 + 0.2"], rotation: 270, nightstand: { side: "left" } },
 
@@ -505,7 +505,7 @@
           walls: ["rear", "right"],
           windows: [
             // Janela de 1,80 m: folhas externas fixas e centrais de correr.
-            { wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9", w: 1.8, dz: 1.05, leaves: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
+            { wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9", w: 1.8, dz: 1.05, sashes: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
           ]
         },
         {
@@ -516,7 +516,7 @@
           to:   ["main.x1", "transverse-axis.yc"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "rear", to: "circulation"}],
-          windows: [{ wall: "right", leaves: ["casement"], dy: "transversal-roof.yc - circulation.y0 - 1.2", dz: 0.8 }],
+          windows: [{ wall: "right", sashes: ["casement"], dy: "transversal-roof.yc - circulation.y0 - 1.2", dz: 0.8 }],
           items: [{type: "queen-bed", pos: ["x0 + 1.7", "y0 + 0.1"], nightstand: {side: "both", w: 0.5 } } ]
         },
         {
@@ -527,7 +527,7 @@
           to:   ["knee-front-right.x1", "master-bathroom.y0"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left"}],
-          windows: [{ wall: "right", leaves: ["casement"], dy: 0.6, dz: 0.8 }],
+          windows: [{ wall: "right", sashes: ["casement"], dy: 0.6, dz: 0.8 }],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
             { type: "toilet", pos: ["x0 + 1.15", "y1 - 0.76"], rotation: 180 },
@@ -543,8 +543,8 @@
           walls: ["rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: "east-room.l - 0.95" }],
           // Janela vertical com peitoril a 0,90 m do piso.
-          windows: [{ wall: "left", leaves: ["casement"], dy: "2 * transversal-roof.yc - south-bathroom.y0 - 0.75 - east-room.y0", dz: 0.8 },
-            { wall: "left", leaves: ["casement"], dy: "transversal-roof.yc - east-room.y0 - 0.3", dz: 0.8 }
+          windows: [{ wall: "left", sashes: ["casement"], dy: "2 * transversal-roof.yc - south-bathroom.y0 - 0.75 - east-room.y0", dz: 0.8 },
+            { wall: "left", sashes: ["casement"], dy: "transversal-roof.yc - east-room.y0 - 0.3", dz: 0.8 }
           ],
           items: [{type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: {side: "both", w: 0.5 }, recamier: true } ]
         },
@@ -556,7 +556,7 @@
           to:   ["circulation.x0", "knee-rear-left.y0"],
           walls: ["front", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: 0.05, w: 0.8 }],
-          windows: [{ wall: "left", leaves: ["casement"], dy: 0.15, dz: 0.8 }],
+          windows: [{ wall: "left", sashes: ["casement"], dy: 0.15, dz: 0.8 }],
           items: [
             { type: "shower", pos: ["x0", "y1 - 1.6"], l: 1.6 },
             { type: "toilet", pos: ["x0 + 1.5", "y1 - 0.7"], rotation: 180 },

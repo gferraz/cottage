@@ -10,7 +10,7 @@ const renderer = vm.runInNewContext(
   { window: {}, FloorPlanMetrics },
 );
 
-test("3D scene mirror preserves the center and leaves the other axes unchanged", () => {
+test("3D scene mirror preserves the center and keeps the other axes unchanged", () => {
   const scene = { scale: { x: 1, y: 1, z: 1 }, position: { x: 0, y: 0, z: 0 } };
   renderer.orientScene(scene, -3);
   assert.equal(scene.scale.x * -3 + scene.position.x, -3);

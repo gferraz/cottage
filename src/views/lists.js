@@ -639,8 +639,8 @@ const FloorPlanLists = {
           ? "EXTERIOR"
           : plan.roomDefinitions.get(window.to)?.label || window.to;
       const appearance = FloorPlanOpeningDefinitions.windowAppearance(window);
-      const movements = (window.leaves ?? [appearance.windowType])
-        .map((leaf) => FloorPlanOpenings.types[leaf] ?? leaf)
+      const movements = (window.sashes ?? [appearance.windowType])
+        .map((sash) => FloorPlanOpenings.types[sash] ?? sash)
         .join(", ");
       const arrangement =
         window.arrangement === "stacked" ? "Empilhadas" : "Lado a lado";

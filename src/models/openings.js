@@ -77,7 +77,7 @@ const FloorPlanOpenings = {
     window.components = FloorPlanOpeningDefinitions.doorComponents(window).map(
       (component) => ({
         ...component,
-        kind: component.kind === "leaf" ? "glass" : "frame",
+        kind: component.kind === "sash" ? "glass" : "frame",
       }),
     );
     const glass = window.components.pop();

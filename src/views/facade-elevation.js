@@ -1382,16 +1382,16 @@ const FloorPlanFacadeElevation = {
           featureGroup.append(panel);
           if (
             opening.type === "window" &&
-            opening.leaves &&
+            opening.sashes &&
             component.kind === "glass"
           ) {
             const { glazing, framing } =
               FloorPlanOpeningDefinitions.windowAppearance(opening);
-            const leafStart = side ? component.y : component.x;
-            const x0 = (leafStart - min + padding) * scale;
+            const sashStart = side ? component.y : component.x;
+            const x0 = (sashStart - min + padding) * scale;
             const yTop = (floorHeight - component.z1 + padding) * scale;
-            const leafWidth = component.w * scale;
-            const leafHeight = component.h * scale;
+            const sashWidth = component.w * scale;
+            const sashHeight = component.h * scale;
             const appendGridLine = (x1, y1, x2, y2) => {
               const line = document.createElementNS(svgNamespace, "line");
               line.setAttribute("x1", `${x1}`);
@@ -1407,22 +1407,22 @@ const FloorPlanFacadeElevation = {
               featureGroup.append(line);
             };
             for (let column = 1; column < glazing.columns; column += 1) {
-              const x = x0 + (leafWidth * column) / glazing.columns;
-              appendGridLine(x, yTop, x, yTop + leafHeight);
+              const x = x0 + (sashWidth * column) / glazing.columns;
+              appendGridLine(x, yTop, x, yTop + sashHeight);
             }
             for (let row = 1; row < glazing.rows; row += 1) {
-              const y = yTop + (leafHeight * row) / glazing.rows;
-              appendGridLine(x0, y, x0 + leafWidth, y);
+              const y = yTop + (sashHeight * row) / glazing.rows;
+              appendGridLine(x0, y, x0 + sashWidth, y);
             }
           }
         }
-        if (opening.type === "window" && opening.leaves) {
+        if (opening.type === "window" && opening.sashes) {
           const framing =
             FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
-          opening.components.forEach((component, leafIndex) => {
-            const leafX = side ? component.y : component.x;
-            const normalizedX = (leafX - start) / featureWidth;
-            if (leafIndex > 0) {
+          opening.components.forEach((component, sashIndex) => {
+            const sashX = side ? component.y : component.x;
+            const normalizedX = (sashX - start) / featureWidth;
+            if (sashIndex > 0) {
               const divider = document.createElementNS(svgNamespace, "line");
               if (opening.arrangement === "stacked") {
                 const y = (floorHeight - component.z0 + padding) * scale;
@@ -1457,11 +1457,11 @@ const FloorPlanFacadeElevation = {
               );
               featureGroup.append(divider);
             }
-            if (component.leafType === "sliding") {
-              const x0 = (leafX - min + padding) * scale;
+            if (component.sashType === "sliding") {
+              const x0 = (sashX - min + padding) * scale;
               const y0 = (floorHeight - component.z1 + padding) * scale;
-              const leafWidth = component.w * scale;
-              const leafHeight = component.h * scale;
+              const sashWidth = component.w * scale;
+              const sashHeight = component.h * scale;
               const direction = component.direction;
               const points =
                 direction === "up"
@@ -1489,21 +1489,21 @@ const FloorPlanFacadeElevation = {
                         ];
               points.forEach(([x1, y1, x2, y2]) => {
                 const line = document.createElementNS(svgNamespace, "line");
-                line.setAttribute("x1", `${x0 + x1 * leafWidth}`);
-                line.setAttribute("x2", `${x0 + x2 * leafWidth}`);
-                line.setAttribute("y1", `${y0 + y1 * leafHeight}`);
-                line.setAttribute("y2", `${y0 + y2 * leafHeight}`);
+                line.setAttribute("x1", `${x0 + x1 * sashWidth}`);
+                line.setAttribute("x2", `${x0 + x2 * sashWidth}`);
+                line.setAttribute("y1", `${y0 + y1 * sashHeight}`);
+                line.setAttribute("y2", `${y0 + y2 * sashHeight}`);
                 line.setAttribute("stroke", "#454545");
                 line.setAttribute("stroke-width", "1.5");
                 line.setAttribute("pointer-events", "none");
                 featureGroup.append(line);
               });
             }
-            if (["casement", "awning", "tilt"].includes(component.leafType)) {
-              const x0 = (leafX - min + padding) * scale;
+            if (["casement", "awning", "tilt"].includes(component.sashType)) {
+              const x0 = (sashX - min + padding) * scale;
               const y0 = (floorHeight - component.z1 + padding) * scale;
-              const leafWidth = component.w * scale;
-              const leafHeight = component.h * scale;
+              const sashWidth = component.w * scale;
+              const sashHeight = component.h * scale;
               const symbols = {
                 casement: [
                   [0.1, 0.1, 0.9, 0.5],
@@ -1517,13 +1517,13 @@ const FloorPlanFacadeElevation = {
                   [0.1, 0.9, 0.5, 0.1],
                   [0.5, 0.1, 0.9, 0.9],
                 ],
-              }[component.leafType];
+              }[component.sashType];
               symbols.forEach(([x1, y1, x2, y2]) => {
                 const line = document.createElementNS(svgNamespace, "line");
-                line.setAttribute("x1", `${x0 + x1 * leafWidth}`);
-                line.setAttribute("x2", `${x0 + x2 * leafWidth}`);
-                line.setAttribute("y1", `${y0 + y1 * leafHeight}`);
-                line.setAttribute("y2", `${y0 + y2 * leafHeight}`);
+                line.setAttribute("x1", `${x0 + x1 * sashWidth}`);
+                line.setAttribute("x2", `${x0 + x2 * sashWidth}`);
+                line.setAttribute("y1", `${y0 + y1 * sashHeight}`);
+                line.setAttribute("y2", `${y0 + y2 * sashHeight}`);
                 line.setAttribute("stroke", "#454545");
                 line.setAttribute("stroke-width", "1.5");
                 line.setAttribute("pointer-events", "none");
@@ -1557,7 +1557,7 @@ const FloorPlanFacadeElevation = {
         const windowWidth = featureWidth * scale;
         const windowHeight = height * scale;
         featureGroup.dataset.windowType =
-          opening.leaves?.length === 1 ? opening.leaves[0] : "composite";
+          opening.sashes?.length === 1 ? opening.sashes[0] : "composite";
         const framing =
           FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
         rect.style.stroke = framing.color;

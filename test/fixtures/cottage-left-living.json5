@@ -12,7 +12,7 @@
     roofs: { rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
     walls: { thickness: 0.12, color: "desejo-ambar" },
     windows: {
-      leaves: ["sliding"],
+      sashes: ["sliding"],
       glazing: { columns: 4, rows: 4 },
       framing: { frame: 0.05, mullion: 0.025, color: "#f3f0e8" }
     }
@@ -247,7 +247,7 @@
           windows: [
             { type: "casement", wall: "right", w: 0.6, dx: 0.5 },
             // Janela frontal de 1,80 m: folhas externas fixas e centrais de correr.
-            { wall: "front", dx: 1.15, w: 1.8, dz: 1.05, leaves: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
+            { wall: "front", dx: 1.15, w: 1.8, dz: 1.05, sashes: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
           ]
         },
         {
@@ -283,9 +283,9 @@
           walls: ["rear", "right"],
           // Quatro folhas de correr entre duas folhas fixas, centralizadas na pia dupla.
           windows: [
-            { wall: "rear", dx: 1.725, w: 2.7, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
+            { wall: "rear", dx: 1.725, w: 2.7, dz: 1.05, h: 1.2, sashes: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
             // Janela lateral de 1,80 m: folhas externas fixas e centrais de correr.
-            { wall: "right", dx: 0.6, w: 1.8, dz: 1.05, h: 1.2, leaves: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
+            { wall: "right", dx: 0.6, w: 1.8, dz: 1.05, h: 1.2, sashes: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
           ],
           items: [
             // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
