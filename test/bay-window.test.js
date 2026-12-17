@@ -393,9 +393,20 @@ test("legacy room-level bay roof migrates into the floor roof collection", () =>
   assert.equal(plan.allRoofs[0].type, "bay-hipped");
   assert.ok(Number.isFinite(plan.allRoofs[0].z0));
   assert.ok(Math.abs(plan.allRoofs[0].z0 - 2.3) < 1e-8);
+  const normalizedRoof = plan.currentConfig.floors[0].roofs[0];
   assert.equal(
-    plan.currentConfig.floors[0].roofs[0].__legacyBayRoofZ0FromWindows,
-    undefined,
+    Object.keys(normalizedRoof).includes("__legacyBayRoofZ0FromWindows"),
+    false,
+  );
+  assert.equal(
+    JSON.stringify(normalizedRoof).includes("legacyBayRoofZ0FromWindows"),
+    false,
+  );
+  assert.equal(
+    Object.getOwnPropertySymbols(normalizedRoof).some(
+      (key) => normalizedRoof[key] === true,
+    ),
+    false,
   );
   assert.equal(plan.currentConfig.floors[0].roofs[0].base, "bay");
   const bay = plan.roomDefinitions.get("bay");
@@ -495,15 +506,19 @@ test("legacy bay roof elevation rethrows unexpected window errors", () => {
     invalidRoomIds: new Set(),
     getRoomGeometry: () => ({ normalizedParts: [{}] }),
   };
-  const config = {
-    roofs: [
+  const config = FloorPlanBayWindow.normalizeRoofs({
+    floors: [
       {
-        id: "bay-roof",
-        base: "bay",
-        [FloorPlanBayWindow.legacyRoofElevationKey]: true,
+        rooms: [
+          {
+            id: "bay",
+            type: "bay-window",
+            roof: true,
+          },
+        ],
       },
     ],
-  };
+  });
   const originalWindowVertical = FloorPlanBayWindow.windowVertical;
   const originalOpenings = FloorPlanBayWindow.openings;
   FloorPlanBayWindow.windowVertical = () => {

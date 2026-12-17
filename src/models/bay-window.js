@@ -1,9 +1,9 @@
 // Parametric bay rooms keep rectangular references and an exact convex footprint.
 class FloorPlanBayWindowOpeningError extends Error {}
 
-const FloorPlanBayWindow = {
-  legacyRoofElevationKey: "__legacyBayRoofZ0FromWindows",
+const legacyRoofElevationKey = Symbol("legacyBayRoofZ0FromWindows");
 
+const FloorPlanBayWindow = {
   isBay(room) {
     return room?.type === "bay-window";
   },
@@ -77,7 +77,7 @@ const FloorPlanBayWindow = {
           base: room.id,
           ...roofOptions,
           ...(roofOptions.z0 === undefined
-            ? { [this.legacyRoofElevationKey]: true }
+            ? { [legacyRoofElevationKey]: true }
             : {}),
         };
         existingRoofs.push(migratedRoof);
@@ -155,11 +155,11 @@ const FloorPlanBayWindow = {
       ...floors.flatMap((floor) => floor.roofs ?? []),
     ];
     for (const roof of definitions) {
-      if (roof[this.legacyRoofElevationKey] !== true) continue;
+      if (roof[legacyRoofElevationKey] !== true) continue;
       const roomId = typeof roof.base === "string" ? roof.base : roof.base?.id;
       const room = plan.roomDefinitions.get(roomId);
       if (!this.isBay(room) || plan.invalidRoomIds.has(roomId)) {
-        delete roof[this.legacyRoofElevationKey];
+        delete roof[legacyRoofElevationKey];
         continue;
       }
       const geometry = plan.getRoomGeometry(roomId).normalizedParts[0];
@@ -175,12 +175,12 @@ const FloorPlanBayWindow = {
           }
         });
       if (!windowTops.length || !windowTops.every(Number.isFinite)) {
-        delete roof[this.legacyRoofElevationKey];
+        delete roof[legacyRoofElevationKey];
         continue;
       }
       const z0 = Math.max(...windowTops) + 0.2;
       roof.z0 = z0;
-      delete roof[this.legacyRoofElevationKey];
+      delete roof[legacyRoofElevationKey];
     }
   },
 
