@@ -78,7 +78,11 @@ const FloorPlanStairHeadroom = {
     const regions = new Map();
     for (const room of rooms)
       for (const part of room.parts) {
-        if (/\bstair-(?:flight|landing)\b/.test(part.classes ?? "")) continue;
+        if (
+          FloorPlanGeometry.hasClass(part.classes, "stair-flight") ||
+          FloorPlanGeometry.hasClass(part.classes, "stair-landing")
+        )
+          continue;
         const key = JSON.stringify([room.floorId ?? null, part.z0]);
         if (!regions.has(key))
           regions.set(key, {

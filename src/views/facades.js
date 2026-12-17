@@ -36,9 +36,8 @@ const FloorPlanFacades = {
     if (facades.length === 0) return;
 
     const svgNamespace = "http://www.w3.org/2000/svg";
-    const scale =
-      Number.parseFloat(getComputedStyle(plan.root).getPropertyValue("--m")) ||
-      56;
+    const style = FloorPlanViewStyle.read(plan);
+    const scale = Number.parseFloat(style.value("--m")) || 56;
     const floorConfigs = plan.currentConfig?.floors ?? [plan.currentConfig];
     const stairs = (plan.visibleStairs?.() ?? plan.allStairs ?? [])
       .filter(

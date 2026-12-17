@@ -1,6 +1,7 @@
 const FloorPlanGuides = {
   render(plan, guides = []) {
     if (!plan.guidesLayer) return;
+    if (guides.length === 0) return;
     const style = FloorPlanViewStyle.read(plan);
     const offsetX = style.number("--building-offset-x");
     const offsetY = style.number("--building-offset-y");

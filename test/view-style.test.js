@@ -30,3 +30,18 @@ test("view style reader caches computed styles for one render pass", () => {
     globalThis.getComputedStyle = original;
   }
 });
+
+test("empty guide and roof renders do not read styles or require a plan root", () => {
+  const original = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = () => {
+    throw new Error("empty renders should not read computed styles");
+  };
+  try {
+    const plan = { guidesLayer: {} };
+    assert.doesNotThrow(() => FloorPlanGuides.render(plan));
+    assert.doesNotThrow(() => FloorPlanRoofs.render(plan));
+  } finally {
+    if (original === undefined) delete globalThis.getComputedStyle;
+    else globalThis.getComputedStyle = original;
+  }
+});

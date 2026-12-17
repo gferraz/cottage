@@ -9707,6 +9707,7 @@ window.FloorPlanTerrain = FloorPlanTerrain;
 const FloorPlanGuides = {
   render(plan, guides = []) {
     if (!plan.guidesLayer) return;
+    if (guides.length === 0) return;
     const style = FloorPlanViewStyle.read(plan);
     const offsetX = style.number("--building-offset-x");
     const offsetY = style.number("--building-offset-y");
@@ -12360,9 +12361,8 @@ const FloorPlanFacades = {
     if (facades.length === 0) return;
 
     const svgNamespace = "http://www.w3.org/2000/svg";
-    const scale =
-      Number.parseFloat(getComputedStyle(plan.root).getPropertyValue("--m")) ||
-      56;
+    const style = FloorPlanViewStyle.read(plan);
+    const scale = Number.parseFloat(style.value("--m")) || 56;
     const floorConfigs = plan.currentConfig?.floors ?? [plan.currentConfig];
     const stairs = (plan.visibleStairs?.() ?? plan.allStairs ?? [])
       .filter(
@@ -15651,6 +15651,7 @@ const FloorPlanRoofs = {
 
   render(plan, roofs = []) {
     if (!plan.guidesLayer) return;
+    if (roofs.length === 0) return;
     const style = FloorPlanViewStyle.read(plan);
     const create = FloorPlanSvg.create;
 
@@ -17604,11 +17605,11 @@ const FloorPlanWalls = {
       return [
         {
           id,
-          stairFootprint: /\bstair-(flight|landing)\b/.test(
-            geometry.classes ?? "",
-          )
-            ? { x, y, w, l }
-            : undefined,
+          stairFootprint:
+            FloorPlanGeometry.hasClass(geometry.classes, "stair-flight") ||
+            FloorPlanGeometry.hasClass(geometry.classes, "stair-landing")
+              ? { x, y, w, l }
+              : undefined,
           peakZ: Math.max(
             ...[
               [x, y],
@@ -23277,7 +23278,9 @@ const FloorPlanStairPath = {
               .split(/\s+/)
               .filter(
                 (value) =>
-                  value && !["stair-flight", "stair-landing"].includes(value),
+                  value &&
+                  !FloorPlanGeometry.hasClass(value, "stair-flight") &&
+                  !FloorPlanGeometry.hasClass(value, "stair-landing"),
               ),
           ),
           flight ? "stair-flight" : "stair-landing",
@@ -26415,7 +26418,11 @@ const FloorPlanStairHeadroom = {
     const regions = new Map();
     for (const room of rooms)
       for (const part of room.parts) {
-        if (/\bstair-(?:flight|landing)\b/.test(part.classes ?? "")) continue;
+        if (
+          FloorPlanGeometry.hasClass(part.classes, "stair-flight") ||
+          FloorPlanGeometry.hasClass(part.classes, "stair-landing")
+        )
+          continue;
         const key = JSON.stringify([room.floorId ?? null, part.z0]);
         if (!regions.has(key))
           regions.set(key, {

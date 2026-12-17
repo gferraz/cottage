@@ -406,7 +406,9 @@ const FloorPlanStairPath = {
               .split(/\s+/)
               .filter(
                 (value) =>
-                  value && !["stair-flight", "stair-landing"].includes(value),
+                  value &&
+                  !FloorPlanGeometry.hasClass(value, "stair-flight") &&
+                  !FloorPlanGeometry.hasClass(value, "stair-landing"),
               ),
           ),
           flight ? "stair-flight" : "stair-landing",

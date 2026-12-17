@@ -89,6 +89,7 @@ const FloorPlanRoofs = {
 
   render(plan, roofs = []) {
     if (!plan.guidesLayer) return;
+    if (roofs.length === 0) return;
     const style = FloorPlanViewStyle.read(plan);
     const create = FloorPlanSvg.create;
 

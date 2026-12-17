@@ -305,11 +305,11 @@ const FloorPlanWalls = {
       return [
         {
           id,
-          stairFootprint: /\bstair-(flight|landing)\b/.test(
-            geometry.classes ?? "",
-          )
-            ? { x, y, w, l }
-            : undefined,
+          stairFootprint:
+            FloorPlanGeometry.hasClass(geometry.classes, "stair-flight") ||
+            FloorPlanGeometry.hasClass(geometry.classes, "stair-landing")
+              ? { x, y, w, l }
+              : undefined,
           peakZ: Math.max(
             ...[
               [x, y],
