@@ -318,6 +318,7 @@ const FloorPlanFacades3D = {
 
     const THREE = window.THREE;
     const style = FloorPlanViewStyle.read(plan);
+    const colorTools = FloorPlan3DElements.createColorTools(plan, style);
     const finite = (...values) => values.every(Number.isFinite);
     const reportInvalid = (kind, id, error) => {
       const detail = error ? `: ${error.message || String(error)}` : ".";
@@ -651,6 +652,7 @@ const FloorPlanFacades3D = {
       plan,
       direction,
       THREE,
+      colorTools,
       scene,
       rooms: boundsSources,
       stairFlights,

@@ -13102,7 +13102,48 @@ const FloorPlan3DWalls = {
 
 // biome-ignore lint/correctness/noUnusedVariables: consumed by the later classic 3D renderer script
 const FloorPlan3DElements = {
-  heightMaterial(plan, THREE, baseMaterial, stair, z) {
+  createColorTools(plan, style) {
+    const parsedColors = new Map();
+    let declaration;
+    const styleValue = (name) => {
+      if (style) return style.value(name);
+      declaration ??= getComputedStyle(plan.root);
+      return declaration.getPropertyValue(name).trim();
+    };
+    const resolveCssColor = (value, { themed = true } = {}) => {
+      const source = themed ? plan.themeFillColor(value) : String(value ?? "");
+      const key = `${themed ? "theme" : "raw"}:${source}`;
+      if (parsedColors.has(key)) return parsedColors.get(key);
+      const resolved = source.replace(
+        /var\((--[\w-]+)\)/g,
+        (_match, property) => styleValue(property),
+      );
+      const rgba = resolved.match(
+        /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/i,
+      );
+      const result = rgba
+        ? {
+            color: `rgb(${rgba[1]}, ${rgba[2]}, ${rgba[3]})`,
+            opacity: Number(rgba[4]),
+          }
+        : { color: resolved, opacity: 1 };
+      parsedColors.set(key, result);
+      return result;
+    };
+    const applyMaterialColor = (material, value, options) => {
+      const resolved = resolveCssColor(value, options);
+      material.color.set(resolved.color);
+      if (resolved.opacity < 1) {
+        material.opacity *= resolved.opacity;
+        material.transparent = material.opacity < 1;
+      }
+      return material;
+    };
+    return { resolveCssColor, applyMaterialColor };
+  },
+
+  heightMaterial(plan, THREE, baseMaterial, stair, z, colorTools) {
+    colorTools ??= this.createColorTools(plan);
     const analysis = plan.stairAboveHeadroom?.get(stair.ownerId);
     if (analysis?.active) {
       const steps = analysis.parts.get(stair.id)?.steps ?? [];
@@ -13110,30 +13151,20 @@ const FloorPlan3DElements = {
       if (step) {
         const material = baseMaterial.clone();
         const color = FloorPlanStairHeadroom.aboveColor(step.minimum);
-        const translucent = color.match(
-          /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/i,
-        );
-        material.color.set(
-          translucent
-            ? `rgb(${translucent[1]}, ${translucent[2]}, ${translucent[3]})`
-            : color,
-        );
-        if (translucent) {
-          material.opacity *= Number(translucent[4]);
-          material.transparent = material.opacity < 1;
-        }
+        colorTools.applyMaterialColor(material, color, { themed: false });
         return material;
       }
     }
     if (!stair.stairGradient) return baseMaterial;
-    const styles = getComputedStyle(plan.root);
-    const opaque = (value) =>
-      value.replace(/^rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)$/, "rgb($1,$2,$3)");
     const low = new THREE.Color(
-      opaque(styles.getPropertyValue("--theme-circulation").trim()),
+      colorTools.resolveCssColor("var(--theme-circulation)", {
+        themed: false,
+      }).color,
     );
     const high = new THREE.Color(
-      opaque(styles.getPropertyValue("--theme-stair-gradient-dark").trim()),
+      colorTools.resolveCssColor("var(--theme-stair-gradient-dark)", {
+        themed: false,
+      }).color,
     );
     const ratio =
       1 - FloorPlanGeometry.stairGradientRatio(z, stair.stairGradient);
@@ -13148,7 +13179,16 @@ const FloorPlan3DElements = {
     return material;
   },
 
-  renderItems({ plan, THREE, scene, wallMaterial, finite, reportInvalid }) {
+  renderItems({
+    plan,
+    THREE,
+    scene,
+    wallMaterial,
+    finite,
+    reportInvalid,
+    colorTools,
+  }) {
+    colorTools ??= this.createColorTools(plan);
     (plan.allItems ?? []).forEach((item) => {
       if (["railing", "stair-railing"].includes(item.type)) return;
       const roundTable = item.type === "round-table";
@@ -13190,23 +13230,7 @@ const FloorPlan3DElements = {
         return;
       }
       const material = wallMaterial.clone();
-      {
-        const color = plan
-          .themeFillColor(item.color ?? "item")
-          .replace(/var\((--[\w-]+)\)/g, (_match, property) =>
-            getComputedStyle(plan.root).getPropertyValue(property).trim(),
-          );
-        const rgba = color.match(
-          /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/i,
-        );
-        material.color.set(
-          rgba ? `rgb(${rgba[1]}, ${rgba[2]}, ${rgba[3]})` : color,
-        );
-        if (rgba) {
-          material.opacity *= Number(rgba[4]);
-          material.transparent = material.opacity < 1;
-        }
-      }
+      colorTools.applyMaterialColor(material, item.color ?? "item");
       if (item.type === "laundry-chute") {
         material.metalness = 0.72;
         material.roughness = 0.32;
@@ -13268,12 +13292,10 @@ const FloorPlan3DElements = {
           return;
         }
         const baseMaterial = material.clone();
-        const baseColor = plan
-          .themeFillColor(item.plinth.color ?? item.color ?? "item")
-          .replace(/var\((--[\w-]+)\)/g, (_match, property) =>
-            getComputedStyle(plan.root).getPropertyValue(property).trim(),
-          );
-        baseMaterial.color.set(baseColor);
+        colorTools.applyMaterialColor(
+          baseMaterial,
+          item.plinth.color ?? item.color ?? "item",
+        );
         const stemHeight = h - baseHeight;
         const stem = new THREE.Mesh(
           new THREE.BoxGeometry(w, l, stemHeight),
@@ -13410,7 +13432,9 @@ const FloorPlan3DElements = {
     wallMaterial,
     finite,
     reportInvalid,
+    colorTools,
   }) {
+    colorTools ??= this.createColorTools(plan);
     stairFlights.forEach((stair) => {
       const x = Number(stair.x);
       const y = Number(stair.y);
@@ -13502,6 +13526,7 @@ const FloorPlan3DElements = {
           wallMaterial,
           stair,
           z0 + stepHeight,
+          colorTools,
         );
         if (solidStair) {
           const riserMaterial = wallMaterial.clone();
@@ -13577,6 +13602,7 @@ const FloorPlan3DElements = {
           wallMaterial,
           stair,
           top,
+          colorTools,
         );
         const riser = new THREE.Mesh(geometry, material);
         riser.castShadow = true;
@@ -13588,9 +13614,11 @@ const FloorPlan3DElements = {
       }
 
       if (!["left", "right", "both"].includes(stair.handrails)) return;
-      const handrailMaterial = new THREE.MeshStandardMaterial({
-        color: stair.colors?.handrail ?? stair.colors?.railing ?? "#f5f2e9",
-      });
+      const handrailMaterial = new THREE.MeshStandardMaterial();
+      colorTools.applyMaterialColor(
+        handrailMaterial,
+        stair.colors?.handrail ?? stair.colors?.railing ?? "#f5f2e9",
+      );
       const direction = ascendsWithIncreasingAxis ? 1 : -1;
       const sideOffsets =
         axis === "horizontal"
@@ -13675,6 +13703,7 @@ const FloorPlan3DElements = {
           wallMaterial,
           landing,
           z0,
+          colorTools,
         ).clone();
         landingMaterial.side = THREE.DoubleSide;
         // The landing has no structural thickness in the model. Its surface
@@ -13683,21 +13712,7 @@ const FloorPlan3DElements = {
         landingMaterial.polygonOffsetFactor = -1;
         landingMaterial.polygonOffsetUnits = -1;
         if (landing.color && !landing.stairGradient) {
-          const color = plan
-            .themeFillColor(landing.color)
-            .replace(/var\((--[\w-]+)\)/g, (_match, property) =>
-              getComputedStyle(plan.root).getPropertyValue(property).trim(),
-            );
-          const rgba = color.match(
-            /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/i,
-          );
-          landingMaterial.color.set(
-            rgba ? `rgb(${rgba[1]}, ${rgba[2]}, ${rgba[3]})` : color,
-          );
-          if (rgba) {
-            landingMaterial.opacity *= Number(rgba[4]);
-            landingMaterial.transparent = landingMaterial.opacity < 1;
-          }
+          colorTools.applyMaterialColor(landingMaterial, landing.color);
         }
         const surface = new THREE.Mesh(
           new THREE.PlaneGeometry(w, l),
@@ -13727,9 +13742,8 @@ const FloorPlan3DElements = {
           height <= 0
         )
           return;
-        const railingMaterial = new THREE.MeshLambertMaterial({
-          color: plan.themeFillColor(item.color ?? "#ffffff"),
-        });
+        const railingMaterial = new THREE.MeshLambertMaterial();
+        colorTools.applyMaterialColor(railingMaterial, item.color ?? "#ffffff");
         {
           const fence = new THREE.Group();
           fence.position.set(x + width / 2, y + length / 2, z0);
@@ -14333,6 +14347,7 @@ const FloorPlanFacades3D = {
 
     const THREE = window.THREE;
     const style = FloorPlanViewStyle.read(plan);
+    const colorTools = FloorPlan3DElements.createColorTools(plan, style);
     const finite = (...values) => values.every(Number.isFinite);
     const reportInvalid = (kind, id, error) => {
       const detail = error ? `: ${error.message || String(error)}` : ".";
@@ -14666,6 +14681,7 @@ const FloorPlanFacades3D = {
       plan,
       direction,
       THREE,
+      colorTools,
       scene,
       rooms: boundsSources,
       stairFlights,
