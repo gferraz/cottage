@@ -760,17 +760,19 @@ A geometria aceita os mesmos retângulos envolventes dos demais cômodos (`pos/s
 
 #### Cobertura do bay window
 
-Use `roof: true` no cômodo para gerar um telhado de três águas, ou configure:
+Declare a cobertura explicitamente em `roofs`, usando `type: "bay-hipped"` e `base` com o ID do cômodo `bay-window`:
 
 ```json5
-roof: {
+{
+  id: "bay-suite-roof",
+  type: "bay-hipped",
+  base: "bay-suite",
   pitch: 30,       // Inclinação das três águas, em graus.
-  eave: 0.15,     // Avanço perpendicular às três faces externas, em metros.
-  thickness: 0.12, // Espessura vertical, em metros.
-  clearance: 0.2   // Faixa acima do topo da janela mais alta, em metros.
+  eave: 0.15,      // Avanço perpendicular às três faces externas, em metros.
+  thickness: 0.12  // Espessura vertical, em metros.
 }
 ```
 
-Os valores acima são os padrões. `roof: false` ou a ausência do campo mantém o bay window sem cobertura. A quarta borda permanece encostada à casa, sem beiral; as águas sobem para esse encontro. A cota de contato nas três paredes acompanha o topo da janela mais alta, acrescido de `clearance` (padrão: 0,20 m). São considerados o modelo e os valores locais de peitoril/altura de cada janela. O beiral prolonga a mesma inclinação para fora, ficando mais baixo; as paredes acompanham as águas até o encontro com a casa. O vão traseiro fica limitado à menor entre a altura nominal do cômodo e a cota de apoio da cobertura, garantindo que caiba sob as águas.
+A cobertura não é gerada automaticamente pelo cômodo. `z0` pode definir a cota de referência; sem esse campo, a cota é calculada a partir das janelas da bay window e dos parâmetros do telhado. A quarta borda permanece encostada à casa, sem beiral; as águas sobem para esse encontro. O beiral prolonga a mesma inclinação para fora, ficando mais baixo. A configuração do telhado principal permanece independente.
 
-A cobertura recebe ID `<id-do-cômodo>-roof`, aparece no controle **Telhados**, nas vistas e nos quadros/exportações. Inclinação deve ser maior que 0° e menor que 90°; beiral, espessura e clearance devem ser não negativos. A configuração do telhado principal permanece independente.
+O telhado aparece no controle **Telhados**, nas vistas e nos quadros/exportações. Inclinação deve ser maior que 0° e menor que 90°; beiral e espessura devem ser não negativos.

@@ -776,13 +776,14 @@ const FloorPlanFacadeElevation = {
           item.floorId ?? item.dataset?.floorId,
         ),
       )
-      .filter((item) =>
-        item.type === "post" ||
-        (item.classList
-          ? item.classList.contains("railing")
-          : String(item.classes || "")
-              .split(/\s+/)
-              .includes("railing")),
+      .filter(
+        (item) =>
+          item.type === "post" ||
+          (item.classList
+            ? item.classList.contains("railing")
+            : String(item.classes || "")
+                .split(/\s+/)
+                .includes("railing")),
       )
       .filter((item) => {
         const itemX = itemValue(item, "x");
@@ -1322,8 +1323,7 @@ const FloorPlanFacadeElevation = {
       }
       const projectedComponent = (component) => {
         const coordinate = side ? component.y : component.x;
-        if (!opening.diagonal)
-          return { start: coordinate, width: component.w };
+        if (!opening.diagonal) return { start: coordinate, width: component.w };
         const tangent = side ? opening.uy : opening.ux;
         const end = coordinate + tangent * component.w;
         return {
@@ -1422,14 +1422,14 @@ const FloorPlanFacadeElevation = {
           panel.setAttribute(
             "fill",
             opening.type === "window" &&
-            ["sill", "casing", "frame"].includes(component.kind)
+              ["sill", "casing", "frame"].includes(component.kind)
               ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing
                   .color
               : component.kind === "frame"
                 ? "#78604b"
-              : component.kind === "glass"
-                ? "var(--theme-window)"
-                : "#d6b58d",
+                : component.kind === "glass"
+                  ? "var(--theme-window)"
+                  : "#d6b58d",
           );
           panel.setAttribute(
             "stroke",
@@ -1481,116 +1481,117 @@ const FloorPlanFacadeElevation = {
           opening.components
             .filter((component) => component.kind === "glass")
             .forEach((component, sashIndex) => {
-            const { start: sashX } = projectedComponent(component);
-            const normalizedX = (sashX - start) / featureWidth;
-            if (sashIndex > 0) {
-              const divider = document.createElementNS(svgNamespace, "line");
-              if (opening.arrangement === "stacked") {
-                const y = (floorHeight - component.z0 + padding) * scale;
+              const { start: sashX } = projectedComponent(component);
+              const normalizedX = (sashX - start) / featureWidth;
+              if (sashIndex > 0) {
+                const divider = document.createElementNS(svgNamespace, "line");
+                if (opening.arrangement === "stacked") {
+                  const y = (floorHeight - component.z0 + padding) * scale;
+                  divider.setAttribute(
+                    "x1",
+                    `${(start - min + padding) * scale}`,
+                  );
+                  divider.setAttribute(
+                    "x2",
+                    `${(start - min + padding + featureWidth) * scale}`,
+                  );
+                  divider.setAttribute("y1", `${y}`);
+                  divider.setAttribute("y2", `${y}`);
+                } else {
+                  const x =
+                    (start - min + padding + normalizedX * featureWidth) *
+                    scale;
+                  divider.setAttribute("x1", `${x}`);
+                  divider.setAttribute("x2", `${x}`);
+                  divider.setAttribute(
+                    "y1",
+                    `${(floorHeight - z0 + padding) * scale}`,
+                  );
+                  divider.setAttribute(
+                    "y2",
+                    `${(floorHeight - z0 - height + padding) * scale}`,
+                  );
+                }
+                divider.setAttribute("stroke", framing.color);
                 divider.setAttribute(
-                  "x1",
-                  `${(start - min + padding) * scale}`,
+                  "stroke-width",
+                  `${Math.max(1, framing.frame * scale)}`,
                 );
-                divider.setAttribute(
-                  "x2",
-                  `${(start - min + padding + featureWidth) * scale}`,
-                );
-                divider.setAttribute("y1", `${y}`);
-                divider.setAttribute("y2", `${y}`);
-              } else {
-                const x =
-                  (start - min + padding + normalizedX * featureWidth) * scale;
-                divider.setAttribute("x1", `${x}`);
-                divider.setAttribute("x2", `${x}`);
-                divider.setAttribute(
-                  "y1",
-                  `${(floorHeight - z0 + padding) * scale}`,
-                );
-                divider.setAttribute(
-                  "y2",
-                  `${(floorHeight - z0 - height + padding) * scale}`,
-                );
+                featureGroup.append(divider);
               }
-              divider.setAttribute("stroke", framing.color);
-              divider.setAttribute(
-                "stroke-width",
-                `${Math.max(1, framing.frame * scale)}`,
-              );
-              featureGroup.append(divider);
-            }
-            if (component.sashType === "sliding") {
-              const x0 = (sashX - min + padding) * scale;
-              const y0 = (floorHeight - component.z1 + padding) * scale;
-              const sashWidth = component.w * scale;
-              const sashHeight = component.h * scale;
-              const direction = component.direction;
-              const points =
-                direction === "up"
-                  ? [
-                      [0.5, 0.85, 0.5, 0.15],
-                      [0.4, 0.3, 0.5, 0.15],
-                      [0.6, 0.3, 0.5, 0.15],
-                    ]
-                  : direction === "down"
+              if (component.sashType === "sliding") {
+                const x0 = (sashX - min + padding) * scale;
+                const y0 = (floorHeight - component.z1 + padding) * scale;
+                const sashWidth = component.w * scale;
+                const sashHeight = component.h * scale;
+                const direction = component.direction;
+                const points =
+                  direction === "up"
                     ? [
-                        [0.5, 0.15, 0.5, 0.85],
-                        [0.4, 0.7, 0.5, 0.85],
-                        [0.6, 0.7, 0.5, 0.85],
+                        [0.5, 0.85, 0.5, 0.15],
+                        [0.4, 0.3, 0.5, 0.15],
+                        [0.6, 0.3, 0.5, 0.15],
                       ]
-                    : direction === "left"
+                    : direction === "down"
                       ? [
-                          [0.85, 0.5, 0.15, 0.5],
-                          [0.3, 0.4, 0.15, 0.5],
-                          [0.3, 0.6, 0.15, 0.5],
+                          [0.5, 0.15, 0.5, 0.85],
+                          [0.4, 0.7, 0.5, 0.85],
+                          [0.6, 0.7, 0.5, 0.85],
                         ]
-                      : [
-                          [0.15, 0.5, 0.85, 0.5],
-                          [0.7, 0.4, 0.85, 0.5],
-                          [0.7, 0.6, 0.85, 0.5],
-                        ];
-              points.forEach(([x1, y1, x2, y2]) => {
-                const line = document.createElementNS(svgNamespace, "line");
-                line.setAttribute("x1", `${x0 + x1 * sashWidth}`);
-                line.setAttribute("x2", `${x0 + x2 * sashWidth}`);
-                line.setAttribute("y1", `${y0 + y1 * sashHeight}`);
-                line.setAttribute("y2", `${y0 + y2 * sashHeight}`);
-                line.setAttribute("stroke", "#454545");
-                line.setAttribute("stroke-width", "1.5");
-                line.setAttribute("pointer-events", "none");
-                featureGroup.append(line);
-              });
-            }
-            if (["casement", "awning", "tilt"].includes(component.sashType)) {
-              const x0 = (sashX - min + padding) * scale;
-              const y0 = (floorHeight - component.z1 + padding) * scale;
-              const sashWidth = component.w * scale;
-              const sashHeight = component.h * scale;
-              const symbols = {
-                casement: [
-                  [0.1, 0.1, 0.9, 0.5],
-                  [0.9, 0.5, 0.1, 0.9],
-                ],
-                awning: [
-                  [0.1, 0.1, 0.5, 0.9],
-                  [0.5, 0.9, 0.9, 0.1],
-                ],
-                tilt: [
-                  [0.1, 0.9, 0.5, 0.1],
-                  [0.5, 0.1, 0.9, 0.9],
-                ],
-              }[component.sashType];
-              symbols.forEach(([x1, y1, x2, y2]) => {
-                const line = document.createElementNS(svgNamespace, "line");
-                line.setAttribute("x1", `${x0 + x1 * sashWidth}`);
-                line.setAttribute("x2", `${x0 + x2 * sashWidth}`);
-                line.setAttribute("y1", `${y0 + y1 * sashHeight}`);
-                line.setAttribute("y2", `${y0 + y2 * sashHeight}`);
-                line.setAttribute("stroke", "#454545");
-                line.setAttribute("stroke-width", "1.5");
-                line.setAttribute("pointer-events", "none");
-                featureGroup.append(line);
-              });
-            }
+                      : direction === "left"
+                        ? [
+                            [0.85, 0.5, 0.15, 0.5],
+                            [0.3, 0.4, 0.15, 0.5],
+                            [0.3, 0.6, 0.15, 0.5],
+                          ]
+                        : [
+                            [0.15, 0.5, 0.85, 0.5],
+                            [0.7, 0.4, 0.85, 0.5],
+                            [0.7, 0.6, 0.85, 0.5],
+                          ];
+                points.forEach(([x1, y1, x2, y2]) => {
+                  const line = document.createElementNS(svgNamespace, "line");
+                  line.setAttribute("x1", `${x0 + x1 * sashWidth}`);
+                  line.setAttribute("x2", `${x0 + x2 * sashWidth}`);
+                  line.setAttribute("y1", `${y0 + y1 * sashHeight}`);
+                  line.setAttribute("y2", `${y0 + y2 * sashHeight}`);
+                  line.setAttribute("stroke", "#454545");
+                  line.setAttribute("stroke-width", "1.5");
+                  line.setAttribute("pointer-events", "none");
+                  featureGroup.append(line);
+                });
+              }
+              if (["casement", "awning", "tilt"].includes(component.sashType)) {
+                const x0 = (sashX - min + padding) * scale;
+                const y0 = (floorHeight - component.z1 + padding) * scale;
+                const sashWidth = component.w * scale;
+                const sashHeight = component.h * scale;
+                const symbols = {
+                  casement: [
+                    [0.1, 0.1, 0.9, 0.5],
+                    [0.9, 0.5, 0.1, 0.9],
+                  ],
+                  awning: [
+                    [0.1, 0.1, 0.5, 0.9],
+                    [0.5, 0.9, 0.9, 0.1],
+                  ],
+                  tilt: [
+                    [0.1, 0.9, 0.5, 0.1],
+                    [0.5, 0.1, 0.9, 0.9],
+                  ],
+                }[component.sashType];
+                symbols.forEach(([x1, y1, x2, y2]) => {
+                  const line = document.createElementNS(svgNamespace, "line");
+                  line.setAttribute("x1", `${x0 + x1 * sashWidth}`);
+                  line.setAttribute("x2", `${x0 + x2 * sashWidth}`);
+                  line.setAttribute("y1", `${y0 + y1 * sashHeight}`);
+                  line.setAttribute("y2", `${y0 + y2 * sashHeight}`);
+                  line.setAttribute("stroke", "#454545");
+                  line.setAttribute("stroke-width", "1.5");
+                  line.setAttribute("pointer-events", "none");
+                  featureGroup.append(line);
+                });
+              }
             });
           for (const component of opening.components.filter((part) =>
             ["sill", "casing"].includes(part.kind),

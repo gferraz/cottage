@@ -396,7 +396,8 @@ const FloorPlan3DWalls = {
         const sillDepth = wallDepth + 2 * sillProjection;
         const framingColor =
           part.type === "window"
-            ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing.color
+            ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing
+                .color
             : "#78604b";
         const feature = new THREE.Mesh(
           new THREE.BoxGeometry(
@@ -405,8 +406,8 @@ const FloorPlan3DWalls = {
             part.h,
           ),
           part.kind === "frame" ||
-          part.kind === "sill" ||
-          part.kind === "casing"
+            part.kind === "sill" ||
+            part.kind === "casing"
             ? new THREE.MeshLambertMaterial({ color: framingColor })
             : part.type === "window"
               ? windowMaterial

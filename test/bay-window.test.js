@@ -123,10 +123,7 @@ test("the cottage plan retains its bay roof in the single top-level roof list", 
     !plan.errors.some((error) => error.id === "bay-suite-roof"),
     "the bay roof resolves without a self-reference",
   );
-  assert.equal(
-    FloorPlanBayWindow.roofGeometry(plan, roof).polygons.length,
-    3,
-  );
+  assert.equal(FloorPlanBayWindow.roofGeometry(plan, roof).polygons.length, 3);
 });
 
 test("omitting coordinate_system keeps Cartesian bay 3D geometry", () => {
@@ -224,7 +221,9 @@ test("window list overrides each generated face and validates dimensions", () =>
       },
     ],
   });
-  const front = plan.allWindows.find((window) => window.baySide === "bay-front");
+  const front = plan.allWindows.find(
+    (window) => window.baySide === "bay-front",
+  );
   assert.equal(front.windowType, "fixed");
   assert.ok(Math.abs(front.z0 - 1.15) < 1e-8);
   assert.equal(front.h, 1);
@@ -333,7 +332,8 @@ test("an explicit bay-hipped roof produces three planes and exterior eaves", () 
     // The connecting opening fits below the low roof edge.
     assert.ok(
       Math.abs(
-        plan.allOpenings.find((opening) => opening.baySide === "bay-rear").h - 3,
+        plan.allOpenings.find((opening) => opening.baySide === "bay-rear").h -
+          3,
       ) < 1e-8,
     );
     assert.ok(plan.allWindows.every((window) => window.z1 < g.z0));

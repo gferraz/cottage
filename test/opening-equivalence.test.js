@@ -290,7 +290,8 @@ test("independent windows preserve identity and geometry when moved out of rooms
     sashes: ["fixed", "sliding", "sliding", "fixed"],
   });
   assert.equal(
-    composite.components.filter((component) => component.kind === "glass").length,
+    composite.components.filter((component) => component.kind === "glass")
+      .length,
     4,
   );
   assert.ok(
@@ -394,13 +395,19 @@ test("window sill and casing add their respective facade components", (t) => {
     sashes: ["fixed", "sliding"],
     framing: { sill: 0.08, casing: 0.06 },
   });
-  assert.equal(window.components.filter((part) => part.kind === "glass").length, 2);
+  assert.equal(
+    window.components.filter((part) => part.kind === "glass").length,
+    2,
+  );
   const sill = window.components.find((part) => part.kind === "sill");
   assert.equal(sill.h, 0.08);
   assert.equal(sill.z1, window.z0);
   assert.ok(Math.abs(sill.w - 1.32) < 1e-9);
   assert.equal(sill.projection, 0.05);
-  assert.equal(window.components.filter((part) => part.kind === "casing").length, 3);
+  assert.equal(
+    window.components.filter((part) => part.kind === "casing").length,
+    3,
+  );
   assert.ok(
     window.components
       .filter((part) => part.kind === "casing" && part.w === 0.06)
@@ -434,7 +441,10 @@ test("windows receive a default projecting sill that can be disabled", (t) => {
     ...definition,
     framing: { sill: 0 },
   });
-  assert.equal(withoutSill.components.some((part) => part.kind === "sill"), false);
+  assert.equal(
+    withoutSill.components.some((part) => part.kind === "sill"),
+    false,
+  );
 });
 
 test("transom true derives a fixed window from the resolved door on every floor", () => {

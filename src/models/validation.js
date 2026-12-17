@@ -9,8 +9,11 @@ const FloorPlanValidation = {
     const roofs = floors.flatMap((floor) =>
       (floor.roofs ?? []).map((roof) => ({ roof, floor })),
     );
-    if (config.floors)
-      (config.roofs ?? []).forEach((roof) => roofs.push({ roof, floor: null }));
+    if (config.floors) {
+      (config.roofs ?? []).forEach((roof) => {
+        roofs.push({ roof, floor: null });
+      });
+    }
     return roofs.flatMap(({ roof }) => {
       if (roof.type !== "bay-hipped") return [];
       const baseId = typeof roof.base === "string" ? roof.base : roof.base?.id;

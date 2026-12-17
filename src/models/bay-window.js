@@ -5,7 +5,9 @@ const FloorPlanBayWindow = {
   },
 
   faceName(value) {
-    return String(value ?? "").split(".").at(-1);
+    return String(value ?? "")
+      .split(".")
+      .at(-1);
   },
 
   roofForRoom(plan, room) {
@@ -17,8 +19,7 @@ const FloorPlanBayWindow = {
         ]
       : (config.roofs ?? []);
     return roofs.find(
-      (roof) =>
-        roof.type === "bay-hipped" && roof.bayRoomId === room.id,
+      (roof) => roof.type === "bay-hipped" && roof.bayRoomId === room.id,
     );
   },
 
@@ -31,7 +32,8 @@ const FloorPlanBayWindow = {
       if (!Array.isArray(owner.roofs)) return owner;
       const roofs = owner.roofs.map((roof) => {
         if (roof.type !== "bay-hipped") return roof;
-        const roomId = typeof roof.base === "string" ? roof.base : roof.base?.id;
+        const roomId =
+          typeof roof.base === "string" ? roof.base : roof.base?.id;
         const room = roomsById.get(roomId);
         if (!this.isBay(room)) return { ...roof, bayRoomId: roomId };
         return {
@@ -94,7 +96,9 @@ const FloorPlanBayWindow = {
         ? FloorPlanRoofGeometry.baseCeilingZ(plan, base, 0, floor)
         : plan.resolve(roof.z0);
     if (!Number.isFinite(z0))
-      throw new Error("z0 do telhado bay-hipped precisa ser uma cota numérica.");
+      throw new Error(
+        "z0 do telhado bay-hipped precisa ser uma cota numérica.",
+      );
     const p = geometry.polygon;
     const signed = p.reduce((sum, point, i) => {
       const next = p[(i + 1) % p.length];
@@ -336,8 +340,7 @@ const FloorPlanBayWindow = {
       if (
         !defaults.some((entry) => entry.id === opening.id) &&
         !defaults.some(
-          (entry) =>
-            faceName(opening.wall ?? opening.from) === entry.from,
+          (entry) => faceName(opening.wall ?? opening.from) === entry.from,
         )
       ) {
         throw new Error(
@@ -402,9 +405,7 @@ const FloorPlanBayWindow = {
     const room = plan.getRoomGeometry(roomId);
     const geometry = room.normalizedParts[0];
     const baySide = this.faceName(opening.baySide);
-    const face = this.faces(geometry).find(
-      (face) => face.side === baySide,
-    );
+    const face = this.faces(geometry).find((face) => face.side === baySide);
     const floor = plan.roomFloorConfigs.get(roomId);
     const height = geometry.h > 0 ? geometry.h : Number(floor.h);
     const rear = face.side === "bay-rear";
@@ -420,9 +421,8 @@ const FloorPlanBayWindow = {
     const z0 = rear ? geometry.z0 : vertical.z0;
     const bayRoom = plan.roomDefinitions.get(roomId);
     const roofDefinition = this.roofForRoom(plan, bayRoom);
-    const roof = rear && roofDefinition
-      ? this.roofGeometry(plan, roofDefinition)
-      : null;
+    const roof =
+      rear && roofDefinition ? this.roofGeometry(plan, roofDefinition) : null;
     // A rectangular connecting opening must fit below the lowest roof edge.
     const h = rear
       ? Math.min(height, roof ? roof.z0 - geometry.z0 : height)
@@ -498,7 +498,9 @@ const FloorPlanBayWindow = {
     feature.element = rear ? null : { ...feature };
     if (!rear) {
       const appearance = FloorPlanOpeningDefinitions.windowAppearance(defaults);
-      feature.sashes = FloorPlanOpeningDefinitions.windowSashes(defaults.sashes);
+      feature.sashes = FloorPlanOpeningDefinitions.windowSashes(
+        defaults.sashes,
+      );
       feature.arrangement = appearance.arrangement;
       feature.components = FloorPlanOpeningGeometry.windowComponents(feature, {
         sashes: feature.sashes,

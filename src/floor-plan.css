@@ -1067,7 +1067,8 @@ p {
   content: "";
   transform: translate(-50%, -50%);
   background: var(--post-base-color, currentColor);
-  border: 1px solid color-mix(in srgb, var(--theme-label, #263746) 65%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--theme-label, #263746) 65%, transparent);
   pointer-events: none;
 }
 [data-item-type="post"] {
