@@ -969,7 +969,7 @@ const FloorPlanFacadeElevation = {
         addFace(pathDepth, [group]);
       });
 
-    const appendWallOutline = (polygons, className, id) => {
+    const appendWallOutline = (polygons, className, id, wallColor) => {
       const edges = FloorPlanWallGeometry.elevationOutline(polygons);
       const outline = document.createElementNS(svgNamespace, "path");
       outline.setAttribute(
@@ -984,10 +984,9 @@ const FloorPlanFacadeElevation = {
       outline.classList.add(className);
       outline.dataset.id = id || "";
       outline.style.fill = "none";
-      outline.style.stroke =
-        getComputedStyle(plan.root).getPropertyValue("--theme-wall").trim() ||
-        "#222";
-      outline.style.strokeWidth = "1.5";
+      const baseColor = wallColor || "var(--theme-wall-fill)";
+      outline.style.stroke = `color-mix(in srgb, ${baseColor} 90%, #000 10%)`;
+      outline.style.strokeWidth = "0.8";
       svg.append(outline);
       return outline;
     };
@@ -1031,7 +1030,11 @@ const FloorPlanFacadeElevation = {
               .join(" ")} Z`,
         )
         .join(" ");
-      return { path, polygons };
+      return {
+        path,
+        polygons,
+        wallColor: wall?.color ? plan.themeFillColor(wall.color) : undefined,
+      };
     };
 
     const roofBehindRoom = (room) => {
@@ -1141,6 +1144,7 @@ const FloorPlanFacadeElevation = {
         section.polygons,
         "facade-room-outline",
         rect.dataset.id,
+        section.wallColor,
       );
       const roomFace = addFace(
         roomFacadeDepth(room),
@@ -1264,6 +1268,7 @@ const FloorPlanFacadeElevation = {
         polygons,
         "facade-independent-wall-outline",
         wall.id,
+        face.style.fill,
       );
       addFace(depth, [face, outline], true);
       if (wall.base === "terrain") facadeFaces.at(-1).foundationTop = wall.topZ;
@@ -1669,6 +1674,11 @@ const FloorPlanFacadeElevation = {
           face.setAttribute("y", `${(floorHeight - slab.z + padding) * scale}`);
           face.setAttribute("width", `${(end - start) * scale}`);
           face.setAttribute("height", `${slab.thickness * scale}`);
+          const slabColor = slab.color
+            ? plan.themeFillColor(slab.color)
+            : "var(--theme-wall-fill)";
+          face.style.stroke = `color-mix(in srgb, ${slabColor} 90%, #000 10%)`;
+          face.style.strokeWidth = "0.8";
           const title = document.createElementNS(svgNamespace, "title");
           title.textContent = `Laje: ${slab.label} · espessura ${plan.formatMeters(slab.thickness)} m`;
           face.append(title);

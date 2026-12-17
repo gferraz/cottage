@@ -202,7 +202,7 @@
         {
           id: "bay-suite",
           roof: true,
-          label: "Bay window da suíte",
+          label: "Bay Window",
           type: "bay-window",
           pos: ["master-bedroom.x1", "master-bedroom.yc - 1.2"],
           size: [0.6, 2.4],

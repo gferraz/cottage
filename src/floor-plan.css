@@ -561,6 +561,11 @@ p {
   stroke: var(--theme-wall);
   stroke-width: 1.5;
 }
+.facade-room-outline,
+.facade-independent-wall-outline {
+  stroke: #d1c9bc;
+  stroke-width: 0.8 !important;
+}
 .facade-occluder {
   fill: var(--theme-wall-fill, #f7f7f4);
   fill-opacity: 1;
@@ -596,8 +601,7 @@ p {
 }
 .facade-slab {
   fill: var(--theme-slab-fill, #b8b8b0);
-  stroke: var(--theme-wall);
-  stroke-width: 1;
+  stroke-width: 0.8;
 }
 .facade-roof {
   fill: var(--theme-roof-surface, #b45c3d);
@@ -608,8 +612,8 @@ p {
 .facade-gable-wall {
   fill: var(--theme-wall-fill);
   fill-opacity: 1;
-  stroke: var(--theme-wall);
-  stroke-width: 1.5;
+  stroke: color-mix(in srgb, var(--theme-wall-fill) 90%, #000 10%);
+  stroke-width: 0.8;
 }
 .facade-gable-wall.facade-wall-virtual {
   fill: none;
