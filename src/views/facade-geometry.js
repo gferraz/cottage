@@ -84,6 +84,18 @@ const FloorPlanFacadeGeometry = {
     );
   },
 
+  isAtOrInFront(candidateDepth, referenceDepth, facadeEdge) {
+    return facadeEdge === "min"
+      ? candidateDepth <= referenceDepth + 0.01
+      : candidateDepth >= referenceDepth - 0.01;
+  },
+
+  isStrictlyInFront(candidateDepth, referenceDepth, facadeEdge) {
+    return facadeEdge === "min"
+      ? candidateDepth < referenceDepth - 0.01
+      : candidateDepth > referenceDepth + 0.01;
+  },
+
   occludingFaces(face, faces, facadeEdge) {
     const direction = facadeEdge === "min" ? 1 : -1;
     return faces.filter((other) => {
@@ -107,7 +119,7 @@ const FloorPlanFacadeGeometry = {
     surfaceRooms,
     roomFacadeSpan,
     roomFacadeDepth,
-    isStrictlyInFront,
+    facadeEdge,
   ) {
     const coveredRoomIds = new Set();
     surfaceRooms.forEach(({ room }) => {
@@ -126,7 +138,11 @@ const FloorPlanFacadeGeometry = {
         return (
           overlapsHeight &&
           coversAxis &&
-          isStrictlyInFront(roomFacadeDepth(other), roomDepth)
+          this.isStrictlyInFront(
+            roomFacadeDepth(other),
+            roomDepth,
+            facadeEdge,
+          )
         );
       });
       if (isCovered) coveredRoomIds.add(roomId);

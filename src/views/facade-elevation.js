@@ -71,14 +71,6 @@ const FloorPlanFacadeElevation = {
         surfaceRooms,
         rooms,
       });
-    const isAtOrInFront = (candidateDepth, referenceDepth) =>
-      facadeEdge === "min"
-        ? candidateDepth <= referenceDepth + 0.01
-        : candidateDepth >= referenceDepth - 0.01;
-    const isStrictlyInFront = (candidateDepth, referenceDepth) =>
-      facadeEdge === "min"
-        ? candidateDepth < referenceDepth - 0.01
-        : candidateDepth > referenceDepth + 0.01;
     const roomDepthOrder = FloorPlanFacadeGeometry.orderRoomSurfaces(
       projectedRooms,
       surfaceRooms,
@@ -90,7 +82,7 @@ const FloorPlanFacadeElevation = {
         surfaceRooms,
         roomFacadeSpan,
         roomFacadeDepth,
-        isStrictlyInFront,
+        facadeEdge,
       );
     const coordinates = FloorPlanFacadeGeometry.projectionCoordinates(
       projectedRooms,
@@ -180,7 +172,11 @@ const FloorPlanFacadeElevation = {
           : facadeEdge === "min"
             ? room.y0()
             : room.y1();
-        return isAtOrInFront(roofDepth, roomDepth);
+        return FloorPlanFacadeGeometry.isAtOrInFront(
+          roofDepth,
+          roomDepth,
+          facadeEdge,
+        );
       });
     };
     // Paint complete faces back to front, keeping outlines and labels with
@@ -969,7 +965,11 @@ const FloorPlanFacadeElevation = {
           Math.min(roomEnd, roofEnd) - Math.max(roomStart, roofStart) > 0.001;
         return (
           overlapsAxis &&
-          isStrictlyInFront(roomDepth, roofFacadeDepth(geometry))
+          FloorPlanFacadeGeometry.isStrictlyInFront(
+            roomDepth,
+            roofFacadeDepth(geometry),
+            facadeEdge,
+          )
         );
       });
     };

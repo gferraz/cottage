@@ -361,6 +361,34 @@ for (const facadeEdge of ["min", "max"]) {
 }
 
 for (const facadeEdge of ["min", "max"]) {
+  test(`facade depth comparisons preserve the 0.01 m tolerance at ${facadeEdge}`, () => {
+    const frontDepth = facadeEdge === "min" ? 2.995 : 3.005;
+    const clearlyFrontDepth = facadeEdge === "min" ? 2.97 : 3.03;
+    const behindDepth = facadeEdge === "min" ? 3.02 : 2.98;
+    assert.equal(
+      FloorPlanFacadeGeometry.isAtOrInFront(frontDepth, 3, facadeEdge),
+      true,
+    );
+    assert.equal(
+      FloorPlanFacadeGeometry.isStrictlyInFront(frontDepth, 3, facadeEdge),
+      false,
+    );
+    assert.equal(
+      FloorPlanFacadeGeometry.isStrictlyInFront(
+        clearlyFrontDepth,
+        3,
+        facadeEdge,
+      ),
+      true,
+    );
+    assert.equal(
+      FloorPlanFacadeGeometry.isAtOrInFront(behindDepth, 3, facadeEdge),
+      false,
+    );
+  });
+}
+
+for (const facadeEdge of ["min", "max"]) {
   test(`facade room projection respects depth, walls, and bay defaults at ${facadeEdge}`, () => {
     const isMin = facadeEdge === "min";
     const near = isMin ? 0 : 10;
@@ -426,16 +454,13 @@ for (const facadeEdge of ["min", "max"]) {
     const surfaceRooms = [covered, occluder, partial, above].map((room) => ({
       room,
     }));
-    const depthSign = facadeEdge === "min" ? 1 : -1;
-    const isStrictlyInFront = (candidate, reference) =>
-      depthSign * (candidate - reference) < -0.01;
     assert.deepEqual(
       [...
         FloorPlanFacadeGeometry.coveredRoomIds(
           surfaceRooms,
           (room) => room.span,
           (room) => room.depth,
-          isStrictlyInFront,
+          facadeEdge,
         ),
       ],
       ["covered"],
