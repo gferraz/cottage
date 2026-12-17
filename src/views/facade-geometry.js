@@ -277,6 +277,38 @@ const FloorPlanFacadeGeometry = {
     });
   },
 
+  roofIsInFrontAtBase(
+    geometry,
+    rooms,
+    {
+      facadeWall,
+      facadeEdge,
+      roomFacadeSpan,
+      roomFacadeDepth,
+      roofFacadeSpan,
+      roofFacadeDepth,
+    },
+  ) {
+    if (!geometry) return false;
+    const [roofStart, roofEnd] = roofFacadeSpan(geometry);
+    const roofDepth = roofFacadeDepth(geometry);
+    return rooms.some((room) => {
+      const wallState = room.wallState?.(facadeWall) ?? "solid";
+      if (wallState !== "solid" && wallState !== "virtual") return false;
+      const [roomStart, roomEnd] = roomFacadeSpan(room);
+      const overlapsAxis =
+        Math.min(roofEnd, roomEnd) - Math.max(roofStart, roomStart) > 0.001;
+      return (
+        overlapsAxis &&
+        this.isAtOrInFront(
+          roofDepth,
+          roomFacadeDepth(room),
+          facadeEdge,
+        )
+      );
+    });
+  },
+
   includesWall(wall, facadeWall) {
     return (
       Boolean(wall.bayFace) ||

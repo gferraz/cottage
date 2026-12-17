@@ -389,6 +389,40 @@ for (const facadeEdge of ["min", "max"]) {
 }
 
 for (const facadeEdge of ["min", "max"]) {
+  test(`roof base visibility requires a projected solid wall at ${facadeEdge}`, () => {
+    const roomDepth = facadeEdge === "min" ? 2 : 8;
+    const roofDepth = facadeEdge === "min" ? 1 : 9;
+    const room = {
+      span: [1, 5],
+      depth: roomDepth,
+      wallState: () => "solid",
+    };
+    const roof = { span: [2, 4], depth: roofDepth };
+    const options = {
+      facadeWall: "front",
+      facadeEdge,
+      roomFacadeSpan: (entry) => entry.span,
+      roomFacadeDepth: (entry) => entry.depth,
+      roofFacadeSpan: (entry) => entry.span,
+      roofFacadeDepth: (entry) => entry.depth,
+    };
+    const isVisible = (entry, rooms = [room]) =>
+      FloorPlanFacadeGeometry.roofIsInFrontAtBase(entry, rooms, options);
+    assert.equal(isVisible(roof), true);
+    assert.equal(isVisible({ ...roof, span: [5.1, 6] }), false);
+    assert.equal(
+      isVisible(roof, [{ ...room, wallState: () => "open" }]),
+      false,
+    );
+    assert.equal(
+      isVisible({ ...roof, depth: facadeEdge === "min" ? 3 : 7 }),
+      false,
+    );
+    assert.equal(isVisible(null), false);
+  });
+}
+
+for (const facadeEdge of ["min", "max"]) {
   test(`facade room projection respects depth, walls, and bay defaults at ${facadeEdge}`, () => {
     const isMin = facadeEdge === "min";
     const near = isMin ? 0 : 10;

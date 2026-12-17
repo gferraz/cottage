@@ -153,32 +153,15 @@ const FloorPlanFacadeElevation = {
         : 0;
       return depthDirection * (firstDepth - secondDepth);
     });
-    const roofIsInFrontAtBase = (geometry) => {
-      if (!geometry) return false;
-      const roofStart = side ? geometry.baseY0 : geometry.baseX0;
-      const roofEnd = side ? geometry.baseY1 : geometry.baseX1;
-      const roofDepth = roofFacadeDepth(geometry);
-      return rooms.some((room) => {
-        const wallState = room.wallState?.(facadeWall) ?? "solid";
-        if (wallState !== "solid" && wallState !== "virtual") return false;
-        const [roomStart, roomEnd] = roomFacadeSpan(room);
-        const overlapsAxis =
-          Math.min(roofEnd, roomEnd) - Math.max(roofStart, roomStart) > 0.001;
-        if (!overlapsAxis) return false;
-        const roomDepth = side
-          ? facadeEdge === "min"
-            ? room.x0()
-            : room.x1()
-          : facadeEdge === "min"
-            ? room.y0()
-            : room.y1();
-        return FloorPlanFacadeGeometry.isAtOrInFront(
-          roofDepth,
-          roomDepth,
-          facadeEdge,
-        );
+    const roofIsInFrontAtBase = (geometry) =>
+      FloorPlanFacadeGeometry.roofIsInFrontAtBase(geometry, rooms, {
+        facadeWall,
+        facadeEdge,
+        roomFacadeSpan,
+        roomFacadeDepth,
+        roofFacadeSpan,
+        roofFacadeDepth,
       });
-    };
     // Paint complete faces back to front, keeping outlines and labels with
     // their surface. Transparent theme colors need an opaque backing first.
     const facadeFaces = [];
