@@ -1866,7 +1866,6 @@ const FloorPlanFacadeElevation = {
       padding,
       scale,
       floorHeight,
-      facadeEdge,
       roomsCoveredByCloserRoom,
       definitionForRoom: (roomId) => plan.roomDefinitions.get(roomId),
       roofBehindRoom,
