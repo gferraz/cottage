@@ -410,15 +410,10 @@ test("legacy room-level bay roof migrates into the floor roof collection", () =>
   );
   assert.equal(plan.currentConfig.floors[0].roofs[0].base, "bay");
   const bay = plan.roomDefinitions.get("bay");
-  const geometry = plan.getRoomGeometry("bay").normalizedParts[0];
-  const highestWindow = Math.max(
-    ...FloorPlanBayWindow.openings(plan, bay)
-      .filter((opening) => opening.type === "window" && opening.baySide)
-      .map(
-        (opening) =>
-          FloorPlanBayWindow.windowVertical(plan, geometry, opening).z1,
-      ),
-  );
+  const { values: windowTops, errors } =
+    FloorPlanBayWindow.windowTopElevations(plan, bay);
+  assert.deepEqual(errors, []);
+  const highestWindow = Math.max(...windowTops);
   assert.ok(
     Math.abs(
       FloorPlanBayWindow.roofGeometry(plan, plan.allRoofs[0]).z0 -
@@ -499,26 +494,13 @@ test("invalid legacy bay windows report a floor error without aborting preparati
   );
 });
 
-test("legacy bay roof elevation rethrows unexpected window errors", () => {
+test("window top elevation helper returns unexpected calculation errors", () => {
   const room = { id: "bay", type: "bay-window" };
   const plan = {
     roomDefinitions: new Map([[room.id, room]]),
     invalidRoomIds: new Set(),
     getRoomGeometry: () => ({ normalizedParts: [{}] }),
   };
-  const config = FloorPlanBayWindow.normalizeRoofs({
-    floors: [
-      {
-        rooms: [
-          {
-            id: "bay",
-            type: "bay-window",
-            roof: true,
-          },
-        ],
-      },
-    ],
-  });
   const originalWindowVertical = FloorPlanBayWindow.windowVertical;
   const originalOpenings = FloorPlanBayWindow.openings;
   FloorPlanBayWindow.windowVertical = () => {
@@ -528,10 +510,11 @@ test("legacy bay roof elevation rethrows unexpected window errors", () => {
     FloorPlanBayWindow.openings = () => [
       { type: "window", baySide: "bay-front" },
     ];
-    assert.throws(
-      () => FloorPlanBayWindow.resolveLegacyRoofElevations(plan, config),
-      /unexpected geometry failure/,
-    );
+    const result = FloorPlanBayWindow.windowTopElevations(plan, room);
+    assert.deepEqual(result.values, []);
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0].opening.baySide, "bay-front");
+    assert.match(result.errors[0].message, /unexpected geometry failure/);
   } finally {
     FloorPlanBayWindow.windowVertical = originalWindowVertical;
     FloorPlanBayWindow.openings = originalOpenings;

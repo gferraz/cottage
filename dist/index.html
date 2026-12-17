@@ -23071,18 +23071,9 @@ const FloorPlanBayWindow = {
         delete roof[legacyRoofElevationKey];
         continue;
       }
-      const geometry = plan.getRoomGeometry(roomId).normalizedParts[0];
-      const windowTops = this.openings(plan, room)
-        .filter((opening) => opening.type === "window" && opening.baySide)
-        .flatMap((opening) => {
-          try {
-            return [this.windowVertical(plan, geometry, opening).z1];
-          } catch (error) {
-            if (!(error instanceof FloorPlanBayWindowOpeningError)) throw error;
-            // Opening validation records the detailed floor error later.
-            return [];
-          }
-        });
+      // Floor feature preparation reports invalid windows through its usual
+      // opening validation path, so this elevation pass consumes valid tops.
+      const { values: windowTops } = this.windowTopElevations(plan, room);
       if (!windowTops.length || !windowTops.every(Number.isFinite)) {
         delete roof[legacyRoofElevationKey];
         continue;
@@ -23412,6 +23403,29 @@ const FloorPlanBayWindow = {
       );
     }
     return { z0, h, z1: z0 + h };
+  },
+
+  windowTopElevations(plan, room) {
+    const values = [];
+    const errors = [];
+    let geometry;
+    let openings;
+    try {
+      geometry = plan.getRoomGeometry(room.id).normalizedParts[0];
+      openings = this.openings(plan, room).filter(
+        (opening) => opening.type === "window" && opening.baySide,
+      );
+    } catch (error) {
+      return { values, errors: [{ opening: room, message: error.message }] };
+    }
+    for (const opening of openings) {
+      try {
+        values.push(this.windowVertical(plan, geometry, opening).z1);
+      } catch (error) {
+        errors.push({ opening, message: error.message });
+      }
+    }
+    return { values, errors };
   },
 
   normalizeOpening(plan, opening) {
