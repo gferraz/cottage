@@ -38,23 +38,16 @@ const FloorPlanFacadeElevation = {
     const edge =
       facadeEdge === "min" ? Math.min(...edgeValues) : Math.max(...edgeValues);
     const facadeDepth = Number(facade.depth ?? (side ? Infinity : 3));
-    const projectedRooms = rooms.filter((room) => {
-      const near = side ? room.x0() : room.y0();
-      const far = side ? room.x1() : room.y1();
-      const withinDepth =
-        facadeEdge === "min"
-          ? near <= edge + facadeDepth
-          : far >= edge - facadeDepth;
-      const wallState = room.wallState?.(facadeWall);
-      return (
-        withinDepth ||
-        wallState === "solid" ||
-        wallState === "virtual" ||
-        (facade.depth === undefined &&
-          window.FloorPlanBayWindow?.isBay(
-            plan.roomDefinitions.get(room.dataset.id),
-          ))
-      );
+    const projectedRooms = FloorPlanFacadeGeometry.roomsWithinFacade(rooms, {
+      side,
+      facadeEdge,
+      edge,
+      depth: facadeDepth,
+      explicitDepth: facade.depth !== undefined,
+      facadeWall,
+      definitionForRoom: (roomId) => plan.roomDefinitions?.get(roomId),
+      isBay: (definition) =>
+        window.FloorPlanBayWindow?.isBay(definition) ?? false,
     });
     const surfaceRooms = FloorPlanFacadeGeometry.surfaceRooms(
       projectedRooms,

@@ -112,6 +112,36 @@ const FloorPlanFacadeGeometry = {
     });
   },
 
+  roomsWithinFacade(
+    rooms,
+    {
+      side,
+      facadeEdge,
+      edge,
+      depth,
+      explicitDepth,
+      facadeWall,
+      definitionForRoom,
+      isBay,
+    },
+  ) {
+    return rooms.filter((room) => {
+      const near = side ? room.x0() : room.y0();
+      const far = side ? room.x1() : room.y1();
+      const withinDepth =
+        facadeEdge === "min"
+          ? near <= edge + depth
+          : far >= edge - depth;
+      const wallState = room.wallState?.(facadeWall);
+      return (
+        withinDepth ||
+        wallState === "solid" ||
+        wallState === "virtual" ||
+        (!explicitDepth && isBay(definitionForRoom(room.dataset.id)))
+      );
+    });
+  },
+
   roofWithinDepth(
     geometry,
     { side, facadeEdge, edge, depth, explicitDepth, coversProjectedWall },

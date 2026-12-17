@@ -274,6 +274,54 @@ test("facade surface selection respects room walls and compound-part overrides",
 });
 
 for (const facadeEdge of ["min", "max"]) {
+  test(`facade room projection respects depth, walls, and bay defaults at ${facadeEdge}`, () => {
+    const isMin = facadeEdge === "min";
+    const near = isMin ? 0 : 10;
+    const far = isMin ? 10 : 0;
+    const makeRoom = (id, position, wallState) => ({
+      dataset: { id },
+      x0: () => position,
+      x1: () => position + 1,
+      y0: () => position,
+      y1: () => position + 1,
+      wallState: () => wallState,
+    });
+    const rooms = [
+      makeRoom("near", near, "open"),
+      makeRoom("far", far, "open"),
+      makeRoom("solid", far, "solid"),
+      makeRoom("virtual", far, "virtual"),
+      makeRoom("bay", far, "open"),
+    ];
+    const definitions = new Map(["bay"].map((id) => [id, { bay: true }]));
+    const isBay = (definition) => definition?.bay === true;
+    const options = {
+      side: false,
+      facadeEdge,
+      edge: near,
+      depth: 1,
+      explicitDepth: false,
+      facadeWall: "front",
+      definitionForRoom: (id) => definitions.get(id),
+      isBay,
+    };
+    assert.deepEqual(
+      FloorPlanFacadeGeometry.roomsWithinFacade(rooms, options).map(
+        (room) => room.dataset.id,
+      ),
+      ["near", "solid", "virtual", "bay"],
+    );
+    assert.deepEqual(
+      FloorPlanFacadeGeometry.roomsWithinFacade(rooms, {
+        ...options,
+        explicitDepth: true,
+      }).map((room) => room.dataset.id),
+      ["near", "solid", "virtual"],
+    );
+  });
+}
+
+for (const facadeEdge of ["min", "max"]) {
   test(`closer room coverage respects span, height, and ${facadeEdge} depth`, () => {
     const makeRoom = (id, span, depth, z0 = 0, z1 = 3) => ({
       dataset: { id },
