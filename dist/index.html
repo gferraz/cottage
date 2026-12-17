@@ -9754,6 +9754,37 @@ const FloorPlanFacadeGeometry = {
     });
   },
 
+  coveredRoomIds(
+    surfaceRooms,
+    roomFacadeSpan,
+    roomFacadeDepth,
+    isStrictlyInFront,
+  ) {
+    const coveredRoomIds = new Set();
+    surfaceRooms.forEach(({ room }) => {
+      const roomId = String(room.dataset.id || "");
+      const [roomStart, roomEnd] = roomFacadeSpan(room);
+      const roomDepth = roomFacadeDepth(room);
+      const roomZ0 = room.z0();
+      const roomZ1 = room.z1();
+      const isCovered = surfaceRooms.some(({ room: other }) => {
+        if (other === room) return false;
+        const [otherStart, otherEnd] = roomFacadeSpan(other);
+        const overlapsHeight =
+          Math.min(roomZ1, other.z1()) - Math.max(roomZ0, other.z0()) > 0.001;
+        const coversAxis =
+          otherStart <= roomStart + 0.01 && otherEnd >= roomEnd - 0.01;
+        return (
+          overlapsHeight &&
+          coversAxis &&
+          isStrictlyInFront(roomFacadeDepth(other), roomDepth)
+        );
+      });
+      if (isCovered) coveredRoomIds.add(roomId);
+    });
+    return coveredRoomIds;
+  },
+
   roofWithinDepth(
     geometry,
     { side, facadeEdge, edge, depth, explicitDepth, coversProjectedWall },
@@ -10070,26 +10101,13 @@ const FloorPlanFacadeElevation = {
       (first, second) =>
         roomDepthOrder.get(first.room) - roomDepthOrder.get(second.room),
     );
-    const roomsCoveredByCloserRoom = new Set();
-    surfaceRooms.forEach(({ room }) => {
-      const roomId = String(room.dataset.id || "");
-      const [roomStart, roomEnd] = roomFacadeSpan(room);
-      const roomDepth = roomFacadeDepth(room);
-      const roomZ0 = room.z0();
-      const roomZ1 = room.z1();
-      const isCovered = surfaceRooms.some(({ room: other }) => {
-        if (other === room) return false;
-        const [otherStart, otherEnd] = roomFacadeSpan(other);
-        const otherDepth = roomFacadeDepth(other);
-        const overlapsHeight =
-          Math.min(roomZ1, other.z1()) - Math.max(roomZ0, other.z0()) > 0.001;
-        const coversAxis =
-          otherStart <= roomStart + 0.01 && otherEnd >= roomEnd - 0.01;
-        const isCloser = isStrictlyInFront(otherDepth, roomDepth);
-        return overlapsHeight && coversAxis && isCloser;
-      });
-      if (isCovered) roomsCoveredByCloserRoom.add(roomId);
-    });
+    const roomsCoveredByCloserRoom =
+      FloorPlanFacadeGeometry.coveredRoomIds(
+        surfaceRooms,
+        roomFacadeSpan,
+        roomFacadeDepth,
+        isStrictlyInFront,
+      );
     const coordinates = projectedRooms.flatMap((room) =>
       side ? [room.y0(), room.y1()] : [room.x0(), room.x1()],
     );

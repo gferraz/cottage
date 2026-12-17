@@ -222,6 +222,39 @@ for (const edge of ["min", "max"]) {
 }
 
 for (const facadeEdge of ["min", "max"]) {
+  test(`closer room coverage respects span, height, and ${facadeEdge} depth`, () => {
+    const makeRoom = (id, span, depth, z0 = 0, z1 = 3) => ({
+      dataset: { id },
+      span,
+      depth,
+      z0: () => z0,
+      z1: () => z1,
+    });
+    const near = facadeEdge === "min" ? 0 : 10;
+    const far = facadeEdge === "min" ? 10 : 0;
+    const covered = makeRoom("covered", [2, 4], far, 0, 3);
+    const occluder = makeRoom("occluder", [1, 5], near, 1, 4);
+    const partial = makeRoom("partial", [3, 5], near, 0, 3);
+    const above = makeRoom("above", [1, 5], near, 3.1, 5);
+    const surfaceRooms = [covered, occluder, partial, above].map((room) => ({
+      room,
+    }));
+    const depthSign = facadeEdge === "min" ? 1 : -1;
+    const isStrictlyInFront = (candidate, reference) =>
+      depthSign * (candidate - reference) < -0.01;
+    assert.deepEqual(
+      [...
+        FloorPlanFacadeGeometry.coveredRoomIds(
+          surfaceRooms,
+          (room) => room.span,
+          (room) => room.depth,
+          isStrictlyInFront,
+        ),
+      ],
+      ["covered"],
+    );
+  });
+
   test(`roof facade reach includes projected walls at ${facadeEdge} depth`, () => {
     const geometry = {
       x0: 0,
