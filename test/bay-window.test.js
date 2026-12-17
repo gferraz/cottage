@@ -374,9 +374,9 @@ test("legacy room-level bay roof migrates into the floor roof collection", () =>
   assert.equal(plan.allRoofs[0].id, "bay-roof");
   assert.equal(plan.allRoofs[0].type, "bay-hipped");
   assert.ok(Number.isFinite(plan.allRoofs[0].z0));
-  assert.equal(plan.allRoofs[0].clearance, undefined);
+  assert.ok(Math.abs(plan.allRoofs[0].z0 - 2.3) < 1e-8);
   assert.equal(
-    plan.currentConfig.floors[0].roofs[0].__legacyBayRoofClearance,
+    plan.currentConfig.floors[0].roofs[0].__legacyBayRoofZ0FromWindows,
     undefined,
   );
   assert.equal(plan.currentConfig.floors[0].roofs[0].base, "bay");
@@ -406,7 +406,7 @@ test("legacy room-level bay roof migrates into the floor roof collection", () =>
   );
 });
 
-test("legacy bay roof clearance and pitch control migrated geometry", () => {
+test("legacy bay roof z0 and pitch control migrated geometry", () => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     catalog: FloorPlanCatalog,
   });
@@ -423,27 +423,17 @@ test("legacy bay roof clearance and pitch control migrated geometry", () => {
             type: "bay-window",
             pos: [0.8, 0],
             size: [2.4, 0.6],
-            roof: { clearance: 0.5, pitch: 40 },
+            roof: { z0: 2.6, pitch: 40 },
           },
         ],
       },
     ],
   });
   const roof = plan.allRoofs[0];
-  const bay = plan.roomDefinitions.get("bay");
-  const geometry = plan.getRoomGeometry("bay").normalizedParts[0];
-  const highestWindow = Math.max(
-    ...FloorPlanBayWindow.openings(plan, bay)
-      .filter((opening) => opening.type === "window" && opening.baySide)
-      .map(
-        (opening) =>
-          FloorPlanBayWindow.windowVertical(plan, geometry, opening).z1,
-      ),
-  );
   const result = FloorPlanBayWindow.roofGeometry(plan, roof);
-  assert.equal(roof.clearance, undefined);
+  assert.equal(roof.z0, 2.6);
   assert.equal(roof.pitch, 40);
-  assert.ok(Math.abs(result.z0 - (highestWindow + 0.5)) < 1e-8);
+  assert.ok(Math.abs(result.z0 - 2.6) < 1e-8);
   assert.equal(roof.z0, result.z0);
   assert.ok(result.peakZ > result.z0);
 });

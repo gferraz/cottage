@@ -1688,7 +1688,7 @@
                 "pitch": { "$ref": "#/definitions/coordinateValue" },
                 "eave": { "$ref": "#/definitions/coordinateValue" },
                 "thickness": { "$ref": "#/definitions/coordinateValue" },
-                "clearance": { "$ref": "#/definitions/coordinateValue" }
+                "z0": { "$ref": "#/definitions/coordinateValue" }
               },
               "additionalProperties": false
             }

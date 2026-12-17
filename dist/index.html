@@ -22876,7 +22876,7 @@ window.FloorPlanStairPath = FloorPlanStairPath;
 
 // Parametric bay rooms keep rectangular references and an exact convex footprint.
 const FloorPlanBayWindow = {
-  legacyRoofClearanceKey: "__legacyBayRoofClearance",
+  legacyRoofElevationKey: "__legacyBayRoofZ0FromWindows",
 
   isBay(room) {
     return room?.type === "bay-window";
@@ -22940,14 +22940,18 @@ const FloorPlanBayWindow = {
         const options =
           legacyRoof && typeof legacyRoof === "object" ? legacyRoof : {};
         const id = uniqueRoofId(`${room.id}-roof`);
-        const { clearance = 0.2, ...roofOptions } = options;
+        const roofOptions = Object.fromEntries(
+          ["z0", "pitch", "eave", "thickness"]
+            .filter((key) => Object.hasOwn(options, key))
+            .map((key) => [key, options[key]]),
+        );
         const migratedRoof = {
           id,
           type: "bay-hipped",
           base: room.id,
           ...roofOptions,
           ...(roofOptions.z0 === undefined
-            ? { [this.legacyRoofClearanceKey]: clearance }
+            ? { [this.legacyRoofElevationKey]: true }
             : {}),
         };
         existingRoofs.push(migratedRoof);
@@ -23021,8 +23025,7 @@ const FloorPlanBayWindow = {
       ...floors.flatMap((floor) => floor.roofs ?? []),
     ];
     for (const roof of definitions) {
-      const clearance = roof[this.legacyRoofClearanceKey];
-      if (clearance === undefined) continue;
+      if (roof[this.legacyRoofElevationKey] !== true) continue;
       const roomId = typeof roof.base === "string" ? roof.base : roof.base?.id;
       const room = plan.roomDefinitions.get(roomId);
       if (!this.isBay(room)) continue;
@@ -23030,26 +23033,20 @@ const FloorPlanBayWindow = {
       const windowTops = this.openings(plan, room)
         .filter((opening) => opening.type === "window" && opening.baySide)
         .map((opening) => this.windowVertical(plan, geometry, opening).z1);
-      const resolvedClearance = plan.resolve(clearance);
-      if (
-        !windowTops.length ||
-        !windowTops.every(Number.isFinite) ||
-        !Number.isFinite(resolvedClearance) ||
-        resolvedClearance < 0
-      ) {
+      if (!windowTops.length || !windowTops.every(Number.isFinite)) {
         plan.errors.push({
           category: "roof",
           id: roof.id,
           opening: roof,
           message:
-            "A cobertura legada da bay window precisa de janelas válidas e uma folga não negativa.",
+            "A cobertura legada da bay window precisa de janelas com cotas válidas.",
         });
-        delete roof[this.legacyRoofClearanceKey];
+        delete roof[this.legacyRoofElevationKey];
         continue;
       }
-      const z0 = Math.max(...windowTops) + resolvedClearance;
+      const z0 = Math.max(...windowTops) + 0.2;
       roof.z0 = z0;
-      delete roof[this.legacyRoofClearanceKey];
+      delete roof[this.legacyRoofElevationKey];
     }
   },
 
