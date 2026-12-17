@@ -525,6 +525,32 @@ test("facade roof top uses visible supported roofs and includes thickness", () =
   assert.equal(roofTop, 4.2);
 });
 
+for (const side of [false, true]) {
+  test(`facade roof drop follows the visible orientation for ${side ? "side" : "front"} views`, () => {
+    const visibleOrientation = side ? "transverse" : "longitudinal";
+    const hiddenOrientation = side ? "longitudinal" : "transverse";
+    const roofs = [
+      { id: "visible", type: "gable", orientation: visibleOrientation },
+      { id: "hidden", type: "shed", orientation: hiddenOrientation },
+      { id: "recessed", type: "bay-hipped", orientation: visibleOrientation },
+      { id: "unsupported", type: "flat", orientation: visibleOrientation },
+    ];
+    const geometries = new Map([
+      ["visible", { eave0: 2, eave1: 3, pitch: 30 }],
+      ["hidden", { eave0: 10, eave1: 10, pitch: 60 }],
+      ["recessed", { eave0: 8, eave1: 8, pitch: 45 }],
+      ["unsupported", { eave0: 20, eave1: 20, pitch: 60 }],
+    ]);
+    const drop = FloorPlanFacadeGeometry.visibleRoofElevationDrop(
+      roofs,
+      side,
+      (roof) => geometries.get(roof.id),
+      (geometry) => geometry?.eave0 !== 8,
+    );
+    assert.ok(Math.abs(drop - 3 * Math.tan(Math.PI / 6)) < 1e-12);
+  });
+}
+
 test("terrain facade profile maps section breaks and keeps the facade frame fixed", () => {
   const profile = FloorPlanFacadeGeometry.terrainProfile({
     side: false,

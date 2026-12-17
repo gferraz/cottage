@@ -259,6 +259,20 @@ const FloorPlanFacadeGeometry = {
     }, 0);
   },
 
+  visibleRoofElevationDrop(roofs, side, geometryForRoof, roofReachesFacade) {
+    return roofs.reduce((lowest, roof) => {
+      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return lowest;
+      const isVisible = roof.orientation === "longitudinal" ? !side : side;
+      const geometry = geometryForRoof(roof);
+      if (!isVisible || !roofReachesFacade(geometry)) return lowest;
+      return Math.max(
+        lowest,
+        Math.max(geometry.eave0, geometry.eave1) *
+          Math.tan((geometry.pitch * Math.PI) / 180),
+      );
+    }, 0);
+  },
+
   windowSymbolPoints(points, kind, direction, frame) {
     if (kind !== "opening" || direction !== "front" || frame !== "cartesian")
       return points;

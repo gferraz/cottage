@@ -214,17 +214,12 @@ const FloorPlanFacadeElevation = {
       roofReachesFacade,
       (thickness) => Number(plan.resolve(thickness)),
     );
-    const roofDrop = facadeRoofs.reduce((lowest, roof) => {
-      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return lowest;
-      const isVisible = roof.orientation === "longitudinal" ? !side : side;
-      const geometry = roofGeometry(roof);
-      if (!isVisible || !roofReachesFacade(geometry)) return lowest;
-      return Math.max(
-        lowest,
-        Math.max(geometry.eave0, geometry.eave1) *
-          Math.tan((geometry.pitch * Math.PI) / 180),
-      );
-    }, 0);
+    const roofDrop = FloorPlanFacadeGeometry.visibleRoofElevationDrop(
+      facadeRoofs,
+      side,
+      roofGeometry,
+      roofReachesFacade,
+    );
     const terrainElevationAt = (x, y) =>
       FloorPlanTerrainGeometry.elevationAt(
         plan.terrainReference,
