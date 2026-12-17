@@ -394,7 +394,6 @@ const FloorPlanFacadeElevation = {
     padding,
     scale,
     floorHeight,
-    facadeEdge,
     roomsCoveredByCloserRoom,
     definitionForRoom,
     roofBehindRoom,
@@ -1062,7 +1061,9 @@ const FloorPlanFacadeElevation = {
       face.group.setAttribute("mask", `url(#${maskId})`);
     });
     FloorPlanFacadeGeometry.depthOrderedFaces(facadeFaces, facadeEdge).forEach(
-      ({ group }) => svg.append(group),
+      ({ group }) => {
+        svg.append(group);
+      },
     );
   },
 
@@ -1218,12 +1219,6 @@ const FloorPlanFacadeElevation = {
         surfaceRooms,
         rooms,
       });
-    const roomDepthOrder = FloorPlanFacadeGeometry.orderRoomSurfaces(
-      projectedRooms,
-      surfaceRooms,
-      roomFacadeDepth,
-      facadeEdge,
-    );
     const roomsCoveredByCloserRoom =
       FloorPlanFacadeGeometry.coveredRoomIds(
         surfaceRooms,
@@ -1351,11 +1346,9 @@ const FloorPlanFacadeElevation = {
     const {
       rawMin,
       max,
-      width,
       configuredWidth,
       viewportWidth,
       frontAligned,
-      terrainFrontAligned,
       min,
     } = FloorPlanFacadeGeometry.viewportFrame({
       coordinates,
