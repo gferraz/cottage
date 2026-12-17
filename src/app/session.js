@@ -35,6 +35,7 @@ const FloorPlanSession = {
         FloorPlanVisibilityControls.itemFloorIds(plan),
       );
       const paths = new Set((plan.allPaths ?? []).map((path) => path.id));
+      const slabs = new Set((plan.allSlabs ?? []).map((slab) => slab.key));
       plan.hiddenRoofs = new Set(
         (state.hiddenRoofs ?? [...(plan.hiddenRoofs ?? [])]).filter((id) =>
           roofs.has(id),
@@ -56,6 +57,11 @@ const FloorPlanSession = {
         state.hiddenPaths === undefined
           ? new Set([...(plan.hiddenPaths ?? [])].filter((id) => paths.has(id)))
           : new Set(state.hiddenPaths.filter((id) => paths.has(id)));
+      plan.hiddenSlabs = new Set(
+        (state.hiddenSlabs ?? [...(plan.hiddenSlabs ?? [])]).filter((key) =>
+          slabs.has(key),
+        ),
+      );
       plan.collapsedVisibilityGroups = new Set(
         state.collapsedVisibilityGroups ?? [],
       );
@@ -78,6 +84,7 @@ const FloorPlanSession = {
         hiddenStairs: [...(plan.hiddenStairs ?? [])],
         hiddenItems: [...(plan.hiddenItemFloorIds ?? [])],
         hiddenPaths: [...(plan.hiddenPaths ?? [])],
+        hiddenSlabs: [...(plan.hiddenSlabs ?? [])],
         collapsedVisibilityGroups: [...(plan.collapsedVisibilityGroups ?? [])],
         collapsedProjectionDetails: [
           ...(plan.collapsedProjectionDetails ?? []),

@@ -159,6 +159,7 @@ const FloorPlanSlabs = {
       input.addEventListener("change", () => {
         if (input.checked) plan.hiddenSlabs.delete(slab.key);
         else plan.hiddenSlabs.add(slab.key);
+        FloorPlanSession.saveVisibility(plan);
         plan.renderFacade3D();
       });
       const text = document.createElement("span");

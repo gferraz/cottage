@@ -81,11 +81,13 @@ test("visibility selections are saved and restored per project", (t) => {
     allStairs: [{ id: "stairs" }],
     allItems: [{ floorId: "ground" }, { floorId: "upper" }],
     allPaths: [{ id: "walk" }, { id: "fence" }],
+    allSlabs: [{ key: "ground:slab" }, { key: "upper:slab" }],
     selectedFloorIds: new Set(["upper"]),
     hiddenRoofs: new Set(["main-roof"]),
     hiddenStairs: new Set(["stairs"]),
     hiddenItemFloorIds: new Set(["ground"]),
     hiddenPaths: new Set(["fence"]),
+    hiddenSlabs: new Set(["ground:slab"]),
     collapsedVisibilityGroups: new Set(["items", "roofs"]),
     showRoofs: false,
   };
@@ -95,6 +97,7 @@ test("visibility selections are saved and restored per project", (t) => {
   plan.hiddenStairs.clear();
   plan.hiddenItemFloorIds.clear();
   plan.hiddenPaths.clear();
+  plan.hiddenSlabs.clear();
   plan.collapsedVisibilityGroups.clear();
   plan.showRoofs = true;
 
@@ -104,6 +107,7 @@ test("visibility selections are saved and restored per project", (t) => {
   assert.deepEqual([...plan.hiddenStairs], ["stairs"]);
   assert.deepEqual([...plan.hiddenItemFloorIds], ["ground"]);
   assert.deepEqual([...plan.hiddenPaths], ["fence"]);
+  assert.deepEqual([...plan.hiddenSlabs], ["ground:slab"]);
   assert.deepEqual([...plan.collapsedVisibilityGroups], ["items", "roofs"]);
   assert.equal(plan.showRoofs, false);
 });
