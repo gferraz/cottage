@@ -273,10 +273,9 @@ const FloorPlanFacadeElevation = {
       roofRise,
       frontAligned,
       viewportOriginX,
+      theme,
     } = frame;
-    const dimensionStroke =
-      getComputedStyle(plan.root).getPropertyValue("--theme-label").trim() ||
-      "#263746";
+    const dimensionStroke = theme.label;
     const dimensionY =
       (floorHeight + padding + facadeDrop + dimensionGap) * scale;
     const dimensionX0 = (facadeMin - min + padding) * scale;
@@ -340,12 +339,7 @@ const FloorPlanFacadeElevation = {
         );
         terrainLine.setAttribute("y1", `${terrainDimensionY}`);
         terrainLine.setAttribute("y2", `${terrainDimensionY}`);
-        terrainLine.setAttribute(
-          "stroke",
-          getComputedStyle(plan.root)
-            .getPropertyValue("--theme-terrain-boundary")
-            .trim() || "#55724d",
-        );
+        terrainLine.setAttribute("stroke", theme.terrainBoundary);
         terrainLine.setAttribute("stroke-width", "1.5");
         svg.append(terrainLine);
       }
@@ -546,6 +540,7 @@ const FloorPlanFacadeElevation = {
       appendWallOutline,
       addFace,
       facadeFaces,
+      theme,
     } = frame;
     const projectedIndependentWalls = [];
     // An open near side can expose the opposite wall, as in the garage.
@@ -627,9 +622,7 @@ const FloorPlanFacadeElevation = {
       face.dataset.wallId = wall.id;
       face.style.fill = wall.color
         ? plan.themeFillColor(wall.color)
-        : getComputedStyle(plan.root)
-            .getPropertyValue("--theme-wall-fill")
-            .trim() || "#f7f7f4";
+        : theme.wallFill;
       face.style.stroke = "none";
       svg.append(face);
       const outline = appendWallOutline(
@@ -1094,6 +1087,7 @@ const FloorPlanFacadeElevation = {
       scale,
       terrainPoints,
       min,
+      theme,
     } = frame;
     if (!plan.terrainReference) return;
     if (["front", "rear", "left", "right"].includes(direction)) {
@@ -1124,12 +1118,7 @@ const FloorPlanFacadeElevation = {
         .join(" "),
     );
     profileLine.setAttribute("fill", "none");
-    profileLine.setAttribute(
-      "stroke",
-      getComputedStyle(plan.root)
-        .getPropertyValue("--theme-terrain-boundary")
-        .trim() || "#55724d",
-    );
+    profileLine.setAttribute("stroke", theme.terrainBoundary);
     profileLine.setAttribute("stroke-width", "2");
     if (side) {
       profileLine.setAttribute("stroke-dasharray", "1 5");
@@ -1174,6 +1163,21 @@ const FloorPlanFacadeElevation = {
   render(plan, facade, index, context) {
     const { svgNamespace, scale, stairs, rooms, floorHeight, roofSurfaces } =
       context;
+    const rootStyle = getComputedStyle(plan.root);
+    const styleValue = (property, fallback) =>
+      rootStyle.getPropertyValue(property).trim() || fallback;
+    const theme = {
+      label: styleValue("--theme-label", "#263746"),
+      wallFill: styleValue("--theme-wall-fill", "#f7f7f4"),
+      terrainBoundary: styleValue("--theme-terrain-boundary", "#55724d"),
+      grid: styleValue("--theme-grid", "rgba(0, 0, 0, 0.08)"),
+      buildingOffsetX:
+        Number.parseFloat(rootStyle.getPropertyValue("--building-offset-x")) ||
+        0,
+      buildingOffsetY:
+        Number.parseFloat(rootStyle.getPropertyValue("--building-offset-y")) ||
+        0,
+    };
 
     const direction = facade.direction || "front";
     const side = ["left", "right"].includes(direction);
@@ -1247,7 +1251,7 @@ const FloorPlanFacadeElevation = {
     if (coordinates.length === 0) return;
     const facadeMin = Math.min(...coordinates);
     const facadeMax = Math.max(...coordinates);
-    const roofGeometry = (roof) => {
+    const calculateRoofGeometry = (roof) => {
       if (roof.type === "bay-hipped") {
         try {
           return FloorPlanBayWindow.roofGeometry(plan, roof);
@@ -1284,6 +1288,13 @@ const FloorPlanFacadeElevation = {
         baseZ1,
       };
     };
+    const roofGeometryCache = new Map();
+    const roofGeometry = (roof) => {
+      if (!roofGeometryCache.has(roof)) {
+        roofGeometryCache.set(roof, calculateRoofGeometry(roof));
+      }
+      return roofGeometryCache.get(roof);
+    };
     const roofs = plan.allRoofs ?? [];
     const facadeRoofs = FloorPlanFacadeGeometry.orderRoofsByDepth(
       roofs,
@@ -1308,10 +1319,7 @@ const FloorPlanFacadeElevation = {
       if (opaque && elements[0]) {
         const backing = elements[0].cloneNode(false);
         backing.removeAttribute("class");
-        backing.style.fill =
-          getComputedStyle(plan.root)
-            .getPropertyValue("--theme-wall-fill")
-            .trim() || "#f7f7f4";
+        backing.style.fill = theme.wallFill;
         backing.style.fillOpacity = "1";
         backing.style.stroke = "none";
         group.append(backing);
@@ -1339,10 +1347,7 @@ const FloorPlanFacadeElevation = {
         : [geometry.x0, geometry.x1];
       coordinates.push(...span);
     });
-    const buildingOffsetY =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--building-offset-y"),
-      ) || 0;
+    const buildingOffsetY = theme.buildingOffsetY;
     const terrainBounds = side ? plan.terrainReference?.bounds : null;
     const terrainStart = terrainBounds
       ? terrainBounds.y0 - buildingOffsetY
@@ -1352,10 +1357,7 @@ const FloorPlanFacadeElevation = {
       : facadeMax;
     const padding = 0.5;
     const viewportOriginX = Number(plan.viewport?.origin?.[0] ?? 0);
-    const buildingOffsetX =
-      Number.parseFloat(
-        getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
-      ) || 0;
+    const buildingOffsetX = theme.buildingOffsetX;
     const { rawMin, max, configuredWidth, viewportWidth, frontAligned, min } =
       FloorPlanFacadeGeometry.viewportFrame({
         coordinates,
@@ -1437,11 +1439,7 @@ const FloorPlanFacadeElevation = {
     pattern.setAttribute("patternUnits", "userSpaceOnUse");
     const gridPath = document.createElementNS(svgNamespace, "path");
     gridPath.setAttribute("d", `M ${scale / 2} 0 L 0 0 0 ${scale / 2}`);
-    gridPath.setAttribute(
-      "stroke",
-      getComputedStyle(plan.root).getPropertyValue("--theme-grid").trim() ||
-        "rgba(0, 0, 0, 0.08)",
-    );
+    gridPath.setAttribute("stroke", theme.grid);
     gridPath.setAttribute("stroke-width", "1");
     gridPath.setAttribute("fill", "none");
     pattern.append(gridPath);
@@ -1456,11 +1454,7 @@ const FloorPlanFacadeElevation = {
     dimensionMarker.setAttribute("markerUnits", "userSpaceOnUse");
     const dimensionArrow = document.createElementNS(svgNamespace, "path");
     dimensionArrow.setAttribute("d", "M 0 0 L 6 3 L 0 6 z");
-    dimensionArrow.setAttribute(
-      "fill",
-      getComputedStyle(plan.root).getPropertyValue("--theme-label").trim() ||
-        "#263746",
-    );
+    dimensionArrow.setAttribute("fill", theme.label);
     dimensionMarker.append(dimensionArrow);
     defs.append(dimensionMarker);
     svg.append(defs);
@@ -1477,6 +1471,7 @@ const FloorPlanFacadeElevation = {
       plan,
       svg,
       svgNamespace,
+      theme,
       side,
       facadeEdge,
       min,

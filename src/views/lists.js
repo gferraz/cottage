@@ -263,22 +263,21 @@ const FloorPlanLists = {
       : "—";
 
     const typeLabel = (type) => FloorPlanModel.roomTypeLabel(type);
-    const counts = FloorPlanModel.roomTypeCounts(floors, plan.roomDefinitions);
+    const counts = FloorPlanModel.sortedRoomTypeCounts(
+      floors,
+      plan.roomDefinitions,
+    );
     const roomTypes = document.querySelector("#project-room-types");
     roomTypes?.replaceChildren();
-    [...counts.entries()]
-      .sort((first, second) =>
-        typeLabel(first[0]).localeCompare(typeLabel(second[0]), "pt-BR"),
-      )
-      .forEach(([type, count]) => {
-        const item = document.createElement("li");
-        const label = document.createElement("span");
-        label.textContent = typeLabel(type);
-        const value = document.createElement("strong");
-        value.textContent = String(count).padStart(2, "0");
-        item.append(label, value);
-        roomTypes?.append(item);
-      });
+    counts.forEach(([type, count]) => {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = typeLabel(type);
+      const value = document.createElement("strong");
+      value.textContent = String(count).padStart(2, "0");
+      item.append(label, value);
+      roomTypes?.append(item);
+    });
   },
 
   updateStairList(plan, target, floor = null) {

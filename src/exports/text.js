@@ -71,21 +71,17 @@ const FloorPlanTextExport = {
   },
 
   appendRoomTypeCounts(plan, lines, floors) {
-    const counts = FloorPlanModel.roomTypeCounts(floors, plan.roomDefinitions);
+    const counts = FloorPlanModel.sortedRoomTypeCounts(
+      floors,
+      plan.roomDefinitions,
+    );
     if (!counts.size) return;
     lines.push("", "### Programa de cômodos", "");
-    [...counts.entries()]
-      .sort((a, b) =>
-        FloorPlanModel.roomTypeLabel(a[0]).localeCompare(
-          FloorPlanModel.roomTypeLabel(b[0]),
-          "pt-BR",
-        ),
-      )
-      .forEach(([type, count]) => {
-        lines.push(
-          `- ${plan.markdownText(FloorPlanModel.roomTypeLabel(type))}: ${String(count).padStart(2, "0")}`,
-        );
-      });
+    counts.forEach(([type, count]) => {
+      lines.push(
+        `- ${plan.markdownText(FloorPlanModel.roomTypeLabel(type))}: ${String(count).padStart(2, "0")}`,
+      );
+    });
   },
 
   markdownText(_plan, value) {

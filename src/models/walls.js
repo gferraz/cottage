@@ -875,11 +875,8 @@ const FloorPlanWalls = {
       });
   },
 
-  normalizeRoomWallDefinitions(
-    plan,
-    config,
-    { floors, roomFloors, thickness, roofLimits },
-  ) {
+  normalizeRoomWallDefinitions(context) {
+    const { plan, config, floors, roomFloors, thickness, roofLimits } = context;
     const roomVolumes = [];
     const signatures = new Map();
     const wallSources = [];
@@ -1120,7 +1117,8 @@ const FloorPlanWalls = {
     return roomVolumes;
   },
 
-  buildRoomWallSolids(plan, roomVolumes, roofLimits, overheadRoofs) {
+  buildRoomWallSolids(context) {
+    const { plan, roomVolumes, roofLimits, overheadRoofs } = context;
     const epsilon = 1e-9;
     plan.walls.forEach((wall) => {
       const [x0, y0, z0] = wall.pos;
@@ -1207,15 +1205,16 @@ const FloorPlanWalls = {
     });
   },
 
-  normalizeIndependentWalls(
-    plan,
-    config,
-    floors,
-    roomFloors,
-    roomVolumes,
-    roofLimits,
-    overheadRoofs,
-  ) {
+  normalizeIndependentWalls(context) {
+    const {
+      plan,
+      config,
+      floors,
+      roomFloors,
+      roomVolumes,
+      roofLimits,
+      overheadRoofs,
+    } = context;
     const groundLevel = Number(floors[0]?.z0 ?? 0);
     const terrainElevations = [
       ...Object.values(config.terrain?.corners ?? {}),
@@ -1565,24 +1564,18 @@ const FloorPlanWalls = {
       return;
     }
 
-    const roofLimits = this.roofLimits(plan, config);
-    const overheadRoofs = this.roofLimits(plan, config, true);
-    const roomVolumes = this.normalizeRoomWallDefinitions(plan, config, {
-      floors,
-      roomFloors,
-      thickness,
-      roofLimits,
-    });
-    this.buildRoomWallSolids(plan, roomVolumes, roofLimits, overheadRoofs);
-    this.normalizeIndependentWalls(
+    const context = {
       plan,
       config,
       floors,
       roomFloors,
-      roomVolumes,
-      roofLimits,
-      overheadRoofs,
-    );
+      thickness,
+      roofLimits: this.roofLimits(plan, config),
+      overheadRoofs: this.roofLimits(plan, config, true),
+    };
+    context.roomVolumes = this.normalizeRoomWallDefinitions(context);
+    this.buildRoomWallSolids(context);
+    this.normalizeIndependentWalls(context);
 
     plan.wallRenderParts = [
       ...plan.walls.values(),

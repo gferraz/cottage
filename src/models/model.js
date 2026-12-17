@@ -42,6 +42,16 @@ const FloorPlanModel = {
     return counts;
   },
 
+  sortedRoomTypeCounts(floors, roomDefinitions) {
+    return [...this.roomTypeCounts(floors, roomDefinitions).entries()].sort(
+      (first, second) =>
+        this.roomTypeLabel(first[0]).localeCompare(
+          this.roomTypeLabel(second[0]),
+          "pt-BR",
+        ),
+    );
+  },
+
   collectOpeningDeprecations(config, value, path, context, emit) {
     const floorIds = new Set((config.floors ?? []).map((floor) => floor.id));
     if (["", "floors", "rooms", "roofs"].includes(context)) {
