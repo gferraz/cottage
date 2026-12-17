@@ -488,6 +488,41 @@ test("invalid legacy bay windows report a floor error without aborting preparati
   );
 });
 
+test("legacy bay roof elevation rethrows unexpected window errors", () => {
+  const room = { id: "bay", type: "bay-window" };
+  const plan = {
+    roomDefinitions: new Map([[room.id, room]]),
+    invalidRoomIds: new Set(),
+    getRoomGeometry: () => ({ normalizedParts: [{}] }),
+  };
+  const config = {
+    roofs: [
+      {
+        id: "bay-roof",
+        base: "bay",
+        [FloorPlanBayWindow.legacyRoofElevationKey]: true,
+      },
+    ],
+  };
+  const originalWindowVertical = FloorPlanBayWindow.windowVertical;
+  const originalOpenings = FloorPlanBayWindow.openings;
+  FloorPlanBayWindow.windowVertical = () => {
+    throw new TypeError("unexpected geometry failure");
+  };
+  try {
+    FloorPlanBayWindow.openings = () => [
+      { type: "window", baySide: "bay-front" },
+    ];
+    assert.throws(
+      () => FloorPlanBayWindow.resolveLegacyRoofElevations(plan, config),
+      /unexpected geometry failure/,
+    );
+  } finally {
+    FloorPlanBayWindow.windowVertical = originalWindowVertical;
+    FloorPlanBayWindow.openings = originalOpenings;
+  }
+});
+
 test("room-level bay roof clearance is rejected with a z0 diagnostic", () => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     catalog: FloorPlanCatalog,

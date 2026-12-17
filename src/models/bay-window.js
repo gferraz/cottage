@@ -1,4 +1,6 @@
 // Parametric bay rooms keep rectangular references and an exact convex footprint.
+class FloorPlanBayWindowOpeningError extends Error {}
+
 const FloorPlanBayWindow = {
   legacyRoofElevationKey: "__legacyBayRoofZ0FromWindows",
 
@@ -168,7 +170,8 @@ const FloorPlanBayWindow = {
         .flatMap((opening) => {
           try {
             return [this.windowVertical(plan, geometry, opening).z1];
-          } catch {
+          } catch (error) {
+            if (!(error instanceof FloorPlanBayWindowOpeningError)) throw error;
             // Opening validation records the detailed floor error later.
             return [];
           }
@@ -497,7 +500,7 @@ const FloorPlanBayWindow = {
           : geometry.z0 + plan.resolve(defaults.z0 ?? 0.9);
     const h = plan.resolve(opening.h ?? defaults.h ?? 1.2);
     if (![z0, h].every(Number.isFinite) || h <= 0 || z0 < geometry.z0) {
-      throw new Error(
+      throw new FloorPlanBayWindowOpeningError(
         `Abertura ${opening.id}: altura e peitoril inválidos para o bay window.`,
       );
     }

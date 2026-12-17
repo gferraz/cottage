@@ -773,6 +773,6 @@ Declare a cobertura explicitamente em `roofs`, usando `type: "bay-hipped"` e `ba
 }
 ```
 
-A cobertura não é gerada automaticamente pelo cômodo. `z0` define a cota de referência; sem esse campo, ela parte da cota superior do pavimento. Arquivos legados com `roof` no cômodo continuam aceitos e migram para `roofs`; a cobertura usa o `z0` informado ou, quando ausente, fica 20 cm acima da janela mais alta. A quarta borda permanece encostada à casa, sem beiral; as águas sobem para esse encontro. O beiral prolonga a mesma inclinação para fora, ficando mais baixo. A configuração do telhado principal permanece independente.
+A cobertura não é gerada automaticamente pelo cômodo. `z0` define a cota de referência; sem esse campo, ela parte da cota superior do pavimento. `clearance` não é aceito em coberturas `bay-hipped`; remova esse campo e use `z0` para definir a cota. Arquivos legados com `roof` no cômodo continuam aceitos e migram para `roofs`; a cobertura usa o `z0` informado ou, quando ausente, fica 20 cm acima da janela mais alta. A quarta borda permanece encostada à casa, sem beiral; as águas sobem para esse encontro. O beiral prolonga a mesma inclinação para fora, ficando mais baixo. A configuração do telhado principal permanece independente.
 
 O telhado aparece no controle **Telhados**, nas vistas e nos quadros/exportações. Inclinação deve ser maior que 0° e menor que 90°; beiral e espessura devem ser não negativos.
