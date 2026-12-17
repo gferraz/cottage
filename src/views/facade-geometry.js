@@ -52,6 +52,36 @@ const FloorPlanFacadeGeometry = {
     ];
   },
 
+  roomDepthCoordinate(room, side, facadeEdge) {
+    return side
+      ? facadeEdge === "min"
+        ? room.x0()
+        : room.x1()
+      : facadeEdge === "min"
+        ? room.y0()
+        : room.y1();
+  },
+
+  roomSpanCoordinates(room, side) {
+    return side ? [room.y0(), room.y1()] : [room.x0(), room.x1()];
+  },
+
+  roofBaseDepthCoordinate(geometry, side, facadeEdge) {
+    return side
+      ? facadeEdge === "min"
+        ? geometry.baseX0
+        : geometry.baseX1
+      : facadeEdge === "min"
+        ? geometry.baseY0
+        : geometry.baseY1;
+  },
+
+  roofBaseSpanCoordinates(geometry, side) {
+    return side
+      ? [geometry.baseY0, geometry.baseY1]
+      : [geometry.baseX0, geometry.baseX1];
+  },
+
   orderRoomSurfaces(projectedRooms, surfaceRooms, roomFacadeDepth, facadeEdge) {
     const depthDirection = facadeEdge === "min" ? 1 : -1;
     projectedRooms.sort(

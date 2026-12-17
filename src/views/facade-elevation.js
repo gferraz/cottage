@@ -40,27 +40,17 @@ const FloorPlanFacadeElevation = {
       (walls) => plan.normalizeWalls(walls),
     );
     const roomFacadeDepth = (room) =>
-      side
-        ? facadeEdge === "min"
-          ? room.x0()
-          : room.x1()
-        : facadeEdge === "min"
-          ? room.y0()
-          : room.y1();
+      FloorPlanFacadeGeometry.roomDepthCoordinate(room, side, facadeEdge);
     const roomFacadeSpan = (room) =>
-      side ? [room.y0(), room.y1()] : [room.x0(), room.x1()];
+      FloorPlanFacadeGeometry.roomSpanCoordinates(room, side);
     const roofFacadeDepth = (geometry) =>
-      side
-        ? facadeEdge === "min"
-          ? geometry.baseX0
-          : geometry.baseX1
-        : facadeEdge === "min"
-          ? geometry.baseY0
-          : geometry.baseY1;
+      FloorPlanFacadeGeometry.roofBaseDepthCoordinate(
+        geometry,
+        side,
+        facadeEdge,
+      );
     const roofFacadeSpan = (geometry) =>
-      side
-        ? [geometry.baseY0, geometry.baseY1]
-        : [geometry.baseX0, geometry.baseX1];
+      FloorPlanFacadeGeometry.roofBaseSpanCoordinates(geometry, side);
     const roofReachesFacade = (geometry) =>
       FloorPlanFacadeGeometry.roofReachesFacade(geometry, {
         side,

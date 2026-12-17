@@ -446,6 +446,63 @@ for (const side of [false, true]) {
   }
 }
 
+for (const side of [false, true]) {
+  for (const facadeEdge of ["min", "max"]) {
+    test(`facade coordinate mapping uses ${side ? "X" : "Y"} depth at ${facadeEdge}`, () => {
+      const room = {
+        x0: () => 1,
+        x1: () => 4,
+        y0: () => 2,
+        y1: () => 8,
+      };
+      const geometry = {
+        baseX0: 10,
+        baseX1: 14,
+        baseY0: 20,
+        baseY1: 28,
+      };
+      const expectedDepth = side
+        ? facadeEdge === "min"
+          ? 1
+          : 4
+        : facadeEdge === "min"
+          ? 2
+          : 8;
+      const expectedRoofDepth = side
+        ? facadeEdge === "min"
+          ? 10
+          : 14
+        : facadeEdge === "min"
+          ? 20
+          : 28;
+      assert.equal(
+        FloorPlanFacadeGeometry.roomDepthCoordinate(
+          room,
+          side,
+          facadeEdge,
+        ),
+        expectedDepth,
+      );
+      assert.deepEqual(
+        FloorPlanFacadeGeometry.roomSpanCoordinates(room, side),
+        side ? [2, 8] : [1, 4],
+      );
+      assert.equal(
+        FloorPlanFacadeGeometry.roofBaseDepthCoordinate(
+          geometry,
+          side,
+          facadeEdge,
+        ),
+        expectedRoofDepth,
+      );
+      assert.deepEqual(
+        FloorPlanFacadeGeometry.roofBaseSpanCoordinates(geometry, side),
+        side ? [20, 28] : [10, 14],
+      );
+    });
+  }
+}
+
 for (const facadeEdge of ["min", "max"]) {
   test(`facade room projection respects depth, walls, and bay defaults at ${facadeEdge}`, () => {
     const isMin = facadeEdge === "min";
