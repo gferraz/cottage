@@ -509,23 +509,17 @@ const FloorPlanExport = {
       });
     };
 
-    const exportContext = {
+    FloorPlanExport.appendFloorEntities({
       plan,
-      config,
       floors,
       line,
       text,
-      arc,
       addWall,
       features,
-      wallSegments,
-    };
-    FloorPlanExport.appendFloorEntities(exportContext);
-
-    FloorPlanExport.appendRoofEntities(exportContext);
-
-    FloorPlanExport.appendWallEntities(exportContext);
-    FloorPlanExport.appendOpeningEntities(exportContext);
+    });
+    FloorPlanExport.appendRoofEntities({ plan, config, floors, line, text });
+    FloorPlanExport.appendWallEntities({ wallSegments, features, line });
+    FloorPlanExport.appendOpeningEntities({ features, line, arc });
 
     add(0, "ENDSEC", 0, "EOF");
     return `${lines.join("\n")}\n`;

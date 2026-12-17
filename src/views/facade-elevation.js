@@ -1467,6 +1467,95 @@ const FloorPlanFacadeElevation = {
     grid.classList.add("facade-grid");
     svg.append(grid);
 
+    const appendWallOutline = (polygons, className, id, wallColor) => {
+      const edges = FloorPlanWallGeometry.elevationOutline(polygons);
+      const outline = document.createElementNS(svgNamespace, "path");
+      outline.setAttribute(
+        "d",
+        edges
+          .map(
+            ([coordinate, z], i) =>
+              `${i % 2 ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
+          )
+          .join(" "),
+      );
+      outline.classList.add(className);
+      outline.dataset.id = id || "";
+      outline.style.fill = "none";
+      const baseColor = wallColor || "var(--theme-wall-fill)";
+      outline.style.stroke = `color-mix(in srgb, ${baseColor} 90%, #000 10%)`;
+      outline.style.strokeWidth = "0.8";
+      svg.append(outline);
+      return outline;
+    };
+
+    const roomSection = (
+      room,
+      geometry,
+      compoundPart,
+      start,
+      end,
+      base,
+      top,
+    ) => {
+      const roomId = String(room.dataset.id || "");
+      const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
+        candidate.sourceSides?.some(
+          (source) =>
+            source.roomId === roomId &&
+            source.side === facadeWall &&
+            (compoundPart ? source.partId === geometry.id : !source.partId),
+        ),
+      );
+      const polygons = wall?.solids
+        ? FloorPlanWallGeometry.projectWallSolids(wall.solids, side)
+        : [
+            [
+              [start, base],
+              [end, base],
+              [end, top],
+              [start, top],
+            ],
+          ];
+      const path = polygons
+        .map(
+          (polygon) =>
+            `${polygon
+              .map(
+                ([coordinate, z], i) =>
+                  `${i ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
+              )
+              .join(" ")} Z`,
+        )
+        .join(" ");
+      return {
+        path,
+        polygons,
+        wallColor: wall?.color ? plan.themeFillColor(wall.color) : undefined,
+      };
+    };
+
+    const roofBehindRoom = (room) => {
+      const [roomStart, roomEnd] = roomFacadeSpan(room);
+      const roomDepth = roomFacadeDepth(room);
+      return facadeRoofs.some((roof) => {
+        if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return false;
+        const geometry = roofGeometry(roof);
+        if (!geometry || !roofReachesFacade(geometry)) return false;
+        const [roofStart, roofEnd] = roofFacadeSpan(geometry);
+        const overlapsAxis =
+          Math.min(roomEnd, roofEnd) - Math.max(roomStart, roofStart) > 0.001;
+        return (
+          overlapsAxis &&
+          FloorPlanFacadeGeometry.isStrictlyInFront(
+            roomDepth,
+            roofFacadeDepth(geometry),
+            facadeEdge,
+          )
+        );
+      });
+    };
+
     const frame = {
       plan,
       svg,
@@ -1507,6 +1596,9 @@ const FloorPlanFacadeElevation = {
       roomsCoveredByCloserRoom,
       definitionForRoom: (roomId) => plan.roomDefinitions.get(roomId),
       roomFacadeDepth,
+      appendWallOutline,
+      roomSection,
+      roofBehindRoom,
     };
     this.renderDimensions(frame);
     this.renderRoofs(facadeRoofs, frame);
@@ -1763,98 +1855,6 @@ const FloorPlanFacadeElevation = {
         group.dataset.id = path.id;
         addFace(pathDepth, [group]);
       });
-
-    const appendWallOutline = (polygons, className, id, wallColor) => {
-      const edges = FloorPlanWallGeometry.elevationOutline(polygons);
-      const outline = document.createElementNS(svgNamespace, "path");
-      outline.setAttribute(
-        "d",
-        edges
-          .map(
-            ([coordinate, z], i) =>
-              `${i % 2 ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
-          )
-          .join(" "),
-      );
-      outline.classList.add(className);
-      outline.dataset.id = id || "";
-      outline.style.fill = "none";
-      const baseColor = wallColor || "var(--theme-wall-fill)";
-      outline.style.stroke = `color-mix(in srgb, ${baseColor} 90%, #000 10%)`;
-      outline.style.strokeWidth = "0.8";
-      svg.append(outline);
-      return outline;
-    };
-    frame.appendWallOutline = appendWallOutline;
-
-    const roomSection = (
-      room,
-      geometry,
-      compoundPart,
-      start,
-      end,
-      base,
-      top,
-    ) => {
-      const roomId = String(room.dataset.id || "");
-      const wall = [...(plan.walls?.values() ?? [])].find((candidate) =>
-        candidate.sourceSides?.some(
-          (source) =>
-            source.roomId === roomId &&
-            source.side === facadeWall &&
-            (compoundPart ? source.partId === geometry.id : !source.partId),
-        ),
-      );
-      const polygons = wall?.solids
-        ? FloorPlanWallGeometry.projectWallSolids(wall.solids, side)
-        : [
-            [
-              [start, base],
-              [end, base],
-              [end, top],
-              [start, top],
-            ],
-          ];
-      const path = polygons
-        .map(
-          (polygon) =>
-            `${polygon
-              .map(
-                ([coordinate, z], i) =>
-                  `${i ? "L" : "M"}${(coordinate - min + padding) * scale},${(floorHeight - z + padding) * scale}`,
-              )
-              .join(" ")} Z`,
-        )
-        .join(" ");
-      return {
-        path,
-        polygons,
-        wallColor: wall?.color ? plan.themeFillColor(wall.color) : undefined,
-      };
-    };
-    frame.roomSection = roomSection;
-
-    const roofBehindRoom = (room) => {
-      const [roomStart, roomEnd] = roomFacadeSpan(room);
-      const roomDepth = roomFacadeDepth(room);
-      return facadeRoofs.some((roof) => {
-        if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return false;
-        const geometry = roofGeometry(roof);
-        if (!geometry || !roofReachesFacade(geometry)) return false;
-        const [roofStart, roofEnd] = roofFacadeSpan(geometry);
-        const overlapsAxis =
-          Math.min(roomEnd, roofEnd) - Math.max(roomStart, roofStart) > 0.001;
-        return (
-          overlapsAxis &&
-          FloorPlanFacadeGeometry.isStrictlyInFront(
-            roomDepth,
-            roofFacadeDepth(geometry),
-            facadeEdge,
-          )
-        );
-      });
-    };
-    frame.roofBehindRoom = roofBehindRoom;
 
     this.renderRoomSurfaces(surfaceRooms, frame);
 

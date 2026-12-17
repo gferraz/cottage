@@ -75,7 +75,7 @@ const FloorPlanTextExport = {
       floors,
       plan.roomDefinitions,
     );
-    if (!counts.size) return;
+    if (!counts.length) return;
     lines.push("", "### Programa de cômodos", "");
     counts.forEach(([type, count]) => {
       lines.push(

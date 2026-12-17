@@ -31,6 +31,26 @@ test("Markdown includes current project and headroom data in presentation floor 
     z0: 0.5,
     rooms: [],
   };
+  const typedRooms = [
+    { id: "typed-bedroom", type: "bedroom" },
+    { id: "typed-bathroom", type: "bathroom" },
+    { id: "typed-social", type: "social" },
+  ];
+  ground.rooms = typedRooms;
+  const typedRoomReferences = new Map(
+    typedRooms.map((room, index) => [
+      room.id,
+      {
+        id: room.id,
+        floorId: "ground",
+        x0: () => index,
+        x1: () => index + 1,
+        y0: () => 0,
+        y1: () => 1,
+        area: () => 1,
+      },
+    ]),
+  );
   const asciiFilters = [];
   const loads = [];
   const plan = {
@@ -45,8 +65,8 @@ test("Markdown includes current project and headroom data in presentation floor 
     allRooms: [{ id: "room", label: "Sala", floorId: "ground", reference }],
     allSlabs: [],
     roomElements: [],
-    roomDefinitions: new Map(),
-    roomReferences: new Map(),
+    roomDefinitions: new Map(typedRooms.map((room) => [room.id, room])),
+    roomReferences: typedRoomReferences,
     allRoofs: [],
     allStairs: [],
     independentWalls: new Map(),
@@ -89,6 +109,10 @@ test("Markdown includes current project and headroom data in presentation floor 
     };
     FloorPlanTextExport.downloadMarkdown(plan);
     assert.match(output, /Projeto atual/);
+    assert.match(output, /### Programa de cômodos/);
+    assert.match(output, /- Banheiro: 01/);
+    assert.match(output, /- Dormitório: 01/);
+    assert.match(output, /- Social: 01/);
     assert.match(output, /Área usada:\*\* 10 m²/);
     assert.match(output, /Altura mín\. → máx\. \(m\)/);
     assert.match(output, /\| 12 \| 10 \| 1.5 → 3 \| 8 \|/);
