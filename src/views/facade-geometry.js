@@ -111,6 +111,37 @@ const FloorPlanFacadeGeometry = {
     return strips;
   },
 
+  clipProjectionToSpan(polygons, start, end) {
+    const low = Math.min(start, end);
+    const high = Math.max(start, end);
+    const clip = (polygon, boundary, keepGreater) => {
+      if (!polygon.length) return [];
+      const result = [];
+      for (let index = 0; index < polygon.length; index++) {
+        const current = polygon[index];
+        const previous = polygon[(index + polygon.length - 1) % polygon.length];
+        const currentInside = keepGreater
+          ? current[0] >= boundary - 1e-9
+          : current[0] <= boundary + 1e-9;
+        const previousInside = keepGreater
+          ? previous[0] >= boundary - 1e-9
+          : previous[0] <= boundary + 1e-9;
+        if (currentInside !== previousInside) {
+          const ratio = (boundary - previous[0]) / (current[0] - previous[0]);
+          result.push([
+            boundary,
+            previous[1] + ratio * (current[1] - previous[1]),
+          ]);
+        }
+        if (currentInside) result.push(current);
+      }
+      return result;
+    };
+    return polygons
+      .map((polygon) => clip(clip(polygon, low, true), high, false))
+      .filter((polygon) => polygon.length >= 3);
+  },
+
   openingDepth(opening, wall, side) {
     if (opening.bayRoomId && wall) {
       const axis = side ? 0 : 1;

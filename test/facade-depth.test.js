@@ -74,6 +74,30 @@ test("slab projection follows polygon edges instead of their bounding boxes", ()
   ]);
 });
 
+test("independent wall elevation spans stop at their authored path endpoints", () => {
+  const polygons = [
+    [
+      [-0.06, -1],
+      [2.06, -1],
+      [2.06, 0],
+      [-0.06, 0],
+    ],
+  ];
+  const clipped = FloorPlanFacadeGeometry.clipProjectionToSpan(
+    polygons,
+    0,
+    2,
+  );
+  assert.deepEqual(clipped, [
+    [
+      [0, -1],
+      [2, -1],
+      [2, 0],
+      [0, 0],
+    ],
+  ]);
+});
+
 test("bay faces and their windows share a depth in every elevation", () => {
   const wall = {
     bayFace: "left",

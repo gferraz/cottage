@@ -1252,13 +1252,25 @@ const FloorPlanFacadeElevation = {
           wall.base === "terrain" ? plan.terrainReference : null,
           { x: buildingOffsetX, y: buildingOffsetY },
         );
-        if (!polygons.length) return;
+        const pathStart = wall.path?.points?.[segmentIndex];
+        const pathEnd = wall.path?.points?.[segmentIndex + 1];
+        const spanStart = side ? pathStart?.[1] : pathStart?.[0];
+        const spanEnd = side ? pathEnd?.[1] : pathEnd?.[0];
+        const boundedPolygons =
+          Number.isFinite(spanStart) && Number.isFinite(spanEnd)
+            ? FloorPlanFacadeGeometry.clipProjectionToSpan(
+                polygons,
+                spanStart,
+                spanEnd,
+              )
+            : polygons;
+        if (!boundedPolygons.length) return;
         // Adjacent segments in the same facade plane share one silhouette.
         // Outlining each separately exposes their internal vertical seam.
         const key = `${wall.id}:${depth.toFixed(8)}`;
         if (!independentWallFaces.has(key))
           independentWallFaces.set(key, { wall, depth, polygons: [] });
-        independentWallFaces.get(key).polygons.push(...polygons);
+        independentWallFaces.get(key).polygons.push(...boundedPolygons);
       });
     independentWallFaces.forEach(({ wall, depth, polygons }) => {
       const face = document.createElementNS(svgNamespace, "path");
