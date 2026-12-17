@@ -573,6 +573,42 @@ test("facade viewport frame preserves cadastral alignment and side fit", () => {
   assert.equal(side.min, 2);
 });
 
+test("facade vertical frame includes the highest roof and deepest lower element", () => {
+  const frame = FloorPlanFacadeGeometry.verticalFrame({
+    floorHeight: 3,
+    roofTop: 5,
+    roofDrop: 0.7,
+    terrainDrop: 1,
+    slabs: [{ thickness: 0.4, z: 0.2 }],
+    rooms: [{ z0: () => -0.5 }],
+    stairs: [{ z0: -1 }],
+    padding: 0.5,
+    dimensionGap: 0.35,
+    scale: 10,
+  });
+  assert.deepEqual(frame, {
+    roofRise: 2,
+    facadeDrop: 1,
+    viewY: -20,
+    viewHeight: 73.5,
+  });
+  assert.equal(
+    FloorPlanFacadeGeometry.verticalFrame({
+      floorHeight: 3,
+      roofTop: 2,
+      roofDrop: 0,
+      terrainDrop: 0,
+      slabs: [],
+      rooms: [],
+      stairs: [],
+      padding: 0.5,
+      dimensionGap: 0.35,
+      scale: 10,
+    }).roofRise,
+    0,
+  );
+});
+
 test("side terrain facade profile samples the lateral axis and ignores missing elevations", () => {
   const profile = FloorPlanFacadeGeometry.terrainProfile({
     side: true,

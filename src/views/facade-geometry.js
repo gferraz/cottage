@@ -166,6 +166,38 @@ const FloorPlanFacadeGeometry = {
     return { coordinates, points, drop };
   },
 
+  verticalFrame({
+    floorHeight,
+    roofTop,
+    roofDrop,
+    terrainDrop,
+    slabs,
+    rooms,
+    stairs,
+    padding,
+    dimensionGap,
+    scale,
+  }) {
+    // floorHeight is absolute, so only roof height above it extends the view.
+    const roofRise = Math.max(0, roofTop - floorHeight);
+    const facadeDrop = Math.max(
+      roofDrop,
+      terrainDrop,
+      0,
+      ...slabs.map((slab) => slab.thickness - slab.z),
+      ...rooms.map((room) => -room.z0()),
+      ...stairs.map((part) => -part.z0),
+    );
+    return {
+      roofRise,
+      facadeDrop,
+      viewY: -roofRise * scale,
+      viewHeight:
+        (floorHeight + padding * 2 + roofRise + facadeDrop + dimensionGap) *
+        scale,
+    };
+  },
+
   orderRoomSurfaces(projectedRooms, surfaceRooms, roomFacadeDepth, facadeEdge) {
     const depthDirection = facadeEdge === "min" ? 1 : -1;
     projectedRooms.sort(

@@ -219,10 +219,6 @@ const FloorPlanFacadeElevation = {
           )
         : highest;
     }, 0);
-    // floorHeight is an absolute Z reference. The roof rise used by the
-    // viewport must therefore be only the part that extends above it, not
-    // the roof's full rise from its own base.
-    const roofRise = Math.max(0, roofTop - floorHeight);
     const roofDrop = facadeRoofs.reduce((lowest, roof) => {
       if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return lowest;
       const isVisible = roof.orientation === "longitudinal" ? !side : side;
@@ -259,19 +255,20 @@ const FloorPlanFacadeElevation = {
         elevationAt: (x, y) => terrainElevationAt(x, y),
       });
     const viewWidth = viewportWidth * scale;
-    const viewY = -roofRise * scale;
     const dimensionGap = 0.35;
-    const facadeDrop = Math.max(
-      roofDrop,
-      terrainDrop,
-      0,
-      ...(plan.allSlabs ?? []).map((slab) => slab.thickness - slab.z),
-      ...projectedRooms.map((room) => -room.z0()),
-      ...stairs.map((part) => -part.z0),
-    );
-    const viewHeight =
-      (floorHeight + padding * 2 + roofRise + facadeDrop + dimensionGap) *
-      scale;
+    const { roofRise, facadeDrop, viewY, viewHeight } =
+      FloorPlanFacadeGeometry.verticalFrame({
+        floorHeight,
+        roofTop,
+        roofDrop,
+        terrainDrop,
+        slabs: plan.allSlabs ?? [],
+        rooms: projectedRooms,
+        stairs,
+        padding,
+        dimensionGap,
+        scale,
+      });
     const svg = document.createElementNS(svgNamespace, "svg");
     svg.classList.add("facade-view");
     svg.setAttribute("width", `${viewWidth}`);
