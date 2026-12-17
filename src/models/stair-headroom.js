@@ -5,38 +5,11 @@ const FloorPlanStairHeadroom = {
     const results = new Map();
     const overhead = parts
       .map((part) => {
-        const flight = /\bstair-flight\b/.test(part.classes ?? "");
-        if (!flight && !/\bstair-landing\b/.test(part.classes ?? ""))
-          return null;
-        if (
-          (part.rotation ?? 0) !== 0 ||
-          !(part.w > 0 && part.l > 0) ||
-          ![part.x, part.y, part.z0, part.z1].every(Number.isFinite) ||
-          (flight &&
-            (!(part.h > 0) ||
-              !["horizontal", "vertical"].includes(part.stairAxis)))
-        )
-          return null;
-        let plane;
-        try {
-          plane = flight
-            ? FloorPlanWalls.stairUndersidePlane(part)
-            : [0, 0, 1, -part.z0];
-        } catch {
-          return null;
-        }
-        return {
-          part,
-          polygon: FloorPlanHeadroomAnalysis.rectangle(part).map(([x, y]) => [
-            x,
-            y,
-            -(plane[0] * x + plane[1] * y + plane[3]) / plane[2],
-          ]),
-        };
+        const surface = FloorPlanGeometry.stairSurface(part);
+        return surface ? { part, ...surface } : null;
       })
       .filter(Boolean);
-    for (const { part } of overhead) {
-      const flight = /\bstair-flight\b/.test(part.classes ?? "");
+    for (const { part, flight } of overhead) {
       const boxes = flight
         ? FloorPlanGeometry.stairBoxes(part)
         : [{ ...part, z1: part.z0 }];
@@ -141,38 +114,12 @@ const FloorPlanStairHeadroom = {
   analyze(parts, floors, roofs = [], floorRegions = null) {
     const groups = new Map();
     for (const part of parts) {
-      const classes = (part.classes ?? "").split(/\s+/);
-      const flight = classes.includes("stair-flight");
-      if (!flight && !classes.includes("stair-landing")) continue;
-      if (
-        (part.rotation ?? 0) !== 0 ||
-        !(part.w > 0 && part.l > 0) ||
-        ![part.x, part.y, part.z0, part.z1].every(Number.isFinite)
-      )
-        continue;
-      if (
-        flight &&
-        (!(part.h > 0) || !["horizontal", "vertical"].includes(part.stairAxis))
-      )
-        continue;
-      if (!flight && Math.abs(part.z1 - part.z0) > 1e-7) continue;
-      let plane;
-      try {
-        plane = flight
-          ? FloorPlanWalls.stairUndersidePlane(part)
-          : [0, 0, 1, -part.z0];
-      } catch {
-        // Invalid risers are reported by the existing stair validation path.
-        continue;
-      }
-      if (!plane.every(Number.isFinite)) continue;
-      const polygon = FloorPlanHeadroomAnalysis.rectangle(part).map(
-        ([x, y]) => [
-          x,
-          y,
-          -(plane[0] * x + plane[1] * y + plane[3]) / plane[2],
-        ],
-      );
+      const surface = FloorPlanGeometry.stairSurface(part, {
+        flatLanding: true,
+        finitePlane: true,
+      });
+      if (!surface) continue;
+      const { polygon } = surface;
       if (!groups.has(part.ownerId)) groups.set(part.ownerId, []);
       groups.get(part.ownerId).push({ part, polygon });
     }
@@ -222,7 +169,6 @@ const FloorPlanStairHeadroom = {
   },
 
   sourceLayers(plan) {
-    const targets = (value) => plan.normalizeOverlapTargets(value);
     const rooms = plan.allRooms
       .filter((room) => !plan.invalidRoomIds.has(room.id))
       .map((room) => {
@@ -230,19 +176,19 @@ const FloorPlanStairHeadroom = {
         return {
           id: room.id,
           floorId: room.floorId,
-          parts: plan.getRoomGeometry(room.id).normalizedParts.map((part) => ({
-            ...part,
-            overlapTargets: targets(part.overlaps ?? definition.overlaps),
-            overlayTargets: targets(part.overlays ?? definition.overlays),
-          })),
+          parts: FloorPlanRoomArea.prepareRoomParts(plan, room.id, definition, {
+            overlays: true,
+          }),
         };
       });
     const layers = FloorPlanOverlapAnalysis.analyze({
       rooms,
-      items: plan.allItems.map((item) => ({
-        id: item.id,
-        overlayTargets: targets(item.overlays),
-      })),
+      items: FloorPlanRoomArea.prepareOverlapItems(plan, {
+        geometry: false,
+        id: true,
+        overlapTargets: false,
+        overlayTargets: true,
+      }),
     }).layers;
     for (const stair of plan.allStairs ?? []) {
       if (plan.invalidRoomIds.has(stair.id)) continue;

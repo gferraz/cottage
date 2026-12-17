@@ -293,9 +293,7 @@ const FloorPlanLists = {
       try {
         const parts = plan.getRoomGeometry(entry.id).normalizedParts;
         const flights = parts.filter((part) =>
-          String(part.classes ?? "")
-            .split(/\s+/)
-            .includes("stair-flight"),
+          FloorPlanGeometry.hasClass(part.classes, "stair-flight"),
         );
         const risers = flights.reduce(
           (total, part) => total + FloorPlanGeometry.stairSteps(part).risers,

@@ -195,17 +195,14 @@ const FloorPlanMetrics = {
     if (prepared !== undefined) return prepared;
     const describeRoom = (roomId) => {
       const definition = plan.roomDefinitions.get(roomId);
-      const geometry = plan.getRoomGeometry(roomId);
       return {
         id: roomId,
         unused: definition.unused === true,
-        overlapTargets: plan.normalizeOverlapTargets(definition.overlaps),
-        parts: geometry.normalizedParts.map((part) => ({
-          ...part,
-          overlapTargets: plan.normalizeOverlapTargets(
-            part.overlaps ?? definition.overlaps,
-          ),
-        })),
+        overlapTargets: FloorPlanRoomArea.normalizeTargets(
+          plan,
+          definition.overlaps,
+        ),
+        parts: FloorPlanRoomArea.prepareRoomParts(plan, roomId, definition),
       };
     };
     const rooms = [...plan.roomDefinitions.entries()]
@@ -217,13 +214,7 @@ const FloorPlanMetrics = {
       .map(([roomId]) => describeRoom(roomId));
     const room = rooms.find((entry) => entry.id === id);
     if (!room) return 0;
-    const items = (plan.allItems ?? []).map((item) => ({
-      x: item.x,
-      y: item.y,
-      w: item.w,
-      l: item.l,
-      overlapTargets: plan.normalizeOverlapTargets(item.overlaps),
-    }));
+    const items = FloorPlanRoomArea.prepareOverlapItems(plan);
     return FloorPlanModel.calculateNetRoomArea(room, rooms, items);
   },
 

@@ -51,7 +51,7 @@ const FloorPlanStairProjection = {
 
   visiblePolygons(part, floors, stairParts = []) {
     if (part.rotation) return [FloorPlanGeometryOperations.rectangle(part)];
-    const flight = /\bstair-flight\b/.test(part.classes ?? "");
+    const flight = FloorPlanGeometry.hasClass(part.classes, "stair-flight");
     const steps = flight ? FloorPlanGeometry.stairBoxes(part) : [part];
     const upperSteps = stairParts
       .filter(
@@ -60,7 +60,7 @@ const FloorPlanStairProjection = {
           !(other.ownerId === part.ownerId && other.id === part.id),
       )
       .flatMap((other) =>
-        /\bstair-flight\b/.test(other.classes ?? "")
+        FloorPlanGeometry.hasClass(other.classes, "stair-flight")
           ? FloorPlanGeometry.stairBoxes(other)
           : [other],
       )

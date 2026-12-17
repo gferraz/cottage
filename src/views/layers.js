@@ -243,11 +243,10 @@ const FloorPlanLayerView = {
               const sourceWalls = plan.normalizeWalls(
                 geometry.walls ?? definition.walls,
               );
-              const isStairFlight = String(
-                geometry.classes ?? definition.classes ?? "",
-              )
-                .split(/\s+/)
-                .includes("stair-flight");
+              const isStairFlight = FloorPlanGeometry.hasClass(
+                geometry.classes ?? definition.classes,
+                "stair-flight",
+              );
               const fragments = isStairFlight
                 ? stairAlreadyProjected && verticalOpeningGeometries.length
                   ? verticalOpeningGeometries.reduce(

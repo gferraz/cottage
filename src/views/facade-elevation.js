@@ -12,9 +12,7 @@ const FloorPlanFacadeElevation = {
     } = frame;
     stairs.forEach((part) => {
       try {
-        const flight = String(part.classes ?? "")
-          .split(/\s+/)
-          .includes("stair-flight");
+        const flight = FloorPlanGeometry.hasClass(part.classes, "stair-flight");
         const boxes = flight ? FloorPlanGeometry.stairBoxes(part) : [part];
         boxes.forEach((box) => {
           if (!(box.h > 0)) return;
@@ -1365,7 +1363,7 @@ const FloorPlanFacadeElevation = {
     };
 
     facadeRoofs.forEach((roof) => {
-      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return;
+      if (!FloorPlanRoofGeometry.isSupported(roof)) return;
       const longitudinal = roof.orientation === "longitudinal";
       const isVisible = longitudinal ? !side : side;
       if (!isVisible && roof.type === "gable") return;
@@ -1563,7 +1561,7 @@ const FloorPlanFacadeElevation = {
       const [roomStart, roomEnd] = roomFacadeSpan(room);
       const roomDepth = roomFacadeDepth(room);
       return facadeRoofs.some((roof) => {
-        if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return false;
+        if (!FloorPlanRoofGeometry.isSupported(roof)) return false;
         const geometry = roofGeometry(roof);
         if (!geometry || !roofReachesFacade(geometry)) return false;
         const [roofStart, roofEnd] = roofFacadeSpan(geometry);

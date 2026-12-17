@@ -60,9 +60,10 @@ const FloorPlanFacadeGeometry = {
   facadeDatumEdge(rooms, facadeAxis, facadeEdge, definitionForRoom) {
     const datumRooms = rooms.filter(
       (room) =>
-        !String(definitionForRoom(String(room.dataset.id || ""))?.classes || "")
-          .split(/\s+/)
-          .includes("stair-flight"),
+        !FloorPlanGeometry.hasClass(
+          definitionForRoom(String(room.dataset.id || ""))?.classes,
+          "stair-flight",
+        ),
     );
     const edgeValues = (datumRooms.length ? datumRooms : rooms).map((room) => {
       const start = facadeAxis === "x" ? room.x0() : room.y0();
@@ -225,7 +226,7 @@ const FloorPlanFacadeGeometry = {
     resolveThickness,
   ) {
     return roofs.reduce((highest, roof) => {
-      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return highest;
+      if (!FloorPlanRoofGeometry.isSupported(roof)) return highest;
       const geometry = geometryForRoof(roof);
       if (!roofReachesFacade(geometry)) return highest;
       const peak =
@@ -236,7 +237,7 @@ const FloorPlanFacadeGeometry = {
 
   visibleRoofElevationDrop(roofs, side, geometryForRoof, roofReachesFacade) {
     return roofs.reduce((lowest, roof) => {
-      if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return lowest;
+      if (!FloorPlanRoofGeometry.isSupported(roof)) return lowest;
       const isVisible = roof.orientation === "longitudinal" ? !side : side;
       const geometry = geometryForRoof(roof);
       if (!isVisible || !roofReachesFacade(geometry)) return lowest;

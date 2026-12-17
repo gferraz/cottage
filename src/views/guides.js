@@ -4,14 +4,7 @@ const FloorPlanGuides = {
     const style = FloorPlanViewStyle.read(plan);
     const offsetX = style.number("--building-offset-x");
     const offsetY = style.number("--building-offset-y");
-    const svg = "http://www.w3.org/2000/svg";
-    const create = (name, attributes = {}) => {
-      const element = document.createElementNS(svg, name);
-      Object.entries(attributes).forEach(([key, value]) => {
-        element.setAttribute(key, value);
-      });
-      return element;
-    };
+    const create = FloorPlanSvg.create;
 
     guides.forEach((guide, index) => {
       const [xValue, yValue] = guide.pos ?? guide.from ?? [];

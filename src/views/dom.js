@@ -232,7 +232,7 @@ const FloorPlanDom = {
     element.dataset.z0 = String(z0);
     element.dataset.z1 = String(z1);
     element.dataset.height = String(h);
-    if (classes.split(/\s+/).includes("stair-flight")) {
+    if (FloorPlanGeometry.hasClass(classes, "stair-flight")) {
       element.dataset.stairAxis = stairAxis;
       element.dataset.stairDirection = stairDirection;
       element.dataset.stairRise = stairRise;
@@ -245,9 +245,8 @@ const FloorPlanDom = {
       element.append(arrow);
     }
     if (
-      classes
-        .split(/\s+/)
-        .some((name) => ["stair-flight", "stair-landing"].includes(name))
+      FloorPlanGeometry.hasClass(classes, "stair-flight") ||
+      FloorPlanGeometry.hasClass(classes, "stair-landing")
     ) {
       const sourceFloor = plan.roomFloorConfigs?.get(data.id);
       const base = Number(sourceFloor?.z0 ?? plan.currentFloorHeight);
@@ -329,10 +328,10 @@ const FloorPlanDom = {
         : FloorPlanGeometryDomain.normalizeRoomGeometry(plan, room);
     const parts = room.parts?.length ? resolved.normalizedParts : undefined;
     const stairParts =
-      parts?.filter((part) =>
-        String(part.classes ?? "")
-          .split(/\s+/)
-          .some((name) => ["stair-flight", "stair-landing"].includes(name)),
+      parts?.filter(
+        (part) =>
+          FloorPlanGeometry.hasClass(part.classes, "stair-flight") ||
+          FloorPlanGeometry.hasClass(part.classes, "stair-landing"),
       ) ?? [];
     const sourceFloor = plan.roomFloorConfigs?.get(room.id);
     const stairGradient = stairParts.length
@@ -359,7 +358,7 @@ const FloorPlanDom = {
       element.dataset.derived = "true";
       if (
         firstClassStair ||
-        room.classes?.split(/\s+/).includes("stair-flight")
+        FloorPlanGeometry.hasClass(room.classes, "stair-flight")
       )
         element.dataset.spanningStair = "true";
     }
@@ -432,9 +431,8 @@ const FloorPlanDom = {
           partElement.style.backgroundColor = plan.themeFillColor(partColor);
         if (
           stairGradient &&
-          partClasses
-            .split(/\s+/)
-            .some((name) => ["stair-flight", "stair-landing"].includes(name))
+          (FloorPlanGeometry.hasClass(partClasses, "stair-flight") ||
+            FloorPlanGeometry.hasClass(partClasses, "stair-landing"))
         ) {
           this.applyStairAppearance(
             plan,
@@ -444,7 +442,7 @@ const FloorPlanDom = {
             room.id,
           );
         }
-        if (partClasses.split(/\s+/).includes("stair-flight")) {
+        if (FloorPlanGeometry.hasClass(partClasses, "stair-flight")) {
           partElement.dataset.stairAxis = part.stairAxis;
           partElement.dataset.stairDirection = part.stairDirection || "forward";
           partElement.dataset.stairRise =
@@ -507,7 +505,7 @@ const FloorPlanDom = {
       plan.stairElements.push(element);
     } else if (!derived) plan.roomElements.push(element);
     else if (
-      room.classes?.split(/\s+/).includes("stair-flight") &&
+      FloorPlanGeometry.hasClass(room.classes, "stair-flight") &&
       container === plan.root
     )
       plan.stairElements.push(element);

@@ -90,14 +90,7 @@ const FloorPlanRoofs = {
   render(plan, roofs = []) {
     if (!plan.guidesLayer) return;
     const style = FloorPlanViewStyle.read(plan);
-    const svg = "http://www.w3.org/2000/svg";
-    const create = (name, attributes = {}) => {
-      const element = document.createElementNS(svg, name);
-      Object.entries(attributes).forEach(([key, value]) => {
-        element.setAttribute(key, value);
-      });
-      return element;
-    };
+    const create = FloorPlanSvg.create;
 
     const clippedRoofs = this.intersectingSurfaces(
       plan,
@@ -106,7 +99,7 @@ const FloorPlanRoofs = {
     roofs.forEach((roof, index) => {
       try {
         this.eavePitch(roof);
-        if (!["gable", "shed", "bay-hipped"].includes(roof.type))
+        if (!FloorPlanRoofGeometry.isSupported(roof))
           throw new Error(`Unsupported roof type: ${roof.type || "undefined"}`);
         const baseDefinition = roof.base ?? roof;
         if (

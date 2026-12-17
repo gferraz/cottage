@@ -299,9 +299,7 @@ const FloorPlanWalls = {
           `Objeto superior precisa de geometria retangular sem rotação: ${id}`,
         );
       }
-      const plane = String(geometry.classes ?? "")
-        .split(/\s+/)
-        .includes("stair-flight")
+      const plane = FloorPlanGeometry.hasClass(geometry.classes, "stair-flight")
         ? this.stairUndersidePlane(geometry, offset)
         : [0, 0, 1, offset - z0];
       return [
@@ -1033,7 +1031,9 @@ const FloorPlanWalls = {
             floorZ0,
             height,
             thickness,
-            /\bstair-flight\b/.test(definition.classes ?? "") ? wallId : "",
+            FloorPlanGeometry.hasClass(definition.classes, "stair-flight")
+              ? wallId
+              : "",
           ]
             .map((value) =>
               typeof value === "number" ? value.toFixed(6) : value,
@@ -1091,7 +1091,10 @@ const FloorPlanWalls = {
             z1: floorZ0 + height,
             h: height,
             thickness,
-            basePlane: /\bstair-flight\b/.test(definition.classes ?? "")
+            basePlane: FloorPlanGeometry.hasClass(
+              definition.classes,
+              "stair-flight",
+            )
               ? this.stairUndersidePlane(
                   part ?? plan.normalizeGeometryAtFloor(definition, floor),
                 )

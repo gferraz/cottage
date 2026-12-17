@@ -2,6 +2,39 @@ const FloorPlanGeometry = {
   itemDefinition: Symbol("item-definition"),
   nominalPosition: Symbol("nominal-position"),
 
+  hasClass(value, name) {
+    if (Array.isArray(value)) return value.includes(name);
+    return typeof value === "string" && value.split(/\s+/).includes(name);
+  },
+
+  stairSurface(part, { flatLanding = false, finitePlane = false } = {}) {
+    const flight = this.hasClass(part.classes, "stair-flight");
+    if (!flight && !this.hasClass(part.classes, "stair-landing")) return null;
+    if (
+      (part.rotation ?? 0) !== 0 ||
+      !(part.w > 0 && part.l > 0) ||
+      ![part.x, part.y, part.z0, part.z1].every(Number.isFinite) ||
+      (flight &&
+        (!(part.h > 0) ||
+          !["horizontal", "vertical"].includes(part.stairAxis))) ||
+      (flatLanding && !flight && Math.abs(part.z1 - part.z0) > 1e-7)
+    )
+      return null;
+    let plane;
+    try {
+      plane = flight
+        ? FloorPlanWalls.stairUndersidePlane(part)
+        : [0, 0, 1, -part.z0];
+    } catch {
+      return null;
+    }
+    if (finitePlane && !plane.every(Number.isFinite)) return null;
+    const polygon = FloorPlanGeometryOperations.rectangle(part).map(
+      ([x, y]) => [x, y, -(plane[0] * x + plane[1] * y + plane[3]) / plane[2]],
+    );
+    return { flight, plane, polygon };
+  },
+
   context(plan) {
     return (
       plan.resolutionContext ??

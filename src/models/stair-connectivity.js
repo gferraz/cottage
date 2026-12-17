@@ -4,10 +4,9 @@ const FloorPlanStairConnectivity = {
     const nodes = [],
       diagnostics = [];
     for (const part of parts) {
-      const classes = (part.classes ?? "").split(/\s+/);
-      const kind = classes.includes("stair-flight")
+      const kind = FloorPlanGeometry.hasClass(part.classes, "stair-flight")
         ? "flight"
-        : classes.includes("stair-landing")
+        : FloorPlanGeometry.hasClass(part.classes, "stair-landing")
           ? "landing"
           : null;
       if (!kind) continue;

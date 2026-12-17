@@ -1,5 +1,10 @@
 // Shared roof construction and intersections; no DOM or rendering dependencies.
+const supportedRoofTypes = new Set(["gable", "shed", "bay-hipped"]);
 const FloorPlanRoofGeometry = {
+  isSupported(roof) {
+    return supportedRoofTypes.has(typeof roof === "string" ? roof : roof?.type);
+  },
+
   // Construct the nominal gable once. Consumers retain their existing
   // validation policy and choose full eaves or the wall-contact footprint.
   gableGeometry(plan, roof, { includeEaves = true, base, floor, z0 } = {}) {

@@ -72,6 +72,10 @@
     "nodeSafe": true
   },
   {
+    "src": "views/svg.js",
+    "nodeSafe": true
+  },
+  {
     "src": "views/viewport.js?v=front-viewport-center-20261207",
     "nodeSafe": true
   },

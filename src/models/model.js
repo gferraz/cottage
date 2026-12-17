@@ -28,9 +28,7 @@ const FloorPlanModel = {
           room.unused === true ||
           room.type === "bay-window" ||
           roomDefinitions.get(room.id) !== room ||
-          String(room.classes ?? "")
-            .split(/\s+/)
-            .includes("stair-flight")
+          FloorPlanGeometry.hasClass(room.classes, "stair-flight")
         )
           return;
         const type = String(room.type ?? "")
@@ -632,9 +630,7 @@ const FloorPlanModel = {
       };
       const kind =
         stair.kind ??
-        (String(stair.classes ?? "")
-          .split(/\s+/)
-          .includes("stair-landing")
+        (FloorPlanGeometry.hasClass(stair.classes, "stair-landing")
           ? "landing"
           : "flight");
       const classes = new Set(

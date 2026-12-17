@@ -11,8 +11,7 @@ const FloorPlanPathView = {
     const style = FloorPlanViewStyle.read(plan);
     const x0 = style.number("--building-offset-x");
     const y0 = style.number("--building-offset-y");
-    const create = (name) =>
-      document.createElementNS("http://www.w3.org/2000/svg", name);
+    const create = (name) => FloorPlanSvg.create(name);
     for (const path of plan.allPaths ?? []) {
       if (!FloorPlanVisibilityControls.pathVisible(plan, path)) continue;
       const polygon = create("polygon");

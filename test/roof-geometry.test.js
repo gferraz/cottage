@@ -3,6 +3,13 @@ const assert = require("node:assert/strict");
 require("./helpers/load-modules");
 
 const geometry = FloorPlanRoofGeometry;
+test("roof capability predicate accepts supported types and rejects unknown values", () => {
+  for (const type of ["gable", "shed", "bay-hipped"])
+    assert.equal(geometry.isSupported({ type }), true);
+  assert.equal(geometry.isSupported("unknown"), false);
+  assert.equal(geometry.isSupported(null), false);
+});
+
 const close = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
 const base = FloorPlanGeometryBox.fromValues({

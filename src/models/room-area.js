@@ -1,5 +1,51 @@
 // Declarative XY deductions, independent of element visibility and rendering.
 const FloorPlanRoomArea = {
+  normalizeTargets(plan, value) {
+    return plan.normalizeOverlapTargets(value);
+  },
+
+  prepareRoomParts(plan, id, definition, { overlays = false } = {}) {
+    return plan.getRoomGeometry(id).normalizedParts.map((part) => ({
+      ...part,
+      overlapTargets: this.normalizeTargets(
+        plan,
+        part.overlaps ?? definition.overlaps,
+      ),
+      ...(overlays
+        ? {
+            overlayTargets: this.normalizeTargets(
+              plan,
+              part.overlays ?? definition.overlays,
+            ),
+          }
+        : {}),
+    }));
+  },
+
+  prepareOverlapItems(
+    plan,
+    {
+      items = plan.allItems ?? [],
+      geometry = true,
+      floor = false,
+      id = false,
+      overlapTargets = true,
+      overlayTargets = false,
+    } = {},
+  ) {
+    return items.map((item) => ({
+      ...(id ? { id: item.id } : {}),
+      ...(geometry ? { x: item.x, y: item.y, w: item.w, l: item.l } : {}),
+      ...(floor ? { floorId: item.floorId } : {}),
+      ...(overlapTargets
+        ? { overlapTargets: this.normalizeTargets(plan, item.overlaps) }
+        : {}),
+      ...(overlayTargets
+        ? { overlayTargets: this.normalizeTargets(plan, item.overlays) }
+        : {}),
+    }));
+  },
+
   prepareNetAreas(plan) {
     const rooms = [...plan.roomDefinitions.entries()]
       .filter(
@@ -9,21 +55,10 @@ const FloorPlanRoomArea = {
       .map(([id, definition]) => ({
         id,
         unused: definition.unused === true,
-        overlapTargets: plan.normalizeOverlapTargets(definition.overlaps),
-        parts: plan.getRoomGeometry(id).normalizedParts.map((part) => ({
-          ...part,
-          overlapTargets: plan.normalizeOverlapTargets(
-            part.overlaps ?? definition.overlaps,
-          ),
-        })),
+        overlapTargets: this.normalizeTargets(plan, definition.overlaps),
+        parts: this.prepareRoomParts(plan, id, definition),
       }));
-    const items = plan.allItems.map((item) => ({
-      x: item.x,
-      y: item.y,
-      w: item.w,
-      l: item.l,
-      overlapTargets: plan.normalizeOverlapTargets(item.overlaps),
-    }));
+    const items = this.prepareOverlapItems(plan);
     plan.netRoomAreas = new Map(
       rooms.map((room) => [
         room.id,

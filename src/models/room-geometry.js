@@ -120,12 +120,14 @@ const FloorPlanRoomGeometry = {
         FloorPlanGeometryDomain.normalizeRoomGeometry(scoped, room);
       if (plan.stairDefinitions?.has(id)) {
         for (const part of normalizedParts) {
-          const classes = String(part.classes ?? "").split(/\s+/);
-          if (classes.includes("stair-flight")) {
+          if (FloorPlanGeometry.hasClass(part.classes, "stair-flight")) {
             if (!(part.h > 0))
               throw new Error("Lance de escada precisa ter altura positiva");
             FloorPlanGeometry.stairSteps(part);
-          } else if (classes.includes("stair-landing") && part.h !== 0) {
+          } else if (
+            FloorPlanGeometry.hasClass(part.classes, "stair-landing") &&
+            part.h !== 0
+          ) {
             throw new Error("Patamar de escada precisa ter altura zero");
           }
         }

@@ -249,9 +249,7 @@ const FloorPlanFacades3D = {
     const flights = [];
     const landings = [];
     const isLanding = (part) =>
-      String(part.classes || "")
-        .split(/\s+/)
-        .includes("stair-landing");
+      FloorPlanGeometry.hasClass(part.classes, "stair-landing");
     floors
       .filter((floor) =>
         plan.visibleFloorConfigs
@@ -367,9 +365,7 @@ const FloorPlanFacades3D = {
         buildingOffsetY,
       ) !== null;
     const isStairFlight = (definition) =>
-      String(definition?.classes || "")
-        .split(/\s+/)
-        .includes("stair-flight");
+      FloorPlanGeometry.hasClass(definition?.classes, "stair-flight");
     const rooms = this.roomBounds(plan, floors, isStairFlight, floorLookup);
     const { flights: stairFlights, landings: stairLandings } = this.stairParts(
       plan,

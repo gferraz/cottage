@@ -26,6 +26,42 @@ const analyze = (parts, levels = floors, roofs) =>
   FloorPlanStairHeadroom.analyze(parts, levels, roofs);
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
 
+test("stair surface preparation shares geometry while retaining landing validation", () => {
+  const flightSurface = FloorPlanGeometry.stairSurface(flight());
+  assert.equal(flightSurface.flight, true);
+  assert.equal(flightSurface.polygon.length, 4);
+  const nonFlatLanding = {
+    ...flight(),
+    classes: "stair-landing",
+    z1: 0.1,
+  };
+  assert.equal(
+    FloorPlanGeometry.stairSurface(
+      {
+        ...nonFlatLanding,
+      },
+      { flatLanding: true, finitePlane: true },
+    ),
+    null,
+  );
+  assert.notEqual(FloorPlanGeometry.stairSurface(nonFlatLanding), null);
+});
+
+test("class matching recognizes complete tokens in strings and arrays", () => {
+  assert.equal(
+    FloorPlanGeometry.hasClass("room stair-flight", "stair-flight"),
+    true,
+  );
+  assert.equal(
+    FloorPlanGeometry.hasClass("stair-flight-like", "stair-flight"),
+    false,
+  );
+  assert.equal(
+    FloorPlanGeometry.hasClass(["stair-landing"], "stair-landing"),
+    true,
+  );
+});
+
 test("split-level clearance is clipped to real room floors and ignores empty levels and stair surfaces", () => {
   const regions = FloorPlanStairHeadroom.floorRegions([
     { floorId: "front", parts: [{ x: 0, y: 0, w: 2, l: 1, z0: 0 }] },

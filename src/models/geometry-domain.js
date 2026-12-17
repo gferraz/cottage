@@ -67,7 +67,9 @@ const FloorPlanGeometryDomain = {
       plan.projectedStairIds?.add(entry.id);
     }
     const existingStairs = (floorConfig.rooms ?? [])
-      .filter((room) => room.classes?.split(/\s+/).includes("stair-flight"))
+      .filter((room) =>
+        FloorPlanGeometry.hasClass(room.classes, "stair-flight"),
+      )
       .map((room) => plan.normalizeGeometry(room));
     const currentHeight = plan.currentFloorHeight;
     const floorBounds = (floorConfig.rooms ?? []).map((room) =>
@@ -76,7 +78,9 @@ const FloorPlanGeometryDomain = {
 
     floors.forEach((sourceFloor) => {
       (sourceFloor.rooms ?? [])
-        .filter((room) => room.classes?.split(/\s+/).includes("stair-flight"))
+        .filter((room) =>
+          FloorPlanGeometry.hasClass(room.classes, "stair-flight"),
+        )
         .forEach((stair) => {
           const geometry = plan.normalizeGeometryAtFloor(stair, sourceFloor);
           if (
@@ -349,7 +353,7 @@ const FloorPlanGeometryDomain = {
         "A geometria precisa usar coordenadas numéricas diferentes",
       );
     }
-    const isStair = data.classes?.split(/\s+/).includes("stair-flight");
+    const isStair = FloorPlanGeometry.hasClass(data.classes, "stair-flight");
     const stairAxis = stairAxisFor(data, width, length);
     const horizontal = stairAxis === "horizontal";
     return {
@@ -668,7 +672,7 @@ const FloorPlanGeometryDomain = {
     }
     data = { ...data, rotation: ((rotation % 360) + 360) % 360 };
     if (data.copy !== undefined) return this.resolveCopyDefinition(plan, data);
-    const isStair = data.classes?.split(/\s+/).includes("stair-flight");
+    const isStair = FloorPlanGeometry.hasClass(data.classes, "stair-flight");
     if (data.inset !== undefined && data.outset !== undefined) {
       throw new Error("Uma geometria não pode combinar inset e outset");
     }

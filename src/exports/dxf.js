@@ -178,9 +178,10 @@ const FloorPlanExport = {
         .forEach((entry) => {
           try {
             plan.getRoomGeometry(entry.id).normalizedParts.forEach((part) => {
-              const flight = String(part.classes ?? "")
-                .split(/\s+/)
-                .includes("stair-flight");
+              const flight = FloorPlanGeometry.hasClass(
+                part.classes,
+                "stair-flight",
+              );
               const boxes = flight
                 ? FloorPlanGeometry.stairBoxes(part)
                 : [part];

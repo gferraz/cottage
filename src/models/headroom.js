@@ -1,5 +1,5 @@
 const FloorPlanHeadroom = {
-  thresholds: [1.3, 1.8, 2.1, 2.3, 3.1, 4],
+  thresholds: FloorPlanHeadroomAnalysis.thresholds,
 
   enabled(plan, roomId) {
     return (
@@ -65,25 +65,16 @@ const FloorPlanHeadroom = {
             independentStair: plan.stairDefinitions?.has(id) ?? false,
             floorId: plan.roomFloorConfigs.get(id)?.id,
             z0: reference.z0(),
-            overlapTargets: plan.normalizeOverlapTargets(definition.overlaps),
-            parts: reference.normalizedParts.map((part) => ({
-              ...part,
-              overlapTargets: plan.normalizeOverlapTargets(
-                part.overlaps ?? definition.overlaps,
-              ),
-            })),
+            overlapTargets: FloorPlanRoomArea.normalizeTargets(
+              plan,
+              definition.overlaps,
+            ),
+            parts: FloorPlanRoomArea.prepareRoomParts(plan, id, definition),
           };
         }),
     );
     const items = measure("preparo de itens", () =>
-      plan.allItems.map((item) => ({
-        x: item.x,
-        y: item.y,
-        w: item.w,
-        l: item.l,
-        floorId: item.floorId,
-        overlapTargets: plan.normalizeOverlapTargets(item.overlaps),
-      })),
+      FloorPlanRoomArea.prepareOverlapItems(plan, { floor: true }),
     );
     const surfaces = measure("coleta de telhados, lajes e escadas", () => [
       ...FloorPlanRoofGeometry.intersectingSurfaces(plan),
