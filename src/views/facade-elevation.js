@@ -99,14 +99,11 @@ const FloorPlanFacadeElevation = {
         roomFacadeDepth,
         isStrictlyInFront,
       );
-    const coordinates = projectedRooms.flatMap((room) =>
-      side ? [room.y0(), room.y1()] : [room.x0(), room.x1()],
+    const coordinates = FloorPlanFacadeGeometry.projectionCoordinates(
+      projectedRooms,
+      stairs,
+      side,
     );
-    stairs.forEach((part) => {
-      coordinates.push(
-        ...(side ? [part.y, part.y + part.l] : [part.x, part.x + part.w]),
-      );
-    });
     if (coordinates.length === 0) return;
     const facadeMin = Math.min(...coordinates);
     const facadeMax = Math.max(...coordinates);

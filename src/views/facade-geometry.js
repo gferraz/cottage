@@ -41,6 +41,17 @@ const FloorPlanFacadeGeometry = {
       : Math.max(...edgeValues);
   },
 
+  projectionCoordinates(projectedRooms, stairs, side) {
+    return [
+      ...projectedRooms.flatMap((room) =>
+        side ? [room.y0(), room.y1()] : [room.x0(), room.x1()],
+      ),
+      ...stairs.flatMap((part) =>
+        side ? [part.y, part.y + part.l] : [part.x, part.x + part.w],
+      ),
+    ];
+  },
+
   windowSymbolPoints(points, kind, direction, frame) {
     if (kind !== "opening" || direction !== "front" || frame !== "cartesian")
       return points;

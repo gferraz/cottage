@@ -316,6 +316,24 @@ test("facade datum ignores stair flights unless they are the only rooms", () => 
   );
 });
 
+test("facade span coordinates combine projected rooms and stairs along the view axis", () => {
+  const room = {
+    x0: () => 1,
+    x1: () => 5,
+    y0: () => 2,
+    y1: () => 8,
+  };
+  const stairs = [{ x: 0, y: 3, w: 1, l: 2 }];
+  assert.deepEqual(
+    FloorPlanFacadeGeometry.projectionCoordinates([room], stairs, false),
+    [1, 5, 0, 1],
+  );
+  assert.deepEqual(
+    FloorPlanFacadeGeometry.projectionCoordinates([room], stairs, true),
+    [2, 8, 3, 5],
+  );
+});
+
 for (const facadeEdge of ["min", "max"]) {
   test(`facade room projection respects depth, walls, and bay defaults at ${facadeEdge}`, () => {
     const isMin = facadeEdge === "min";
