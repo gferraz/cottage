@@ -112,34 +112,7 @@ const FloorPlanStairPath = {
     });
   },
 
-  generate(plan, stair) {
-    const epsilon = 1e-7;
-    const localReferences = new Map();
-    plan = FloorPlanGeometry.inContext(plan, {
-      partScopes: [
-        ...FloorPlanGeometry.context(plan).partScopes,
-        localReferences,
-      ],
-    });
-    const vectors = {
-      "+x": [1, 0],
-      "-x": [-1, 0],
-      "+y": [0, 1],
-      "-y": [0, -1],
-    };
-    const fail = (part, message) => {
-      throw new Error(`Escada ${stair.id}, parte ${part.id}: ${message}`);
-    };
-    let localOrigin = { z0: plan.currentFloorHeight ?? 0 };
-    const number = (value, part, name, positive = true) => {
-      const result = plan.resolve(value, localOrigin);
-      if (!Number.isFinite(result) || (positive && result <= 0))
-        fail(
-          part,
-          `${name} precisa ser um número ${positive ? "positivo" : "finito"}`,
-        );
-      return result;
-    };
+  resolveStart(plan, stair, number, fail) {
     const anchor = stair.anchor;
     if (anchor !== undefined) {
       if (
@@ -170,21 +143,13 @@ const FloorPlanStairPath = {
       fail(stair, "informe anchor com x0/x1 e y0/y1");
     }
     if (stair.rotation)
-      fail(
-        stair,
-        "o percurso aceita somente direções ortogonais, sem rotation",
-      );
+      fail(stair, "o percurso aceita somente direções ortogonais, sem rotation");
     const xKey = anchor && (Object.hasOwn(anchor, "x0") ? "x0" : "x1");
     const yKey = anchor && (Object.hasOwn(anchor, "y0") ? "y0" : "y1");
-    let p = anchor
-      ? [
-          number(anchor[xKey], stair, xKey, false),
-          number(anchor[yKey], stair, yKey, false),
-        ]
-      : stair.pos
-          .slice(0, 2)
-          .map((value) => number(value, stair, "pos", false));
-    let z = number(
+    let point = anchor
+      ? [number(anchor[xKey], stair, xKey, false), number(anchor[yKey], stair, yKey, false)]
+      : stair.pos.slice(0, 2).map((value) => number(value, stair, "pos", false));
+    const z = number(
       anchor
         ? (anchor.z0 ?? anchor.z1 ?? plan.currentFloorHeight ?? 0)
         : (stair.pos[2] ?? plan.currentFloorHeight ?? 0),
@@ -192,8 +157,42 @@ const FloorPlanStairPath = {
       "cota inicial",
       false,
     );
-    if (anchor) p = this.anchorPoint(plan, stair, p, z);
-    const origin = [...p];
+    if (anchor) point = this.anchorPoint(plan, stair, point, z);
+    return { anchor, xKey, yKey, point, z, origin: [...point] };
+  },
+
+  generate(plan, stair) {
+    const epsilon = 1e-7;
+    const localReferences = new Map();
+    plan = FloorPlanGeometry.inContext(plan, {
+      partScopes: [
+        ...FloorPlanGeometry.context(plan).partScopes,
+        localReferences,
+      ],
+    });
+    const vectors = {
+      "+x": [1, 0],
+      "-x": [-1, 0],
+      "+y": [0, 1],
+      "-y": [0, -1],
+    };
+    const fail = (part, message) => {
+      throw new Error(`Escada ${stair.id}, parte ${part.id}: ${message}`);
+    };
+    let localOrigin = { z0: plan.currentFloorHeight ?? 0 };
+    const number = (value, part, name, positive = true) => {
+      const result = plan.resolve(value, localOrigin);
+      if (!Number.isFinite(result) || (positive && result <= 0))
+        fail(
+          part,
+          `${name} precisa ser um número ${positive ? "positivo" : "finito"}`,
+        );
+      return result;
+    };
+    const start = this.resolveStart(plan, stair, number, fail);
+    const { anchor, xKey, yKey, origin } = start;
+    let p = start.point;
+    let z = start.z;
     const settings = [
       "width",
       "riser",

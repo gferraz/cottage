@@ -105,83 +105,7 @@ const FloorPlanExport = {
     );
   },
 
-  toDxf(plan) {
-    const config = plan.currentConfig ?? plan.config;
-    if (!config)
-      throw new Error("Carregue uma planta antes de exportar o DXF.");
-    const lines = [];
-    const add = (...values) => {
-      values.forEach((value) => {
-        lines.push(String(value));
-      });
-    };
-    const line = (layer, x1, y1, x2, y2, z1 = 0, z2 = z1) => {
-      if (Math.hypot(x2 - x1, y2 - y1, z2 - z1) < 1e-9) return;
-      add(0, "LINE", 8, layer, 10, x1, 20, y1, 30, z1, 11, x2, 21, y2, 31, z2);
-    };
-    const text = (layer, value, x, y, height = 0.25) => {
-      add(0, "TEXT", 8, layer, 10, x, 20, y, 30, 0, 40, height, 1, value);
-    };
-    const arc = (layer, x, y, radius, start, end) => {
-      add(
-        0,
-        "ARC",
-        8,
-        layer,
-        10,
-        x,
-        20,
-        y,
-        30,
-        0,
-        40,
-        radius,
-        50,
-        start,
-        51,
-        end,
-      );
-    };
-
-    add(0, "SECTION", 2, "HEADER", 9, "$ACADVER", 1, "AC1009", 0, "ENDSEC");
-    add(0, "SECTION", 2, "TABLES", 0, "TABLE", 2, "LAYER", 70, 15);
-    [
-      ["WALLS", 7],
-      ["WALLS_VIRTUAL", 8],
-      ["DOORS", 1],
-      ["WINDOWS", 4],
-      ["OPENINGS", 3],
-      ["ROOM_LABELS", 2],
-      ["STAIRS", 6],
-      ["DIMENSIONS", 6],
-      ["ITEMS", 5],
-      ["ZONES", 8],
-      ["ROOFS", 30],
-      ["ROOF_RIDGES", 1],
-      ["ROOF_LABELS", 2],
-      ["ITEMS_LABELS", 5],
-      ["ZONES_LABELS", 8],
-    ].forEach(([name, color]) => {
-      add(0, "LAYER", 2, name, 70, 0, 62, color);
-    });
-    add(0, "ENDTAB", 0, "ENDSEC", 0, "SECTION", 2, "ENTITIES");
-
-    const floors = config.floors ?? [config];
-    const wallSegments = new Map();
-    const features = [];
-    const keyFor = (horizontal, coordinate, start, end) =>
-      `${horizontal ? "h" : "v"}:${coordinate.toFixed(6)}:${start.toFixed(6)}:${end.toFixed(6)}`;
-    const addWall = (horizontal, coordinate, start, end, layer) => {
-      if (end <= start) return;
-      wallSegments.set(keyFor(horizontal, coordinate, start, end), {
-        horizontal,
-        coordinate,
-        start,
-        end,
-        layer,
-      });
-    };
-
+  appendFloorEntities(plan, floors, { line, text, addWall, features }) {
     floors.forEach((floor) => {
       plan.currentFloorHeight = Number(floor.z0 ?? 0);
       (floor.rooms ?? []).forEach((room) => {
@@ -348,7 +272,9 @@ const FloorPlanExport = {
         }
       });
     });
+  },
 
+  appendRoofEntities(plan, config, floors, { line, text }) {
     const roofs = config.floors
       ? [
           ...(config.roofs ?? []),
@@ -361,9 +287,7 @@ const FloorPlanExport = {
         if (!metrics) return;
         const { x0, x1, y0, y1, ridgeX0, ridgeY0, ridgeX1, ridgeY1 } = metrics;
         if (roof.type === "bay-hipped" || roof.eaves?.pitch !== undefined) {
-          const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan, [
-            roof,
-          ]);
+          const surfaces = FloorPlanRoofGeometry.intersectingSurfaces(plan, [roof]);
           const edges = FloorPlanRoofGeometry.surfaceEdges(
             surfaces.flatMap((entry) => entry.polygons),
           );
@@ -372,51 +296,31 @@ const FloorPlanExport = {
               b = edges[i + 1];
             line("ROOFS", a[0], a[1], b[0], b[1], a[2], b[2]);
           }
-          if (roof.label)
-            text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
+          if (roof.label) text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
           return;
         }
         if (roof.type === "shed") {
           metrics.polygon.forEach((point, index) => {
             const next = metrics.polygon[(index + 1) % metrics.polygon.length];
-            line(
-              "ROOFS",
-              point[0],
-              point[1],
-              next[0],
-              next[1],
-              point[2],
-              next[2],
-            );
+            line("ROOFS", point[0], point[1], next[0], next[1], point[2], next[2]);
           });
-          if (roof.label)
-            text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
+          if (roof.label) text("ROOF_LABELS", roof.label, (x0 + x1) / 2, (y0 + y1) / 2);
           return;
         }
         line("ROOFS", x0, y0, x1, y0, metrics.baseElevation);
         line("ROOFS", x1, y0, x1, y1, metrics.baseElevation);
         line("ROOFS", x1, y1, x0, y1, metrics.baseElevation);
         line("ROOFS", x0, y1, x0, y0, metrics.baseElevation);
-        line(
-          "ROOF_RIDGES",
-          ridgeX0,
-          ridgeY0,
-          ridgeX1,
-          ridgeY1,
-          metrics.baseElevation + metrics.rise,
-        );
+        line("ROOF_RIDGES", ridgeX0, ridgeY0, ridgeX1, ridgeY1, metrics.baseElevation + metrics.rise);
         if (roof.label)
-          text(
-            "ROOF_LABELS",
-            roof.label,
-            (ridgeX0 + ridgeX1) / 2,
-            (ridgeY0 + ridgeY1) / 2,
-          );
+          text("ROOF_LABELS", roof.label, (ridgeX0 + ridgeX1) / 2, (ridgeY0 + ridgeY1) / 2);
       } catch {
         // Invalid roofs are already reported by the application.
       }
     });
+  },
 
+  appendWallEntities(wallSegments, features, line) {
     const intervals = new Map();
     features.forEach((feature) => {
       if (feature.diagonal) return;
@@ -429,9 +333,7 @@ const FloorPlanExport = {
       intervals.set(key, values);
     });
     wallSegments.forEach(({ horizontal, coordinate, start, end, layer }) => {
-      const cuts =
-        intervals.get(`${horizontal ? "h" : "v"}:${coordinate.toFixed(6)}`) ??
-        [];
+      const cuts = intervals.get(`${horizontal ? "h" : "v"}:${coordinate.toFixed(6)}`) ?? [];
       const relevant = cuts
         .filter(([cutStart, cutEnd]) => cutEnd > start && cutStart < end)
         .sort((a, b) => a[0] - b[0]);
@@ -440,8 +342,7 @@ const FloorPlanExport = {
         const clippedStart = Math.max(start, cutStart);
         const clippedEnd = Math.min(end, cutEnd);
         if (clippedStart > cursor) {
-          if (horizontal)
-            line(layer, cursor, coordinate, clippedStart, coordinate);
+          if (horizontal) line(layer, cursor, coordinate, clippedStart, coordinate);
           else line(layer, coordinate, cursor, coordinate, clippedStart);
         }
         cursor = Math.max(cursor, clippedEnd);
@@ -451,26 +352,17 @@ const FloorPlanExport = {
         else line(layer, coordinate, cursor, coordinate, end);
       }
     });
+  },
 
+  appendOpeningEntities(features, { line, arc }) {
     features.forEach((feature) => {
       const { x, y, w, horizontal, type } = feature;
-      const layer =
-        type === "window"
-          ? "WINDOWS"
-          : type === "opening"
-            ? "OPENINGS"
-            : "DOORS";
+      const layer = type === "window" ? "WINDOWS" : type === "opening" ? "OPENINGS" : "DOORS";
       if (type === "window" && feature.diagonal) {
         for (const sign of [-1, 1]) {
           const ox = -feature.uy * 0.07 * sign,
             oy = feature.ux * 0.07 * sign;
-          line(
-            layer,
-            x + ox,
-            y + oy,
-            x + feature.ux * w + ox,
-            y + feature.uy * w + oy,
-          );
+          line(layer, x + ox, y + oy, x + feature.ux * w + ox, y + feature.uy * w + oy);
         }
         return;
       }
@@ -486,20 +378,103 @@ const FloorPlanExport = {
         return;
       }
       if (type === "opening") return;
-      const { origin, start, finish, sweep } =
-        FloorPlanOpenings.doorSymbol(feature);
-      const cx = x + origin[0],
-        cy = y + origin[1];
+      const { origin, start, finish, sweep } = FloorPlanOpenings.doorSymbol(feature);
+      const cx = x + origin[0], cy = y + origin[1];
       line(layer, cx, cy, x + finish[0], y + finish[1]);
-      const degrees = (point) =>
-        ((Math.atan2(point[1] - origin[1], point[0] - origin[0]) * 180) /
-          Math.PI +
-          360) %
-        360;
-      const a = degrees(start),
-        b = degrees(finish);
+      const degrees = (point) => ((Math.atan2(point[1] - origin[1], point[0] - origin[0]) * 180) / Math.PI + 360) % 360;
+      const a = degrees(start), b = degrees(finish);
       arc(layer, cx, cy, w, sweep ? a : b, sweep ? b : a);
     });
+  },
+
+  toDxf(plan) {
+    const config = plan.currentConfig ?? plan.config;
+    if (!config)
+      throw new Error("Carregue uma planta antes de exportar o DXF.");
+    const lines = [];
+    const add = (...values) => {
+      values.forEach((value) => {
+        lines.push(String(value));
+      });
+    };
+    const line = (layer, x1, y1, x2, y2, z1 = 0, z2 = z1) => {
+      if (Math.hypot(x2 - x1, y2 - y1, z2 - z1) < 1e-9) return;
+      add(0, "LINE", 8, layer, 10, x1, 20, y1, 30, z1, 11, x2, 21, y2, 31, z2);
+    };
+    const text = (layer, value, x, y, height = 0.25) => {
+      add(0, "TEXT", 8, layer, 10, x, 20, y, 30, 0, 40, height, 1, value);
+    };
+    const arc = (layer, x, y, radius, start, end) => {
+      add(
+        0,
+        "ARC",
+        8,
+        layer,
+        10,
+        x,
+        20,
+        y,
+        30,
+        0,
+        40,
+        radius,
+        50,
+        start,
+        51,
+        end,
+      );
+    };
+
+    add(0, "SECTION", 2, "HEADER", 9, "$ACADVER", 1, "AC1009", 0, "ENDSEC");
+    add(0, "SECTION", 2, "TABLES", 0, "TABLE", 2, "LAYER", 70, 15);
+    [
+      ["WALLS", 7],
+      ["WALLS_VIRTUAL", 8],
+      ["DOORS", 1],
+      ["WINDOWS", 4],
+      ["OPENINGS", 3],
+      ["ROOM_LABELS", 2],
+      ["STAIRS", 6],
+      ["DIMENSIONS", 6],
+      ["ITEMS", 5],
+      ["ZONES", 8],
+      ["ROOFS", 30],
+      ["ROOF_RIDGES", 1],
+      ["ROOF_LABELS", 2],
+      ["ITEMS_LABELS", 5],
+      ["ZONES_LABELS", 8],
+    ].forEach(([name, color]) => {
+      add(0, "LAYER", 2, name, 70, 0, 62, color);
+    });
+    add(0, "ENDTAB", 0, "ENDSEC", 0, "SECTION", 2, "ENTITIES");
+
+    const floors = config.floors ?? [config];
+    const wallSegments = new Map();
+    const features = [];
+    const keyFor = (horizontal, coordinate, start, end) =>
+      `${horizontal ? "h" : "v"}:${coordinate.toFixed(6)}:${start.toFixed(6)}:${end.toFixed(6)}`;
+    const addWall = (horizontal, coordinate, start, end, layer) => {
+      if (end <= start) return;
+      wallSegments.set(keyFor(horizontal, coordinate, start, end), {
+        horizontal,
+        coordinate,
+        start,
+        end,
+        layer,
+      });
+    };
+
+    FloorPlanExport.appendFloorEntities(plan, floors, {
+      line,
+      text,
+      addWall,
+      features,
+    });
+
+    FloorPlanExport.appendRoofEntities(plan, config, floors, { line, text });
+
+    FloorPlanExport.appendWallEntities(wallSegments, features, line);
+    FloorPlanExport.appendOpeningEntities(features, { line, arc });
 
     add(0, "ENDSEC", 0, "EOF");
     return `${lines.join("\n")}\n`;
