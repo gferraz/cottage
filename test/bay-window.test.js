@@ -682,6 +682,54 @@ test("roof custom values control slopes, eaves and thickness and survive reload 
   }
 });
 
+test("each bay roof geometry uses the options from its own roof definition", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    roofs: [
+      {
+        id: "bay-roof-first",
+        type: "bay-hipped",
+        base: "bay",
+        z0: 3.45,
+        pitch: 30,
+      },
+      {
+        id: "bay-roof-second",
+        type: "bay-hipped",
+        base: "bay",
+        z0: 3.45,
+        pitch: 40,
+      },
+    ],
+    floors: [
+      {
+        id: "ground",
+        z0: 0.45,
+        h: 3,
+        rooms: [
+          { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
+          {
+            id: "bay",
+            type: "bay-window",
+            pos: [0.8, 0],
+            size: [2.4, 0.6],
+          },
+        ],
+      },
+    ],
+  });
+
+  const [first, second] = plan.allRoofs.map((roof) =>
+    FloorPlanBayWindow.roofGeometry(plan, roof),
+  );
+  assert.equal(first.pitch, 30);
+  assert.equal(second.pitch, 40);
+  assert.ok(Math.abs(first.rise - 0.6 * Math.tan(Math.PI / 6)) < 1e-8);
+  assert.ok(Math.abs(second.rise - 0.6 * Math.tan((40 * Math.PI) / 180)) < 1e-8);
+});
+
 test("bay roof exports exact metrics and diagonal roof edges to DXF", () => {
   const plan = create({ roof: true });
   const [roof] = plan.allRoofs;

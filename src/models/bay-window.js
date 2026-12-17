@@ -129,9 +129,7 @@ const FloorPlanBayWindow = {
     return copyMetadata(config, result);
   },
 
-  roofOptions(plan, room) {
-    const roof = this.roofForRoom(plan, room);
-    if (!roof) return null;
+  roofOptions(plan, roof) {
     const options = roof;
     const pitch = plan.resolve(options.pitch ?? 30);
     const eave = plan.resolve(options.eave ?? 0.15);
@@ -193,8 +191,7 @@ const FloorPlanBayWindow = {
       throw new Error(
         "O telhado bay-hipped precisa de um cômodo bay-window como base.",
       );
-    const options = this.roofOptions(plan, room);
-    if (!options) throw new Error("Cobertura do bay window desativada.");
+    const options = this.roofOptions(plan, roof);
     const base = plan.getRoomGeometry(room.id);
     const geometry = base.normalizedParts[0];
     const floor = plan.roomFloorConfigs.get(room.id);
@@ -323,7 +320,8 @@ const FloorPlanBayWindow = {
   },
 
   geometry(plan, room, geometry) {
-    this.roofOptions(plan, room);
+    const roof = this.roofForRoom(plan, room);
+    if (roof) this.roofOptions(plan, roof);
     if (room.parts?.length || geometry.rotation)
       throw new Error("Bay window não aceita parts ou rotação; use facing.");
     const facing = room.facing ?? "front";
@@ -378,9 +376,9 @@ const FloorPlanBayWindow = {
   },
 
   walls(plan, room, geometry, height, thickness) {
-    const options = this.roofOptions(plan, room);
-    const roof = options
-      ? this.roofGeometry(plan, this.roofForRoom(plan, room))
+    const roofDefinition = this.roofForRoom(plan, room);
+    const roof = roofDefinition
+      ? this.roofGeometry(plan, roofDefinition)
       : null;
     const cap = roof
       ? [
