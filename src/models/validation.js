@@ -1,4 +1,37 @@
 const FloorPlanValidation = {
+  validateBayRoofClearance(config) {
+    const errors = [];
+    const report = (roof, room) => {
+      if (roof?.type === "bay-hipped" && Object.hasOwn(roof, "clearance")) {
+        errors.push({
+          category: "roof",
+          id: roof.id,
+          opening: roof,
+          message: "Remova clearance da cobertura; use z0 para definir a cota.",
+        });
+      }
+      if (
+        room?.type === "bay-window" &&
+        roof &&
+        typeof roof === "object" &&
+        Object.hasOwn(roof, "clearance")
+      ) {
+        errors.push({
+          category: "roof",
+          id: room.id,
+          opening: room,
+          message: "Remova clearance da cobertura; use z0 para definir a cota.",
+        });
+      }
+    };
+    for (const roof of config.roofs ?? []) report(roof);
+    for (const floor of config.floors ?? [config]) {
+      for (const roof of floor.roofs ?? []) report(roof);
+      for (const room of floor.rooms ?? []) report(room.roof, room);
+    }
+    return errors;
+  },
+
   validateBayHippedRoofs(config) {
     const floors = config.floors ?? [config];
     const rooms = new Map(

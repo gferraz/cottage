@@ -10,6 +10,47 @@ const roof = {
   orientation: "longitudinal",
 };
 
+test("bay roof clearance validation covers project, floor and legacy room definitions", () => {
+  const topLevelRoof = {
+    id: "top-bay-roof",
+    type: "bay-hipped",
+    clearance: 0.4,
+  };
+  const floorRoof = {
+    id: "floor-bay-roof",
+    type: "bay-hipped",
+    clearance: 0.5,
+  };
+  const room = {
+    id: "bay",
+    type: "bay-window",
+    roof: { clearance: 0.6 },
+  };
+  const errors = validation.validateBayRoofClearance({
+    roofs: [topLevelRoof],
+    floors: [
+      {
+        roofs: [floorRoof],
+        rooms: [room],
+      },
+    ],
+  });
+
+  assert.deepEqual(errors.map(({ id, opening }) => [id, opening]), [
+    ["top-bay-roof", topLevelRoof],
+    ["floor-bay-roof", floorRoof],
+    ["bay", room],
+  ]);
+  assert.ok(errors.every((error) => /remova clearance.*use z0/i.test(error.message)));
+  assert.deepEqual(
+    validation.validateBayRoofClearance({
+      roofs: [{ type: "gable", clearance: 0.4 }],
+      floors: [{ rooms: [{ id: "room", type: "room", roof: { clearance: 0.6 } }] }],
+    }),
+    [],
+  );
+});
+
 test("reports windows, doors and passages on removed roof gables", () => {
   for (const type of ["window", "door", "opening"]) {
     const opening = { type, from: "front" };
