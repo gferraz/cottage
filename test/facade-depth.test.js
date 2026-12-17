@@ -528,6 +528,51 @@ test("terrain facade profile maps section breaks and keeps the facade frame fixe
   assert.equal(profile.drop, 6);
 });
 
+test("facade viewport frame preserves cadastral alignment and side fit", () => {
+  const base = {
+    coordinates: [2, 8],
+    configuredWidth: 4,
+    padding: 0.5,
+    viewportOriginX: 20,
+    buildingOffsetX: 3,
+  };
+  const front = FloorPlanFacadeGeometry.viewportFrame({
+    ...base,
+    direction: "front",
+  });
+  assert.deepEqual(
+    {
+      width: front.width,
+      viewportWidth: front.viewportWidth,
+      frontAligned: front.frontAligned,
+      terrainFrontAligned: front.terrainFrontAligned,
+      min: front.min,
+    },
+    {
+      width: 6,
+      viewportWidth: 4,
+      frontAligned: true,
+      terrainFrontAligned: true,
+      min: 17.5,
+    },
+  );
+  const rear = FloorPlanFacadeGeometry.viewportFrame({
+    ...base,
+    direction: "rear",
+  });
+  assert.equal(rear.frontAligned, false);
+  assert.equal(rear.terrainFrontAligned, true);
+  assert.equal(rear.min, front.min);
+  const side = FloorPlanFacadeGeometry.viewportFrame({
+    ...base,
+    direction: "left",
+  });
+  assert.equal(side.frontAligned, false);
+  assert.equal(side.terrainFrontAligned, false);
+  assert.equal(side.viewportWidth, 7);
+  assert.equal(side.min, 2);
+});
+
 test("side terrain facade profile samples the lateral axis and ignores missing elevations", () => {
   const profile = FloorPlanFacadeGeometry.terrainProfile({
     side: true,

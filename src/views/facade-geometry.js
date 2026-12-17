@@ -24,6 +24,44 @@ const FloorPlanFacadeGeometry = {
       : configuredWidth;
   },
 
+  viewportFrame({
+    coordinates,
+    direction,
+    configuredWidth: configuredWidthValue,
+    padding,
+    viewportOriginX,
+    buildingOffsetX,
+  }) {
+    const rawMin = Math.min(...coordinates);
+    const max = Math.max(...coordinates);
+    const width = Math.max(max - rawMin, 1);
+    const configuredWidth = Number(
+      configuredWidthValue ?? width + padding * 2,
+    );
+    const viewportWidth = this.viewportWidth(
+      direction,
+      configuredWidth,
+      width,
+      padding,
+    );
+    const frontAligned = direction === "front";
+    const terrainFrontAligned = frontAligned || direction === "rear";
+    const horizontalOrigin = terrainFrontAligned
+      ? viewportOriginX - buildingOffsetX
+      : rawMin - (viewportWidth - width) / 2;
+    return {
+      rawMin,
+      max,
+      width,
+      configuredWidth,
+      viewportWidth,
+      frontAligned,
+      terrainFrontAligned,
+      horizontalOrigin,
+      min: horizontalOrigin + padding,
+    };
+  },
+
   facadeDatumEdge(rooms, facadeAxis, facadeEdge, definitionForRoom) {
     const datumRooms = rooms.filter(
       (room) =>

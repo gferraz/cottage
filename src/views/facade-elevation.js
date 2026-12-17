@@ -185,33 +185,29 @@ const FloorPlanFacadeElevation = {
     const terrainEnd = terrainBounds
       ? terrainBounds.y1 - buildingOffsetY
       : facadeMax;
-    const rawMin = Math.min(...coordinates);
-    const max = Math.max(...coordinates);
     const padding = 0.5;
-    const width = Math.max(max - rawMin, 1);
-    const configuredWidth = Number(
-      plan.viewport?.size?.[0] ?? width + padding * 2,
-    );
-    const viewportWidth = FloorPlanFacadeGeometry.viewportWidth(
-      direction,
-      configuredWidth,
-      width,
-      padding,
-    );
-    const frontAligned = direction === "front";
-    const terrainFrontAligned = frontAligned || direction === "rear";
     const viewportOriginX = Number(plan.viewport?.origin?.[0] ?? 0);
     const buildingOffsetX =
       Number.parseFloat(
         getComputedStyle(plan.root).getPropertyValue("--building-offset-x"),
       ) || 0;
-    const horizontalOrigin = terrainFrontAligned
-      ? viewportOriginX - buildingOffsetX
-      : rawMin - (viewportWidth - width) / 2;
-    // Keep the existing local-coordinate expressions while changing only
-    // their origin for the front and rear elevations. The padding is already added
-    // by those expressions, so do not include it in the origin twice.
-    const min = horizontalOrigin + padding;
+    const {
+      rawMin,
+      max,
+      width,
+      configuredWidth,
+      viewportWidth,
+      frontAligned,
+      terrainFrontAligned,
+      min,
+    } = FloorPlanFacadeGeometry.viewportFrame({
+      coordinates,
+      direction,
+      configuredWidth: plan.viewport?.size?.[0],
+      padding,
+      viewportOriginX,
+      buildingOffsetX,
+    });
     const roofTop = facadeRoofs.reduce((highest, roof) => {
       if (!["gable", "shed", "bay-hipped"].includes(roof.type)) return highest;
       const geometry = roofGeometry(roof);
