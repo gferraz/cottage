@@ -190,7 +190,14 @@ test("window types and glazing generate distinct facade symbols and validate sub
       type: "casement",
       framing: { frame: 0.05, mullion: 0.025, color: "#454545" },
     }).framing,
-    { frame: 0.05, mullion: 0.025, color: "#454545" },
+    {
+      frame: 0.05,
+      mullion: 0.025,
+      sill: 0.06,
+      sillProjection: 0.05,
+      casing: 0.05,
+      color: "#454545",
+    },
   );
   assert.deepEqual(
     FloorPlanOpenings.windowLines({

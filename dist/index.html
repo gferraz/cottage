@@ -3417,13 +3417,16 @@ const FloorPlanOpeningDefinitions = {
       throw new Error("framing precisa ser um objeto");
     const frameWidth = framing.frame ?? 0.04;
     const mullionWidth = framing.mullion ?? frameWidth * 0.6;
+    const sillWidth = framing.sill ?? 0.06;
+    const sillProjection = framing.sillProjection ?? 0.05;
+    const casingWidth = framing.casing ?? 0.05;
     if (
-      ![frameWidth, mullionWidth].every(
+      ![frameWidth, mullionWidth, sillWidth, sillProjection, casingWidth].every(
         (value) => Number.isFinite(value) && value >= 0 && value <= 0.2,
       )
     )
       throw new Error(
-        "A largura da moldura e dos montantes deve estar entre 0 e 0,2 m",
+        "As larguras da moldura, dos montantes, do peitoril e da guarnição devem estar entre 0 e 0,2 m",
       );
     const frameColor = framing.color ?? "#454545";
     if (typeof frameColor !== "string" || !frameColor.trim())
@@ -3445,7 +3448,14 @@ const FloorPlanOpeningDefinitions = {
       direction,
       arrangement,
       glazing: { columns, rows },
-      framing: { frame: frameWidth, mullion: mullionWidth, color: frameColor },
+      framing: {
+        frame: frameWidth,
+        mullion: mullionWidth,
+        sill: sillWidth,
+        sillProjection,
+        casing: casingWidth,
+        color: frameColor,
+      },
     };
   },
 
@@ -3891,6 +3901,60 @@ const FloorPlanOpeningGeometry = {
                   : "right"
             : undefined,
       }));
+      const { sill, sillProjection, casing } =
+        FloorPlanOpeningDefinitions.windowAppearance({
+        ...configDefaults,
+        ...opening,
+        sashes,
+      }).framing;
+      const along = horizontal ? "x" : "y";
+      if (sill > 0) {
+        normalized.components.push({
+          ...openingGeometry,
+          [along]: normalized[along] - casing,
+          w: width + 2 * casing,
+          z0: normalized.z0 - sill,
+          z1: normalized.z0,
+          h: sill,
+          kind: "sill",
+          projection: sillProjection,
+          type: "window",
+        });
+      }
+      if (casing > 0) {
+        normalized.components.push(
+          {
+            ...openingGeometry,
+            [along]: normalized[along] - casing,
+            w: casing,
+            z0: normalized.z0,
+            h: height + casing,
+            z1: normalized.z1 + casing,
+            kind: "casing",
+            type: "window",
+          },
+          {
+            ...openingGeometry,
+            [along]: normalized[along] + width,
+            w: casing,
+            z0: normalized.z0,
+            h: height + casing,
+            z1: normalized.z1 + casing,
+            kind: "casing",
+            type: "window",
+          },
+          {
+            ...openingGeometry,
+            [along]: normalized[along] - casing,
+            w: width + 2 * casing,
+            z0: normalized.z1,
+            h: casing,
+            z1: normalized.z1 + casing,
+            kind: "casing",
+            type: "window",
+          },
+        );
+      }
       normalized.sashes = sashes;
       normalized.arrangement = arrangement;
     }
@@ -10998,6 +11062,11 @@ const FloorPlanFacadeElevation = {
         rect.style.fill = "none";
         rect.style.stroke = "none";
         for (const component of opening.components ?? []) {
+          if (
+            opening.type === "window" &&
+            ["sill", "casing"].includes(component.kind)
+          )
+            continue;
           const panel = document.createElementNS(svgNamespace, "rect");
           panel.setAttribute(
             "x",
@@ -11011,13 +11080,22 @@ const FloorPlanFacadeElevation = {
           panel.setAttribute("height", `${component.h * scale}`);
           panel.setAttribute(
             "fill",
-            component.kind === "frame"
-              ? "#78604b"
+            opening.type === "window" &&
+            ["sill", "casing", "frame"].includes(component.kind)
+              ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing
+                  .color
+              : component.kind === "frame"
+                ? "#78604b"
               : component.kind === "glass"
                 ? "var(--theme-window)"
                 : "#d6b58d",
           );
-          panel.setAttribute("stroke", "var(--theme-opening-line)");
+          panel.setAttribute(
+            "stroke",
+            opening.type === "window"
+              ? "var(--theme-window-line)"
+              : "var(--theme-opening-line)",
+          );
           panel.setAttribute("stroke-width", "0.7");
           featureGroup.append(panel);
           if (
@@ -11059,7 +11137,9 @@ const FloorPlanFacadeElevation = {
         if (opening.type === "window" && opening.sashes) {
           const framing =
             FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
-          opening.components.forEach((component, sashIndex) => {
+          opening.components
+            .filter((component) => component.kind === "glass")
+            .forEach((component, sashIndex) => {
             const sashX = side ? component.y : component.x;
             const normalizedX = (sashX - start) / featureWidth;
             if (sashIndex > 0) {
@@ -11170,7 +11250,30 @@ const FloorPlanFacadeElevation = {
                 featureGroup.append(line);
               });
             }
-          });
+            });
+          for (const component of opening.components.filter((part) =>
+            ["sill", "casing"].includes(part.kind),
+          )) {
+            const trim = document.createElementNS(svgNamespace, "rect");
+            trim.setAttribute(
+              "x",
+              `${((side ? component.y : component.x) - min + padding) * scale}`,
+            );
+            trim.setAttribute(
+              "y",
+              `${(floorHeight - component.z1 + padding) * scale}`,
+            );
+            trim.setAttribute("width", `${component.w * scale}`);
+            trim.setAttribute("height", `${component.h * scale}`);
+            trim.setAttribute(
+              "fill",
+              FloorPlanOpeningDefinitions.windowAppearance(opening).framing
+                .color,
+            );
+            trim.setAttribute("stroke", "var(--theme-window-line)");
+            trim.setAttribute("stroke-width", "0.7");
+            featureGroup.append(trim);
+          }
         }
         if (opening.type === "door") {
           const handle = document.createElementNS(svgNamespace, "line");
@@ -11200,9 +11303,8 @@ const FloorPlanFacadeElevation = {
           opening.sashes?.length === 1 ? opening.sashes[0] : "composite";
         const framing =
           FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
-        rect.style.stroke = framing.color;
-        rect.style.strokeWidth = `${Math.max(1, framing.frame * scale)}`;
-        rect.style.vectorEffect = "non-scaling-stroke";
+        rect.style.stroke = "var(--theme-window-line)";
+        rect.style.strokeWidth = "0.7";
         for (const { points, kind } of FloorPlanOpenings.windowLines(opening)) {
           const [x1, y1, x2, y2] = FloorPlanFacadeGeometry.windowSymbolPoints(
             points,
@@ -11228,6 +11330,47 @@ const FloorPlanFacadeElevation = {
           if (kind === "opening") line.setAttribute("stroke-dasharray", "4 2");
           line.setAttribute("pointer-events", "none");
           featureGroup.append(line);
+        }
+        if (opening.baySide) {
+          const { sill, casing } = framing;
+          const trim = (x, y, width, height) => {
+            if (width <= 0 || height <= 0) return;
+            const panel = document.createElementNS(svgNamespace, "rect");
+            panel.setAttribute("x", `${x}`);
+            panel.setAttribute("y", `${y}`);
+            panel.setAttribute("width", `${width}`);
+            panel.setAttribute("height", `${height}`);
+            panel.setAttribute("fill", framing.color);
+            panel.setAttribute("stroke", "var(--theme-window-line)");
+            panel.setAttribute("stroke-width", "0.7");
+            featureGroup.append(panel);
+          };
+          const casingSize = casing * scale;
+          trim(
+            windowX - casingSize,
+            windowY - casingSize,
+            windowWidth + 2 * casingSize,
+            casingSize,
+          );
+          trim(
+            windowX - casingSize,
+            windowY - casingSize,
+            casingSize,
+            windowHeight + casingSize,
+          );
+          trim(
+            windowX + windowWidth,
+            windowY - casingSize,
+            casingSize,
+            windowHeight + casingSize,
+          );
+          const sillSize = sill * scale;
+          trim(
+            windowX - casingSize,
+            windowY + windowHeight,
+            windowWidth + 2 * casingSize,
+            sillSize,
+          );
         }
       }
     });
@@ -12057,27 +12200,28 @@ const FloorPlan3DWalls = {
       const part = opening.void || opening;
       const holeStart = alongX ? part.x : part.y;
       const wallStart = alongX ? wall.from[0] : wall.from[1];
-      const holeX = diagonal ? opening.position : holeStart - wallStart;
-      const holeZ = part.z0 - z0;
-      const holeWidth = part.w;
-      const holeHeight = part.h;
+      const rawHoleX = diagonal ? opening.position : holeStart - wallStart;
+      const rawHoleZ = part.z0 - z0;
+      const rawHoleWidth = part.w;
+      const rawHoleHeight = part.h;
       if (
-        !finite(holeX, holeZ, holeWidth, holeHeight) ||
-        holeWidth <= 0 ||
-        holeHeight <= 0 ||
-        holeX < 0 ||
-        holeZ < 0 ||
-        holeX + holeWidth > length ||
-        holeZ + holeHeight > height
+        !finite(rawHoleX, rawHoleZ, rawHoleWidth, rawHoleHeight) ||
+        rawHoleWidth <= 0 ||
+        rawHoleHeight <= 0
       ) {
         reportInvalid("recorte de parede", opening.id);
         return;
       }
+      const holeX = Math.max(0, rawHoleX);
+      const holeZ = Math.max(0, rawHoleZ);
+      const holeEndX = Math.min(length, rawHoleX + rawHoleWidth);
+      const holeEndZ = Math.min(height, rawHoleZ + rawHoleHeight);
+      if (holeEndX <= holeX || holeEndZ <= holeZ) return;
       const hole = new THREE.Path();
       hole.moveTo(holeX, holeZ);
-      hole.lineTo(holeX + holeWidth, holeZ);
-      hole.lineTo(holeX + holeWidth, holeZ + holeHeight);
-      hole.lineTo(holeX, holeZ + holeHeight);
+      hole.lineTo(holeEndX, holeZ);
+      hole.lineTo(holeEndX, holeEndZ);
+      hole.lineTo(holeX, holeEndZ);
       hole.closePath();
       shape.holes.push(hole);
     });
@@ -12245,16 +12389,35 @@ const FloorPlan3DWalls = {
     }
     openings.forEach((opening) => {
       if (!opening.element) return;
-      const parts = opening.components ?? [opening.element];
+      const parts = opening.components ?? [
+        opening.element,
+        ...(opening.type === "window" && opening.baySide
+          ? this.bayWindowTrimParts(opening)
+          : []),
+      ];
       for (const part of parts) {
+        const sillProjection =
+          part.kind === "sill" ? (part.projection ?? 0) : 0;
+        const wallDepth = diagonal
+          ? wall.thickness
+          : alongX
+            ? (wall.size?.[1] ?? 0.04)
+            : (wall.size?.[0] ?? 0.04);
+        const sillDepth = wallDepth + 2 * sillProjection;
+        const framingColor =
+          part.type === "window"
+            ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing.color
+            : "#78604b";
         const feature = new THREE.Mesh(
           new THREE.BoxGeometry(
-            alongX ? part.w : 0.04,
-            alongX ? 0.04 : part.w,
+            alongX ? part.w : sillProjection ? sillDepth : 0.04,
+            alongX ? (sillProjection ? sillDepth : 0.04) : part.w,
             part.h,
           ),
-          part.kind === "frame"
-            ? new THREE.MeshLambertMaterial({ color: "#78604b" })
+          part.kind === "frame" ||
+          part.kind === "sill" ||
+          part.kind === "casing"
+            ? new THREE.MeshLambertMaterial({ color: framingColor })
             : part.type === "window"
               ? windowMaterial
               : doorMaterial,
@@ -12266,9 +12429,19 @@ const FloorPlan3DWalls = {
         );
         feature.renderOrder = 9;
         scene.add(feature);
-        if (part.type === "window" && !opening.sashes)
+        if (
+          part.type === "window" &&
+          !opening.sashes &&
+          part.kind !== "sill" &&
+          part.kind !== "casing"
+        )
           this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
-        if (part.type === "window" && opening.sashes) {
+        if (
+          part.type === "window" &&
+          opening.sashes &&
+          (part.kind === "glass" ||
+            (!opening.components && !["sill", "casing"].includes(part.kind)))
+        ) {
           this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
           const frame = new THREE.Mesh(
             new THREE.BoxGeometry(
@@ -12293,6 +12466,57 @@ const FloorPlan3DWalls = {
       if (opening.type === "door")
         this.renderDoorHandles({ THREE, scene, opening, wall, alongX });
     });
+  },
+
+  bayWindowTrimParts(opening) {
+    const { sill, casing, sillProjection } =
+      FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
+    const along = opening.diagonal
+      ? "x"
+      : opening.horizontal
+        ? "x"
+        : "y";
+    const x = opening.position;
+    const width = opening.w;
+    const parts = [];
+    if (sill > 0)
+      parts.push({
+        ...opening.element,
+        [along]: x - casing,
+        w: width + 2 * casing,
+        z0: opening.z0 - sill,
+        h: sill,
+        kind: "sill",
+        projection: sillProjection,
+      });
+    if (casing > 0)
+      parts.push(
+        {
+          ...opening.element,
+          [along]: x - casing,
+          w: casing,
+          z0: opening.z0,
+          h: opening.h + casing,
+          kind: "casing",
+        },
+        {
+          ...opening.element,
+          [along]: x + width,
+          w: casing,
+          z0: opening.z0,
+          h: opening.h + casing,
+          kind: "casing",
+        },
+        {
+          ...opening.element,
+          [along]: x - casing,
+          w: width + 2 * casing,
+          z0: opening.z0 + opening.h,
+          h: casing,
+          kind: "casing",
+        },
+      );
+    return parts;
   },
 };
 

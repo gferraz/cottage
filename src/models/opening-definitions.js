@@ -51,13 +51,16 @@ const FloorPlanOpeningDefinitions = {
       throw new Error("framing precisa ser um objeto");
     const frameWidth = framing.frame ?? 0.04;
     const mullionWidth = framing.mullion ?? frameWidth * 0.6;
+    const sillWidth = framing.sill ?? 0.06;
+    const sillProjection = framing.sillProjection ?? 0.05;
+    const casingWidth = framing.casing ?? 0.05;
     if (
-      ![frameWidth, mullionWidth].every(
+      ![frameWidth, mullionWidth, sillWidth, sillProjection, casingWidth].every(
         (value) => Number.isFinite(value) && value >= 0 && value <= 0.2,
       )
     )
       throw new Error(
-        "A largura da moldura e dos montantes deve estar entre 0 e 0,2 m",
+        "As larguras da moldura, dos montantes, do peitoril e da guarnição devem estar entre 0 e 0,2 m",
       );
     const frameColor = framing.color ?? "#454545";
     if (typeof frameColor !== "string" || !frameColor.trim())
@@ -79,7 +82,14 @@ const FloorPlanOpeningDefinitions = {
       direction,
       arrangement,
       glazing: { columns, rows },
-      framing: { frame: frameWidth, mullion: mullionWidth, color: frameColor },
+      framing: {
+        frame: frameWidth,
+        mullion: mullionWidth,
+        sill: sillWidth,
+        sillProjection,
+        casing: casingWidth,
+        color: frameColor,
+      },
     };
   },
 

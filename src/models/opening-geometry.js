@@ -349,6 +349,60 @@ const FloorPlanOpeningGeometry = {
                   : "right"
             : undefined,
       }));
+      const { sill, sillProjection, casing } =
+        FloorPlanOpeningDefinitions.windowAppearance({
+        ...configDefaults,
+        ...opening,
+        sashes,
+      }).framing;
+      const along = horizontal ? "x" : "y";
+      if (sill > 0) {
+        normalized.components.push({
+          ...openingGeometry,
+          [along]: normalized[along] - casing,
+          w: width + 2 * casing,
+          z0: normalized.z0 - sill,
+          z1: normalized.z0,
+          h: sill,
+          kind: "sill",
+          projection: sillProjection,
+          type: "window",
+        });
+      }
+      if (casing > 0) {
+        normalized.components.push(
+          {
+            ...openingGeometry,
+            [along]: normalized[along] - casing,
+            w: casing,
+            z0: normalized.z0,
+            h: height + casing,
+            z1: normalized.z1 + casing,
+            kind: "casing",
+            type: "window",
+          },
+          {
+            ...openingGeometry,
+            [along]: normalized[along] + width,
+            w: casing,
+            z0: normalized.z0,
+            h: height + casing,
+            z1: normalized.z1 + casing,
+            kind: "casing",
+            type: "window",
+          },
+          {
+            ...openingGeometry,
+            [along]: normalized[along] - casing,
+            w: width + 2 * casing,
+            z0: normalized.z1,
+            h: casing,
+            z1: normalized.z1 + casing,
+            kind: "casing",
+            type: "window",
+          },
+        );
+      }
       normalized.sashes = sashes;
       normalized.arrangement = arrangement;
     }

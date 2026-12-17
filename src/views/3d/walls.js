@@ -187,27 +187,28 @@ const FloorPlan3DWalls = {
       const part = opening.void || opening;
       const holeStart = alongX ? part.x : part.y;
       const wallStart = alongX ? wall.from[0] : wall.from[1];
-      const holeX = diagonal ? opening.position : holeStart - wallStart;
-      const holeZ = part.z0 - z0;
-      const holeWidth = part.w;
-      const holeHeight = part.h;
+      const rawHoleX = diagonal ? opening.position : holeStart - wallStart;
+      const rawHoleZ = part.z0 - z0;
+      const rawHoleWidth = part.w;
+      const rawHoleHeight = part.h;
       if (
-        !finite(holeX, holeZ, holeWidth, holeHeight) ||
-        holeWidth <= 0 ||
-        holeHeight <= 0 ||
-        holeX < 0 ||
-        holeZ < 0 ||
-        holeX + holeWidth > length ||
-        holeZ + holeHeight > height
+        !finite(rawHoleX, rawHoleZ, rawHoleWidth, rawHoleHeight) ||
+        rawHoleWidth <= 0 ||
+        rawHoleHeight <= 0
       ) {
         reportInvalid("recorte de parede", opening.id);
         return;
       }
+      const holeX = Math.max(0, rawHoleX);
+      const holeZ = Math.max(0, rawHoleZ);
+      const holeEndX = Math.min(length, rawHoleX + rawHoleWidth);
+      const holeEndZ = Math.min(height, rawHoleZ + rawHoleHeight);
+      if (holeEndX <= holeX || holeEndZ <= holeZ) return;
       const hole = new THREE.Path();
       hole.moveTo(holeX, holeZ);
-      hole.lineTo(holeX + holeWidth, holeZ);
-      hole.lineTo(holeX + holeWidth, holeZ + holeHeight);
-      hole.lineTo(holeX, holeZ + holeHeight);
+      hole.lineTo(holeEndX, holeZ);
+      hole.lineTo(holeEndX, holeEndZ);
+      hole.lineTo(holeX, holeEndZ);
       hole.closePath();
       shape.holes.push(hole);
     });
@@ -375,16 +376,35 @@ const FloorPlan3DWalls = {
     }
     openings.forEach((opening) => {
       if (!opening.element) return;
-      const parts = opening.components ?? [opening.element];
+      const parts = opening.components ?? [
+        opening.element,
+        ...(opening.type === "window" && opening.baySide
+          ? this.bayWindowTrimParts(opening)
+          : []),
+      ];
       for (const part of parts) {
+        const sillProjection =
+          part.kind === "sill" ? (part.projection ?? 0) : 0;
+        const wallDepth = diagonal
+          ? wall.thickness
+          : alongX
+            ? (wall.size?.[1] ?? 0.04)
+            : (wall.size?.[0] ?? 0.04);
+        const sillDepth = wallDepth + 2 * sillProjection;
+        const framingColor =
+          part.type === "window"
+            ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing.color
+            : "#78604b";
         const feature = new THREE.Mesh(
           new THREE.BoxGeometry(
-            alongX ? part.w : 0.04,
-            alongX ? 0.04 : part.w,
+            alongX ? part.w : sillProjection ? sillDepth : 0.04,
+            alongX ? (sillProjection ? sillDepth : 0.04) : part.w,
             part.h,
           ),
-          part.kind === "frame"
-            ? new THREE.MeshLambertMaterial({ color: "#78604b" })
+          part.kind === "frame" ||
+          part.kind === "sill" ||
+          part.kind === "casing"
+            ? new THREE.MeshLambertMaterial({ color: framingColor })
             : part.type === "window"
               ? windowMaterial
               : doorMaterial,
@@ -396,9 +416,19 @@ const FloorPlan3DWalls = {
         );
         feature.renderOrder = 9;
         scene.add(feature);
-        if (part.type === "window" && !opening.sashes)
+        if (
+          part.type === "window" &&
+          !opening.sashes &&
+          part.kind !== "sill" &&
+          part.kind !== "casing"
+        )
           this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
-        if (part.type === "window" && opening.sashes) {
+        if (
+          part.type === "window" &&
+          opening.sashes &&
+          (part.kind === "glass" ||
+            (!opening.components && !["sill", "casing"].includes(part.kind)))
+        ) {
           this.renderWindowGrid({ THREE, scene, opening, part, wall, alongX });
           const frame = new THREE.Mesh(
             new THREE.BoxGeometry(
@@ -423,5 +453,56 @@ const FloorPlan3DWalls = {
       if (opening.type === "door")
         this.renderDoorHandles({ THREE, scene, opening, wall, alongX });
     });
+  },
+
+  bayWindowTrimParts(opening) {
+    const { sill, casing, sillProjection } =
+      FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
+    const along = opening.diagonal
+      ? "x"
+      : opening.horizontal
+        ? "x"
+        : "y";
+    const x = opening.position;
+    const width = opening.w;
+    const parts = [];
+    if (sill > 0)
+      parts.push({
+        ...opening.element,
+        [along]: x - casing,
+        w: width + 2 * casing,
+        z0: opening.z0 - sill,
+        h: sill,
+        kind: "sill",
+        projection: sillProjection,
+      });
+    if (casing > 0)
+      parts.push(
+        {
+          ...opening.element,
+          [along]: x - casing,
+          w: casing,
+          z0: opening.z0,
+          h: opening.h + casing,
+          kind: "casing",
+        },
+        {
+          ...opening.element,
+          [along]: x + width,
+          w: casing,
+          z0: opening.z0,
+          h: opening.h + casing,
+          kind: "casing",
+        },
+        {
+          ...opening.element,
+          [along]: x - casing,
+          w: width + 2 * casing,
+          z0: opening.z0 + opening.h,
+          h: casing,
+          kind: "casing",
+        },
+      );
+    return parts;
   },
 };

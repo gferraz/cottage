@@ -685,7 +685,11 @@ A grade representa subdivisões do vidro, não uma proteção metálica externa.
 
 ### Moldura de janela
 
-`config.windows` define padrões de dimensões, folhas, grade e moldura para as janelas do projeto; valores informados na janela prevalecem. `framing` configura moldura e montantes em metros. Os defaults gerais do aplicativo são 4 cm, 2,4 cm e `#454545`; neste projeto, `config.windows.framing` define `frame: 0.05`, `mullion: 0.025` e a cor `#f3f0e8`. A moldura aparece na fachada e na perspectiva 3D; a mesma cor e espessura são usadas nos montantes da grade.
+`config.windows` define padrões de dimensões, folhas, grade e moldura para as janelas do projeto; valores informados na janela prevalecem. `framing` configura moldura, montantes, peitoril e guarnição em metros. Os defaults gerais do aplicativo são `frame: 0.04`, `mullion: 0.024`, `sill: 0.06`, `sillProjection: 0.05`, `casing: 0.05` e cor `#454545`. Neste projeto, `config.windows.framing` define `frame: 0.05`, `mullion: 0.025` e a cor `#f3f0e8`. O peitoril aparece abaixo da abertura e avança 5 cm para cada lado do plano da parede. `sill: 0` remove o peitoril, e `casing: 0` remove a guarnição. A guarnição forma as laterais e a peça superior. Peitoril, guarnição e esquadria usam a mesma cor definida em `framing.color` e aparecem na fachada e na perspectiva 3D.
+
+```json5
+framing: { frame: 0.05, mullion: 0.025, sill: 0.08, sillProjection: 0.05, casing: 0.06 }
+```
 
 Presets reutilizáveis específicos continuam disponíveis em [`lib/windows.json5`](lib/windows.json5); `model` seleciona um deles e propriedades locais prevalecem. As dimensões padrão do aplicativo são largura 0,9 m, altura 1,5 m e peitoril 0,9 m.
 

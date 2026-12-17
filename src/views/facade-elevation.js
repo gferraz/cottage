@@ -1358,6 +1358,11 @@ const FloorPlanFacadeElevation = {
         rect.style.fill = "none";
         rect.style.stroke = "none";
         for (const component of opening.components ?? []) {
+          if (
+            opening.type === "window" &&
+            ["sill", "casing"].includes(component.kind)
+          )
+            continue;
           const panel = document.createElementNS(svgNamespace, "rect");
           panel.setAttribute(
             "x",
@@ -1371,13 +1376,22 @@ const FloorPlanFacadeElevation = {
           panel.setAttribute("height", `${component.h * scale}`);
           panel.setAttribute(
             "fill",
-            component.kind === "frame"
-              ? "#78604b"
+            opening.type === "window" &&
+            ["sill", "casing", "frame"].includes(component.kind)
+              ? FloorPlanOpeningDefinitions.windowAppearance(opening).framing
+                  .color
+              : component.kind === "frame"
+                ? "#78604b"
               : component.kind === "glass"
                 ? "var(--theme-window)"
                 : "#d6b58d",
           );
-          panel.setAttribute("stroke", "var(--theme-opening-line)");
+          panel.setAttribute(
+            "stroke",
+            opening.type === "window"
+              ? "var(--theme-window-line)"
+              : "var(--theme-opening-line)",
+          );
           panel.setAttribute("stroke-width", "0.7");
           featureGroup.append(panel);
           if (
@@ -1419,7 +1433,9 @@ const FloorPlanFacadeElevation = {
         if (opening.type === "window" && opening.sashes) {
           const framing =
             FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
-          opening.components.forEach((component, sashIndex) => {
+          opening.components
+            .filter((component) => component.kind === "glass")
+            .forEach((component, sashIndex) => {
             const sashX = side ? component.y : component.x;
             const normalizedX = (sashX - start) / featureWidth;
             if (sashIndex > 0) {
@@ -1530,7 +1546,30 @@ const FloorPlanFacadeElevation = {
                 featureGroup.append(line);
               });
             }
-          });
+            });
+          for (const component of opening.components.filter((part) =>
+            ["sill", "casing"].includes(part.kind),
+          )) {
+            const trim = document.createElementNS(svgNamespace, "rect");
+            trim.setAttribute(
+              "x",
+              `${((side ? component.y : component.x) - min + padding) * scale}`,
+            );
+            trim.setAttribute(
+              "y",
+              `${(floorHeight - component.z1 + padding) * scale}`,
+            );
+            trim.setAttribute("width", `${component.w * scale}`);
+            trim.setAttribute("height", `${component.h * scale}`);
+            trim.setAttribute(
+              "fill",
+              FloorPlanOpeningDefinitions.windowAppearance(opening).framing
+                .color,
+            );
+            trim.setAttribute("stroke", "var(--theme-window-line)");
+            trim.setAttribute("stroke-width", "0.7");
+            featureGroup.append(trim);
+          }
         }
         if (opening.type === "door") {
           const handle = document.createElementNS(svgNamespace, "line");
@@ -1560,9 +1599,8 @@ const FloorPlanFacadeElevation = {
           opening.sashes?.length === 1 ? opening.sashes[0] : "composite";
         const framing =
           FloorPlanOpeningDefinitions.windowAppearance(opening).framing;
-        rect.style.stroke = framing.color;
-        rect.style.strokeWidth = `${Math.max(1, framing.frame * scale)}`;
-        rect.style.vectorEffect = "non-scaling-stroke";
+        rect.style.stroke = "var(--theme-window-line)";
+        rect.style.strokeWidth = "0.7";
         for (const { points, kind } of FloorPlanOpenings.windowLines(opening)) {
           const [x1, y1, x2, y2] = FloorPlanFacadeGeometry.windowSymbolPoints(
             points,
@@ -1588,6 +1626,47 @@ const FloorPlanFacadeElevation = {
           if (kind === "opening") line.setAttribute("stroke-dasharray", "4 2");
           line.setAttribute("pointer-events", "none");
           featureGroup.append(line);
+        }
+        if (opening.baySide) {
+          const { sill, casing } = framing;
+          const trim = (x, y, width, height) => {
+            if (width <= 0 || height <= 0) return;
+            const panel = document.createElementNS(svgNamespace, "rect");
+            panel.setAttribute("x", `${x}`);
+            panel.setAttribute("y", `${y}`);
+            panel.setAttribute("width", `${width}`);
+            panel.setAttribute("height", `${height}`);
+            panel.setAttribute("fill", framing.color);
+            panel.setAttribute("stroke", "var(--theme-window-line)");
+            panel.setAttribute("stroke-width", "0.7");
+            featureGroup.append(panel);
+          };
+          const casingSize = casing * scale;
+          trim(
+            windowX - casingSize,
+            windowY - casingSize,
+            windowWidth + 2 * casingSize,
+            casingSize,
+          );
+          trim(
+            windowX - casingSize,
+            windowY - casingSize,
+            casingSize,
+            windowHeight + casingSize,
+          );
+          trim(
+            windowX + windowWidth,
+            windowY - casingSize,
+            casingSize,
+            windowHeight + casingSize,
+          );
+          const sillSize = sill * scale;
+          trim(
+            windowX - casingSize,
+            windowY + windowHeight,
+            windowWidth + 2 * casingSize,
+            sillSize,
+          );
         }
       }
     });

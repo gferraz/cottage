@@ -289,16 +289,25 @@ test("independent windows preserve identity and geometry when moved out of rooms
     w: 2,
     sashes: ["fixed", "sliding", "sliding", "fixed"],
   });
-  assert.equal(composite.components.length, 4);
+  assert.equal(
+    composite.components.filter((component) => component.kind === "glass").length,
+    4,
+  );
   assert.ok(
-    composite.components.every((sash) => Math.abs(sash.w - 0.5) < 1e-9),
+    composite.components
+      .filter((component) => component.kind === "glass")
+      .every((sash) => Math.abs(sash.w - 0.5) < 1e-9),
   );
   assert.deepEqual(
-    composite.components.map((sash) => sash.sashType),
+    composite.components
+      .filter((component) => component.kind === "glass")
+      .map((sash) => sash.sashType),
     ["fixed", "sliding", "sliding", "fixed"],
   );
   assert.deepEqual(
-    composite.components.map((sash) => sash.direction),
+    composite.components
+      .filter((component) => component.kind === "glass")
+      .map((sash) => sash.direction),
     [undefined, "left", "right", undefined],
   );
   independent.plan.currentFloorHeight = 3;
@@ -346,6 +355,86 @@ test("independent windows preserve identity and geometry when moved out of rooms
       .id,
     "sala-exterior-0",
   );
+});
+
+test("window sill and casing add their respective facade components", (t) => {
+  t.mock.method(FloorPlanWalls, "resolveRoomSide", () => ({ id: "wall" }));
+  const config = FloorPlanParser.parse(
+    JSON.stringify({
+      z0: 0,
+      ceiling_height: 3,
+      rooms: [
+        {
+          id: "room",
+          rectangle: [0, 0, 4, 3],
+          windows: [
+            {
+              id: "window",
+              wall: "front",
+              w: 1.2,
+              h: 1,
+              dz: 1,
+              sashes: ["fixed", "sliding"],
+              framing: { sill: 0.08, casing: 0.06 },
+            },
+          ],
+        },
+      ],
+    }),
+    { filename: "plan.json5" },
+  );
+  const plan = prepare(config).plan;
+  const window = plan.normalizeOpening({
+    id: "window",
+    type: "window",
+    from: "room.front",
+    w: 1.2,
+    h: 1,
+    dz: 1,
+    sashes: ["fixed", "sliding"],
+    framing: { sill: 0.08, casing: 0.06 },
+  });
+  assert.equal(window.components.filter((part) => part.kind === "glass").length, 2);
+  const sill = window.components.find((part) => part.kind === "sill");
+  assert.equal(sill.h, 0.08);
+  assert.equal(sill.z1, window.z0);
+  assert.ok(Math.abs(sill.w - 1.32) < 1e-9);
+  assert.equal(sill.projection, 0.05);
+  assert.equal(window.components.filter((part) => part.kind === "casing").length, 3);
+  assert.ok(
+    window.components
+      .filter((part) => part.kind === "casing" && part.w === 0.06)
+      .every((part) => part.z0 === window.z0),
+  );
+  assert.ok(
+    window.components
+      .filter((part) => part.kind === "casing")
+      .every((part) => part.z1 >= window.z1),
+  );
+});
+
+test("windows receive a default projecting sill that can be disabled", (t) => {
+  t.mock.method(FloorPlanWalls, "resolveRoomSide", () => ({ id: "wall" }));
+  const { plan } = prepare(
+    FloorPlanParser.parse(
+      JSON.stringify({
+        z0: 0,
+        ceiling_height: 3,
+        rooms: [{ id: "room", rectangle: [0, 0, 4, 3] }],
+      }),
+      { filename: "plan.json5" },
+    ),
+  );
+  const definition = { id: "window", type: "window", from: "room.front" };
+  const standard = plan.normalizeOpening(definition);
+  const sill = standard.components.find((part) => part.kind === "sill");
+  assert.equal(sill.h, 0.06);
+  assert.equal(sill.projection, 0.05);
+  const withoutSill = plan.normalizeOpening({
+    ...definition,
+    framing: { sill: 0 },
+  });
+  assert.equal(withoutSill.components.some((part) => part.kind === "sill"), false);
 });
 
 test("transom true derives a fixed window from the resolved door on every floor", () => {

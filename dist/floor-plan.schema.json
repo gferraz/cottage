@@ -627,6 +627,27 @@
                   "maximum": 0.2,
                   "description": "Largura dos montantes da grade, em metros."
                 },
+                "sill": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.2,
+                  "default": 0.06,
+                  "description": "Espessura do peitoril abaixo da janela, em metros. Use 0 para removê-lo."
+                },
+                "sillProjection": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.2,
+                  "default": 0.05,
+                  "description": "Avanço do peitoril além de cada face da parede, em metros."
+                },
+                "casing": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.2,
+                  "default": 0.05,
+                  "description": "Largura da guarnição ao redor da janela, em metros. Use 0 para removê-la."
+                },
                 "color": {
                   "type": "string",
                   "minLength": 1
@@ -4005,6 +4026,27 @@
               "maximum": 0.2,
               "description": "Largura dos montantes da grade, em metros."
             },
+            "sill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "default": 0.06,
+              "description": "Espessura do peitoril abaixo da janela, em metros. Use 0 para removê-lo."
+            },
+            "sillProjection": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "default": 0.05,
+              "description": "Avanço do peitoril além de cada face da parede, em metros."
+            },
+            "casing": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "default": 0.05,
+              "description": "Largura da guarnição ao redor da janela, em metros. Use 0 para removê-la."
+            },
             "color": {
               "type": "string",
               "minLength": 1
@@ -4206,6 +4248,27 @@
               "minimum": 0,
               "maximum": 0.2,
               "description": "Largura dos montantes da grade, em metros."
+            },
+            "sill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "default": 0.06,
+              "description": "Espessura do peitoril abaixo da janela, em metros. Use 0 para removê-lo."
+            },
+            "sillProjection": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "default": 0.05,
+              "description": "Avanço do peitoril além de cada face da parede, em metros."
+            },
+            "casing": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "default": 0.05,
+              "description": "Largura da guarnição ao redor da janela, em metros. Use 0 para removê-la."
             },
             "color": {
               "type": "string",

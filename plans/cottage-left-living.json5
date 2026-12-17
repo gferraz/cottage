@@ -208,7 +208,10 @@
           size: [0.6, 2.4],
           facing: "right",
           angle: 45,
-          windows: [{wall: "front", sashes: ["fixed"] }, {wall: "left", sashes: ["casement"] }, {wall: "right", sashes: ["casement"] } ]
+          windows: [
+            { wall: "front", sashes: ["fixed"] },
+            { wall: "left",  sashes: ["casement"] },
+            { wall: "right", sashes: ["casement"] } ]
         },
         {
           id: "master-bedroom",
