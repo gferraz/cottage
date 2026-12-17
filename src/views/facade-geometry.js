@@ -89,6 +89,29 @@ const FloorPlanFacadeGeometry = {
     return coveredRoomIds;
   },
 
+  surfaceRooms(projectedRooms, facadeWall, definitionForRoom, normalizeWalls) {
+    return projectedRooms.flatMap((room) => {
+      const roomId = String(room.dataset.id || "");
+      const definition = definitionForRoom(roomId);
+      if (definition?.parts?.length) {
+        return room.geometryParts
+          .filter((part, partIndex) => {
+            const partDefinition = definition.parts[partIndex];
+            const walls = normalizeWalls(
+              part.sourceWalls ?? partDefinition.walls ?? definition.walls,
+            );
+            const state = walls[facadeWall];
+            return state === "solid" || state === "virtual";
+          })
+          .map((part) => ({ room, geometry: part, compoundPart: true }));
+      }
+      const state = room.wallState?.(facadeWall) ?? "solid";
+      return state === "solid" || state === "virtual"
+        ? [{ room, geometry: room, compoundPart: false }]
+        : [];
+    });
+  },
+
   roofWithinDepth(
     geometry,
     { side, facadeEdge, edge, depth, explicitDepth, coversProjectedWall },

@@ -56,26 +56,12 @@ const FloorPlanFacadeElevation = {
           ))
       );
     });
-    const surfaceRooms = projectedRooms.flatMap((room) => {
-      const roomId = String(room.dataset.id || "");
-      const definition = plan.roomDefinitions?.get(roomId);
-      if (definition?.parts?.length) {
-        return room.geometryParts
-          .filter((part, partIndex) => {
-            const partDefinition = definition.parts[partIndex];
-            const walls = plan.normalizeWalls(
-              part.sourceWalls ?? partDefinition.walls ?? definition.walls,
-            );
-            const state = walls[facadeWall];
-            return state === "solid" || state === "virtual";
-          })
-          .map((part) => ({ room, geometry: part, compoundPart: true }));
-      }
-      const state = room.wallState?.(facadeWall) ?? "solid";
-      return state === "solid" || state === "virtual"
-        ? [{ room, geometry: room, compoundPart: false }]
-        : [];
-    });
+    const surfaceRooms = FloorPlanFacadeGeometry.surfaceRooms(
+      projectedRooms,
+      facadeWall,
+      (roomId) => plan.roomDefinitions?.get(roomId),
+      (walls) => plan.normalizeWalls(walls),
+    );
     const depthDirection = facadeEdge === "min" ? 1 : -1;
     const roomFacadeDepth = (room) =>
       side

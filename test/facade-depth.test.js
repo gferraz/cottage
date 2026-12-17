@@ -221,6 +221,58 @@ for (const edge of ["min", "max"]) {
   });
 }
 
+test("facade surface selection respects room walls and compound-part overrides", () => {
+  const ordinary = {
+    dataset: { id: "ordinary" },
+    wallState: (side) => (side === "front" ? "solid" : "open"),
+  };
+  const openRoom = {
+    dataset: { id: "open-room" },
+    wallState: () => "open",
+  };
+  const compound = {
+    dataset: { id: "compound" },
+    geometryParts: [
+      { id: "a", sourceWalls: { front: "virtual" } },
+      { id: "b", sourceWalls: { front: "open" } },
+      { id: "c" },
+    ],
+  };
+  const definitions = new Map([
+    ["ordinary", { walls: { front: "solid" } }],
+    ["open-room", { walls: { front: "open" } }],
+    [
+      "compound",
+      {
+        walls: { front: "solid" },
+        parts: [
+          { id: "a" },
+          { id: "b" },
+          { id: "c" },
+        ],
+      },
+    ],
+  ]);
+  const surfaces = FloorPlanFacadeGeometry.surfaceRooms(
+    [ordinary, openRoom, compound],
+    "front",
+    (id) => definitions.get(id),
+    (walls) => walls ?? {},
+  );
+  assert.deepEqual(
+    surfaces.map(({ room, geometry, compoundPart }) => [
+      room.dataset.id,
+      geometry.id ?? null,
+      compoundPart,
+    ]),
+    [
+      ["ordinary", null, false],
+      ["compound", "a", true],
+      ["compound", "c", true],
+    ],
+  );
+});
+
 for (const facadeEdge of ["min", "max"]) {
   test(`closer room coverage respects span, height, and ${facadeEdge} depth`, () => {
     const makeRoom = (id, span, depth, z0 = 0, z1 = 3) => ({
