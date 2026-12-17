@@ -6515,7 +6515,9 @@ const FloorPlanValidation = {
         });
       }
     };
-    for (const roof of config.roofs ?? []) report(roof);
+    if (config.floors) {
+      for (const roof of config.roofs ?? []) report(roof);
+    }
     for (const floor of config.floors ?? [config]) {
       for (const roof of floor.roofs ?? []) report(roof);
       for (const room of floor.rooms ?? []) report(room.roof, room);
@@ -11124,17 +11126,16 @@ const FloorPlanFacadeElevation = {
           : first.depth - second.depth,
       )
       .forEach(({ wall, depth, segmentIndex }) => {
-        const boundedPolygons =
-          FloorPlanFacadeGeometry.boundedWallSilhouettes(
-            wall,
-            segmentIndex,
-            side,
-            {
-              terrainReference:
-                wall.base === "terrain" ? plan.terrainReference : null,
-              terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
-            },
-          );
+        const boundedPolygons = FloorPlanFacadeGeometry.boundedWallSilhouettes(
+          wall,
+          segmentIndex,
+          side,
+          {
+            terrainReference:
+              wall.base === "terrain" ? plan.terrainReference : null,
+            terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
+          },
+        );
         if (!boundedPolygons.length) return;
         // Adjacent segments in the same facade plane share one silhouette.
         // Outlining each separately exposes their internal vertical seam.
@@ -23331,12 +23332,17 @@ const FloorPlanBayOpenings = {
     const vertical = rear ? null : this.windowVertical(plan, geometry, opening);
     const z0 = rear ? geometry.z0 : vertical.z0;
     const bayRoom = plan.roomDefinitions.get(roomId);
-    const roofDefinition = this.roofForRoom(plan, bayRoom);
-    const roof =
-      rear && roofDefinition ? this.roofGeometry(plan, roofDefinition) : null;
+    const roofDefinitions = rear ? this.roofsForRoom(plan, bayRoom) : [];
+    const roofHeights = roofDefinitions.map(
+      (roofDefinition) => this.roofGeometry(plan, roofDefinition).z0,
+    );
+    const lowestRoofZ0 = roofHeights.length ? Math.min(...roofHeights) : null;
     // A rectangular connecting opening must fit below the lowest roof edge.
     const h = rear
-      ? Math.min(height, roof ? roof.z0 - geometry.z0 : height)
+      ? Math.min(
+          height,
+          lowestRoofZ0 === null ? height : lowestRoofZ0 - geometry.z0,
+        )
       : vertical.h;
     if (
       ![w, position, z0, h].every(Number.isFinite) ||
@@ -23421,7 +23427,7 @@ const FloorPlanBayOpenings = {
       });
     }
     return FloorPlanGeometryBox.attach(feature, { label: feature.id });
-  }
+  },
 };
 
 window.FloorPlanBayOpenings = FloorPlanBayOpenings;
@@ -23441,6 +23447,10 @@ const FloorPlanBayWindow = {
   },
 
   roofForRoom(plan, room) {
+    return this.roofsForRoom(plan, room)[0];
+  },
+
+  roofsForRoom(plan, room) {
     const config = plan.currentConfig ?? {};
     const roofs = config.floors
       ? [
@@ -23448,7 +23458,7 @@ const FloorPlanBayWindow = {
           ...config.floors.flatMap((floor) => floor.roofs ?? []),
         ]
       : (config.roofs ?? []);
-    return roofs.find(
+    return roofs.filter(
       (roof) => roof.type === "bay-hipped" && roof.bayRoomId === room.id,
     );
   },

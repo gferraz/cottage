@@ -12,6 +12,10 @@ const FloorPlanBayWindow = {
   },
 
   roofForRoom(plan, room) {
+    return this.roofsForRoom(plan, room)[0];
+  },
+
+  roofsForRoom(plan, room) {
     const config = plan.currentConfig ?? {};
     const roofs = config.floors
       ? [
@@ -19,7 +23,7 @@ const FloorPlanBayWindow = {
           ...config.floors.flatMap((floor) => floor.roofs ?? []),
         ]
       : (config.roofs ?? []);
-    return roofs.find(
+    return roofs.filter(
       (roof) => roof.type === "bay-hipped" && roof.bayRoomId === room.id,
     );
   },

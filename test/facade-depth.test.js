@@ -126,11 +126,17 @@ test("bounded wall silhouettes select and clip each projected path segment", () 
     true,
   );
   assert.deepEqual(
-    [Math.min(...horizontal.flat().map(([span]) => span)), Math.max(...horizontal.flat().map(([span]) => span))],
+    [
+      Math.min(...horizontal.flat().map(([span]) => span)),
+      Math.max(...horizontal.flat().map(([span]) => span)),
+    ],
     [0, 2],
   );
   assert.deepEqual(
-    [Math.min(...vertical.flat().map(([span]) => span)), Math.max(...vertical.flat().map(([span]) => span))],
+    [
+      Math.min(...vertical.flat().map(([span]) => span)),
+      Math.max(...vertical.flat().map(([span]) => span)),
+    ],
     [0, 3],
   );
 });

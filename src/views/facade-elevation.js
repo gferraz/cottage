@@ -1243,17 +1243,16 @@ const FloorPlanFacadeElevation = {
           : first.depth - second.depth,
       )
       .forEach(({ wall, depth, segmentIndex }) => {
-        const boundedPolygons =
-          FloorPlanFacadeGeometry.boundedWallSilhouettes(
-            wall,
-            segmentIndex,
-            side,
-            {
-              terrainReference:
-                wall.base === "terrain" ? plan.terrainReference : null,
-              terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
-            },
-          );
+        const boundedPolygons = FloorPlanFacadeGeometry.boundedWallSilhouettes(
+          wall,
+          segmentIndex,
+          side,
+          {
+            terrainReference:
+              wall.base === "terrain" ? plan.terrainReference : null,
+            terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
+          },
+        );
         if (!boundedPolygons.length) return;
         // Adjacent segments in the same facade plane share one silhouette.
         // Outlining each separately exposes their internal vertical seam.

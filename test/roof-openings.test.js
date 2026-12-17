@@ -36,18 +36,41 @@ test("bay roof clearance validation covers project, floor and legacy room defini
     ],
   });
 
-  assert.deepEqual(errors.map(({ id, opening }) => [id, opening]), [
-    ["top-bay-roof", topLevelRoof],
-    ["floor-bay-roof", floorRoof],
-    ["bay", room],
-  ]);
-  assert.ok(errors.every((error) => /remova clearance.*use z0/i.test(error.message)));
+  assert.deepEqual(
+    errors.map(({ id, opening }) => [id, opening]),
+    [
+      ["top-bay-roof", topLevelRoof],
+      ["floor-bay-roof", floorRoof],
+      ["bay", room],
+    ],
+  );
+  assert.ok(
+    errors.every((error) => /remova clearance.*use z0/i.test(error.message)),
+  );
   assert.deepEqual(
     validation.validateBayRoofClearance({
       roofs: [{ type: "gable", clearance: 0.4 }],
-      floors: [{ rooms: [{ id: "room", type: "room", roof: { clearance: 0.6 } }] }],
+      floors: [
+        { rooms: [{ id: "room", type: "room", roof: { clearance: 0.6 } }] },
+      ],
     }),
     [],
+  );
+});
+
+test("single-floor top-level bay roof clearance is reported once", () => {
+  const errors = validation.validateBayRoofClearance({
+    id: "single",
+    z0: 0,
+    h: 3,
+    roofs: [
+      { id: "bay-roof", type: "bay-hipped", base: "bay", clearance: 0.5 },
+    ],
+    rooms: [{ id: "bay", type: "bay-window" }],
+  });
+  assert.deepEqual(
+    errors.map(({ id }) => id),
+    ["bay-roof"],
   );
 });
 

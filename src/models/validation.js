@@ -24,7 +24,9 @@ const FloorPlanValidation = {
         });
       }
     };
-    for (const roof of config.roofs ?? []) report(roof);
+    if (config.floors) {
+      for (const roof of config.roofs ?? []) report(roof);
+    }
     for (const floor of config.floors ?? [config]) {
       for (const roof of floor.roofs ?? []) report(roof);
       for (const room of floor.rooms ?? []) report(room.roof, room);

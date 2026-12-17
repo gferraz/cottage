@@ -117,12 +117,17 @@ const FloorPlanBayOpenings = {
     const vertical = rear ? null : this.windowVertical(plan, geometry, opening);
     const z0 = rear ? geometry.z0 : vertical.z0;
     const bayRoom = plan.roomDefinitions.get(roomId);
-    const roofDefinition = this.roofForRoom(plan, bayRoom);
-    const roof =
-      rear && roofDefinition ? this.roofGeometry(plan, roofDefinition) : null;
+    const roofDefinitions = rear ? this.roofsForRoom(plan, bayRoom) : [];
+    const roofHeights = roofDefinitions.map(
+      (roofDefinition) => this.roofGeometry(plan, roofDefinition).z0,
+    );
+    const lowestRoofZ0 = roofHeights.length ? Math.min(...roofHeights) : null;
     // A rectangular connecting opening must fit below the lowest roof edge.
     const h = rear
-      ? Math.min(height, roof ? roof.z0 - geometry.z0 : height)
+      ? Math.min(
+          height,
+          lowestRoofZ0 === null ? height : lowestRoofZ0 - geometry.z0,
+        )
       : vertical.h;
     if (
       ![w, position, z0, h].every(Number.isFinite) ||
@@ -207,7 +212,7 @@ const FloorPlanBayOpenings = {
       });
     }
     return FloorPlanGeometryBox.attach(feature, { label: feature.id });
-  }
+  },
 };
 
 window.FloorPlanBayOpenings = FloorPlanBayOpenings;

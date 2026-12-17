@@ -410,8 +410,10 @@ test("legacy room-level bay roof migrates into the floor roof collection", () =>
   );
   assert.equal(plan.currentConfig.floors[0].roofs[0].base, "bay");
   const bay = plan.roomDefinitions.get("bay");
-  const { values: windowTops, errors } =
-    FloorPlanBayWindow.windowTopElevations(plan, bay);
+  const { values: windowTops, errors } = FloorPlanBayWindow.windowTopElevations(
+    plan,
+    bay,
+  );
   assert.deepEqual(errors, []);
   const highestWindow = Math.max(...windowTops);
   assert.ok(
@@ -725,7 +727,35 @@ test("each bay roof geometry uses the options from its own roof definition", () 
   assert.equal(first.pitch, 30);
   assert.equal(second.pitch, 40);
   assert.ok(Math.abs(first.rise - 0.6 * Math.tan(Math.PI / 6)) < 1e-8);
-  assert.ok(Math.abs(second.rise - 0.6 * Math.tan((40 * Math.PI) / 180)) < 1e-8);
+  assert.ok(
+    Math.abs(second.rise - 0.6 * Math.tan((40 * Math.PI) / 180)) < 1e-8,
+  );
+});
+
+test("rear bay opening fits beneath the lowest of multiple bay roofs", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    roofs: [
+      { id: "bay-roof-high", type: "bay-hipped", base: "bay", z0: 3.45 },
+      { id: "bay-roof-low", type: "bay-hipped", base: "bay", z0: 2.55 },
+    ],
+    floors: [
+      {
+        id: "ground",
+        z0: 0.45,
+        h: 3,
+        rooms: [
+          { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
+          { id: "bay", type: "bay-window", pos: [0.8, 0], size: [2.4, 0.6] },
+        ],
+      },
+    ],
+  });
+  const opening = plan.allOpenings.find((item) => item.baySide === "bay-rear");
+  assert.ok(Math.abs(opening.z1 - 2.55) < 1e-8);
+  assert.ok(Math.abs(opening.h - 2.1) < 1e-8);
 });
 
 test("bay roof exports exact metrics and diagonal roof edges to DXF", () => {
