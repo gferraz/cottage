@@ -155,8 +155,8 @@ test("independent facade walls pass the supplied terrain offset to projection", 
     return [];
   };
   try {
-    FloorPlanFacadeElevation.renderIndependentWalls(
-      {
+    FloorPlanFacadeElevation.renderIndependentWalls({
+      plan: {
         independentWalls: new Map([
           [
             "garden-wall",
@@ -175,16 +175,14 @@ test("independent facade walls pass the supplied terrain offset to projection", 
         walls: new Map(),
         terrainReference: { profile: true },
       },
-      {
-        facadeWall: "front",
-        side: false,
-        facadeEdge: "min",
-        edge: 0,
-        facadeDepth: 1,
-        explicitDepth: false,
-        terrainOffset,
-      },
-    );
+      facadeWall: "front",
+      side: false,
+      facadeEdge: "min",
+      edge: 0,
+      facadeDepth: 1,
+      explicitDepth: false,
+      terrainOffset,
+    });
     assert.deepEqual(receivedOptions, {
       terrainReference: { profile: true },
       terrainOffset,

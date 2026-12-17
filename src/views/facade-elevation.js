@@ -1,7 +1,6 @@
 const FloorPlanFacadeElevation = {
-  renderStairs(
-    stairs,
-    {
+  renderStairs(stairs, frame) {
+    const {
       svgNamespace,
       side,
       facadeEdge,
@@ -10,8 +9,7 @@ const FloorPlanFacadeElevation = {
       scale,
       floorHeight,
       addFace,
-    },
-  ) {
+    } = frame;
     stairs.forEach((part) => {
       try {
         const flight = String(part.classes ?? "")
@@ -62,9 +60,9 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderSlabs(
-    plan,
-    {
+  renderSlabs(frame) {
+    const {
+      plan,
       svgNamespace,
       side,
       facadeEdge,
@@ -74,8 +72,7 @@ const FloorPlanFacadeElevation = {
       floorHeight,
       addFace,
       facadeFaces,
-    },
-  ) {
+    } = frame;
     for (const slab of plan.allSlabs ?? []) {
       const strips = new Map();
       for (const {
@@ -121,9 +118,8 @@ const FloorPlanFacadeElevation = {
     }
   },
 
-  renderRoofs(
-    roofs,
-    {
+  renderRoofs(roofs, frame) {
+    const {
       plan,
       svg,
       svgNamespace,
@@ -138,8 +134,7 @@ const FloorPlanFacadeElevation = {
       roofReachesFacade,
       roofIsInFrontAtBase,
       addFace,
-    },
-  ) {
+    } = frame;
     roofs.forEach((roof) => {
       if (plan.hiddenRoofs?.has(roof.id)) return;
       const geometry = roofGeometry(roof);
@@ -259,10 +254,10 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderDimensions(
-    plan,
-    svg,
-    {
+  renderDimensions(frame) {
+    const {
+      plan,
+      svg,
       svgNamespace,
       index,
       facadeMin,
@@ -278,8 +273,7 @@ const FloorPlanFacadeElevation = {
       roofRise,
       frontAligned,
       viewportOriginX,
-    },
-  ) {
+    } = frame;
     const dimensionStroke =
       getComputedStyle(plan.root).getPropertyValue("--theme-label").trim() ||
       "#263746";
@@ -398,9 +392,8 @@ const FloorPlanFacadeElevation = {
     svg.append(verticalLabel);
   },
 
-  renderRoomSurfaces(
-    surfaceRooms,
-    {
+  renderRoomSurfaces(surfaceRooms, frame) {
+    const {
       plan,
       svg,
       svgNamespace,
@@ -416,8 +409,7 @@ const FloorPlanFacadeElevation = {
       roomFacadeDepth,
       appendWallOutline,
       addFace,
-    },
-  ) {
+    } = frame;
     surfaceRooms.forEach(({ room, geometry, compoundPart }) => {
       if (window.FloorPlanBayWindow?.isBay(definitionForRoom(room.dataset.id)))
         return;
@@ -535,9 +527,9 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderIndependentWalls(
-    plan,
-    {
+  renderIndependentWalls(frame) {
+    const {
+      plan,
       facadeWall,
       side,
       facadeEdge,
@@ -554,8 +546,7 @@ const FloorPlanFacadeElevation = {
       appendWallOutline,
       addFace,
       facadeFaces,
-    },
-  ) {
+    } = frame;
     const projectedIndependentWalls = [];
     // An open near side can expose the opposite wall, as in the garage.
     // Include those real walls and let the normal depth masks hide covered areas.
@@ -652,9 +643,8 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  renderOpenings(
-    facadeOpenings,
-    {
+  renderOpenings(facadeOpenings, frame) {
+    const {
       plan,
       side,
       direction,
@@ -666,8 +656,7 @@ const FloorPlanFacadeElevation = {
       scale,
       floorHeight,
       addFace,
-    },
-  ) {
+    } = frame;
     facadeOpenings.forEach((opening) => {
       let envelope = opening.components ? opening.void : opening;
       if (opening.diagonal) {
@@ -1037,12 +1026,17 @@ const FloorPlanFacadeElevation = {
     });
   },
 
-  applyFaceVisibility(
-    svg,
-    defs,
-    facadeFaces,
-    { svgNamespace, index, facadeEdge, viewY, viewWidth, viewHeight },
-  ) {
+  applyFaceVisibility(frame, defs) {
+    const {
+      svg,
+      facadeFaces,
+      svgNamespace,
+      index,
+      facadeEdge,
+      viewY,
+      viewWidth,
+      viewHeight,
+    } = frame;
     facadeFaces.forEach((face, faceIndex) => {
       const occluders = FloorPlanFacadeGeometry.occludingFaces(
         face,
@@ -1087,10 +1081,10 @@ const FloorPlanFacadeElevation = {
     );
   },
 
-  renderTerrain(
-    svg,
-    plan,
-    {
+  renderTerrain(frame) {
+    const {
+      svg,
+      plan,
       direction,
       side,
       svgNamespace,
@@ -1100,8 +1094,7 @@ const FloorPlanFacadeElevation = {
       scale,
       terrainPoints,
       min,
-    },
-  ) {
+    } = frame;
     if (!plan.terrainReference) return;
     if (["front", "rear", "left", "right"].includes(direction)) {
       const datum = document.createElementNS(svgNamespace, "line");
@@ -1480,25 +1473,7 @@ const FloorPlanFacadeElevation = {
     grid.classList.add("facade-grid");
     svg.append(grid);
 
-    this.renderDimensions(plan, svg, {
-      svgNamespace,
-      index,
-      facadeMin,
-      facadeMax,
-      min,
-      max,
-      rawMin,
-      padding,
-      scale,
-      floorHeight,
-      facadeDrop,
-      dimensionGap,
-      roofRise,
-      frontAligned,
-      viewportOriginX,
-    });
-
-    this.renderRoofs(facadeRoofs, {
+    const frame = {
       plan,
       svg,
       svgNamespace,
@@ -1508,12 +1483,38 @@ const FloorPlanFacadeElevation = {
       padding,
       scale,
       floorHeight,
+      facadeFaces,
+      addFace,
+      index,
+      facadeMin,
+      facadeMax,
+      max,
+      rawMin,
+      facadeDrop,
+      dimensionGap,
+      roofRise,
+      frontAligned,
+      viewportOriginX,
+      viewY,
+      viewWidth,
+      viewHeight,
+      direction,
+      terrainPoints,
+      terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
+      facadeWall,
+      edge,
+      facadeDepth,
+      explicitDepth: facade.depth !== undefined,
       roofSurfaces,
       roofGeometry,
       roofReachesFacade,
       roofIsInFrontAtBase,
-      addFace,
-    });
+      roomsCoveredByCloserRoom,
+      definitionForRoom: (roomId) => plan.roomDefinitions.get(roomId),
+      roomFacadeDepth,
+    };
+    this.renderDimensions(frame);
+    this.renderRoofs(facadeRoofs, frame);
 
     const facadeWalls = [facadeWall];
     const facadeRoomIds = new Set(
@@ -1789,6 +1790,7 @@ const FloorPlanFacadeElevation = {
       svg.append(outline);
       return outline;
     };
+    frame.appendWallOutline = appendWallOutline;
 
     const roomSection = (
       room,
@@ -1835,6 +1837,7 @@ const FloorPlanFacadeElevation = {
         wallColor: wall?.color ? plan.themeFillColor(wall.color) : undefined,
       };
     };
+    frame.roomSection = roomSection;
 
     const roofBehindRoom = (room) => {
       const [roomStart, roomEnd] = roomFacadeSpan(room);
@@ -1856,103 +1859,23 @@ const FloorPlanFacadeElevation = {
         );
       });
     };
+    frame.roofBehindRoom = roofBehindRoom;
 
-    this.renderRoomSurfaces(surfaceRooms, {
-      plan,
-      svg,
-      svgNamespace,
-      side,
-      min,
-      padding,
-      scale,
-      floorHeight,
-      roomsCoveredByCloserRoom,
-      definitionForRoom: (roomId) => plan.roomDefinitions.get(roomId),
-      roofBehindRoom,
-      roomSection,
-      roomFacadeDepth,
-      appendWallOutline,
-      addFace,
-    });
+    this.renderRoomSurfaces(surfaceRooms, frame);
 
-    this.renderIndependentWalls(plan, {
-      facadeWall,
-      side,
-      facadeEdge,
-      edge,
-      facadeDepth,
-      explicitDepth: facade.depth !== undefined,
-      terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
-      svgNamespace,
-      min,
-      padding,
-      scale,
-      floorHeight,
-      svg,
-      appendWallOutline,
-      addFace,
-      facadeFaces,
-    });
+    this.renderIndependentWalls(frame);
 
-    this.renderOpenings(facadeOpenings, {
-      plan,
-      side,
-      direction,
-      svgNamespace,
-      index,
-      svg,
-      min,
-      padding,
-      scale,
-      floorHeight,
-      addFace,
-    });
+    this.renderOpenings(facadeOpenings, frame);
 
     // Stairs are architectural solids independent of room walls.
-    this.renderStairs(stairs, {
-      svgNamespace,
-      side,
-      facadeEdge,
-      min,
-      padding,
-      scale,
-      floorHeight,
-      addFace,
-    });
+    this.renderStairs(stairs, frame);
 
     // Project concrete strips at their own depths so walls and roofs can
     // conceal them without filling the open space beneath each slab.
-    this.renderSlabs(plan, {
-      svgNamespace,
-      side,
-      facadeEdge,
-      min,
-      padding,
-      scale,
-      floorHeight,
-      addFace,
-      facadeFaces,
-    });
+    this.renderSlabs(frame);
 
-    this.applyFaceVisibility(svg, defs, facadeFaces, {
-      svgNamespace,
-      index,
-      facadeEdge,
-      viewY,
-      viewWidth,
-      viewHeight,
-    });
-    this.renderTerrain(svg, plan, {
-      direction,
-      side,
-      svgNamespace,
-      viewWidth,
-      floorHeight,
-      padding,
-      scale,
-      terrainPoints,
-      min,
-    });
+    this.applyFaceVisibility(frame, defs);
+    this.renderTerrain(frame);
     this.reflectFrontLabels(
       svg,
       direction,
