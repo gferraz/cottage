@@ -105,7 +105,7 @@ const FloorPlanExport = {
     );
   },
 
-  appendFloorEntities(plan, floors, { line, text, addWall, features }) {
+  appendFloorEntities({ plan, floors, line, text, addWall, features }) {
     floors.forEach((floor) => {
       plan.currentFloorHeight = Number(floor.z0 ?? 0);
       (floor.rooms ?? []).forEach((room) => {
@@ -274,7 +274,7 @@ const FloorPlanExport = {
     });
   },
 
-  appendRoofEntities(plan, config, floors, { line, text }) {
+  appendRoofEntities({ plan, config, floors, line, text }) {
     const roofs = config.floors
       ? [
           ...(config.roofs ?? []),
@@ -344,7 +344,7 @@ const FloorPlanExport = {
     });
   },
 
-  appendWallEntities(wallSegments, features, line) {
+  appendWallEntities({ wallSegments, features, line }) {
     const intervals = new Map();
     features.forEach((feature) => {
       if (feature.diagonal) return;
@@ -381,7 +381,7 @@ const FloorPlanExport = {
     });
   },
 
-  appendOpeningEntities(features, { line, arc }) {
+  appendOpeningEntities({ features, line, arc }) {
     features.forEach((feature) => {
       const { x, y, w, horizontal, type } = feature;
       const layer =
@@ -509,17 +509,23 @@ const FloorPlanExport = {
       });
     };
 
-    FloorPlanExport.appendFloorEntities(plan, floors, {
+    const exportContext = {
+      plan,
+      config,
+      floors,
       line,
       text,
+      arc,
       addWall,
       features,
-    });
+      wallSegments,
+    };
+    FloorPlanExport.appendFloorEntities(exportContext);
 
-    FloorPlanExport.appendRoofEntities(plan, config, floors, { line, text });
+    FloorPlanExport.appendRoofEntities(exportContext);
 
-    FloorPlanExport.appendWallEntities(wallSegments, features, line);
-    FloorPlanExport.appendOpeningEntities(features, { line, arc });
+    FloorPlanExport.appendWallEntities(exportContext);
+    FloorPlanExport.appendOpeningEntities(exportContext);
 
     add(0, "ENDSEC", 0, "EOF");
     return `${lines.join("\n")}\n`;
