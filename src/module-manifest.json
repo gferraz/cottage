@@ -224,7 +224,15 @@
     "nodeSafe": true
   },
   {
-    "src": "models/bay-window.js?v=bay-roof-preserve-20261204",
+    "src": "models/bay-roof.js?v=bay-window-split-20261217",
+    "nodeSafe": true
+  },
+  {
+    "src": "models/bay-openings.js?v=bay-window-split-20261217",
+    "nodeSafe": true
+  },
+  {
+    "src": "models/bay-window.js?v=bay-window-facade-20261217",
     "nodeSafe": true
   },
   {
