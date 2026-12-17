@@ -587,7 +587,7 @@ const FloorPlanFacadeElevation = {
           {
             terrainReference:
               wall.base === "terrain" ? plan.terrainReference : null,
-            terrainOffset: { x: buildingOffsetX, y: buildingOffsetY },
+            terrainOffset,
           },
         );
         if (!boundedPolygons.length) return;

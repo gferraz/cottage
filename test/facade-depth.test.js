@@ -141,6 +141,46 @@ test("bounded wall silhouettes select and clip each projected path segment", () 
   );
 });
 
+test("independent facade walls pass the supplied terrain offset to projection", () => {
+  const terrainOffset = { x: 4, y: 7 };
+  const original = FloorPlanFacadeGeometry.boundedWallSilhouettes;
+  let receivedOptions;
+  FloorPlanFacadeGeometry.boundedWallSilhouettes = (_wall, _segment, _side, options) => {
+    receivedOptions = options;
+    return [];
+  };
+  try {
+    FloorPlanFacadeElevation.renderIndependentWalls(
+      {
+        independentWalls: new Map([
+          ["garden-wall", {
+            id: "garden-wall",
+            base: "terrain",
+            path: { points: [[0, 0], [2, 0]] },
+          }],
+        ]),
+        walls: new Map(),
+        terrainReference: { profile: true },
+      },
+      {
+        facadeWall: "front",
+        side: false,
+        facadeEdge: "min",
+        edge: 0,
+        facadeDepth: 1,
+        explicitDepth: false,
+        terrainOffset,
+      },
+    );
+    assert.deepEqual(receivedOptions, {
+      terrainReference: { profile: true },
+      terrainOffset,
+    });
+  } finally {
+    FloorPlanFacadeGeometry.boundedWallSilhouettes = original;
+  }
+});
+
 test("bay faces and their windows share a depth in every elevation", () => {
   const wall = {
     bayFace: "left",
