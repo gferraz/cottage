@@ -130,29 +130,12 @@ const FloorPlanFacadeElevation = {
       };
     };
     const roofs = plan.allRoofs ?? [];
-    const facadeRoofs = [...roofs].sort((first, second) => {
-      const firstGeometry = roofGeometry(first);
-      const secondGeometry = roofGeometry(second);
-      const firstDepth = firstGeometry
-        ? side
-          ? facadeEdge === "min"
-            ? firstGeometry.x0
-            : firstGeometry.x1
-          : facadeEdge === "min"
-            ? firstGeometry.y0
-            : firstGeometry.y1
-        : 0;
-      const secondDepth = secondGeometry
-        ? side
-          ? facadeEdge === "min"
-            ? secondGeometry.x0
-            : secondGeometry.x1
-          : facadeEdge === "min"
-            ? secondGeometry.y0
-            : secondGeometry.y1
-        : 0;
-      return depthDirection * (firstDepth - secondDepth);
-    });
+    const facadeRoofs = FloorPlanFacadeGeometry.orderRoofsByDepth(
+      roofs,
+      roofGeometry,
+      side,
+      facadeEdge,
+    );
     const roofIsInFrontAtBase = (geometry) =>
       FloorPlanFacadeGeometry.roofIsInFrontAtBase(geometry, rooms, {
         facadeWall,

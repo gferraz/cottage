@@ -422,6 +422,30 @@ for (const facadeEdge of ["min", "max"]) {
   });
 }
 
+for (const side of [false, true]) {
+  for (const facadeEdge of ["min", "max"]) {
+    test(`facade roof sorting uses ${side ? "X" : "Y"} depth at ${facadeEdge}`, () => {
+      const roofs = [{ id: "far" }, { id: "near" }, { id: "invalid" }];
+      const geometry = new Map([
+        ["far", { x0: 8, x1: 9, y0: 8, y1: 9 }],
+        ["near", { x0: 2, x1: 3, y0: 2, y1: 3 }],
+        ["invalid", null],
+      ]);
+      const expected = facadeEdge === "min"
+        ? ["invalid", "near", "far"]
+        : ["far", "near", "invalid"];
+      const ordered = FloorPlanFacadeGeometry.orderRoofsByDepth(
+        roofs,
+        (roof) => geometry.get(roof.id),
+        side,
+        facadeEdge,
+      );
+      assert.deepEqual(ordered.map((roof) => roof.id), expected);
+      assert.deepEqual(roofs.map((roof) => roof.id), ["far", "near", "invalid"]);
+    });
+  }
+}
+
 for (const facadeEdge of ["min", "max"]) {
   test(`facade room projection respects depth, walls, and bay defaults at ${facadeEdge}`, () => {
     const isMin = facadeEdge === "min";

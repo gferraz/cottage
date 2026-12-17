@@ -69,6 +69,33 @@ const FloorPlanFacadeGeometry = {
     return roomDepthOrder;
   },
 
+  orderRoofsByDepth(roofs, geometryForRoof, side, facadeEdge) {
+    const depthDirection = facadeEdge === "min" ? 1 : -1;
+    return [...roofs].sort((first, second) => {
+      const firstGeometry = geometryForRoof(first);
+      const secondGeometry = geometryForRoof(second);
+      const firstDepth = firstGeometry
+        ? side
+          ? facadeEdge === "min"
+            ? firstGeometry.x0
+            : firstGeometry.x1
+          : facadeEdge === "min"
+            ? firstGeometry.y0
+            : firstGeometry.y1
+        : 0;
+      const secondDepth = secondGeometry
+        ? side
+          ? facadeEdge === "min"
+            ? secondGeometry.x0
+            : secondGeometry.x1
+          : facadeEdge === "min"
+            ? secondGeometry.y0
+            : secondGeometry.y1
+        : 0;
+      return depthDirection * (firstDepth - secondDepth);
+    });
+  },
+
   windowSymbolPoints(points, kind, direction, frame) {
     if (kind !== "opening" || direction !== "front" || frame !== "cartesian")
       return points;
