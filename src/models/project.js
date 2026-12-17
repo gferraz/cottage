@@ -70,6 +70,7 @@ const FloorPlanProject = {
       plan.prepareRoomReferences(config);
       FloorPlanReferenceGeometry.registerTerrainCornerReferences(plan, config);
     });
+    FloorPlanBayWindow.resolveLegacyRoofElevations(plan, config);
     if (
       model.coordinateSystem === "legacy" &&
       model.coordinateFrame === "cartesian" &&

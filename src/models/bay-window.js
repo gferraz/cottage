@@ -1,5 +1,7 @@
 // Parametric bay rooms keep rectangular references and an exact convex footprint.
 const FloorPlanBayWindow = {
+  legacyRoofClearanceKey: "__legacyBayRoofClearance",
+
   isBay(room) {
     return room?.type === "bay-window";
   },
@@ -35,6 +37,15 @@ const FloorPlanBayWindow = {
     ];
     const baseRoomId = (roof) =>
       typeof roof.base === "string" ? roof.base : roof.base?.id;
+    const uniqueRoofId = (preferred) => {
+      let id = preferred;
+      let suffix = 2;
+      while (existingRoofs.some((roof) => roof.id === id)) {
+        id = `${preferred}-${suffix}`;
+        suffix += 1;
+      }
+      return id;
+    };
     const migrateLegacyRoomRoofs = (owner) => {
       const migrated = [];
       const rooms = (owner.rooms ?? []).map((room) => {
@@ -52,15 +63,16 @@ const FloorPlanBayWindow = {
           return cleanRoom;
         const options =
           legacyRoof && typeof legacyRoof === "object" ? legacyRoof : {};
-        const floorTop = Number(
-          owner.z1 ?? Number(owner.z0 ?? 0) + Number(owner.h ?? 0),
-        );
+        const id = uniqueRoofId(`${room.id}-roof`);
+        const { clearance = 0.2, ...roofOptions } = options;
         const migratedRoof = {
-          id: `${room.id}-roof`,
+          id,
           type: "bay-hipped",
           base: room.id,
-          ...(Number.isFinite(floorTop) ? { z0: floorTop } : {}),
-          ...options,
+          ...roofOptions,
+          ...(roofOptions.z0 === undefined
+            ? { [this.legacyRoofClearanceKey]: clearance }
+            : {}),
         };
         existingRoofs.push(migratedRoof);
         migrated.push(migratedRoof);
@@ -126,6 +138,45 @@ const FloorPlanBayWindow = {
     return { pitch, eave, thickness };
   },
 
+  resolveLegacyRoofElevations(plan, config) {
+    const floors = config.floors ?? [config];
+    const definitions = [
+      ...(config.floors ? (config.roofs ?? []) : []),
+      ...floors.flatMap((floor) => floor.roofs ?? []),
+    ];
+    for (const roof of definitions) {
+      const clearance = roof[this.legacyRoofClearanceKey];
+      if (clearance === undefined) continue;
+      const roomId = typeof roof.base === "string" ? roof.base : roof.base?.id;
+      const room = plan.roomDefinitions.get(roomId);
+      if (!this.isBay(room)) continue;
+      const geometry = plan.getRoomGeometry(roomId).normalizedParts[0];
+      const windowTops = this.openings(plan, room)
+        .filter((opening) => opening.type === "window" && opening.baySide)
+        .map((opening) => this.windowVertical(plan, geometry, opening).z1);
+      const resolvedClearance = plan.resolve(clearance);
+      if (
+        !windowTops.length ||
+        !windowTops.every(Number.isFinite) ||
+        !Number.isFinite(resolvedClearance) ||
+        resolvedClearance < 0
+      ) {
+        plan.errors.push({
+          category: "roof",
+          id: roof.id,
+          opening: roof,
+          message:
+            "A cobertura legada da bay window precisa de janelas válidas e uma folga não negativa.",
+        });
+        delete roof[this.legacyRoofClearanceKey];
+        continue;
+      }
+      const z0 = Math.max(...windowTops) + resolvedClearance;
+      roof.z0 = z0;
+      delete roof[this.legacyRoofClearanceKey];
+    }
+  },
+
   roofGeometry(plan, roof, includeEaves = true) {
     const roomId = typeof roof.base === "string" ? roof.base : roof.base?.id;
     const room = plan.roomDefinitions.get(roomId);
@@ -139,9 +190,9 @@ const FloorPlanBayWindow = {
     const geometry = base.normalizedParts[0];
     const floor = plan.roomFloorConfigs.get(room.id);
     const z0 =
-      roof.z0 === undefined
-        ? FloorPlanRoofGeometry.baseCeilingZ(plan, base, 0, floor)
-        : plan.resolve(roof.z0);
+      roof.z0 !== undefined
+        ? plan.resolve(roof.z0)
+        : FloorPlanRoofGeometry.baseCeilingZ(plan, base, 0, floor);
     if (!Number.isFinite(z0))
       throw new Error(
         "z0 do telhado bay-hipped precisa ser uma cota numérica.",

@@ -278,6 +278,10 @@ test("cottage suite bay prepares on the right side with a shared opening", () =>
       .to,
     "master-bedroom",
   );
+  const roof = plan.allRoofs.find((entry) => entry.id === "bay-suite-roof");
+  assert.ok(
+    Math.abs(FloorPlanBayWindow.roofGeometry(plan, roof).z0 - 2.54) < 1e-8,
+  );
 });
 
 test("an explicit bay-hipped roof produces three planes and exterior eaves", () => {
@@ -348,7 +352,7 @@ test("legacy room-level bay roof migrates into the floor roof collection", () =>
     floors: [
       {
         id: "ground",
-        z0: 0.45,
+        z0: 0,
         h: 3,
         rooms: [
           { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
@@ -369,11 +373,119 @@ test("legacy room-level bay roof migrates into the floor roof collection", () =>
   assert.equal(plan.allRoofs.length, 1);
   assert.equal(plan.allRoofs[0].id, "bay-roof");
   assert.equal(plan.allRoofs[0].type, "bay-hipped");
+  assert.ok(Number.isFinite(plan.allRoofs[0].z0));
+  assert.equal(plan.allRoofs[0].clearance, undefined);
+  assert.equal(
+    plan.currentConfig.floors[0].roofs[0].__legacyBayRoofClearance,
+    undefined,
+  );
   assert.equal(plan.currentConfig.floors[0].roofs[0].base, "bay");
+  const bay = plan.roomDefinitions.get("bay");
+  const geometry = plan.getRoomGeometry("bay").normalizedParts[0];
+  const highestWindow = Math.max(
+    ...FloorPlanBayWindow.openings(plan, bay)
+      .filter((opening) => opening.type === "window" && opening.baySide)
+      .map(
+        (opening) =>
+          FloorPlanBayWindow.windowVertical(plan, geometry, opening).z1,
+      ),
+  );
+  assert.ok(
+    Math.abs(
+      FloorPlanBayWindow.roofGeometry(plan, plan.allRoofs[0]).z0 -
+        (highestWindow + 0.2),
+    ) < 1e-8,
+  );
+  assert.ok(
+    Math.abs(FloorPlanBayWindow.roofGeometry(plan, plan.allRoofs[0]).z0 - 2.3) <
+      1e-8,
+  );
   assert.equal(
     plan.currentConfig.floors[0].rooms.find((room) => room.id === "bay").roof,
     undefined,
   );
+});
+
+test("legacy bay roof clearance and pitch control migrated geometry", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        h: 3,
+        rooms: [
+          { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
+          {
+            id: "bay",
+            type: "bay-window",
+            pos: [0.8, 0],
+            size: [2.4, 0.6],
+            roof: { clearance: 0.5, pitch: 40 },
+          },
+        ],
+      },
+    ],
+  });
+  const roof = plan.allRoofs[0];
+  const bay = plan.roomDefinitions.get("bay");
+  const geometry = plan.getRoomGeometry("bay").normalizedParts[0];
+  const highestWindow = Math.max(
+    ...FloorPlanBayWindow.openings(plan, bay)
+      .filter((opening) => opening.type === "window" && opening.baySide)
+      .map(
+        (opening) =>
+          FloorPlanBayWindow.windowVertical(plan, geometry, opening).z1,
+      ),
+  );
+  const result = FloorPlanBayWindow.roofGeometry(plan, roof);
+  assert.equal(roof.clearance, undefined);
+  assert.equal(roof.pitch, 40);
+  assert.ok(Math.abs(result.z0 - (highestWindow + 0.5)) < 1e-8);
+  assert.equal(roof.z0, result.z0);
+  assert.ok(result.peakZ > result.z0);
+});
+
+test("legacy bay roof IDs avoid collisions with explicit roofs", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    roofs: [
+      {
+        id: "bay-roof",
+        type: "gable",
+        orientation: "longitudinal",
+        rectangle: [0, 0, 4, 4],
+        z0: 3,
+        pitch: 30,
+      },
+    ],
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        h: 3,
+        rooms: [
+          { id: "living", pos: [0, 0.6], size: [4, 4], walls: "solid" },
+          {
+            id: "bay",
+            type: "bay-window",
+            pos: [0.8, 0],
+            size: [2.4, 0.6],
+            roof: true,
+          },
+        ],
+      },
+    ],
+  });
+  const ids = plan.allRoofs.map((roof) => roof.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.includes("bay-roof"));
+  assert.ok(ids.includes("bay-roof-2"));
+  assert.ok(!plan.errors.some((error) => /duplicat/i.test(error.message)));
 });
 
 test("bay-hipped roofs require a bay-window room as their base", () => {
