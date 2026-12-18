@@ -25,6 +25,51 @@ O parser é embutido na aplicação; não é necessário instalar biblioteca ou 
 
 As caixas de seleção dos pisos mudam apenas o desenho: marque um ou mais pisos para combinar a planta baixa e a perspectiva 3D. **Mostrar tudo** marca ou desmarca todos os pisos e telhados; também é possível desmarcar todos. As listas, totais e erros são consolidados entre todos os pisos.
 
+## Prompt para criar uma casa com um agente
+
+Use o prompt abaixo como base e preencha os requisitos entre colchetes. O agente define a casa em um arquivo JSON5, carrega esse arquivo no distribuível e revisa a representação. O [guia de referência](REFERENCE-GUIDE.md) descreve o fluxo e o modelo JSON em detalhe.
+
+Consulte também o [JSON Schema](src/floor-plan.schema.json), as plantas completas [Cottage Ferraz-César](plans/cottage-ferraz-cesar-v1.0.json5) e [Cottage Ferraz-César — estar à esquerda](plans/cottage-left-living.json5), os [exemplos JSON5](plans/examples/) e a [biblioteca de itens](lib/items.json).
+
+```text
+Crie uma planta de casa usando o formato JSON5 aceito pelo Floor Plan.
+
+Antes de começar, leia `REFERENCE-GUIDE.md` para o fluxo, as convenções e os recursos do formato. Consulte `src/floor-plan.schema.json` para conferir campos e tipos aceitos, as plantas `plans/cottage-ferraz-cesar-v1.0.json5` e `plans/cottage-left-living.json5` como referências de composição, e `plans/examples/` para detalhes específicos.
+
+Crie um arquivo novo chamado [nome-do-arquivo].json5. Não altere o código do aplicativo nem use uma planta existente como arquivo de saída. Defina toda a casa no JSON5, incluindo sua geometria e os elementos necessários.
+
+## Requisitos da casa
+
+- Tipo de projeto: [casa térrea, sobrado, casa de campo etc.]
+- Moradores e necessidades: [descrição]
+- Pavimentos e níveis: [descrição]
+- Cômodos e dimensões desejadas: [lista]
+- Relações entre cômodos e circulação: [descrição]
+- Acessos e orientação da fachada: [descrição]
+- Terreno e implantação: [dimensões, coordenadas, relevo, orientação ou “sem levantamento disponível”]
+- Preferências de cobertura, materiais e aparência: [descrição]
+- Itens ou mobiliário importantes: [lista]
+- Restrições e requisitos adicionais: [descrição]
+
+## Como construir
+
+1. Use metros e siga os eixos e convenções de coordenadas do guia. O sistema cartesiano é o padrão quando `coordinate_system` é omitido.
+2. Defina parâmetros para dimensões compartilhadas e padrões em `config`.
+3. Modele os cômodos e pavimentos. Use expressões e referências para manter alinhadas as dimensões que dependem umas das outras.
+4. Inclua paredes, portas, janelas, escadas, lajes, telhados, terreno, caminhos e itens quando forem necessários ao projeto.
+5. Se houver levantamento do terreno, siga a seção de terreno do guia. Não trate latitude e longitude como metros. Preserve as coordenadas originais quando forem fornecidas e explicite conversões ou estimativas.
+6. Use os tipos existentes em `lib/items.json` quando forem adequados. Para necessidades diferentes, defina ou ajuste tipos localmente em `item-types`.
+7. Não invente propriedades. Consulte o schema e os exemplos para confirmar a sintaxe.
+
+## Verificação e entrega
+
+Carregue o JSON5 em [`dist/index.html`](dist/index.html) usando **Carregar planta**. Corrija erros e avisos relevantes e inspecione a planta baixa, os pavimentos, as elevações e a perspectiva quando estiverem disponíveis. Faça ajustes no JSON5 e carregue-o novamente.
+
+Entregue o arquivo JSON5 final, um resumo do programa, das dimensões e das decisões de implantação, os formatos exportados solicitados [HTML, Markdown, DXF, SVG ou nenhum] e uma lista de estimativas, avisos ou decisões que ainda precisam de confirmação.
+
+Não declare a planta tecnicamente aprovada ou pronta para construção com base apenas na visualização do app. Indique aspectos que exigem avaliação profissional quando forem relevantes.
+```
+
 ## Editar a planta
 
 As plantas atuais ficam em `plans/`; versões anteriores e estudos históricos ficam em `plans/archive/` e `plans/migration/`. As plantas atuais usam coordenadas cartesianas e preservam as fórmulas paramétricas. Paredes e aberturas usam `left = x0`, `right = x1`, `front = y0` e `rear = y1`. Nos telhados transversais, `eaves.left/right` indicam frente e fundos.

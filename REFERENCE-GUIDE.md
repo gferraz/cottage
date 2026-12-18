@@ -107,7 +107,7 @@ Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID g
 }
 ```
 
-Campos frequentes da raiz: `$schema`, `title`, `summary`, `coordinates`, `parameters`, `config`, `viewport`, `terrain`, `building`, `theme`, `solar`, `item-types`, `paths`, `zones`, `floors`, `walls`, `roofs`, `guides`, `stairs`, `slab` e, em planta de nível único, coleções como `rooms`, `items`, `openings`, `windows` e `doors`. O schema lista a estrutura integral.
+Campos frequentes da raiz: `$schema`, `title`, `summary`, `parameters`, `config`, `viewport`, `terrain`, `building`, `theme`, `solar`, `item-types`, `paths`, `zones`, `floors`, `walls`, `roofs`, `guides`, `stairs`, `slab` e, em planta de nível único, coleções como `rooms`, `items`, `openings`, `windows` e `doors`. O schema lista a estrutura integral.
 
 Uma planta simples, sem coleção de pisos, também pode declarar `rooms`, `items`, `walls`, `roofs`, `stairs`, `doors`, `windows`, `openings`, `z0` e `h` ou `z1` diretamente na raiz. Em projetos com `floors`, as coleções próprias de cada piso ficam em `floors[n]`; paredes, telhados, caminhos e escadas independentes também podem ser coleções de projeto.
 
