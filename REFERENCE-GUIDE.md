@@ -2,6 +2,63 @@
 
 Este guia descreve como escrever arquivos de planta aceitos por [`src/floor-plan.html`](src/floor-plan.html). A estrutura completa de propriedades e tipos está em [`src/floor-plan.schema.json`](src/floor-plan.schema.json); a documentação conceitual e os exemplos adicionais estão no [`README.md`](README.md). O schema ajuda o editor a validar e completar a estrutura, enquanto o carregador também verifica referências, conectividade, ciclos e colisões.
 
+## Fluxo de trabalho para criar uma casa
+
+Toda a geometria e composição da casa são definidas no arquivo JSON ou JSON5 (recomendado). O app não é um editor de desenho: ele carrega a definição, apresenta as vistas e permite exportá-las. Use o seguinte fluxo ao criar uma planta nova:
+
+1. **Organize os requisitos.** Liste os pavimentos, os cômodos, as dimensões desejadas, as conexões entre ambientes, os acessos e os elementos do terreno. Marque as decisões que ainda são estimativas.
+2. **Escolha uma referência próxima.** Comece pelo esqueleto desta seção e consulte os exemplos específicos no fim do guia. Use a planta ativa em `plans/` somente como referência de conteúdo quando ela for pertinente. Não edite uma planta existente para representar uma casa independente.
+3. **Defina o sistema e os padrões.** Declare `coordinate_system: "cartesian"`, parâmetros reutilizáveis e padrões em `config`. Use metros nas coordenadas e dimensões.
+4. **Componha a geometria em camadas.** Defina primeiro os pavimentos e os cômodos principais. Depois acrescente paredes independentes quando necessárias, aberturas, escadas, itens, telhados e elementos do terreno. Prefira expressões e referências geométricas a repetir medidas que devam permanecer relacionadas.
+5. **Valide a definição.** Use o JSON Schema para conferir a estrutura e carregue o arquivo no app para executar as validações semânticas e geométricas. Resolva erros antes de avaliar os detalhes visuais.
+6. **Inspecione e refine.** Abra `dist/index.html`, escolha **Carregar planta** e selecione o JSON local. Confira a planta baixa, os pavimentos, as elevações e a perspectiva quando disponíveis. Faça correções no JSON e carregue-o novamente. O estado da tela não substitui o arquivo como fonte da planta.
+7. **Exporte e entregue.** Use os controles de exportação disponíveis, como HTML, Markdown, DXF e SVG. Entregue o JSON usado na revisão e os formatos solicitados, além de indicar decisões ainda provisórias e avisos não resolvidos.
+
+### Esqueleto inicial
+
+Este esqueleto é um ponto de partida para uma casa térrea. Substitua as dimensões e acrescente os ambientes e elementos necessários. Para mais pavimentos, declare cada nível em `floors` e relacione suas cotas, escadas e aberturas conforme as seções correspondentes.
+
+```json5
+{
+  $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
+  title: "Casa nova",
+  summary: "Estudo inicial da residência",
+  parameters: { wall: 0.12, floor_height: 3.0 },
+  config: {
+    floors: { h: "params.floor_height" },
+    walls: { thickness: "params.wall" },
+    doors: { w: 0.8, h: 2.1, z0: 0 },
+    windows: { w: 1.2, h: 1.0, z0: 0.9 },
+  },
+  floors: [{
+    id: "ground",
+    label: "Térreo",
+    z0: 0,
+    rooms: [
+      { id: "living", label: "Sala", pos: [0, 0], size: [5, 4] },
+      { id: "kitchen", label: "Cozinha", pos: [5, 0], size: [3, 4] },
+    ],
+  }],
+}
+```
+
+Os dois cômodos ilustram uma disposição lado a lado e não constituem uma planta completa. Defina paredes e passagens coerentes com as relações desejadas. A geometria dos exemplos precisa ser ajustada ao programa de cada projeto.
+
+### Revisão antes da entrega
+
+- [ ] O JSON identifica a casa, usa IDs únicos e declara o sistema de coordenadas esperado.
+- [ ] Todos os pavimentos têm cotas e alturas coerentes, sem combinar `h` e `z1` no mesmo piso.
+- [ ] As dimensões e posições dos cômodos correspondem ao programa solicitado.
+- [ ] Portas, janelas e vãos referenciam paredes existentes, cabem nos limites e conectam os ambientes pretendidos.
+- [ ] Escadas e aberturas entre níveis chegam às cotas corretas e têm espaço de circulação compatível.
+- [ ] As expressões e referências apontam para parâmetros e elementos existentes, sem ciclos.
+- [ ] A planta foi carregada em `dist/index.html`; erros estruturais e avisos foram avaliados.
+- [ ] A inspeção visual cobriu sobreposições, continuidade das paredes, rótulos, escala e elementos ocultos.
+- [ ] Elevações, perspectiva e quadro técnico foram conferidos quando disponíveis e relevantes.
+- [ ] O arquivo JSON final e as exportações solicitadas foram preservados.
+
+O carregamento e a inspeção do app verificam aspectos do modelo e da representação. Não são uma certificação de segurança, conformidade normativa, desempenho ambiental ou aptidão para construção. Ventilação, iluminação, acessibilidade, estrutura e demais requisitos técnicos precisam ser avaliados segundo o escopo do projeto.
+
 ## 1. Formatos aceitos
 
 O carregador aceita JSON estrito, JSONC e JSON5. JSON estrito exige nomes de propriedades entre aspas duplas e não admite comentários nem vírgula final. JSONC/JSON5 também aceitam comentários `//` e `/* ... */`, nomes de propriedades sem aspas, strings com aspas simples e vírgulas finais.
@@ -63,17 +120,14 @@ O sistema padrão é cartesiano: X cresce para a direita, Y cresce da frente par
 Várias entidades retangulares aceitam estas formas equivalentes:
 
 ```json5
-// Origem + dimensões planares
+// Origem (x0, y0) + dimensões planares (w, l)
 { pos: [2, 3], size: [4, 5] }
 
-// Caixa com largura (X), comprimento (Y) e altura (Z)
+// Caixa com posição inicial (x0, y0, z0) e largura (X), comprimento (Y) e altura (Z)
 { pos: [2, 3, 0], size: [4, 5, 2.7] }
 
 // Retângulo por cantos: [x0, y0, x1, y1]
 { rectangle: [2, 3, 6, 8] }
-
-// Forma legada, depreciada mas ainda aceita
-{ x: 2, y: 3, w: 4, l: 5, h: 2.7, z0: 0 }
 
 // Limites em cada eixo (forma recomendada)
 { x0: -2, y0: -3, z0: 0, x1: 2, y1: 3, z1: 2.7 }

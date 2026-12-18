@@ -105,7 +105,7 @@
   ],
   zones: [
     { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
-    { id: "front-wing", pos: [4, 0], size: [10.2, 2.5], visible: false, color: "red" },
+    { id: "front-wing", pos: [4, 0], size: [11.2, 2.5], visible: false, color: "red" },
     { id: "main", from: ["front-wing.x0", "front-wing.y1"], to: ["front-wing.x1", "y0 + 9.5"], visible: false, color: "#fff2ad" },
     { id: "rear-wing", from: ["main.x0", "main.y1"], to: ["kitchen.x1", "kitchen.y1"], visible: false, color: "red" }
   ],
@@ -638,7 +638,7 @@
       type: "gable",
       orientation: "longitudinal",
       rectangle: ["main.x0 + 2", "main.y0", "main.x1", "main.y1"],
-      z0: "upper.z0",
+      z0: "upper.z0 + 0.5",
       pitch: 51,
       visible: false
     },
