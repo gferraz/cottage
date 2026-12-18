@@ -484,11 +484,74 @@ Erros de carregamento incluem arquivo, linha, coluna e caminho de propriedade, c
 
 - [`src/floor-plan.schema.json`](src/floor-plan.schema.json): contrato estrutural exaustivo para autocompletar e validação.
 - [`README.md`](README.md): regras semânticas completas, migrações e opções avançadas.
+- [`plans/cottage-ferraz-cesar-v1.0.json5`](plans/cottage-ferraz-cesar-v1.0.json5): estudo de dois pavimentos em terreno inclinado, com níveis deslocados, escadas, lajes, paredes independentes e cobertura.
+- [`plans/cottage-left-living.json5`](plans/cottage-left-living.json5): variante com implantação e relevo detalhados, circulação, mobiliário, esquadrias, zonas auxiliares, caminhos e coberturas por volume.
 - [`plans/examples/parametros-e-aberturas.json5`](plans/examples/parametros-e-aberturas.json5): parâmetros, defaults, cômodos e aberturas.
 - [`plans/examples/portas-janelas-vaos.json5`](plans/examples/portas-janelas-vaos.json5): coleções de portas, janelas e vãos.
 - [`plans/examples/itens-por-comodo.json5`](plans/examples/itens-por-comodo.json5): itens locais em cômodos.
 - [`plans/examples/copiar-geometria.json5`](plans/examples/copiar-geometria.json5): referências e cópia geométrica.
 - [`plans/examples/escadas-percurso.json5`](plans/examples/escadas-percurso.json5): escadas definidas por percurso.
+
+As duas plantas completas são referências de composição, não modelos universais. Elas contêm decisões de projeto e medidas específicas. Reutilize padrões de estrutura e relações paramétricas depois de confirmar que atendem aos novos requisitos. Em especial, examine os comentários no início de cada arquivo, pois registram convenções locais de coordenadas e decisões de modelagem.
+
+## Padrões para compor uma casa completa
+
+Esta seção resume técnicas usadas nas duas plantas completas acima. Consulte as respectivas definições para ver os contextos completos, pois os fragmentos abaixo são esquemáticos.
+
+### Comece com parâmetros e envelopes de referência
+
+Agrupe medidas que controlam vários elementos em `parameters`, como altura de pavimento, espessura de parede, altura de espelho, recuos de telhado e folgas de mobiliário. Defina padrões gerais em `config` e substitua-os apenas onde houver uma necessidade local. Use `zones` invisíveis como retângulos auxiliares para envelopes, eixos de circulação, faixas frontais/traseiras ou implantação. Esses objetos podem receber `copy`, `inset` e `outset` e servir de referência geométrica sem criar cômodos ou paredes.
+
+```json5
+parameters: { floor_height: 3, wall: 0.12, hall_half_width: 0.7 },
+config: {
+  floors: { h: "params.floor_height" },
+  walls: { thickness: "params.wall" },
+},
+zones: [
+  { id: "main-envelope", pos: [-8, 2], size: [8, 10], visible: false },
+  { id: "hall-axis", from: ["main-envelope.xc", "main-envelope.y0"],
+    to: ["main-envelope.xc", "main-envelope.y1"], visible: false },
+],
+```
+
+As referências podem formar dependências; construa-as em ordem conceitual simples e confira ciclos e nomes inexistentes ao carregar. Não use uma zona como substituto de um cômodo quando o ambiente precisa aparecer nas áreas, listas, paredes ou comunicações do projeto.
+
+### Modele níveis e desníveis como pisos relacionados
+
+Uma planta pode ter vários objetos em `floors` no mesmo pavimento visual. Use cotas `z0`/`z1` relacionadas por expressões para representar níveis diferentes e `storey` para agrupá-los na apresentação. Isso permite manter, por exemplo, salas na cota frontal, garagem ou área de serviço em outra cota e um nível superior relacionado ao térreo. Informe `slab` conforme cada trecho de piso; crie aberturas de laje onde escadas atravessam o pavimento. Não force todos os cômodos a uma cota única quando o projeto prevê desníveis.
+
+Planeje cada transição junto com o percurso da escada. A cota final da escada deve coincidir com o piso de destino, e `risers`, `riser`, `tread`, patamares, paredes e abertura da laje precisam ser compatíveis. As plantas completas ilustram escadas de percurso e ligações entre níveis; [`plans/examples/escadas-percurso.json5`](plans/examples/escadas-percurso.json5) isola a sintaxe de percurso.
+
+### Separe cômodos, divisórias e fechamentos
+
+Use `rooms` para os espaços que precisam de área, rótulo, lista de programa e comunicação. Cômodos retangulares podem compartilhar limites. Use `parts` quando um ambiente tem planta composta. `walls` nos próprios cômodos controlam quais lados geram paredes. Para paredes de contorno, joelhos sob telhado, paredes em cotas diferentes, muretas, plintos ou segmentos que não correspondam aos lados de um cômodo, use paredes independentes na raiz e restrinja-as com `scope`, `base`, `top`, `from`/`to` ou `path`.
+
+Evite duplicar uma parede de cômodo com uma parede independente coincidente, a menos que a sobreposição seja intencional e compreendida. Em projetos com vários níveis e coberturas, declare explicitamente quais paredes pertencem a cada nível e quais seguem o telhado. `top: "roofs"` pode fazer o topo acompanhar as superfícies de cobertura onde essa relação for desejada.
+
+### Derive portas, janelas e itens da geometria dos ambientes
+
+Posicione portas e janelas na parede proprietária usando `wall`, `dx` ou `dy`, dimensões e cota de peitoril. Use referências a cômodos para alinhar aberturas em fachadas opostas ou posicioná-las em função de outro ambiente. Para padrões repetidos, declare a esquadria em `config.windows` e personalize `sashes`, `glazing` ou `framing` por abertura quando necessário. A dimensão final precisa caber no segmento de parede e entre as cotas do piso.
+
+Coloque mobiliário em `rooms[].items` quando quiser coordenadas locais ao cômodo. Use expressões como `"x0 + 0.2"`, `"xc - 0.8"` e referências a outros cômodos para manter folgas quando os ambientes mudarem. Diferencie itens fixos ou arquitetônicos de mobiliário solto por tipo, `classes` e escopo. Os exemplos completos mostram banheiros, cozinhas, lavanderia, dormitórios, sala e varanda equipados.
+
+### Divida a cobertura por volumes
+
+Para uma casa composta, modele um telhado por volume ou por plano de cobertura, em vez de presumir que um único retângulo cubra toda a edificação. Use `base` para relacionar a cobertura a uma cota ou superfície e selecione `gable` ou `shed` conforme a forma. Ajuste `pitch`, `eave`, `rake`, `eaves` e `slope` de acordo com orientação e beirais pretendidos. Telhados sobrepostos precisam ter limites, cotas e ordem de visibilidade conferidos em planta, elevação e perspectiva.
+
+Em sótãos ou pavimentos sob cobertura, relacione as paredes e aberturas à geometria real dos telhados. Paredes de joelho independentes e janelas com cotas derivadas de `z0` ajudam a representar a área útil sem presumir altura integral até a cumeeira.
+
+### Relacione a casa ao terreno e aos acessos
+
+Quando houver levantamento, estabeleça primeiro `terrain` e seu referencial local, conforme a seção 12. Use `building.anchor`, `building.position` e `building.reference` para implantar a referência escolhida da casa no lote. Mantenha cercas, caminhos, calçadas e zonas auxiliares no referencial do terreno e derive pontos da geometria da casa por expressões quando o acesso precisar acompanhar portas, garagem ou escadas.
+
+Separe o relevo cadastral da solução de implantação. `terrain.corners` registra os vértices e cotas do lote; `terrain.grading` descreve a superfície de estudo. Patamares, transições e áreas planas podem ser aproximados por perfis ou malha, mas precisam ser conferidos contra os níveis de pisos, escadas de acesso e a perspectiva. Os comentários das plantas de referência identificam cotas provisórias que não devem ser tomadas como dados de execução.
+
+### Faça revisão por vista e por sistema
+
+Depois de carregar a planta, revise cada pavimento isoladamente e em conjunto. Confira a sequência dos ambientes, portas e circulação em planta. Nas elevações, confira alturas de paredes, peitoris, beirais e encontros de cobertura. Na perspectiva, observe implantação, terreno, escadas, lajes e volumes sobrepostos. Use o quadro técnico e a lista de erros para localizar inconsistências, e volte ao JSON para corrigir a causa.
+
+As plantas de referência são estudos extensos, mas a interface não garante por si só a qualidade arquitetônica. Confirme os requisitos do novo projeto e não herde silenciosamente medidas, orientação, materiais, cotas ou decisões funcionais dos exemplos.
 
 ## Índice remissivo
 
