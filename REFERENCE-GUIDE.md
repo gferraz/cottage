@@ -357,7 +357,53 @@ O percurso usa direções `+x`, `-x`, `+y` ou `-y`; propriedades opcionais inclu
 
 ## 12. Terreno, caminhos, zonas e guias
 
-O terreno (`terrain`) representa a parcela e o relevo; seus campos principais incluem `boundary`, `boundary_order`, `profile`, `grading` e `visible`. Perfis podem ser listas de pares coordenada/cota ou objetos de pontos. `grading.flatAreas` declara regiões niveladas referenciadas a objetos.
+O terreno (`terrain`) representa a parcela e o relevo. 
+Sua definição é opcional. Defina-o nesta ordem, usando as coordenadas do levantamento:
+
+1. **Escolha os vértices cadastrais.** Dê um ID estável a cada canto ou ponto levantado e registre as coordenadas horizontais em `corners`. Os exemplos atuais usam `easting`, `northing` e `z` em metros. `z` representa a cota vertical dos pontos, no mesmo referencial vertical dos pisos.
+2. **Ordene o perímetro.** Liste os IDs em `boundary_order` seguindo o contorno da parcela uma única vez, sem saltos. O primeiro ID define a origem local do terreno. O polígono fecha implicitamente entre o último e o primeiro vértice.
+3. **Indique a frente do lote.** Em `front.edge`, informe os IDs dos dois extremos do segmento frontal. A ordem estabelece o sentido positivo de X local, do primeiro extremo ao segundo. `rear.edge` identifica o segmento dos fundos quando conhecido. Posições como `frente` e `rear` são etiquetas descritivas, não coordenadas.
+4. **Use o referencial local resultante.** A origem é o primeiro vértice de `boundary_order`. O eixo X acompanha a frente em direção ao segundo vértice. O eixo Y é perpendicular à frente e cresce para dentro do lote. Assim, a frente fica junto de Y igual a zero e os fundos têm Y positivo. O eixo Z mantém as cotas verticais do levantamento. A casa é posicionada nesse referencial por `building`.
+5. **Acrescente os dados derivados com cuidado.** `segments` pode registrar distâncias e azimutes do levantamento para consulta. `grading.profile`, `grading.profiles` ou `grading.grid` descreve a superfície do terreno. Confirme que os pontos de relevo usam o mesmo referencial local e que suas cotas são compatíveis com `corners[].z` e os níveis da edificação.
+
+Exemplo esquemático com quatro vértices. Os valores projetados abaixo são ilustrativos; em um projeto real, substitua-os pelos dados cadastrais e confira os comprimentos e orientações:
+
+```json5
+terrain: {
+  unit: "m",
+  boundary_order: ["front-right", "front-left", "rear-left", "rear-right"],
+  front: {
+    edge: ["front-right", "front-left"],
+    position: "frente",
+    label: "RUA",
+  },
+  rear: { edge: ["rear-left", "rear-right"], position: "rear", label: "FUNDOS" },
+  corners: {
+    "front-right": { easting: 100, northing: 200, z: 0 },
+    "front-left":  { easting: 110, northing: 200, z: 0 },
+    "rear-left":   { easting: 110, northing: 230, z: -2 },
+    "rear-right":  { easting: 100, northing: 230, z: -2 },
+  },
+  grading: {
+    profile: [
+      { y: 0, z: 0 },
+      { y: 10, z: -0.6 },
+      { y: 30, z: -2 },
+    ],
+  },
+},
+building: {
+  anchor: "terrain.front-start",
+  position: { x: 2, y: 3 },
+  reference: "envelope",
+},
+```
+
+Neste exemplo, a origem local coincide com `front-right`. `front-left` fica em X positivo porque é o segundo ponto de `front.edge`; Y cresce da rua em direção aos fundos. O perfil ilustra uma descida uniforme ao longo de Y. `building.position` coloca a âncora da referência indicada a 2 m no sentido X e 3 m para dentro a partir da frente. A origem cadastral projetada (`easting`/`northing`) e as coordenadas locais são representações relacionadas do terreno; não misture valores projetados diretamente com posições locais da casa.
+
+O terreno também aceita `boundary`, além de `corners` e `boundary_order`, conforme o schema. Se o levantamento vier como coordenadas geográficas ou em um sistema projetado, converta os pontos para um sistema cartesiano métrico local coerente antes de calcular distâncias e desenhar a implantação. Não use latitude/longitude como se fossem metros. Preserve os pontos originais do levantamento quando forem necessários para rastreabilidade e documente o método de conversão usado.
+
+`grading.profile` descreve uma seção longitudinal quando todos os pontos usam `y`, ou transversal quando todos usam `x`. `grading.profiles` representa variação lateral com perfis longitudinais em posições X distintas. `grading.grid` permite informar cotas em nós de uma malha. `grading.flatAreas` declara regiões niveladas referenciadas a objetos. A origem local e a interpretação de cada forma devem seguir o README e o schema.
 
 ```json5
 terrain: {
