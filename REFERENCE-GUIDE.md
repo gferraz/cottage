@@ -293,6 +293,39 @@ Campos `from`, `to`, `x`, `y`, `position` e `z0` ainda são aceitos em algumas c
 
 Itens ficam em `items` no piso ou dentro de `rooms[].items`. O campo `type` referencia um tipo em `lib/items.json`; `item-types` na raiz pode sobrescrever ou adicionar definições. Um objeto pode incluir `id`, `label`, `type`, `pos`, `size`, `rotation`, `color`, `classes`, `visible` e opções próprias do tipo.
 
+### Biblioteca de itens existente
+
+A biblioteca compartilhada em [`lib/items.json`](lib/items.json) define os seguintes tipos e dimensões padrão. As dimensões são `[largura X, comprimento Y, altura Z]`, em metros. A posição é o canto de menor X/Y; a rotação e a posição podem ser sobrescritas no item. Se um tipo ou medida não atender ao projeto, sobrescreva-o com `item-types` ou `size` no JSON da planta, sem alterar a biblioteca compartilhada.
+
+| Tipo (`type`) | Rótulo | Dimensões padrão (X × Y × Z) |
+| --- | --- | ---: |
+| `rug` | Tapete | 2 × 3 × 0,01 |
+| `table` | Mesa | 1,8 × 0,9 × 0,75 |
+| `round-table` | Mesa redonda | 1,2 × 1,2 × 0,75 |
+| `washing-machine` | Lavadora | 0,6 × 0,6 × 0,85 |
+| `laundry-chute` | Duto de roupa suja | 0,35 × 0,35 × 2,9 |
+| `queen-bed` | Cama Queen | 1,6 × 2 × 0,55 |
+| `twin-bed` | Cama Twin | 0,97 × 1,91 × 0,55 |
+| `three-seat-sofa` | Sofá de 3 lugares | 2,3 × 0,9 × 0,85 |
+| `armchair` | Poltrona | 0,8 × 0,85 × 0,85 |
+| `railing` | Cerca da varanda | 1 × 0,08 × 1,1 |
+| `post` | Pilar | 0,15 × 0,15 × 2,7 |
+| `stair-railing` | Guarda-corpo da escada | 1 × 0,08 × 1,1 |
+| `closet-hangers` | Cabideiro | 1,2 × 0,6 × 1,8 |
+| `car` | Carro | 1,8 × 4 × 1,45 |
+| `chair` | Cadeira | 0,45 × 0,45 × 0,85 |
+| `fireplace` | Lareira (caixa) | 0,5 × 1,4 × 1,8 |
+| `toilet` | Vaso sanitário | 0,4 × 0,7 × 0,8 |
+| `vanity` | Pia com armário | 0,8 × 0,5 × 0,85 |
+| `shower` | Box para chuveiro | 0,9 × 0,9 × 2,1 |
+| `range` | Fogão de piso | 0,65 × 0,52 × 0,97 |
+| `fridge` | Geladeira | 0,95 × 0,75 × 1,8 |
+| `sink` | Cuba de pia | 0,5 × 0,49 × 0,02 |
+
+Alguns tipos têm comportamento adicional. `table` e `round-table` podem gerar cadeiras automaticamente; use `chairs` para definir a quantidade/lados ou desativar essa geração. Camas aceitam `nightstand` para criados-mudos e, no caso de `queen-bed`, `recamier: true`. `range` aceita 4 ou 6 bocas por `burners`. Consulte a seção correspondente do README para regras e exemplos desses recursos.
+
+O catálogo lista 22 tipos padrão. As definições locais em `item-types` permitem criar tipos adicionais ou substituir rótulo, dimensões, cor e classes de apresentação. A tabela descreve o catálogo do repositório e deve ser atualizada quando `lib/items.json` mudar.
+
 ```json5
 item-types: {
   bookcase: { label: "Estante", size: [0.35, 1.8, 2.0], color: "#8c6649" },
