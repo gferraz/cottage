@@ -27,14 +27,14 @@ As caixas de seleção dos pisos mudam apenas o desenho: marque um ou mais pisos
 
 ## Prompt para criar uma casa com um agente
 
-Use o prompt abaixo como base e preencha os requisitos entre colchetes. O agente define a casa em um arquivo JSON5, carrega esse arquivo no distribuível e revisa a representação. O [guia de referência](REFERENCE-GUIDE.md) descreve o fluxo e o modelo JSON em detalhe.
+Use o prompt abaixo como base e preencha os requisitos entre colchetes. O agente define a casa em um arquivo JSON5, carrega esse arquivo no distribuível e revisa a representação. O [guia de referência](https://github.com/gferraz/cottage/blob/main/REFERENCE-GUIDE.md) descreve o fluxo e o modelo JSON em detalhe.
 
-Consulte também o [JSON Schema](src/floor-plan.schema.json), as plantas completas [Cottage Ferraz-César](plans/cottage-ferraz-cesar-v1.0.json5) e [Cottage Ferraz-César — estar à esquerda](plans/cottage-left-living.json5), os [exemplos JSON5](plans/examples/) e a [biblioteca de itens](lib/items.json).
+Consulte também o [JSON Schema publicado](https://gferraz.github.io/cottage/floor-plan.schema.json), as plantas completas [Cottage Ferraz-César](https://github.com/gferraz/cottage/blob/main/plans/cottage-ferraz-cesar-v1.0.json5) e [Cottage Ferraz-César — estar à esquerda](https://github.com/gferraz/cottage/blob/main/plans/cottage-left-living.json5), os [exemplos JSON5](https://github.com/gferraz/cottage/tree/main/plans/examples) e a [biblioteca de itens](https://github.com/gferraz/cottage/blob/main/lib/items.json). O arquivo gerado deve ser carregado no [distribuível publicado](https://gferraz.github.io/cottage/).
 
 ```text
 Crie uma planta de casa usando o formato JSON5 aceito pelo Floor Plan.
 
-Antes de começar, leia `REFERENCE-GUIDE.md` para o fluxo, as convenções e os recursos do formato. Consulte `src/floor-plan.schema.json` para conferir campos e tipos aceitos, as plantas `plans/cottage-ferraz-cesar-v1.0.json5` e `plans/cottage-left-living.json5` como referências de composição, e `plans/examples/` para detalhes específicos.
+Antes de começar, leia o guia de referência e consulte o JSON Schema publicado para conferir campos e tipos aceitos. Use as duas plantas completas como referências de composição e os exemplos para detalhes específicos. Os links estão na introdução deste prompt.
 
 Crie um arquivo novo chamado [nome-do-arquivo].json5. Não altere o código do aplicativo nem use uma planta existente como arquivo de saída. Defina toda a casa no JSON5, incluindo sua geometria e os elementos necessários.
 
@@ -58,12 +58,12 @@ Crie um arquivo novo chamado [nome-do-arquivo].json5. Não altere o código do a
 3. Modele os cômodos e pavimentos. Use expressões e referências para manter alinhadas as dimensões que dependem umas das outras.
 4. Inclua paredes, portas, janelas, escadas, lajes, telhados, terreno, caminhos e itens quando forem necessários ao projeto.
 5. Se houver levantamento do terreno, siga a seção de terreno do guia. Não trate latitude e longitude como metros. Preserve as coordenadas originais quando forem fornecidas e explicite conversões ou estimativas.
-6. Use os tipos existentes em `lib/items.json` quando forem adequados. Para necessidades diferentes, defina ou ajuste tipos localmente em `item-types`.
+6. Use os tipos existentes na biblioteca de itens quando forem adequados. Para necessidades diferentes, defina ou ajuste tipos localmente em `item-types`.
 7. Não invente propriedades. Consulte o schema e os exemplos para confirmar a sintaxe.
 
 ## Verificação e entrega
 
-Carregue o JSON5 em [`dist/index.html`](dist/index.html) usando **Carregar planta**. Corrija erros e avisos relevantes e inspecione a planta baixa, os pavimentos, as elevações e a perspectiva quando estiverem disponíveis. Faça ajustes no JSON5 e carregue-o novamente.
+Carregue o JSON5 no distribuível publicado usando **Carregar planta**. Corrija erros e avisos relevantes e inspecione a planta baixa, os pavimentos, as elevações e a perspectiva quando estiverem disponíveis. Faça ajustes no JSON5 e carregue-o novamente.
 
 Entregue o arquivo JSON5 final, um resumo do programa, das dimensões e das decisões de implantação, os formatos exportados solicitados [HTML, Markdown, DXF, SVG ou nenhum] e uma lista de estimativas, avisos ou decisões que ainda precisam de confirmação.
 
