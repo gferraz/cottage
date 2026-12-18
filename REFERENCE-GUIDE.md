@@ -410,3 +410,30 @@ Erros de carregamento incluem arquivo, linha, coluna e caminho de propriedade, c
 - [`plans/examples/itens-por-comodo.json5`](plans/examples/itens-por-comodo.json5): itens locais em cômodos.
 - [`plans/examples/copiar-geometria.json5`](plans/examples/copiar-geometria.json5): referências e cópia geométrica.
 - [`plans/examples/escadas-percurso.json5`](plans/examples/escadas-percurso.json5): escadas definidas por percurso.
+
+## Índice remissivo
+
+Use os termos em inglês para localizar diretamente os nomes dos campos do JSON. Os equivalentes em português também aparecem para facilitar a consulta.
+
+| Palavra-chave | Consulte |
+| --- | --- |
+| `building`, implantação da edificação | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
+| `config`, padrões, defaults | [Padrões em `config` e aparência](#5-padrões-em-config-e-aparência) |
+| coordenadas, `coordinate_system`, eixos X/Y/Z | [Coordenadas e formas geométricas](#3-coordenadas-e-formas-geométricas) |
+| `doors`, portas | [Portas, janelas e vãos](#8-portas-janelas-e-vãos) · [Exemplo de portas/janelas/vãos](plans/examples/portas-janelas-vaos.json5) |
+| `expressions`, expressões, `parameters`, parâmetros | [Parâmetros, expressões e referências](#4-parâmetros-expressões-e-referências) |
+| `floors`, pavimentos, níveis, `storey` | [Pavimentos](#6-pavimentos) |
+| `geometry`, geometria, `pos`, `size`, `rectangle` | [Coordenadas e formas geométricas](#3-coordenadas-e-formas-geométricas) |
+| `guides`, guias | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
+| `items`, mobiliário, catálogo | [Itens e catálogos](#9-itens-e-catálogos) · [Exemplo de itens por cômodo](plans/examples/itens-por-comodo.json5) |
+| `JSON Schema`, validação estrutural | [Referências e exemplos do repositório](#14-referências-e-exemplos-do-repositório) |
+| `openings`, vãos, passagens | [Portas, janelas e vãos](#8-portas-janelas-e-vãos) · [Exemplo de portas/janelas/vãos](plans/examples/portas-janelas-vaos.json5) |
+| `paths`, caminhos, calçadas | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
+| `roofs`, telhados, cobertura | [Telhados](#10-telhados) |
+| `rooms`, cômodos, ambientes, paredes de cômodos | [Cômodos, partes e paredes](#7-cômodos-partes-e-paredes) · [Exemplo de parâmetros e aberturas](plans/examples/parametros-e-aberturas.json5) |
+| `stairs`, escadas, percurso, patamares | [Escadas](#11-escadas) · [Exemplo de escadas por percurso](plans/examples/escadas-percurso.json5) |
+| `terrain`, terreno, relevo, limites do lote | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
+| validação, erros, avisos, depreciação | [Validação e erros comuns](#13-validação-e-erros-comuns) |
+| `walls`, paredes independentes | [Cômodos, partes e paredes](#7-cômodos-partes-e-paredes) |
+| `windows`, janelas, esquadrias | [Portas, janelas e vãos](#8-portas-janelas-e-vãos) · [Exemplo de portas/janelas/vãos](plans/examples/portas-janelas-vaos.json5) |
+| `zones`, zonas | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
