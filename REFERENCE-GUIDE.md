@@ -8,7 +8,6 @@ Toda a geometria e composição da casa são definidas no arquivo JSON ou JSON5 
 
 1. **Organize os requisitos.** Liste os pavimentos, os cômodos, as dimensões desejadas, as conexões entre ambientes, os acessos e os elementos do terreno. Marque as decisões que ainda são estimativas.
 2. **Escolha uma referência próxima.** Comece pelo esqueleto desta seção e consulte os exemplos específicos no fim do guia. Use a planta ativa em `plans/` somente como referência de conteúdo quando ela for pertinente. Não edite uma planta existente para representar uma casa independente.
-3. **Defina o sistema e os padrões.** Declare `coordinate_system: "cartesian"`, parâmetros reutilizáveis e padrões em `config`. Use metros nas coordenadas e dimensões.
 4. **Componha a geometria em camadas.** Defina primeiro os pavimentos e os cômodos principais. Depois acrescente paredes independentes quando necessárias, aberturas, escadas, itens, telhados e elementos do terreno. Prefira expressões e referências geométricas a repetir medidas que devam permanecer relacionadas.
 5. **Valide a definição.** Use o JSON Schema para conferir a estrutura e carregue o arquivo no app para executar as validações semânticas e geométricas. Resolva erros antes de avaliar os detalhes visuais.
 6. **Inspecione e refine.** Abra `dist/index.html`, escolha **Carregar planta** e selecione o JSON local. Confira a planta baixa, os pavimentos, as elevações e a perspectiva quando disponíveis. Faça correções no JSON e carregue-o novamente. O estado da tela não substitui o arquivo como fonte da planta.
@@ -82,7 +81,6 @@ Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID g
 ```json5
 {
   $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
-  coordinate_system: "cartesian",
   title: "Casa de exemplo",
   summary: "Estudo de dois pavimentos",
   parameters: { altura: 3.0, parede: 0.12 },
@@ -109,13 +107,13 @@ Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID g
 }
 ```
 
-Campos frequentes da raiz: `$schema`, `coordinate_system`, `title`, `summary`, `coordinates`, `parameters`, `config`, `viewport`, `terrain`, `building`, `theme`, `solar`, `item-types`, `paths`, `zones`, `floors`, `walls`, `roofs`, `guides`, `stairs`, `slab` e, em planta de nível único, coleções como `rooms`, `items`, `openings`, `windows` e `doors`. O schema lista a estrutura integral.
+Campos frequentes da raiz: `$schema`, `title`, `summary`, `coordinates`, `parameters`, `config`, `viewport`, `terrain`, `building`, `theme`, `solar`, `item-types`, `paths`, `zones`, `floors`, `walls`, `roofs`, `guides`, `stairs`, `slab` e, em planta de nível único, coleções como `rooms`, `items`, `openings`, `windows` e `doors`. O schema lista a estrutura integral.
 
 Uma planta simples, sem coleção de pisos, também pode declarar `rooms`, `items`, `walls`, `roofs`, `stairs`, `doors`, `windows`, `openings`, `z0` e `h` ou `z1` diretamente na raiz. Em projetos com `floors`, as coleções próprias de cada piso ficam em `floors[n]`; paredes, telhados, caminhos e escadas independentes também podem ser coleções de projeto.
 
 ## 3. Coordenadas e formas geométricas
 
-O sistema padrão é cartesiano: X cresce para a direita, Y cresce da frente para os fundos e Z cresce para cima. `coordinate_system: "legacy"` identifica o sistema antigo e está depreciado. Coordenadas negativas são válidas.
+O sistema padrão é cartesiano: X cresce para a direita, Y cresce da frente para os fundos e Z cresce para cima. 
 
 Várias entidades retangulares aceitam estas formas equivalentes:
 
@@ -563,7 +561,6 @@ Use os termos em inglês para localizar diretamente os nomes dos campos do JSON.
 | `ceiling_height`, altura do teto, `wall_max_height` | [Pavimentos](#6-pavimentos) · [Validação e erros comuns](#13-validação-e-erros-comuns) |
 | `comfort_zones`, zonas de conforto | [Esqueleto de um projeto](#2-esqueleto-de-um-projeto) · [`README.md`](README.md) |
 | `config`, padrões, defaults | [Padrões em `config` e aparência](#5-padrões-em-config-e-aparência) |
-| coordenadas, `coordinate_system`, eixos X/Y/Z, `coordinates` | [Coordenadas e formas geométricas](#3-coordenadas-e-formas-geométricas) · [Terreno](#12-terreno-caminhos-zonas-e-guias) |
 | `doors`, portas, `hinge`, `opens`, `transom` | [Portas, janelas e vãos](#8-portas-janelas-e-vãos) · [Exemplo de portas/janelas/vãos](plans/examples/portas-janelas-vaos.json5) |
 | `expressions`, expressões, `parameters`, parâmetros, `copy`, `inset`, `outset` | [Parâmetros, expressões e referências](#4-parâmetros-expressões-e-referências) · [Exemplo de cópia geométrica](plans/examples/copiar-geometria.json5) |
 | `floors`, pavimentos, níveis, `storey`, `slab`, `slabs` | [Pavimentos](#6-pavimentos) |

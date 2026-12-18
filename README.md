@@ -31,8 +31,6 @@ As plantas atuais ficam em `plans/`; versões anteriores e estudos históricos f
 
 Em dados geométricos, `top` e `bottom` são reservados para direção vertical no eixo Z. Não os use para indicar lados ou direções horizontais em planta. No plano, use `front`/`rear` para Y e `left`/`right` para X.
 
-O sistema cartesiano é o padrão quando `coordinate_system` é omitido. Plantas que usam o referencial anterior devem declará-lo explicitamente com `coordinate_system: "legacy"`; essa opção está depreciada e gera um aviso de migração.
-
 ### Contrato de coordenadas da migração
 
 No referencial cartesiano compartilhado pela edificação e pelo terreno, X cresce para a direita, Y cresce da frente para os fundos e Z cresce para cima. As origens locais podem ser diferentes; coordenadas negativas são válidas. Para cada eixo, os limites `0` e `1` indicam respectivamente o menor e o maior valor, e o centro fica entre eles. Assim, `left = x0`, `right = x1`, `front = y0` e `rear = y1`. `top` e `bottom` descrevem somente direção vertical em Z, nunca lados ou direções horizontais. Largura, comprimento e altura são medidas não negativas. Essa é a convenção pública e o padrão do modelo interno.
