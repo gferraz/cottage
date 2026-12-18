@@ -497,22 +497,27 @@ Use os termos em inglês para localizar diretamente os nomes dos campos do JSON.
 | Palavra-chave | Consulte |
 | --- | --- |
 | `building`, implantação da edificação | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
+| `ceiling_height`, altura do teto, `wall_max_height` | [Pavimentos](#6-pavimentos) · [Validação e erros comuns](#13-validação-e-erros-comuns) |
+| `comfort_zones`, zonas de conforto | [Esqueleto de um projeto](#2-esqueleto-de-um-projeto) · [`README.md`](README.md) |
 | `config`, padrões, defaults | [Padrões em `config` e aparência](#5-padrões-em-config-e-aparência) |
-| coordenadas, `coordinate_system`, eixos X/Y/Z | [Coordenadas e formas geométricas](#3-coordenadas-e-formas-geométricas) |
-| `doors`, portas | [Portas, janelas e vãos](#8-portas-janelas-e-vãos) · [Exemplo de portas/janelas/vãos](plans/examples/portas-janelas-vaos.json5) |
-| `expressions`, expressões, `parameters`, parâmetros | [Parâmetros, expressões e referências](#4-parâmetros-expressões-e-referências) |
-| `floors`, pavimentos, níveis, `storey` | [Pavimentos](#6-pavimentos) |
-| `geometry`, geometria, `pos`, `size`, `rectangle` | [Coordenadas e formas geométricas](#3-coordenadas-e-formas-geométricas) |
+| coordenadas, `coordinate_system`, eixos X/Y/Z, `coordinates` | [Coordenadas e formas geométricas](#3-coordenadas-e-formas-geométricas) · [Terreno](#12-terreno-caminhos-zonas-e-guias) |
+| `doors`, portas, `hinge`, `opens`, `transom` | [Portas, janelas e vãos](#8-portas-janelas-e-vãos) · [Exemplo de portas/janelas/vãos](plans/examples/portas-janelas-vaos.json5) |
+| `expressions`, expressões, `parameters`, parâmetros, `copy`, `inset`, `outset` | [Parâmetros, expressões e referências](#4-parâmetros-expressões-e-referências) · [Exemplo de cópia geométrica](plans/examples/copiar-geometria.json5) |
+| `floors`, pavimentos, níveis, `storey`, `slab`, `slabs` | [Pavimentos](#6-pavimentos) |
+| `geometry`, geometria, `pos`, `size`, `rectangle`, `from`, `to`, `parts` | [Coordenadas e formas geométricas](#3-coordenadas-e-formas-geométricas) · [Cômodos, partes e paredes](#7-cômodos-partes-e-paredes) |
 | `guides`, guias | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
-| `items`, mobiliário, catálogo | [Itens e catálogos](#9-itens-e-catálogos) · [Exemplo de itens por cômodo](plans/examples/itens-por-comodo.json5) |
+| `items`, mobiliário, catálogo, `item-types`, biblioteca | [Itens e catálogos](#9-itens-e-catálogos) · [Exemplo de itens por cômodo](plans/examples/itens-por-comodo.json5) |
 | `JSON Schema`, validação estrutural | [Referências e exemplos do repositório](#14-referências-e-exemplos-do-repositório) |
 | `openings`, vãos, passagens | [Portas, janelas e vãos](#8-portas-janelas-e-vãos) · [Exemplo de portas/janelas/vãos](plans/examples/portas-janelas-vaos.json5) |
 | `paths`, caminhos, calçadas | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
-| `roofs`, telhados, cobertura | [Telhados](#10-telhados) |
-| `rooms`, cômodos, ambientes, paredes de cômodos | [Cômodos, partes e paredes](#7-cômodos-partes-e-paredes) · [Exemplo de parâmetros e aberturas](plans/examples/parametros-e-aberturas.json5) |
-| `stairs`, escadas, percurso, patamares | [Escadas](#11-escadas) · [Exemplo de escadas por percurso](plans/examples/escadas-percurso.json5) |
-| `terrain`, terreno, relevo, limites do lote | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
+| `roofs`, telhados, cobertura, `pitch`, `eave`, `rake`, `slope` | [Telhados](#10-telhados) |
+| `rooms`, cômodos, ambientes, paredes de cômodos, `room_wall_sides` | [Cômodos, partes e paredes](#7-cômodos-partes-e-paredes) · [Exemplo de parâmetros e aberturas](plans/examples/parametros-e-aberturas.json5) |
+| `solar`, sol, orientação solar | [Esqueleto de um projeto](#2-esqueleto-de-um-projeto) · [`README.md`](README.md) |
+| `stairs`, escadas, percurso, patamares, `risers`, `tread`, `handrails` | [Escadas](#11-escadas) · [Exemplo de escadas por percurso](plans/examples/escadas-percurso.json5) |
+| `terrain`, terreno, relevo, limites do lote, `boundary`, `boundary_order`, `grading`, `building` | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
+| tema, cores, `theme`, `color`, `classes`, `visible` | [Padrões em `config` e aparência](#5-padrões-em-config-e-aparência) |
 | validação, erros, avisos, depreciação | [Validação e erros comuns](#13-validação-e-erros-comuns) |
-| `walls`, paredes independentes | [Cômodos, partes e paredes](#7-cômodos-partes-e-paredes) |
-| `windows`, janelas, esquadrias | [Portas, janelas e vãos](#8-portas-janelas-e-vãos) · [Exemplo de portas/janelas/vãos](plans/examples/portas-janelas-vaos.json5) |
+| `viewport`, enquadramento, área visível | [Esqueleto de um projeto](#2-esqueleto-de-um-projeto) · [`README.md`](README.md) |
+| `walls`, paredes independentes, espessura, alinhamento | [Cômodos, partes e paredes](#7-cômodos-partes-e-paredes) |
+| `windows`, janelas, esquadrias, `sashes`, `glazing` | [Portas, janelas e vãos](#8-portas-janelas-e-vãos) · [Exemplo de portas/janelas/vãos](plans/examples/portas-janelas-vaos.json5) |
 | `zones`, zonas | [Terreno, caminhos, zonas e guias](#12-terreno-caminhos-zonas-e-guias) |
