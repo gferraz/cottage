@@ -1,0 +1,735 @@
+// Casa de campo térrea — estudo esquemático em lote retangular de 20 × 30 m.
+// Convenções: metros; X cresce para a direita, Y da frente (rua) para os fundos
+// e Z para cima. A frente da edificação está em y = 0; a varanda avança para y < 0.
+{
+  $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
+  coordinate_system: "cartesian",
+  title: "Casa de campo térrea — programa mínimo",
+  summary:
+    "Casa térrea de aproximadamente 90 m² com três dormitórios, dois banheiros, estar/jantar/cozinha integrados, lavanderia e varanda frontal coberta. Terreno plano esquemático de 20 × 30 m, sem levantamento topográfico.",
+
+  viewport: { origin: [-1, -1], size: [22, 32] },
+
+  parameters: {
+    // Dimensões gerais da edificação (eixos entre encontros de paredes).
+    house_width: 10.2,
+    house_depth: 8.6,
+    veranda_depth: 2.2,
+    floor_elevation: 0.15,
+    floor_height: 2.9,
+    wall_thickness: 0.12,
+    // Cobertura principal: duas águas, cumeeira paralela ao eixo X.
+    roof_pitch: 26,
+    main_roof_rake: 0.35,
+    // Cobertura em uma água da varanda: borda baixa na frente.
+    // A borda alta encontra a cota superior das paredes (3,05 m) com folga de 0,31 m.
+    veranda_roof_pitch: 8,
+    veranda_roof_drop: 0.31,
+    // Lote esquemático, sem levantamento: 20 m de frente por 30 m de profundidade.
+    lot_width: 20,
+    lot_depth: 30,
+    building_setback_front: 5.2,
+    building_setback_side: 4.9,
+    // Beco da varanda e recuos de paredes internas.
+    inner_span_left: 3.1,
+    inner_span_mid: 6.2,
+    inner_span_right: 10.2,
+    bedroom_depth: 3.6,
+    hall_depth: 1.1,
+    suite_width: 2.9,
+    suite_depth: 3.9,
+    service_left: 4.6,
+    suite_bath_depth: 2.0,
+    shared_bath_depth: 2.3,
+    living_depth: 3.4,
+    dining_depth: 5.8,
+  },
+
+  config: {
+    walls: {
+      base: "ground.z0",
+      top: "roofs",
+      thickness: "params.wall_thickness",
+      color: "reboco-marfim",
+    },
+    roofs: {
+      type: "gable",
+      pitch: "params.roof_pitch",
+      thickness: 0.18,
+      rake: "params.main_roof_rake",
+    },
+    floors: {
+      h: "params.floor_height",
+    },
+    doors: {
+      w: 0.8,
+      h: 2.1,
+      z0: 0,
+    },
+    windows: {
+      w: 1.2,
+      h: 1.2,
+      z0: 1.0,
+      sashes: ["sliding"],
+      glazing: { columns: 4, rows: 3 },
+      framing: {
+        frame: 0.05,
+        mullion: 0.03,
+        sill: 0.06,
+        sillProjection: 0.05,
+        casing: 0.05,
+        color: "#f3f0e8",
+      },
+    },
+    openings: {
+      w: 0.9,
+      h: 2.1,
+      z0: 0,
+    },
+  },
+
+  terrain: {
+    front: { edge: ["P1", "P2"], position: "frente", label: "RUA" },
+    rear: { edge: ["P4", "P3"], position: "rear", label: "JARDIM" },
+    grading: {
+      // Superfície plana esquemática na cota 0,00 m.
+      grid: {
+        x: [0, "params.lot_width"],
+        rows: [
+          { y: 0, z: [0, 0] },
+          { y: "params.lot_depth", z: [0, 0] },
+        ],
+      },
+    },
+    north: { label: "N" },
+    unit: "m",
+    boundary_order: ["P1", "P2", "P3", "P4"],
+    corners: {
+      P1: { easting: 0, northing: 0, z: 0 },
+      P2: { easting: 20, northing: 0, z: 0 },
+      P3: { easting: 20, northing: 30, z: 0 },
+      P4: { easting: 0, northing: 30, z: 0 },
+    },
+  },
+
+  building: {
+    anchor: "terrain.front-start",
+    position: {
+      x: "params.building_setback_side",
+      y: "params.building_setback_front",
+    },
+    reference: "envelope",
+  },
+
+  zones: [
+    {
+      id: "envelope",
+      label: "Envelope da edificação com varanda",
+      // rectangle = [x0, y0, x1, y1]: da frente da varanda aos fundos da casa.
+      rectangle: [0, "varanda.y0", "params.house_width", "params.house_depth"],
+      visible: false,
+    },
+  ],
+
+  paths: [
+    {
+      id: "calcada-entrada",
+      label: "Calçada de acesso à varanda",
+      type: "sidewalk",
+      color: "#d8d2c6",
+      thickness: 0.08,
+      edges: {
+        a: [
+          ["estar.x0 + 1.4", "P1.y"],
+          ["estar.x0 + 1.4", "varanda.y0"],
+        ],
+        b: [
+          ["estar.x0 + 2.6", "P1.y"],
+          ["estar.x0 + 2.6", "varanda.y0"],
+        ],
+      },
+    },
+  ],
+
+  roofs: [
+    {
+      id: "telhado-principal",
+      label: "Telhado principal — duas águas",
+      rectangle: [0, 0, "params.house_width", "params.house_depth"],
+      orientation: "transverse",
+      z0: "ground.z1",
+      // Sem beiral frontal para não competir com a cobertura da varanda;
+      // beiral de 0,45 m apenas nos fundos. As águas laterais usam o rake padrão.
+      eaves: { left: 0, right: 0.45 },
+    },
+    {
+      id: "telhado-varanda",
+      label: "Cobertura da varanda",
+      type: "shed",
+      clip_intersections: false,
+      base: "varanda",
+      orientation: "transverse",
+      slope: "front",
+      pitch: "params.veranda_roof_pitch",
+      thickness: 0.16,
+      z0: "ground.z1 - params.veranda_roof_drop",
+      eaves: { left: 0.25, right: 0 },
+      rake: [0.15, 0.15],
+    },
+  ],
+
+  floors: [
+    {
+      id: "ground",
+      storey: "ground",
+      label: "Térreo",
+      z0: "params.floor_elevation",
+      slab: {
+        id: "laje-terreo",
+        label: "Laje — Térreo e varanda",
+        thickness: 0.15,
+      },
+      rooms: [
+        {
+          id: "quarto-1",
+          label: "Quarto 1",
+          type: "bedroom",
+          from: [0, 0],
+          to: ["params.inner_span_left", "params.bedroom_depth"],
+          walls: ["front", "left", "right", "rear"],
+          doors: [
+            {
+              id: "porta-quarto-1",
+              wall: "rear",
+              to: "circulacao",
+              dx: 1.2,
+              w: 0.8,
+              hinge: "end",
+              opens: "inside",
+            },
+          ],
+          windows: [
+            {
+              id: "janela-quarto-1-frontal",
+              wall: "front",
+              to: "exterior",
+              dx: 0.85,
+              w: 1.4,
+            },
+            {
+              id: "janela-quarto-1-lateral",
+              wall: "left",
+              to: "exterior",
+              dy: 1.2,
+              w: 1.2,
+            },
+          ],
+          items: [
+            {
+              id: "cama-quarto-1",
+              type: "queen-bed",
+              pos: [0.75, 0.2],
+              nightstand: { w: 0.5, side: "both" },
+            },
+          ],
+        },
+        {
+          id: "quarto-2",
+          label: "Quarto 2",
+          type: "bedroom",
+          from: ["params.inner_span_left", 0],
+          to: ["params.inner_span_mid", "params.bedroom_depth"],
+          walls: ["front", "right", "rear"],
+          doors: [
+            {
+              id: "porta-quarto-2",
+              wall: "rear",
+              to: "circulacao",
+              dx: 1.2,
+              w: 0.8,
+              hinge: "end",
+              opens: "inside",
+            },
+          ],
+          windows: [
+            {
+              id: "janela-quarto-2-frontal",
+              wall: "front",
+              to: "exterior",
+              dx: 0.85,
+              w: 1.4,
+            },
+          ],
+          items: [
+            {
+              id: "cama-solteiro-1",
+              type: "twin-bed",
+              pos: [0.2, 0.3],
+              nightstand: { side: "none" },
+            },
+            {
+              id: "cama-solteiro-2",
+              type: "twin-bed",
+              pos: [1.93, 0.3],
+              nightstand: { side: "none" },
+            },
+          ],
+        },
+        {
+          id: "circulacao",
+          label: "Circulação",
+          type: "circulation",
+          from: [0, "params.bedroom_depth"],
+          to: [
+            "params.inner_span_mid",
+            "params.bedroom_depth + params.hall_depth",
+          ],
+          walls: ["left", "right"],
+          openings: [
+            {
+              id: "vao-circulacao-jantar",
+              wall: "right",
+              to: "jantar",
+              dx: 0.1,
+              w: 0.9,
+              h: 2.1,
+            },
+          ],
+          windows: [
+            {
+              id: "janela-circulacao",
+              wall: "left",
+              to: "exterior",
+              dy: 0.25,
+              w: 0.6,
+            },
+          ],
+        },
+        {
+          id: "suite",
+          label: "Suíte",
+          type: "bedroom",
+          from: [
+            0,
+            "params.bedroom_depth + params.hall_depth",
+          ],
+          to: [
+            "params.suite_width",
+            "params.bedroom_depth + params.hall_depth + params.suite_depth",
+          ],
+          walls: ["left", "front", "rear"],
+          doors: [
+            {
+              id: "porta-suite",
+              wall: "front",
+              to: "circulacao",
+              dx: 1.05,
+              w: 0.85,
+              hinge: "start",
+              opens: "inside",
+            },
+          ],
+          windows: [
+            {
+              id: "janela-suite-lateral",
+              wall: "left",
+              to: "exterior",
+              dy: 1.4,
+              w: 1.4,
+            },
+            {
+              id: "janela-suite-fundos",
+              wall: "rear",
+              to: "exterior",
+              dx: 0.75,
+              w: 1.4,
+            },
+          ],
+          items: [
+            {
+              id: "cama-suite",
+              type: "queen-bed",
+              pos: [0.6, 1.75],
+              rotation: 180,
+              nightstand: { w: 0.5, side: "both" },
+            },
+          ],
+        },
+        {
+          id: "banheiro-suite",
+          label: "Banheiro da suíte",
+          type: "bathroom",
+          from: [
+            "params.suite_width",
+            "params.bedroom_depth + params.hall_depth",
+          ],
+          to: [
+            "params.service_left",
+            "params.bedroom_depth + params.hall_depth + params.suite_bath_depth",
+          ],
+          walls: ["left", "front", "rear"],
+          doors: [
+            {
+              id: "porta-banheiro-suite",
+              wall: "left",
+              to: "suite",
+              dy: 0.25,
+              w: 0.7,
+              hinge: "end",
+              opens: "inside",
+            },
+          ],
+          items: [
+            {
+              id: "pia-banheiro-suite",
+              type: "vanity",
+              pos: [1.04, 0.04],
+              rotation: 90,
+            },
+            {
+              id: "vaso-banheiro-suite",
+              type: "toilet",
+              pos: [0.02, 1.15],
+              rotation: 180,
+            },
+            {
+              id: "box-banheiro-suite",
+              type: "shower",
+              pos: [0.68, 0.98],
+            },
+          ],
+        },
+        {
+          id: "closet",
+          label: "Closet",
+          // O modelo do aplicativo ainda não traduz "storage"; usa-se "intimate" (Íntimo).
+          type: "intimate",
+          from: [
+            "params.suite_width",
+            "params.bedroom_depth + params.hall_depth + params.suite_bath_depth",
+          ],
+          to: [
+            "params.service_left",
+            "params.bedroom_depth + params.hall_depth + params.suite_depth",
+          ],
+          walls: ["left", "rear"],
+          doors: [
+            {
+              id: "porta-closet",
+              wall: "left",
+              to: "suite",
+              dy: 0.4,
+              w: 0.75,
+              hinge: "start",
+              opens: "inside",
+            },
+          ],
+          windows: [
+            {
+              id: "janela-closet",
+              wall: "rear",
+              to: "exterior",
+              dx: 0.55,
+              w: 0.6,
+            },
+          ],
+          items: [
+            {
+              id: "cabideiros-closet",
+              type: "closet-hangers",
+              pos: [0.1, 1.28],
+              size: [1.44, 0.5, 1.8],
+            },
+          ],
+        },
+        {
+          id: "banheiro",
+          label: "Banheiro social",
+          type: "bathroom",
+          from: [
+            "params.service_left",
+            "params.bedroom_depth + params.hall_depth",
+          ],
+          to: [
+            "params.inner_span_mid",
+            "params.bedroom_depth + params.hall_depth + params.shared_bath_depth",
+          ],
+          walls: ["left", "front", "rear", "right"],
+          doors: [
+            {
+              id: "porta-banheiro",
+              wall: "front",
+              to: "circulacao",
+              dx: 0.25,
+              w: 0.7,
+              hinge: "start",
+              opens: "inside",
+            },
+          ],
+          items: [
+            {
+              id: "pia-banheiro",
+              type: "vanity",
+              pos: [0.95, 0.05],
+              rotation: 90,
+            },
+            {
+              id: "vaso-banheiro",
+              type: "toilet",
+              pos: [1.08, 1.48],
+              rotation: 180,
+            },
+            {
+              id: "box-banheiro",
+              type: "shower",
+              pos: [0.02, 1.28],
+            },
+          ],
+        },
+        {
+          id: "lavanderia",
+          label: "Lavanderia",
+          type: "service",
+          from: [
+            "params.service_left",
+            "params.bedroom_depth + params.hall_depth + params.shared_bath_depth",
+          ],
+          to: [
+            "params.inner_span_mid",
+            "params.bedroom_depth + params.hall_depth + params.suite_depth",
+          ],
+          walls: ["left", "rear", "right"],
+          doors: [
+            {
+              id: "porta-lavanderia",
+              wall: "right",
+              to: "cozinha",
+              dy: 0.4,
+              w: 0.8,
+              hinge: "end",
+              opens: "inside",
+            },
+          ],
+          windows: [
+            {
+              id: "janela-lavanderia",
+              wall: "rear",
+              to: "exterior",
+              dx: 0.4,
+              w: 0.8,
+            },
+          ],
+          items: [
+            {
+              id: "lavadora-lavanderia",
+              type: "washing-machine",
+              pos: [0.04, 0.1],
+              rotation: 90,
+            },
+            {
+              id: "tanque-lavanderia",
+              type: "sink",
+              label: "Tanque",
+              pos: [0.04, 0.75],
+              size: [0.55, 0.49, 0.35],
+            },
+          ],
+        },
+        {
+          id: "estar",
+          label: "Estar",
+          type: "social",
+          from: ["params.inner_span_mid", 0],
+          to: ["params.inner_span_right", "params.living_depth"],
+          walls: ["front", "right"],
+          doors: [
+            {
+              id: "porta-entrada",
+              wall: "front",
+              to: "varanda",
+              dx: 1.5,
+              w: 1.0,
+              hinge: "start",
+              opens: "inside",
+              transom: true,
+            },
+          ],
+          windows: [
+            {
+              id: "janela-estar-frontal",
+              wall: "front",
+              to: "exterior",
+              dx: 2.85,
+              w: 0.9,
+            },
+            {
+              id: "janela-estar-lateral",
+              wall: "right",
+              to: "exterior",
+              dy: 0.9,
+              w: 1.6,
+            },
+          ],
+          items: [
+            {
+              id: "tapete-estar",
+              type: "rug",
+              pos: [1.15, 0.65],
+              size: [2.0, 2.2, 0.01],
+            },
+            {
+              id: "sofa-estar",
+              type: "three-seat-sofa",
+              pos: [0.15, 0.55],
+              rotation: 270,
+            },
+            {
+              id: "mesa-centro-estar",
+              type: "table",
+              label: "Mesa de centro",
+              pos: [1.7, 1.35],
+              size: [0.85, 0.5, 0.4],
+              chairs: [],
+            },
+            {
+              id: "poltrona-estar",
+              type: "armchair",
+              pos: [2.85, 1.3],
+              rotation: 90,
+            },
+          ],
+        },
+        {
+          id: "jantar",
+          label: "Jantar",
+          type: "social",
+          from: ["params.inner_span_mid", "params.living_depth"],
+          to: ["params.inner_span_right", "params.dining_depth"],
+          walls: ["right"],
+          windows: [
+            {
+              id: "janela-jantar",
+              wall: "right",
+              to: "exterior",
+              dy: 0.4,
+              w: 1.6,
+            },
+          ],
+          items: [
+            {
+              id: "mesa-jantar",
+              type: "table",
+              pos: [1.2, 0.65],
+              size: [1.6, 0.9, 0.75],
+            },
+          ],
+        },
+        {
+          id: "cozinha",
+          label: "Cozinha",
+          type: "service",
+          from: ["params.inner_span_mid", "params.dining_depth"],
+          to: [
+            "params.inner_span_right",
+            "params.bedroom_depth + params.hall_depth + params.suite_depth",
+          ],
+          walls: ["rear", "right"],
+          windows: [
+            {
+              id: "janela-cozinha",
+              wall: "rear",
+              to: "exterior",
+              dx: 0.55,
+              w: 1.6,
+            },
+          ],
+          items: [
+            {
+              id: "bancada-cozinha",
+              label: "Bancada",
+              pos: [0.75, 2.14],
+              size: [1.5, 0.6, 0.9],
+            },
+            {
+              id: "pia-cozinha",
+              type: "sink",
+              pos: [1.25, 2.2, 0.9],
+            },
+            {
+              id: "fogao-cozinha",
+              type: "range",
+              pos: [2.46, 2.09],
+              rotation: 90,
+            },
+            {
+              id: "geladeira-cozinha",
+              type: "fridge",
+              pos: [3.13, 1.75],
+              rotation: 90,
+            },
+          ],
+        },
+        {
+          id: "varanda",
+          label: "Varanda",
+          type: "outdoor",
+          // Área externa coberta; o aplicativo soma a varanda à área bruta total.
+          unused: false,
+          from: [0, "0 - params.veranda_depth"],
+          to: ["params.house_width", 0],
+          walls: [],
+          items: [
+            {
+              id: "pilar-varanda-frente-esquerdo",
+              type: "post",
+              pos: ["varanda.x0 + 0.08", "varanda.y0 + 0.08"],
+              size: [0.15, 0.15, 2.6],
+            },
+            {
+              id: "pilar-varanda-entrada-esquerdo",
+              type: "post",
+              pos: ["varanda.x0 + 7.35", "varanda.y0 + 0.08"],
+              size: [0.15, 0.15, 2.6],
+            },
+            {
+              id: "pilar-varanda-entrada-direito",
+              type: "post",
+              pos: ["varanda.x0 + 8.95", "varanda.y0 + 0.08"],
+              size: [0.15, 0.15, 2.6],
+            },
+            {
+              id: "pilar-varanda-frente-direito",
+              type: "post",
+              pos: ["varanda.x1 - 0.23", "varanda.y0 + 0.08"],
+              size: [0.15, 0.15, 2.6],
+            },
+            {
+              id: "guarda-corpo-varanda-frente-esquerdo",
+              type: "railing",
+              pos: ["varanda.x0 + 0.23", "varanda.y0 + 0.04"],
+              size: [7.05, 0.08, 1.1],
+            },
+            {
+              id: "guarda-corpo-varanda-frente-direito",
+              type: "railing",
+              pos: ["varanda.x1 - 1.1", "varanda.y0 + 0.04"],
+              size: [0.87, 0.08, 1.1],
+            },
+            {
+              id: "guarda-corpo-varanda-lateral-esquerdo",
+              type: "railing",
+              pos: ["varanda.x0 + 0.04", "varanda.y0 + 0.23"],
+              size: [0.08, 1.92, 1.1],
+            },
+            {
+              id: "guarda-corpo-varanda-lateral-direito",
+              type: "railing",
+              pos: ["varanda.x1 - 0.12", "varanda.y0 + 0.23"],
+              size: [0.08, 1.92, 1.1],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}
