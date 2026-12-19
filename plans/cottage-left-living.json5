@@ -175,6 +175,11 @@
           from: ["main.x0", "living.y1"],
           to: ["living.x1", "y0 + 4.8"],
           walls: ["rear", "left"],
+          windows: [
+            { sashes: ["casement"], wall: "left", dx: 1.0, w: 0.8 },
+            { sashes: ["casement"], wall: "left", dx: 2.0, w: 0.8 },
+            { sashes: ["casement"], wall: "left", dx: 3.0, w: 0.8 }
+          ],
           items: [{ type: "table", pos: ["x0 + 1", "y0 + 1"], rotation: 90, size: [2.7, 1.1, 0.75] }]
         },
         {
@@ -349,7 +354,7 @@
           type: "service",
           label: "Garagem",
           top: "garage-roof",
-          pos: ["main.x0 - 4", "main.y1"],
+          pos: ["main.x0 - 4", "main.y1 + 0.5"],
           size: [4, 6.5],
           walls: ["front", "right", "rear", "left"],
           doors: [
@@ -361,6 +366,14 @@
           ],
           items: [{title: "Carro", pos: ["garage.x1 - 2.8", "garage.y0 + 1"], size: [1.8, 4], type: "car", classes: "car" } ],
           classes: "service garage"
+        },
+        {
+          id: "mudroom",
+          label: "Mudroom",
+          rectangle: ["main.x0", "rear-wing.y1 - 2.1", "x0 + 2", "y0 + 2.1"],
+          walls: ["rear"],
+          doors: [{ wall: "left", to: "garage"}],
+          windows: [{ sashes: ["casement"], wall: "rear", dz: 1.4, w: 0.8 }]
         },
         {
           id: "terrace",
@@ -423,6 +436,8 @@
           from: ["main.x0", "powder.y1"],
           to: ["dining.x1", "y0 + 1.8"],
           walls: ["left", "right"],
+          doors: [{ wall: "right", to: "kitchen"}],
+          windows: [{ sashes: ["casement"], wall: "left", to: "exterior", w: 0.8 }],
           items: [
             // Equipamentos na parede dos fundos, preservando a circulação pela frente.
             { type: "washing-machine", label: "Máquina de lavar", pos: ["x0 + 0.1", "y0"], size: [0.6, 0.65, 0.85] },
@@ -433,9 +448,11 @@
           ]
         },
         {
-          id: "mudroom",
-          rectangle: ["main.x0", "kitchen.y1 - 2", "foyer.x0", "kitchen.y1"],
-          walls: ["rear", "right"]
+          id: "pantry",
+          label: "Dispensa",
+          rectangle: ["main.x0 + 2", "kitchen.y1 - 2.1", "foyer.x0", "kitchen.y1"],
+          walls: ["rear", "left", "right"],
+          windows: [{ sashes: ["casement"], wall: "rear", w: 0.8 }]
         },
         {
           id: "powder",
@@ -445,6 +462,7 @@
           to: ["dining.x1", "y0 + 1.2"],
           walls: ["rear", "left", "right"],
           doors: [{wall: "right", opens: "outside" } ],
+          windows: [{ sashes: ["casement"], wall: "left", w: 0.8 }],
           items: [
             { type: "toilet", pos: ["x0 + 0.1", "y1 - 0.76"], rotation: 180 },
             { type: "vanity", pos: ["x0 + 1.05", "y1 - 0.46"], size: [0.8, 0.4, 0.85], rotation: 180 }
@@ -638,7 +656,7 @@
       type: "gable",
       orientation: "longitudinal",
       rectangle: ["main.x0 + 2", "main.y0", "main.x1", "main.y1"],
-      z0: "upper.z0 + 0.5",
+      z0: "upper.z0 + 0",
       pitch: 51,
       visible: false
     },
