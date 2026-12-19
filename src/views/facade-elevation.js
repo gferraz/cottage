@@ -674,6 +674,7 @@ const FloorPlanFacadeElevation = {
   renderOpenings(facadeOpenings, frame) {
     const {
       plan,
+      style,
       side,
       direction,
       svgNamespace,
@@ -1587,6 +1588,7 @@ const FloorPlanFacadeElevation = {
 
     const frame = {
       plan,
+      style,
       svg,
       svgNamespace,
       theme,

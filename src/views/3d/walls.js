@@ -349,7 +349,7 @@ const FloorPlan3DWalls = {
       concreteGeometry.computeVertexNormals();
       const concrete = new THREE.Mesh(
         concreteGeometry,
-        context.colorTools.createMaterial(
+        colorTools.createMaterial(
           THREE.MeshLambertMaterial,
           "#c9c5ba",
           { side: THREE.DoubleSide },
