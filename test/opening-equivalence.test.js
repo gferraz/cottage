@@ -256,6 +256,74 @@ test("qualified compound targets use the selected part and keep the owning room 
   );
 });
 
+test("doors infer one uniquely adjacent enclosed room and leave ambiguous destinations exterior", () => {
+  const createPlan = (config) => {
+    const model = FloorPlanModel.fromConfig(config);
+    const plan = Object.assign(Object.create(FloorPlan.prototype), {
+      model,
+      currentConfig: model.config,
+      errors: [],
+      invalidRoomIds: new Set(),
+      partReferenceStack: [],
+      currentFloorHeight: 0,
+      catalog: FloorPlanCatalog,
+      itemTypes: FloorPlanCatalog.items,
+    });
+    plan.prepareRoomReferences(model.config);
+    return plan;
+  };
+  const plan = createPlan({
+    coordinate_system: "cartesian",
+    floors: [{
+      id: "ground", z0: 0, h: 3,
+      rooms: [
+        { id: "source", pos: [0, 0], size: [4, 3], walls: "solid" },
+        { id: "target", pos: [0, 3], size: [4, 3], walls: "solid" },
+      ],
+    }],
+  });
+  assert.equal(plan.normalizeOpening({ from: "source.rear", type: "door" }).to, "target");
+
+  const ambiguous = createPlan({
+    coordinate_system: "cartesian",
+    floors: [{
+      id: "ground", z0: 0, h: 3,
+      rooms: [
+        { id: "source", pos: [0, 0], size: [4, 3], walls: "solid" },
+        { id: "target-a", pos: [0, 3], size: [4, 3], walls: "solid" },
+        { id: "target-b", pos: [0, 3], size: [4, 3], walls: "solid" },
+      ],
+    }],
+  });
+  assert.equal(ambiguous.normalizeOpening({ from: "source.rear", type: "door" }).to, "exterior");
+});
+
+test("door target inference ignores outdoor rooms and respects explicit targets", () => {
+  const model = FloorPlanModel.fromConfig({
+    coordinate_system: "cartesian",
+    floors: [{
+      id: "ground", z0: 0, h: 3,
+      rooms: [
+        { id: "source", pos: [0, 0], size: [4, 3], walls: "solid" },
+        { id: "yard", type: "outdoor", pos: [0, 3], size: [4, 3], walls: "solid" },
+      ],
+    }],
+  });
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    model,
+    currentConfig: model.config,
+    errors: [],
+    invalidRoomIds: new Set(),
+    partReferenceStack: [],
+    currentFloorHeight: 0,
+    catalog: FloorPlanCatalog,
+    itemTypes: FloorPlanCatalog.items,
+  });
+  plan.prepareRoomReferences(model.config);
+  assert.equal(plan.normalizeOpening({ from: "source.rear", type: "door" }).to, "exterior");
+  assert.equal(plan.normalizeOpening({ from: "source.rear", type: "door", to: "yard" }).to, "yard");
+});
+
 test("independent windows preserve identity and geometry when moved out of rooms", (t) => {
   t.mock.method(FloorPlanWalls, "resolveRoomSide", () => ({
     id: "parede-sala",

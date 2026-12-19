@@ -111,6 +111,7 @@ const FloorPlanOpeningGeometry = {
       throw new Error(`Invalid opening wall reference: ${opening.from}`);
 
     const [, roomId, wall] = match;
+    const type = String(opening.type ?? "opening").trim();
     const room = plan.rooms.get(roomId);
     if (room?.type === "bay-window" && wall.startsWith("bay-")) {
       return FloorPlanBayWindow.normalizeOpening(plan, {
@@ -131,8 +132,12 @@ const FloorPlanOpeningGeometry = {
       if (surfaceError) throw new Error(surfaceError);
       throw new Error(`Unknown opening room reference: ${roomId}`);
     }
+    const inferredTarget =
+      type === "door" && opening.to === undefined
+        ? this.inferDoorTarget(plan, roomId, wall, opening)
+        : null;
     const targetReference =
-      String(opening.to ?? "exterior").trim() || "exterior";
+      String(opening.to ?? inferredTarget ?? "exterior").trim() || "exterior";
     let target = targetReference;
     let targetPart = null;
     if (target !== "exterior" && !plan.rooms?.has(target)) {
@@ -152,7 +157,6 @@ const FloorPlanOpeningGeometry = {
         definition.w,
       ]),
     );
-    const type = String(opening.type ?? "opening").trim();
     if (!(type in defaults))
       throw new Error(`Unsupported opening type: ${type}`);
 
@@ -437,6 +441,66 @@ const FloorPlanOpeningGeometry = {
     return (
       window.FloorPlanParser?.copyLocation(opening, normalized) ?? normalized
     );
+  },
+
+  inferDoorTarget(plan, roomId, wall, opening) {
+    const source = plan.rooms.get(roomId);
+    const floor = plan.roomFloorConfigs?.get(roomId);
+    if (!source || !floor) return null;
+    const oppositeWall = {
+      front: "rear",
+      right: "left",
+      rear: "front",
+      left: "right",
+    }[wall];
+    const horizontal = wall === "front" || wall === "rear";
+    const sourceSegment = plan.wallSegment(source, wall);
+    const openingWidth = Number(
+      opening.w ?? opening.length ??
+        FloorPlanOpeningDefinitions.verticalDefaults(plan).door.w,
+    );
+    if (!(openingWidth > 0)) return null;
+    const rawPosition =
+      opening.dx ??
+      (horizontal
+        ? (opening.position ?? opening.x)
+        : (opening.dy ?? opening.position ?? opening.y));
+    let position;
+    if (rawPosition !== undefined) {
+      try {
+        position = plan.resolve(rawPosition);
+      } catch {
+        return null;
+      }
+    } else {
+      position = (sourceSegment.end - sourceSegment.start - openingWidth) / 2;
+    }
+    if (
+      !Number.isFinite(position) ||
+      position < 0 ||
+      position + openingWidth > sourceSegment.end - sourceSegment.start
+    )
+      return null;
+    const openingStart = sourceSegment.start + position;
+    const openingEnd = openingStart + openingWidth;
+    const epsilon = 1e-9;
+    const candidates = [];
+    for (const [candidateId, definition] of plan.roomDefinitions ?? []) {
+      if (candidateId === roomId || plan.roomFloorConfigs?.get(candidateId) !== floor)
+        continue;
+      if (definition.type === "outdoor") continue;
+      const candidate = plan.rooms.get(candidateId);
+      if (!candidate) continue;
+      const targetSegment = plan.wallSegment(candidate, oppositeWall);
+      if (
+        Math.abs(sourceSegment.coordinate - targetSegment.coordinate) > epsilon ||
+        openingStart < targetSegment.start - epsilon ||
+        openingEnd > targetSegment.end + epsilon
+      )
+        continue;
+      candidates.push(candidateId);
+    }
+    return candidates.length === 1 ? candidates[0] : null;
   },
 
   wallSegment(plan, room, wall) {
