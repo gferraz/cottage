@@ -40,7 +40,7 @@
     },
     north: { label: "N" },
     unit: "m",
-    boundary_order: ["P002", "P001", "P014", "P013"],
+    boundary_order: ["P001", "P002", "P013", "P014"],
     corners: {
       P001: { easting: 674815.253, northing: 7150521.976, z: 0 },
       P002: { easting: 674798.334, northing: 7150529.176, z: 0 },
@@ -54,7 +54,7 @@
       { from: "P014", to: "P001", distance: 47.46, azimuth_deg: 18.601, azimuth_dms: "18° 36' 05\"" }
     ]
   },
-  building: { anchor: "terrain.front-start", position: { x: -18.2, y: 3 }, reference: "envelope" },
+  building: { anchor: "terrain.front-start", position: { x: 0.5, y: 3 }, reference: "envelope" },
   paths: [
     {
       id: "left-lot-fence",
@@ -105,7 +105,7 @@
   ],
   zones: [
     { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
-    { id: "front-wing", pos: [4, 0], size: [11.2, 2.5], visible: false, color: "red" },
+    { id: "front-wing", pos: [4, 0], size: [11, 2.5], visible: false, color: "red" },
     { id: "main", from: ["front-wing.x0", "front-wing.y1"], to: ["front-wing.x1", "y0 + 9.5"], visible: false, color: "#fff2ad" },
     { id: "rear-wing", from: ["main.x0", "main.y1"], to: ["kitchen.x1", "kitchen.y1"], visible: false, color: "red" }
   ],
@@ -141,7 +141,16 @@
         // Lance reto: 18 espelhos de 17 cm e 17 pisos de 30 cm.
         { id: "lower-flight", direction: "+y", risers: 18, riser: "params.level_riser", tread: 0.3, to: "upper.z0" }
       ]
-    }
+    },
+    {
+      id: "mudroom-stairs",
+      label: "Desnível Mudroom",
+      from: ["mudroom.x0", "mudroom.y0 - 0.1", "laundry.z0"],
+      to: ["mudroom.x1", "mudroom.y0 + 0.8", "garage.z0"],
+      orientation: "longitudinal",
+      risers: 3,
+      tread: 0.3
+    },
   ],
   floors: [
     {
@@ -193,9 +202,10 @@
           id: "master-bathroom",
           type: "bathroom",
           label: "Banheiro",
-          from: ["master-bedroom.x0", "master-bedroom.y1"],
+          from: ["master-bedroom.x0 + 1", "master-bedroom.y1"],
           to: ["main.x1", "main.y1"],
           walls: ["front", "rear", "left", "right"],
+          doors: [{ wall: "front", dx: 0.2 }],
           // Janelas laterais com venezianas externas de abrir previstas.
           windows: [{ sashes: ["casement"], wall: "right", w: 0.8 }],
           items: [
@@ -240,7 +250,10 @@
           label: "Vest.",
           from: ["closet.x0", "closet.y1"],
           to: ["master-bedroom.x0", "y0 + 2"],
-          doors: [{wall: "left", dy: 1 }, {wall: "right", to: "master-bathroom", opens: "outside" }, {wall: "right", to: "master-bedroom", opens: "outside" } ],
+          doors: [
+            {wall: "left", dy: 1 },
+            {wall: "right", to: "master-bedroom", opens: "outside" }
+          ],
           openings: [{ wall: "front", to: "closet" }],
           walls: ["front", "rear", "left"]
         }
@@ -444,7 +457,7 @@
             { type: "washing-machine", label: "Secadora", pos: ["x0 + 0.75", "y0"], size: [0.6, 0.65, 0.85] },
             { type: "sink", label: "Tanque", pos: ["x0 + 1.45", "y0"], size: [0.65, 0.6, 0.85], color: "sanitary" },
             { label: "Armário", pos: ["x0 + 2.2", "y0"], size: [1.2, 0.6, 2.1], color: "furniture" },
-            { type: "laundry-chute", label: "Duto de roupa suja", spansFloors: true, pos: ["knee-rear-left.x1 + 0.05", "south-bathroom.y1 + 0.05", "upper.z0 - 1.8"], size: [0.35, 0.35, 2.9] }
+            { type: "laundry-chute", label: "Duto de roupa suja", spansFloors: true, pos: ["laundry.x1 - 0.4", "laundry.y0 + 0.1", "laundry.z0 + 1.4"], size: [0.35, 0.35, 2.9] }
           ]
         },
         {
@@ -461,7 +474,7 @@
           from: ["main.x0", "dining.y1"],
           to: ["dining.x1", "y0 + 1.2"],
           walls: ["rear", "left", "right"],
-          doors: [{wall: "right", opens: "outside" } ],
+          doors: [{wall: "right", to: "hallway", opens: "outside" } ],
           windows: [{ sashes: ["casement"], wall: "left", w: 0.8 }],
           items: [
             { type: "toilet", pos: ["x0 + 0.1", "y1 - 0.76"], rotation: 180 },
@@ -606,8 +619,8 @@
         },
         {
           id: "laundry-chute",
-          rectangle: ["knee-rear-left.x1", "south-bathroom.y1", "south-bathroom.x1", "main.y1"],
-          walls: ["front", "rear", "left"]
+          rectangle: ["knee-rear-left.x1", "laundry.y0", "laundry.x1", "main.y1"],
+          walls: ["front", "rear", "left"],
         }
       ]
     }
