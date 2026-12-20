@@ -14,9 +14,12 @@ const FloorPlanTerrain = {
     return {
       x:
         coordinateFrame === "cartesian"
-          ? Math.min(bounds.x0 + radius, bounds.x1 - radius)
-          : Math.max(bounds.x0 + radius, bounds.x1 - radius),
-      y: Math.max(bounds.y0 + radius, bounds.y1 - radius),
+          ? Math.max(bounds.x0 + radius, bounds.x1 - radius)
+          : Math.min(bounds.x0 + radius, bounds.x1 - radius),
+      y:
+        coordinateFrame === "cartesian"
+          ? Math.min(bounds.y0 + radius, bounds.y1 - radius)
+          : Math.max(bounds.y0 + radius, bounds.y1 - radius),
     };
   },
 

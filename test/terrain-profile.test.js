@@ -555,8 +555,8 @@ test("compass position follows the active coordinate frame", () => {
     viewport,
     "legacy",
   );
-  assert.deepEqual(cartesianPoint, { x: 3.6, y: 20.4 });
-  assert.deepEqual(legacyPoint, { x: 16.4, y: 20.4 });
+  assert.deepEqual(cartesianPoint, { x: 16.4, y: 3.6 });
+  assert.deepEqual(legacyPoint, { x: 3.6, y: 20.4 });
   assert.deepEqual(
     FloorPlanTerrain.compassPosition(site, viewport),
     cartesianPoint,
