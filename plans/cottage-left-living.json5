@@ -524,31 +524,27 @@
           walls: ["front", "rear", "left", "right"]
         },
         {
-          id: "north-bedroom",
+          id: "n-bedroom",
           type: "bedroom",
           label: "Quarto N",
           from: ["right-axis.x1", "y0"],
           to:   ["knee-front-right.x0", "knee-front-left.y1 + 0.5"],
-          walls: ["front", "rear", "left"],
-          doors: [{ wall: "rear", to: "circulation.part-1"}],
-          windows: [{ wall: "front", sashes: ["casement"], dx: 3.3, dz: 0.8 }, { wall: "front", sashes: ["casement"], dx: 2.3, dz: 0.8 }],
+          walls: ["front", "rear", "left", "right"],
+          doors: [{ wall: "left", dy: 2 }],
+          windows: [{ wall: "front", sashes: ["casement"], dx: 2.8, dz: 0.8 }, { wall: "front", sashes: ["casement"], dx: 1.7, dz: 0.8 }],
           items: [
             { type: "twin-bed", pos: ["x1 - 1.9", "y0 + 0.2"], rotation: 90, nightstand: { side: "none" } },
             { type: "twin-bed", pos: ["x1 - 1.9", "y0 + 1.7"], rotation: 90, nightstand: { side: "left" } },
           ]
         },
         {
-          id: "e-bedroom",
+          id: "playroom",
           type: "bedroom",
-          label: "Quarto E",
+          label: "Playroom",
           from: ["knee-front-left.x1", "y0"],
           to:   ["right-axis.x0", "knee-front-left.y1"],
-          walls: ["front", "rear", "left"],
-          doors: [{ wall: "rear", to: "circulation.part-1"}],
-          windows: [{ wall: "front", sashes: ["casement"], dx: 3.3, dz: 0.8 }, { wall: "front", sashes: ["casement"], dx: 2.3, dz: 0.8 }],
-          items: [
-            { type: "twin-bed", pos: ["x0", "y0 + 0.2"], rotation: 270, nightstand: { side: "left" } }
-          ]
+          walls: ["front", "left"],
+          windows: [{ wall: "front", sashes: ["casement"], dx: 2.0, dz: 0.8 }, { wall: "front", sashes: ["casement"], dx: 0.9, dz: 0.8 }],
         },
         {
           id: "circulation",
@@ -607,7 +603,7 @@
           label: "Quarto NE",
           from: ["x0", "knee-front-left.y1"],
           to:   ["circulation.x0", "y0 + 3.7"],
-          walls: ["rear", "left", "right"],
+          walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: "ne-room.l - 0.95" }],
           // Janela vertical com peitoril a 0,90 m do piso.
           windows: [{ wall: "left", sashes: ["casement"], dy: "2 * transversal-roof.yc - se-bathroom.y0 - 0.75 - ne-room.y0", dz: 0.8 },
