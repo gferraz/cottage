@@ -21,12 +21,12 @@
     knee_wall_offset: 0.81
   },
   terrain: {
-    front: { edge: ["P001", "P002"], position: "frente", label: "RUA" },
-    rear: { edge: ["P013", "P014"], position: "rear", label: "JARDIM" },
+    front: { edge: ["P1", "P2"], position: "frente", label: "RUA" },
+    rear: { edge: ["P18", "P19"], position: "rear", label: "JARDIM" },
     grading: {
       // Coordenadas X locais do terreno: frente, limites da casa e fim da frente.
       grid: {
-        x: [-18.3872934659371, -10.3872934659371, -0.1872934659371, 0],
+        x: [-18, -10, -0.5, 0],
         rows: [
           { y: 0,    z: [0] },
           { y: "ground-front.y0 + 0.2", z: [0.15] },
@@ -34,24 +34,25 @@
           { y: "garage.y0",        z: ["garage.z0", "garage.z0", -0.8, -0.8] },
           { y: 23.8, z: [-2, -2, -2, -2] },
           { y: 29,   z: [-3, -3, -3, -3] },
-          { y: 44.3, z: [-6, -6, -6, -6] }
+          { y: 43.385, z: [-6, -6, -6, -6] }
         ]
       }
     },
     north: { label: "N" },
     unit: "m",
-    boundary_order: ["P001", "P002", "P013", "P014"],
+    rotation: 6.699,
+    boundary_order: ["P1", "P2", "P18", "P19"],
     corners: {
-      P001: { easting: 674815.253, northing: 7150521.976, z: 0 },
-      P002: { easting: 674798.334, northing: 7150529.176, z: 0 },
-      P013: { easting: 674783.457, northing: 7150487.338, z: -6 },
-      P014: { easting: 674800.113, northing: 7150476.994, z: -6 }
+      P1: { easting: 674802.650, northing: 7150515.678, z: 0 },
+      P2: { easting: 674787.417, northing: 7150525.268, z: 0 },
+      P18: { easting: 674768.743, northing: 7150486.108, z: -6 },
+      P19: { easting: 674787.138, northing: 7150477.614, z: -6 }
     },
     segments: [
-      { from: "P001", to: "P002", distance: 18.39, azimuth_deg: 293.05, azimuth_dms: "293° 03' 09\"" },
-      { from: "P002", to: "P013", distance: 44.40, azimuth_deg: 199.57, azimuth_dms: "199° 34' 29\"" },
-      { from: "P013", to: "P014", distance: 19.60, azimuth_deg: 121.84, azimuth_dms: "121° 50' 31\"" },
-      { from: "P014", to: "P001", distance: 47.46, azimuth_deg: 18.601, azimuth_dms: "18° 36' 05\"" }
+      { from: "P1", to: "P2", distance: 18, azimuth_deg: 302.192641, azimuth_dms: "302° 11' 34\"" },
+      { from: "P2", to: "P18", distance: 43.385, azimuth_deg: 205.494801, azimuth_dms: "205° 29' 41\"" },
+      { from: "P18", to: "P19", distance: 20.261, azimuth_deg: 114.785411, azimuth_dms: "114° 47' 07\"" },
+      { from: "P19", to: "P1", distance: 41.103, azimuth_deg: 22.172083, azimuth_dms: "22° 10' 19\"" }
     ]
   },
   building: { anchor: "terrain.front-start", position: { x: 0.5, y: 3 }, reference: "envelope" },
@@ -62,7 +63,7 @@
       color: "#755d42",
       height: 1.1,
       thickness: 0.08,
-      edge: [["P001.x", "P001.y"], ["P001.x - 1.9", "P001.y + 21.9"]]
+      edge: [["P1.x", "P1.y"], ["P19.x", "P19.y"]]
     },
     {
       id: "right-lot-fence",
@@ -70,7 +71,7 @@
       color: "#755d42",
       height: 1.1,
       thickness: 0.08,
-      edge: [["P002.x", "P002.y"], ["P002.x - 1.48", "P002.y + 21.95"]]
+      edge: [["P2.x", "P2.y"], ["P18.x", "P18.y"]]
     },
     {
       id: "garage-driveway",

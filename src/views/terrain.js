@@ -124,6 +124,7 @@ const FloorPlanTerrain = {
     const frontNorthing = second.northing - first.northing;
     const frame = FloorPlanTerrainGeometry.cadastralFrame(corners, {
       cartesian: plan.model?.coordinateFrame === "cartesian",
+      rotationDeg: terrain.rotation ?? 0,
     });
     const { length: frontLength, ux, uy, vx, vy } = frame;
     const normalizeAzimuth = (degrees) => (degrees + 360) % 360;

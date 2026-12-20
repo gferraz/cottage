@@ -16,6 +16,7 @@ const FloorPlanReferenceGeometry = {
       return;
     const frame = FloorPlanTerrainGeometry.cadastralFrame(corners, {
       cartesian: plan.model?.coordinateFrame === "cartesian",
+      rotationDeg: terrain.rotation ?? 0,
     });
     const local = corners.map((point) =>
       FloorPlanTerrainGeometry.cadastralPoint(frame, point),

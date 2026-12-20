@@ -1,6 +1,6 @@
 const FloorPlanTerrainGeometry = {
   // Cadastral coordinates enter through this frame before layout padding.
-  cadastralFrame(corners, { cartesian = false } = {}) {
+  cadastralFrame(corners, { cartesian = false, rotationDeg = 0 } = {}) {
     const first = corners[0],
       second = corners[1];
     const dx = second.easting - first.easting,
@@ -33,6 +33,17 @@ const FloorPlanTerrainGeometry = {
     if (cartesian && ux * vy - uy * vx < 0) {
       ux *= -1;
       uy *= -1;
+    }
+    const rotation = (Number(rotationDeg) * Math.PI) / 180;
+    if (!Number.isFinite(rotation)) throw new Error("Terrain projection rotation must be numeric");
+    if (rotation) {
+      const cos = Math.cos(rotation), sin = Math.sin(rotation);
+      [ux, uy, vx, vy] = [
+        ux * cos + vx * sin,
+        uy * cos + vy * sin,
+        -ux * sin + vx * cos,
+        -uy * sin + vy * cos,
+      ];
     }
     return { origin: first, length, ux, uy, vx, vy };
   },
