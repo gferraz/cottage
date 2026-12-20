@@ -63,7 +63,7 @@
       color: "#755d42",
       height: 1.1,
       thickness: 0.08,
-      edge: [["P1.x", "P1.y"], ["P19.x", "P19.y"]]
+      edge: [["P1.x", "P1.y"], ["P1.x + (garage.y1 - P1.y) * (P19.x - P1.x) / (P19.y - P1.y)", "garage.y1"]]
     },
     {
       id: "right-lot-fence",
@@ -71,7 +71,7 @@
       color: "#755d42",
       height: 1.1,
       thickness: 0.08,
-      edge: [["P2.x", "P2.y"], ["P18.x", "P18.y"]]
+      edge: [["P2.x", "P2.y"], ["P2.x + (garage.y1 - P2.y) * (P18.x - P2.x) / (P18.y - P2.y)", "garage.y1"]]
     },
     {
       id: "garage-driveway",
