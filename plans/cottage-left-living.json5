@@ -205,15 +205,15 @@
           type: "bathroom",
           label: "Banheiro",
           from: ["master-bedroom.x0 + 1", "master-bedroom.y1"],
-          to: ["main.x1", "main.y1"],
+          to: ["main.x1", "y0 + 1.9"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", to: "vestibule" }],
           // Janelas laterais com venezianas externas de abrir previstas.
           windows: [{ sashes: ["casement"], wall: "right", w: 0.8 }],
           items: [
-            { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
-            { type: "toilet", pos: ["xc - 0.2", "y1 - 0.76"], rotation: 180 },
-            { type: "vanity", pos: ["x0 + 0.1", "y1 - 0.56"], rotation: 180 }
+            { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180, color: "green" },
+            { type: "toilet", pos: ["xc - 0.2", "y1 - 0.76"], rotation: 180, color: "green" },
+            { type: "vanity", pos: ["x0 + 0.1", "y1 - 0.56"], rotation: 180, color: "green" }
           ]
         },
         {
@@ -465,7 +465,7 @@
         {
           id: "pantry",
           label: "Dispensa",
-          rectangle: ["main.x0 + 2", "kitchen.y1 - 2.1", "foyer.x0", "kitchen.y1"],
+          rectangle: ["main.x0 + 2", "kitchen.y1 - 1.9", "foyer.x0", "kitchen.y1"],
           walls: ["rear", "left", "right"],
           windows: [{ sashes: ["casement"], wall: "rear", w: 0.8 }]
         },
@@ -551,12 +551,13 @@
           type: "circulation",
           parts: [
             { rectangle: ["left-axis.x0",  "stair-well.y0", "stair-well.x0", "knee-rear-left.y0"] },
-            { rectangle: ["stair-well.x0", "stair-well.y1", "right-axis.x0", "knee-rear-left.y0"], color: "yellow" },
-            { rectangle: ["right-axis.x0", "stair-well.y1 - 0.2", "right-axis.x0 + 1.1", "knee-rear-left.y0"] }
+            { rectangle: ["stair-well.x0", "stair-well.y1", "right-axis.x0", "knee-rear-left.y0"] },
+            { rectangle: ["right-axis.x0", "nw-room.y1", "right-axis.x0 + 1.1", "knee-rear-left.y0"] }
           ],
           items: [
             { type: "stair-railing", pos: ["stair-well.x0 - 0.08", "stair-well.y0"], size: [0.08, "stair-well.l", 1.1] },
-            { type: "stair-railing", pos: ["right-axis.x0", "stair-well.y1 - 1.1"], size: [0.08, 1.1, 1.1] }
+            { type: "stair-railing", pos: ["right-axis.x0", "stair-well.y1 - 1.1"], size: [0.08, 1.1, 1.1] },
+            { type: "stair-railing", pos: ["stair-well.x0", "stair-well.y0"], size: ["stair-well.w", 0.08, 1.1] }
           ]
         },
         {
@@ -579,7 +580,7 @@
           to:   ["main.x1", "ne-room.y1"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "rear", to: "circulation"}],
-          windows: [{ wall: "right", sashes: ["casement"], dy: "transversal-roof.yc - circulation.y0 - 1.2", dz: 0.8 }],
+          windows: [{ wall: "right", sashes: ["casement"] }],
           items: [{type: "queen-bed", pos: ["x0 + 1.7", "y0 + 0.1"], nightstand: {side: "both", w: 0.5 } } ]
         },
         {
@@ -602,7 +603,7 @@
           type: "bedroom",
           label: "Quarto NE",
           from: ["x0", "knee-front-left.y1"],
-          to:   ["circulation.x0", "y0 + 3.7"],
+          to:   ["left-axis.x0", "y0 + 3.7"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: "ne-room.l - 0.95" }],
           // Janela vertical com peitoril a 0,90 m do piso.
