@@ -311,6 +311,15 @@
           id: "office",
           label: "Escritório",
           classes: "office",
+          items: [
+            // Mesa de trabalho junto à parede dos fundos, com vista para a janela frontal.
+            { id: "office-desk", label: "Mesa de trabalho", pos: ["xc - 0.9", "y1 - 0.75"], size: [1.8, 0.75, 0.75], color: "furniture", classes: "furniture desk" },
+            { id: "office-chair", label: "Cadeira de escritório", pos: ["xc - 0.3", "y1 - 1.35"], size: [0.6, 0.6, 0.9], color: "item", classes: "furniture chair" },
+            // Estante rasa na parede esquerda, fora do giro da porta.
+            { id: "office-bookcase", label: "Estante", pos: ["x0 + 0.12", "y0 + 1.25"], size: [0.35, 1.8, 2.1], color: "jangada-de-bambu", classes: "furniture bookcase" },
+            { id: "office-reading-chair", type: "armchair", label: "Poltrona de leitura", pos: ["x1 - 1.05", "y0 + 0.75"], rotation: 180 },
+            { id: "office-side-table", label: "Mesa lateral", pos: ["x1 - 0.45", "y0 + 0.5"], size: [0.45, 0.45, 0.48], color: "furniture", classes: "furniture table" }
+          ],
           color: "rgba(255, 255, 255, 0.95)",
           windows: [
             { wall: "front", w: 1.2, dx: "office.w - (office-main.w - 1.2) / 2 - 1.2" },
