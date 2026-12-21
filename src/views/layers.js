@@ -201,7 +201,13 @@ const FloorPlanLayerView = {
         );
       verticalOpenings.forEach((opening) => {
         try {
-          const geometry = plan.normalizeGeometryAtFloor(opening, activeFloor);
+          const geometryDefinition = opening.copy
+            ? (({ from: _from, to: _to, ...definition }) => definition)(opening)
+            : opening;
+          const geometry = plan.normalizeGeometryAtFloor(
+            geometryDefinition,
+            activeFloor,
+          );
           verticalOpeningGeometries.push(geometry);
           covered = covered.flatMap((rectangle) =>
             plan.subtractRectangles(rectangle, [geometry]),

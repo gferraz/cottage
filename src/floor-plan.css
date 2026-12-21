@@ -1195,8 +1195,7 @@ p {
 .plan-item.plan-opening.floor-opening {
   z-index: 20;
   border: 1px dotted var(--theme-label);
-  border-radius: calc(var(--m) * 0.18);
-  outline: 1px dotted var(--theme-label);
+  border-radius: 0;
   background: rgba(54, 70, 88, 0.05);
   opacity: 1;
   pointer-events: none;

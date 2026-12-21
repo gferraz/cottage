@@ -285,7 +285,7 @@
           type: "social",
           label: "Estar",
           top: "living-roof",
-          rectangle: ["x0", "y0", "left-axis.x0", "y0 + 5.1"],
+          rectangle: ["x0", "y0", "left-axis.x0", "front-knee.y0"],
           doors: [{ wall: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
           items: [
             { label: "Rack de TV", pos: ["x1 - 0.6", "y0 + 1.1"], rotation: 90, size: [1.8, 0.45, 0.6], color: "furniture" },
@@ -460,7 +460,7 @@
             { type: "washing-machine", label: "Secadora", pos: ["x0 + 0.75", "y0"], size: [0.6, 0.65, 0.85] },
             { type: "sink", label: "Tanque", pos: ["x0 + 1.45", "y0"], size: [0.65, 0.6, 0.85], color: "sanitary" },
             { label: "Armário", pos: ["x0 + 2.2", "y0"], size: [1.2, 0.6, 2.1], color: "furniture" },
-            { type: "laundry-chute", label: "Duto de roupa suja", spansFloors: true, pos: ["laundry.x1 - 0.4", "laundry.y0 + 0.1", "laundry.z0 + 1.4"], size: [0.35, 0.35, 2.9] }
+            { type: "laundry-chute", label: "Duto de roupa suja", spansFloors: true, pos: ["laundry-chute.x0 + 0.1", "laundry-chute.y0 + 0.1", "laundry.z0 + 1.4"], size: [0.4, 0.4, 3] }
           ]
         },
         {
@@ -495,27 +495,18 @@
       slab: {
         visible: true,
         openings: [
-          { id: "stair-well", rectangle: ["lower-flight.x0", "knee-front-left.y1", "lower-flight.x1", "lower-flight.y1"] },
-          { id: "laundry-chute-opening", rectangle: ["knee-rear-left.x1 + 0.025", "se-bathroom.y1 + 0.025", "knee-rear-left.x1 + 0.425", "se-bathroom.y1 + 0.425"] }
+          { id: "stair-well", rectangle: ["lower-flight.x0", "front-knee.y0", "lower-flight.x1", "lower-flight.y1"] },
+          { id: "laundry-chute-opening", inset: ["laundry-chute", 0.1, 0.1] }
         ]
       },
       rooms: [
         {
-          id: "knee-front-left",
-          from: ["dorm.x0", "living.y1"],
-          to: ["dorm.x0 + params.knee_setback + 2", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
-          unused: true,
-          confort_zones: false,
-          walls: ["front", "rear"],
-        },
-        {
           id: "knee-front-right",
-          from: ["main.x1 - params.knee_setback", "main.y0"],
-          to: ["main.x1", "bay-suite.yc - params.knee_half_width + params.knee_wall_offset + params.knee_setback"],
+          from: ["dorm.x1 - params.knee_setback", "dorm.y0"],
+          to: ["dorm.x1", "front-knee.y0"],
           walls: ["front", "rear", "left", "right"],
           unused: true
         },
-        // esta meia parede alcança 1,09 de altura apenas.
         {
           id: "knee-rear-left",
           color: "red",
@@ -532,11 +523,11 @@
           unused: true
         },
         {
-          id: "n-bedroom",
+          id: "n-room",
           type: "bedroom",
           label: "Quarto N",
           from: ["right-axis.x1", "y0"],
-          to:   ["knee-front-right.x0", "knee-front-left.y1 + 0.5"],
+          to:   ["knee-front-right.x0", "front-knee.y0 + 0.5"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", dy: 2 }],
           windows: [{ wall: "front", sashes: ["casement"], dx: 2.8, dz: 0.8 }, { wall: "front", sashes: ["casement"], dx: 1.7, dz: 0.8 }],
@@ -546,13 +537,21 @@
           ]
         },
         {
+          id: "nw-storage",
+          from: ["knee-front-right.x0", "front-knee.y1"],
+          to:   ["dorm.x1", "nw-room.y0"],
+          walls: ["right"]
+        },
+        {
           id: "playroom",
           type: "bedroom",
           label: "Playroom",
-          from: ["knee-front-left.x1", "y0"],
-          to:   ["right-axis.x0", "knee-front-left.y1"],
+          from: ["left-axis.x0", "y0"],
+          to:   ["right-axis.x0", "front-knee.y0"],
           walls: ["front", "left"],
-          windows: [{ wall: "front", sashes: ["casement"], dx: 2.0, dz: 0.8 }, { wall: "front", sashes: ["casement"], dx: 0.9, dz: 0.8 }],
+          windows: [
+            { wall: "front", sashes: ["casement"], dx: 0.9, dz: 0.8 }
+          ]
         },
         {
           id: "circulation",
@@ -584,9 +583,9 @@
           id: "nw-room",
           type: "bedroom",
           label: "Quarto NW",
-          from: ["office.x0", "knee-front-right.y1 + 0.5"],
+          from: ["right-axis.x0", "n-room.y1"],
           to:   ["main.x1", "ne-room.y1"],
-          walls: ["front", "rear", "left", "right"],
+          walls: ["rear", "left", "right"],
           doors: [{ wall: "rear", to: "circulation"}],
           windows: [{ wall: "right", sashes: ["casement"] }],
           items: [{type: "queen-bed", pos: ["x0 + 1.7", "y0 + 0.1"], nightstand: {side: "both", w: 0.5 } } ]
@@ -610,13 +609,14 @@
           id: "ne-room",
           type: "bedroom",
           label: "Quarto NE",
-          from: ["x0", "knee-front-left.y1"],
+          from: ["dorm.x0", "front-knee.y0"],
           to:   ["left-axis.x0", "y0 + 3.7"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: "ne-room.l - 0.95" }],
           // Janela vertical com peitoril a 0,90 m do piso.
-          windows: [{ wall: "left", sashes: ["casement"], dy: "2 * transverse-gable.yc - se-bathroom.y0 - 0.75 - ne-room.y0", dz: 0.8 },
-            { wall: "left", sashes: ["casement"], dy: "transverse-gable.yc - ne-room.y0 - 0.3", dz: 0.8 }
+          windows: [
+            // { wall: "left", sashes: ["casement"], dy: "2 * transverse-gable.yc - se-bathroom.y0 - 0.75 - ne-room.y0", dz: 0.8 },
+            // { wall: "left", sashes: ["casement"], dy: "transverse-gable.yc - ne-room.y0 - 0.3", dz: 0.8 }
           ],
           items: [{type: "queen-bed", pos: ["x0 + 0.8", "y0 + 0.1"], nightstand: {side: "both", w: 0.5 }, recamier: true } ]
         },
@@ -697,7 +697,7 @@
       type: "gable",
       orientation: "transverse",
       rectangle: ["dorm.x0", "front-knee.y0", "dorm.x1", "rear-knee.y0"],
-      z0: "upper.z0 + params.knee_wall_height",
+      z0: "upper.z0 + 0.8",
       pitch: 51,
       eaves: { left: 0, right: 0 },
       visible: true,
@@ -715,7 +715,7 @@
     }
   ],
   guides: [
-    { id: "front-knee",      label: "Joelho frontal",   from: [-2, "living.y1"], to: [16, "y0"] },
+    { id: "front-knee",      label: "Joelho frontal",   from: [-2, "dorm.y0 + 2.6"], to: [16, "y0"] },
     { id: "transverse-axis", label: "Eixo transversal", from: [-2, "transverse-gable.yc"], to: [16, "transverse-gable.yc"], color: "blue" },
     { id: "rear-knee",       label: "Joelho traseiro",  from: [-2, "dorm.y1 - params.knee_setback"], to: [16, "y0"] },
 

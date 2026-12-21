@@ -1330,8 +1330,7 @@ p {
 .plan-item.plan-opening.floor-opening {
   z-index: 20;
   border: 1px dotted var(--theme-label);
-  border-radius: calc(var(--m) * 0.18);
-  outline: 1px dotted var(--theme-label);
+  border-radius: 0;
   background: rgba(54, 70, 88, 0.05);
   opacity: 1;
   pointer-events: none;
@@ -12691,7 +12690,16 @@ const FloorPlanSlabs = {
             (Number(floor.z0) <= bottom + 1e-8 || Number(floor.z0) > top + 1e-8)
           )
             continue;
-          const geometry = plan.normalizeGeometryAtFloor(opening, from);
+          // Floor IDs describe which slabs a vertical opening crosses. A copied
+          // footprint already owns its complete geometry, so keep those IDs out
+          // of the geometry definition passed to the copy resolver.
+          const geometryDefinition = opening.copy
+            ? (({ from: _from, to: _to, ...definition }) => definition)(opening)
+            : opening;
+          const geometry = plan.normalizeGeometryAtFloor(
+            geometryDefinition,
+            from,
+          );
           if (
             ![geometry.x, geometry.y, geometry.w, geometry.l].every(
               Number.isFinite,
@@ -20775,7 +20783,13 @@ const FloorPlanLayerView = {
         );
       verticalOpenings.forEach((opening) => {
         try {
-          const geometry = plan.normalizeGeometryAtFloor(opening, activeFloor);
+          const geometryDefinition = opening.copy
+            ? (({ from: _from, to: _to, ...definition }) => definition)(opening)
+            : opening;
+          const geometry = plan.normalizeGeometryAtFloor(
+            geometryDefinition,
+            activeFloor,
+          );
           verticalOpeningGeometries.push(geometry);
           covered = covered.flatMap((rectangle) =>
             plan.subtractRectangles(rectangle, [geometry]),
@@ -25089,7 +25103,13 @@ const FloorPlanOpeningView = {
       );
     }
 
-    const geometry = plan.normalizeGeometryAtFloor(opening, fromFloor);
+    const geometryDefinition = opening.copy
+      ? (({ from: _from, to: _to, ...definition }) => definition)(opening)
+      : opening;
+    const geometry = plan.normalizeGeometryAtFloor(
+      geometryDefinition,
+      fromFloor,
+    );
     const { x, y, w: width, l: length } = geometry;
     if (
       ![x, y, width, length].every(Number.isFinite) ||
@@ -25114,7 +25134,7 @@ const FloorPlanOpeningView = {
     const element = plan.add({
       pos: [x, y, fromHeight],
       size: [width, length, 0],
-      classes: "floor-opening vertical-opening",
+      classes: "plan-opening floor-opening vertical-opening",
       title: `Abertura vertical: ${passage.id}`,
     });
     element.dataset.from = fromId;

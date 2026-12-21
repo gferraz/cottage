@@ -40,7 +40,13 @@ const FloorPlanOpeningView = {
       );
     }
 
-    const geometry = plan.normalizeGeometryAtFloor(opening, fromFloor);
+    const geometryDefinition = opening.copy
+      ? (({ from: _from, to: _to, ...definition }) => definition)(opening)
+      : opening;
+    const geometry = plan.normalizeGeometryAtFloor(
+      geometryDefinition,
+      fromFloor,
+    );
     const { x, y, w: width, l: length } = geometry;
     if (
       ![x, y, width, length].every(Number.isFinite) ||
@@ -65,7 +71,7 @@ const FloorPlanOpeningView = {
     const element = plan.add({
       pos: [x, y, fromHeight],
       size: [width, length, 0],
-      classes: "floor-opening vertical-opening",
+      classes: "plan-opening floor-opening vertical-opening",
       title: `Abertura vertical: ${passage.id}`,
     });
     element.dataset.from = fromId;

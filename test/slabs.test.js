@@ -128,6 +128,65 @@ test("slab openings preserve L-shaped parts and only cut their owning slab", () 
   );
 });
 
+test("copied slab openings use their source footprint while floor IDs select the cut", () => {
+  const floors = [
+    { id: "ground", z0: 0, rooms: [{ id: "room" }] },
+    {
+      id: "upper",
+      z0: 3,
+      rooms: [{ id: "room" }],
+      slabs: [{
+        id: "upper-slab",
+        openings: [{ id: "laundry-chute-opening", copy: "laundry-chute" }],
+      }],
+    },
+  ];
+  const references = new Map([[
+    "laundry-chute",
+    FloorPlanGeometryBox.fromValues({ x: 1, y: 1, w: 0.35, l: 0.35, z0: 1.4, h: 2.9 }),
+  ]]);
+  const plan = {
+    currentConfig: { floors },
+    references,
+    partReferenceStack: [],
+    currentFloorHeight: 0,
+    resolve: FloorPlanGeometry.resolve,
+    resolveExpression: FloorPlanGeometry.resolveExpression,
+    normalizeGeometryAtFloor(definition, floor) {
+      const scoped = FloorPlanGeometry.inContext(this, {
+        floorZ: Number(floor?.z0 ?? 0),
+        floorX: 0,
+        floorY: 0,
+        floorId: floor?.id ?? null,
+      });
+      return FloorPlanGeometryDomain.normalizeGeometry(scoped, definition);
+    },
+    add: (definition) => {
+      plan.createdClasses = definition.classes;
+      return { dataset: {} };
+    },
+    root: { querySelectorAll: () => [] },
+    currentFloorId: "upper",
+    showAllFloors: true,
+    getRoomGeometry: () => ({ geometryParts: [{ x: 0, y: 0, w: 4, l: 4 }] }),
+  };
+  const slabs = FloorPlanSlabs.collect(plan);
+  const area = slabs[1].parts.reduce((sum, part) => sum + part.w * part.l, 0);
+  assert.ok(area < 16);
+  assert.ok(area > 15.8);
+  const vertical = FloorPlanOpenings.verticalForFloor(plan, floors[1])[0];
+  const visualDefinition = (({ from: _from, to: _to, ...definition }) => definition)(vertical);
+  assert.deepEqual(
+    [plan.normalizeGeometryAtFloor(visualDefinition, floors[1]).x,
+      plan.normalizeGeometryAtFloor(visualDefinition, floors[1]).y],
+    [1, 1],
+  );
+  const passage = FloorPlanOpeningView.addVerticalOpening(plan, vertical, floors[1]);
+  assert.deepEqual([passage.x, passage.y, passage.w, passage.l], [1, 1, 0.35, 0.35]);
+  assert.match(plan.createdClasses, /\bplan-opening\b/);
+  assert.match(plan.createdClasses, /\bfloor-opening\b/);
+});
+
 test("implicit slabs use the floor label and unlabeled slab keys stay distinct", () => {
   const floor = { id: "ground", label: "Térreo", z0: 0, rooms: [] };
   const plan = { currentConfig: { floors: [floor] } };
