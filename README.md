@@ -341,6 +341,8 @@ No controle **Piso**, cada caixa pode ser marcada independentemente. A planta ba
 
 Na perspectiva 3D, os itens são representados por volumes esquemáticos, respeitando posição, piso, dimensões, cor e rotação. Camas, carro, mesa, sofás, poltronas, lavadoras e lareira têm formas próprias; outros itens usam um volume genérico. A terceira dimensão de `size` define a altura. Sem altura positiva, usam-se valores de visualização: carro 1,45 m, mesa 0,75 m, lareira 1,80 m e demais itens 0,60 m.
 
+Itens cuja geometria vertical cruza a cota de outro piso são projetados nesse piso automaticamente. Não é necessário declarar `spansFloors`; a projeção é determinada por `z0` e pela altura do item.
+
 ## Cômodos, paredes e sobreposições
 
 No 3D e nas elevações, todas as paredes (inclusive independentes e diagonais) têm sua altura recortada pelas superfícies dos telhados nas áreas cobertas, considerando espessura e vãos. Os avanços `eave` não participam do limite de altura das paredes; os avanços `rake` continuam considerados. Nos encontros de telhados, prevalece a superfície mais alta; trechos sem cobertura mantêm a altura definida.

@@ -32,6 +32,31 @@ const item = (plan, id) => plan.allItems.find((entry) => entry.id === id);
 const xFor = (plan, cartesian, legacy) =>
   plan.model.coordinateFrame === "cartesian" ? cartesian : legacy;
 
+test("items crossing another floor are projected based on their geometry", () => {
+  const lower = {
+    id: "lower",
+    z0: 0,
+    items: [
+      { id: "shaft", pos: [1, 2, 1], size: [0.35, 0.35, 3] },
+      { id: "second-shaft", pos: [2, 2, 1], size: [0.3, 0.3, 3] },
+    ],
+  };
+  const upper = { id: "upper", z0: 3, items: [] };
+  const plan = {
+    currentConfig: { floors: [lower, upper] },
+    resolve: (value) => Number(value),
+    resolveItemType: (item) => item,
+    normalizeGeometryAtFloor: (item) => ({
+      z0: item.pos[2],
+      z1: item.pos[2] + item.size[2],
+    }),
+    itemTypes: {},
+  };
+  const projected = FloorPlanItems.items(plan, upper);
+  assert.ok(projected.some((item) => item.id === "shaft"));
+  assert.ok(projected.some((item) => item.id === "second-shaft"));
+});
+
 test("room position aliases match qualified references before cartesian reflection", () => {
   for (const coordinate_system of [undefined, "cartesian"]) {
     const config = source();

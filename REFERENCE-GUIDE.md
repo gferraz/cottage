@@ -291,6 +291,8 @@ Campos `from`, `to`, `x`, `y`, `position` e `z0` ainda são aceitos em algumas c
 
 Itens ficam em `items` no piso ou dentro de `rooms[].items`. O campo `type` referencia um tipo em `lib/items.json`; `item-types` na raiz pode sobrescrever ou adicionar definições. Um objeto pode incluir `id`, `label`, `type`, `pos`, `size`, `rotation`, `color`, `classes`, `visible` e opções próprias do tipo.
 
+Itens que cruzam verticalmente a cota de outro piso são projetados nele automaticamente, conforme `z0` e a altura da geometria. Não há um campo `spansFloors` para habilitar essa projeção.
+
 ### Biblioteca de itens existente
 
 A biblioteca compartilhada em [`lib/items.json`](lib/items.json) define os seguintes tipos e dimensões padrão. As dimensões são `[largura X, comprimento Y, altura Z]`, em metros. A posição é o canto de menor X/Y; a rotação e a posição podem ser sobrescritas no item. Se um tipo ou medida não atender ao projeto, sobrescreva-o com `item-types` ou `size` no JSON da planta, sem alterar a biblioteca compartilhada.

@@ -9,7 +9,6 @@ const FloorPlanItems = {
       .filter((sourceFloor) => sourceFloor !== floor)
       .flatMap((sourceFloor) =>
         (sourceFloor.items ?? []).filter((item) => {
-          if (!item.spansFloors) return false;
           try {
             const geometry = plan.normalizeGeometryAtFloor(
               plan.resolveItemType(item),
