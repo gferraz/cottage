@@ -424,6 +424,16 @@ class FloorPlan {
     return result;
   }
 
+  updateFacadeObjectVisibility() {
+    const update = this.facade3dLayer?._updateFacadeObjects;
+    if (update) {
+      if (FloorPlanSession.measure("visibilidade de lajes e itens 3D", update))
+        this.updateSummary();
+    } else if (this.facade3dSection?.open) {
+      this.activateFacade3D();
+    }
+  }
+
   activateFacade3D() {
     if (!this.currentConfig || !this.facade3dLayer) return;
     this.facade3dActivated = true;
@@ -437,7 +447,7 @@ class FloorPlan {
         message: `Falha ao renderizar a fachada 3D: ${detail}`,
         source: "facade-3d",
       });
-      this.facade3dLayer.replaceChildren();
+      window.FloorPlanFacades3D?.clear(this.facade3dLayer);
       const message = document.createElement("pre");
       message.className = "facade-3d-error";
       message.textContent = `Falha ao renderizar a fachada 3D:\n${detail}`;
@@ -451,6 +461,10 @@ class FloorPlan {
     if (!section) return;
     section.hidden = false;
     if (section.open) this.activateFacade3D();
+    else if (this.facade3dActivated) {
+      this.facade3dActivated = false;
+      window.FloorPlanFacades3D?.clear(this.facade3dLayer);
+    }
   }
 
   formatSolarTime(hour) {

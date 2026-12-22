@@ -254,7 +254,7 @@ const FloorPlanVisibilityControls = {
         FloorPlanPathView.render(plan);
         if (changed.some((path) => path.type === "fence"))
           plan.renderFacades(plan.facadeDefinitions);
-        if (plan.facade3dSection?.open) plan.activateFacade3D();
+        plan.observeFacade3D();
       }
       return plan;
     });
@@ -278,7 +278,7 @@ const FloorPlanVisibilityControls = {
     this.updateItemVisibility(plan);
     if (plan.currentConfig) {
       plan.renderFacades(plan.facadeDefinitions);
-      plan.renderFacade3D();
+      plan.updateFacadeObjectVisibility();
     }
     FloorPlanSession.saveVisibility(plan);
     this.renderVisibilityOptions(plan);

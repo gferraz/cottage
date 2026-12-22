@@ -35,14 +35,7 @@ const FloorPlanProject = {
     plan.facadesDirty = true;
     plan.facade3dActivated = false;
     plan.facade3dObserver?.disconnect();
-    plan.facade3dLayer?._threeRenderer?.dispose?.();
-    if (plan.facade3dLayer) {
-      plan.facade3dLayer._threeRenderer = null;
-      plan.facade3dLayer._updateFacadeCamera = null;
-      plan.facade3dLayer._updateFacadeSun = null;
-      plan.facade3dLayer._captureFacadeImage = null;
-      plan.facade3dLayer.replaceChildren();
-    }
+    window.FloorPlanFacades3D?.clear(plan.facade3dLayer);
     plan.model = model;
     plan.currentConfig = config;
     plan.currentFloorHeight ??= 0;

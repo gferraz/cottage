@@ -88,7 +88,7 @@ const FloorPlan3DElements = {
         h <= 0 ||
         configuredHeight < 0
       ) {
-        reportInvalid("item", item.id || item.title || item.label);
+        reportInvalid("item", item.id || item.title || item.label, item);
         return;
       }
       const material = wallMaterial.clone();
@@ -109,6 +109,7 @@ const FloorPlan3DElements = {
       group.position.set(x + w / 2, y + l / 2, z0);
       group.rotation.z = (rotation * Math.PI) / 180;
       group.userData.domainId = item.id || "";
+      group.userData.itemFloorId = String(item.floorId ?? "");
       group.userData.itemType = item.type || kind || "generic";
       group.name = item.label || item.title || item.id || "Item";
       // Fractions of the configured envelope keep every detail within its size.
@@ -150,7 +151,7 @@ const FloorPlan3DElements = {
           baseWidth < w ||
           baseLength < l
         ) {
-          reportInvalid("plinto do post", item.id || item.label);
+          reportInvalid("plinto do post", item.id || item.label, item);
           return;
         }
         const baseMaterial = material.clone();
@@ -617,6 +618,7 @@ const FloorPlan3DElements = {
           fence.position.set(x + width / 2, y + length / 2, z0);
           fence.rotation.z = (Number(item.rotation ?? 0) * Math.PI) / 180;
           fence.userData.domainId = item.id || "";
+          fence.userData.itemFloorId = String(item.floorId ?? "");
           const railThickness = Math.min(0.055, height * 0.08);
           const makePart = (partWidth, partLength, partHeight, px, py, pz) => {
             const board = new THREE.Mesh(

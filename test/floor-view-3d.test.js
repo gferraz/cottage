@@ -193,6 +193,14 @@ test("upper view keeps walls extending to the roof and retains world elevations"
   assert.equal(view.independentWalls.get("wall").z0, 3);
   assert.equal(view.allRoofs, source.allRoofs);
 });
+
+test("the floor view retains hidden furniture so the 3D scene can show it again", () => {
+  const source = plan();
+  source.hiddenItemFloorIds = new Set(["ground"]);
+  const view = renderer.floorView(source);
+  assert.deepEqual(view.allItems.map(({ id }) => id), ["down"]);
+});
+
 test("single-floor legacy configuration is unchanged", () => {
   const source = { currentConfig: { rooms: [] } };
   assert.equal(renderer.floorView(source), source);

@@ -162,11 +162,7 @@ const FloorPlanFacades3D = {
     };
     const view = Object.create(plan);
     view.allRooms = (plan.allRooms ?? []).filter(inFloor);
-    view.allItems = (plan.allItems ?? [])
-      .filter(inFloor)
-      .filter(
-        (item) => !plan.hiddenItemFloorIds?.has(String(item.floorId ?? "")),
-      );
+    view.allItems = (plan.allItems ?? []).filter(inFloor);
     view.allOpenings = (plan.allOpenings ?? []).filter(inFloor);
     view.allWindows = (plan.allWindows ?? []).filter(inFloor);
     view.wallRenderParts = (plan.wallRenderParts ?? []).flatMap(clipWall);
@@ -314,23 +310,30 @@ const FloorPlanFacades3D = {
     return { flights, landings };
   },
 
-  render(plan, { direction = "front" } = {}) {
-    plan = this.visibilityView(plan);
-    const container = plan.facade3dLayer;
+  clear(container) {
     if (!container) return;
-    container._threeRenderer?.dispose();
+    container._disposeFacadeScene?.();
+    container._disposeFacadeScene = null;
     container._threeRenderer = null;
     container._updateFacadeCamera = null;
     container._updateFacadeSun = null;
+    container._updateFacadeObjects = null;
     container._captureFacadeImage = null;
     container.replaceChildren();
+  },
+
+  render(source, { direction = "front" } = {}) {
+    const container = source.facade3dLayer;
+    if (!container) return;
+    this.clear(container);
+    const plan = this.visibilityView(source);
 
     if (!window.THREE) {
       container.textContent =
         "A vista 3D alternativa não está disponível neste momento.";
       if (!container.dataset.threeWaiting) {
         container.dataset.threeWaiting = "true";
-        window.addEventListener("three-ready", () => plan.activateFacade3D(), {
+        window.addEventListener("three-ready", () => source.activateFacade3D(), {
           once: true,
         });
       }
@@ -342,15 +345,17 @@ const FloorPlanFacades3D = {
     const style = FloorPlanViewStyle.read(plan);
     const colorTools = FloorPlan3DElements.createColorTools(plan, style);
     const finite = (...values) => values.every(Number.isFinite);
-    const reportInvalid = (kind, id, error) => {
+    const invalidGeometry = (kind, id, error) => {
       const detail = error ? `: ${error.message || String(error)}` : ".";
-      plan.errors.push({
+      return {
         category: "presentation",
         id,
         message: `Fachada 3D: geometria ignorada em ${kind}${detail}`,
         source: "facade-3d",
-      });
+      };
     };
+    const reportInvalid = (kind, id, error) =>
+      source.errors.push(invalidGeometry(kind, id, error));
     const width = Math.max(container.clientWidth || 900, 480);
     const height = 840;
     const floors = plan.currentConfig?.floors ?? [plan.currentConfig];
@@ -582,6 +587,19 @@ const FloorPlanFacades3D = {
     positionCamera();
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    container._threeRenderer = renderer;
+    container._disposeFacadeScene = () => {
+      const resources = new Set();
+      scene.traverse(({ geometry, material, shadow }) => {
+        if (geometry) resources.add(geometry);
+        for (const entry of Array.isArray(material) ? material : [material]) {
+          if (entry) resources.add(entry);
+        }
+        if (shadow) resources.add(shadow);
+      });
+      resources.forEach((resource) => resource.dispose());
+      renderer.dispose();
+    };
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -725,8 +743,49 @@ const FloorPlanFacades3D = {
     FloorPlanSlabs.render(context);
     FloorPlan3DWalls.render(context);
     FloorPlan3DElements.render(context);
-    FloorPlan3DElements.renderItems(context);
+    const itemDiagnostics = [];
+    FloorPlan3DElements.renderItems({
+      ...context,
+      reportInvalid: (kind, id, item) => {
+        itemDiagnostics.push({
+          floorId: item.floorId,
+          error: invalidGeometry(kind, id),
+        });
+      },
+    });
     if (plan.showRoofs) FloorPlan3DRoofs.render(context);
+
+    const visibilityObjects = scene.children.filter(
+      ({ userData }) =>
+        userData.slabKey !== undefined || userData.itemFloorId !== undefined,
+    );
+    let visibleItemErrors = [];
+    const applyObjectVisibility = () => {
+      for (const object of visibilityObjects) {
+        const { slabKey, itemFloorId } = object.userData;
+        object.visible =
+          slabKey !== undefined
+            ? !source.hiddenSlabs?.has(slabKey)
+            : FloorPlanVisibilityControls.itemFloorVisible(source, itemFloorId);
+      }
+      const errors = itemDiagnostics
+        .filter(({ floorId }) =>
+          FloorPlanVisibilityControls.itemFloorVisible(source, floorId),
+        )
+        .map(({ error }) => error);
+      const changed =
+        errors.length !== visibleItemErrors.length ||
+        errors.some((error, index) => error !== visibleItemErrors[index]);
+      if (changed) {
+        source.errors = source.errors.filter(
+          (error) => !visibleItemErrors.includes(error),
+        );
+        source.errors.push(...errors);
+        visibleItemErrors = errors;
+      }
+      return changed;
+    };
+    applyObjectVisibility();
 
     const updateCamera = () => {
       positionCamera();
@@ -750,6 +809,11 @@ const FloorPlanFacades3D = {
       updateSun(solarPosition());
       renderer.render(scene, camera);
     };
+    container._updateFacadeObjects = () => {
+      const diagnosticsChanged = applyObjectVisibility();
+      if (source.facade3dSection?.open) renderer.render(scene, camera);
+      return diagnosticsChanged;
+    };
     container._captureFacadeImage = () => {
       updateCamera();
       return renderer.domElement.toDataURL("image/png");
@@ -771,7 +835,6 @@ const FloorPlanFacades3D = {
       plan.adjustFacade3DCamera(action);
     });
     updateCamera();
-    container._threeRenderer = renderer;
   },
 };
 

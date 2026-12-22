@@ -169,13 +169,14 @@ test("rugs without an explicit height stay one centimeter above their floor", ()
 
 test("unknown items use a generic volume and invalid dimensions are reported", () => {
   const base = { x: 0, y: 0, w: 1, l: 1, z0: 0, h: 0.8 };
+  const invalid = { ...base, id: "bad", floorId: "ground", w: -1 };
   const { groups, errors } = render([
     { ...base, id: "cabinet" },
-    { ...base, id: "bad", w: -1 },
+    invalid,
   ]);
   assert.equal(groups.length, 1);
   assert.equal(groups[0].children.length, 1);
-  assert.deepEqual(errors, [["item", "bad"]]);
+  assert.deepEqual(errors, [["item", "bad", invalid]]);
 });
 
 test("round tables keep a circular top in 3D for type definitions", () => {

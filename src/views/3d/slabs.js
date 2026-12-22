@@ -25,7 +25,7 @@ const FloorPlanSlabs = {
         if (input.checked) plan.hiddenSlabs.delete(slab.key);
         else plan.hiddenSlabs.add(slab.key);
         FloorPlanSession.saveVisibility(plan);
-        plan.renderFacade3D();
+        plan.updateFacadeObjectVisibility();
       });
       const text = document.createElement("span");
       text.textContent = slab.label;
@@ -51,15 +51,16 @@ const FloorPlanSlabs = {
       )
         continue;
       if (
-        plan.hiddenSlabs?.has(slab.key) ||
-        (plan.visibleFloorConfigs
+        plan.visibleFloorConfigs
           ? !plan.visibleFloorConfigs.some((floor) => floor.id === slab.floorId)
-          : plan.visibleFloor && slab.floorId !== plan.visibleFloor.id)
+          : plan.visibleFloor && slab.floorId !== plan.visibleFloor.id
       )
         continue;
       const group = new THREE.Group();
       group.name = slab.label;
       group.userData.domainId = slab.key;
+      group.userData.slabKey = slab.key;
+      group.visible = !plan.hiddenSlabs?.has(slab.key);
       for (const part of slab.parts) {
         let geometry;
         if (part.polygon) {

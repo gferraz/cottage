@@ -19,6 +19,7 @@ test("3D slabs follow independent floor selections", () => {
   };
   const plan = {
     selectedFloorIds: new Set(["front", "rear"]),
+    hiddenSlabs: new Set(["rear"]),
     allSlabs: ["front", "rear", "upper"].map((floorId) => ({
       floorId,
       key: floorId,
@@ -33,6 +34,10 @@ test("3D slabs follow independent floor selections", () => {
   assert.deepEqual(
     groups.map((group) => group.userData.domainId),
     ["front", "rear"],
+  );
+  assert.deepEqual(
+    groups.map((group) => [group.userData.slabKey, group.visible]),
+    [["front", true], ["rear", false]],
   );
   groups.length = 0;
   plan.selectedFloorIds.clear();

@@ -86,8 +86,8 @@ test("global path visibility toggles every path and preserves configured default
     renderFacades() {
       elevations += 1;
     },
-    activateFacade3D() {
-      perspectives += 1;
+    observeFacade3D() {
+      if (this.facade3dSection.open) perspectives += 1;
     },
   };
   FloorPlanVisibilityControls.resetVisibility(plan);
