@@ -625,8 +625,8 @@ class FloorPlan {
     return FloorPlanMetrics.fragmentWalls(fragment, source, sourceWalls);
   }
 
-  updateOverlaps() {
-    return FloorPlanLayerView.updateOverlaps(this);
+  updateOverlaps(options) {
+    return FloorPlanLayerView.updateOverlaps(this, options);
   }
 
   cycleLayer() {

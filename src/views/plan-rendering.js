@@ -93,6 +93,7 @@ const FloorPlanViewRendering = {
             !invalidRoomIds.has(room.id),
         );
         FloorPlanViewRendering.addRooms.call(this, validRooms, {
+          updateLayers: false,
           updateSummary: false,
         });
         stairs
@@ -109,7 +110,9 @@ const FloorPlanViewRendering = {
           });
         if (floorVisible && !this.showAllFloors)
           this.addSpanningStairs(config, floorConfig);
-        this.updateOverlaps();
+        // Walls read the room layers before the item overlay graph is applied.
+        // The session applies visibility once after merging all visible floors.
+        this.updateOverlaps({ updateVisibility: false });
         this.renderWallsForFloor(floorConfig, { stairsOnly: !floorVisible });
         if (!floorVisible) {
           this.stairElements.forEach((entry) => {
@@ -143,7 +146,7 @@ const FloorPlanViewRendering = {
             });
           }
         });
-        this.updateOverlaps();
+        this.updateOverlaps({ updateVisibility: false });
         FloorPlanOpenings.forFloor(this, floorConfig).forEach(
           (opening, index) => {
             if (this.isVerticalOpening(opening)) return;

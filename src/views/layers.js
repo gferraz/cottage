@@ -1,5 +1,5 @@
 const FloorPlanLayerView = {
-  updateOverlaps(plan) {
+  updateOverlaps(plan, { updateVisibility = true } = {}) {
     const rooms = [...plan.roomElements, ...plan.stairElements];
     // Projected stairs belong to another floor; their layer graph has already
     // been resolved against the source rooms in the prepared project.
@@ -84,7 +84,7 @@ const FloorPlanLayerView = {
       analysis.maxLayer,
       ...rooms.map((room) => Number(room.dataset.layer)),
     );
-    plan.updateLayerVisibility();
+    if (updateVisibility) plan.updateLayerVisibility();
     return analysis;
   },
 

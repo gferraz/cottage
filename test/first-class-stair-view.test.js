@@ -65,3 +65,36 @@ test("first-class stair plan elements keep references but do not add room count,
   assert.equal(plan.references.get("entry"), element);
   assert.equal(removed, 1);
 });
+
+test("room insertion updates layers immediately unless it is part of a batch", () => {
+  let updates = 0;
+  const plan = {
+    roomElements: [],
+    rooms: new Map(),
+    references: new Map(),
+    roomCount: 0,
+    roomArea: 0,
+    add: () => ({
+      dataset: {},
+      x0: () => 0,
+      y0: () => 0,
+      w: () => 3,
+      l: () => 2,
+      area: () => 6,
+      querySelector: () => null,
+    }),
+    normalizeOverlapTargets: () => [],
+    formatMeters: String,
+    updateOverlaps() {
+      assert.equal(this.references.get("single"), this.roomElements[0]);
+      updates++;
+    },
+    updateSummary() {},
+  };
+  dom.addRoom(plan, { id: "single" });
+  assert.equal(updates, 1);
+  dom.addRoom(plan, { id: "batch" }, { updateLayers: false });
+  assert.equal(updates, 1);
+  assert.equal(plan.references.get("batch"), plan.roomElements[1]);
+  assert.equal(plan.roomCount, 2);
+});

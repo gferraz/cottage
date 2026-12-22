@@ -48,6 +48,7 @@ function fixture(showAllFloors) {
     ],
   };
   const calls = [];
+  const layerPasses = [];
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     showAllFloors,
     currentFloorId: "upper",
@@ -58,7 +59,8 @@ function fixture(showAllFloors) {
         floor.rooms.map((room) => [room.id, room]),
       ),
     ),
-    addRoom(room) {
+    addRoom(room, options) {
+      assert.equal(options.updateLayers, false);
       this.roomElements.push({
         id: room.id,
         floor: this.currentFloorId,
@@ -71,7 +73,9 @@ function fixture(showAllFloors) {
     addVisibleVerticalOpenings() {
       calls.push("projection");
     },
-    updateOverlaps() {
+    updateOverlaps(options) {
+      assert.equal(options.updateVisibility, false);
+      layerPasses.push([this.currentFloorId, this.itemElements.length]);
       assert.equal(
         new Set(this.roomElements.map((room) => room.floor)).size,
         1,
@@ -102,11 +106,11 @@ function fixture(showAllFloors) {
     },
     addWindow() {},
   });
-  return { plan, config, calls };
+  return { plan, config, calls, layerPasses };
 }
 
 test("all floors render rooms, furniture and openings while validating each floor separately", () => {
-  const { plan, config, calls } = fixture(true);
+  const { plan, config, calls, layerPasses } = fixture(true);
   plan.renderPlanFloors(config, config.floors[1]);
   assert.equal(
     plan.roomElements.map((room) => room.id).join(","),
@@ -120,6 +124,12 @@ test("all floors render rooms, furniture and openings while validating each floo
   assert.equal(plan.roomElements[0].dataset.floorId, "ground");
   assert.equal(plan.errors.map((error) => error.id).join(","), "ground,upper");
   assert.deepEqual(calls, ["ground", "projection", "upper", "projection"]);
+  assert.deepEqual(layerPasses, [
+    ["ground", 0],
+    ["ground", 1],
+    ["upper", 0],
+    ["upper", 1],
+  ]);
   assert.equal(plan.currentFloorId, "upper");
   assert.equal(plan.currentFloorHeight, 3);
   assert.equal(plan.independentRendered, true);

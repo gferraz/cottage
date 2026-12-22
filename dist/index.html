@@ -20390,7 +20390,7 @@ window.FloorPlanLayers = FloorPlanLayers;
 
 
 const FloorPlanLayerView = {
-  updateOverlaps(plan) {
+  updateOverlaps(plan, { updateVisibility = true } = {}) {
     const rooms = [...plan.roomElements, ...plan.stairElements];
     // Projected stairs belong to another floor; their layer graph has already
     // been resolved against the source rooms in the prepared project.
@@ -20475,7 +20475,7 @@ const FloorPlanLayerView = {
       analysis.maxLayer,
       ...rooms.map((room) => Number(room.dataset.layer)),
     );
-    plan.updateLayerVisibility();
+    if (updateVisibility) plan.updateLayerVisibility();
     return analysis;
   },
 
@@ -25550,7 +25550,7 @@ const FloorPlanDom = {
     return element;
   },
 
-  addRoom(plan, room, { updateSummary = true } = {}) {
+  addRoom(plan, room, { updateLayers = true, updateSummary = true } = {}) {
     const derived = room.derived === true;
     const firstClassStair = room.firstClassStair === true;
     const { container = plan.root } = room;
@@ -25747,7 +25747,7 @@ const FloorPlanDom = {
       plan.references.set(room.id, element);
     }
     if (!derived && !firstClassStair) {
-      plan.updateOverlaps();
+      if (updateLayers) plan.updateOverlaps();
       plan.roomArea += element.area();
       plan.roomCount += 1;
       if (updateSummary) plan.updateSummary();
@@ -27480,6 +27480,7 @@ const FloorPlanViewRendering = {
             !invalidRoomIds.has(room.id),
         );
         FloorPlanViewRendering.addRooms.call(this, validRooms, {
+          updateLayers: false,
           updateSummary: false,
         });
         stairs
@@ -27496,7 +27497,9 @@ const FloorPlanViewRendering = {
           });
         if (floorVisible && !this.showAllFloors)
           this.addSpanningStairs(config, floorConfig);
-        this.updateOverlaps();
+        // Walls read the room layers before the item overlay graph is applied.
+        // The session applies visibility once after merging all visible floors.
+        this.updateOverlaps({ updateVisibility: false });
         this.renderWallsForFloor(floorConfig, { stairsOnly: !floorVisible });
         if (!floorVisible) {
           this.stairElements.forEach((entry) => {
@@ -27530,7 +27533,7 @@ const FloorPlanViewRendering = {
             });
           }
         });
-        this.updateOverlaps();
+        this.updateOverlaps({ updateVisibility: false });
         FloorPlanOpenings.forFloor(this, floorConfig).forEach(
           (opening, index) => {
             if (this.isVerticalOpening(opening)) return;
@@ -29309,8 +29312,8 @@ class FloorPlan {
     return FloorPlanMetrics.fragmentWalls(fragment, source, sourceWalls);
   }
 
-  updateOverlaps() {
-    return FloorPlanLayerView.updateOverlaps(this);
+  updateOverlaps(options) {
+    return FloorPlanLayerView.updateOverlaps(this, options);
   }
 
   cycleLayer() {

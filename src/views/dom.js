@@ -318,7 +318,7 @@ const FloorPlanDom = {
     return element;
   },
 
-  addRoom(plan, room, { updateSummary = true } = {}) {
+  addRoom(plan, room, { updateLayers = true, updateSummary = true } = {}) {
     const derived = room.derived === true;
     const firstClassStair = room.firstClassStair === true;
     const { container = plan.root } = room;
@@ -515,7 +515,7 @@ const FloorPlanDom = {
       plan.references.set(room.id, element);
     }
     if (!derived && !firstClassStair) {
-      plan.updateOverlaps();
+      if (updateLayers) plan.updateOverlaps();
       plan.roomArea += element.area();
       plan.roomCount += 1;
       if (updateSummary) plan.updateSummary();
