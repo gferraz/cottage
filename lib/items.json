@@ -29,6 +29,12 @@
     "classes": "architectural laundry-chute",
     "color": "#aeb7bd"
   },
+  "water-tank-1000l": {
+    "label": "Caixa-d’água 1.000 L",
+    "size": [1.52, 1.52, 0.97],
+    "classes": "water-tank",
+    "color": "#1e3a5f"
+  },
   "queen-bed": {
     "label": "Cama Queen",
     "size": [1.6, 2, 0.55],

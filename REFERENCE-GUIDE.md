@@ -304,6 +304,7 @@ A biblioteca compartilhada em [`lib/items.json`](lib/items.json) define os segui
 | `round-table` | Mesa redonda | 1,2 × 1,2 × 0,75 |
 | `washing-machine` | Lavadora | 0,6 × 0,6 × 0,85 |
 | `laundry-chute` | Duto de roupa suja | 0,35 × 0,35 × 2,9 |
+| `water-tank-1000l` | Caixa-d’água 1.000 L | 1,52 × 1,52 × 0,97 |
 | `queen-bed` | Cama Queen | 1,6 × 2 × 0,55 |
 | `twin-bed` | Cama Twin | 0,97 × 1,91 × 0,55 |
 | `three-seat-sofa` | Sofá de 3 lugares | 2,3 × 0,9 × 0,85 |
@@ -324,7 +325,7 @@ A biblioteca compartilhada em [`lib/items.json`](lib/items.json) define os segui
 
 Alguns tipos têm comportamento adicional. `table` e `round-table` podem gerar cadeiras automaticamente; use `chairs` para definir a quantidade/lados ou desativar essa geração. Camas aceitam `nightstand` para criados-mudos e, no caso de `queen-bed`, `recamier: true`. `range` aceita 4 ou 6 bocas por `burners`. Consulte a seção correspondente do README para regras e exemplos desses recursos.
 
-O catálogo lista 22 tipos padrão. As definições locais em `item-types` permitem criar tipos adicionais ou substituir rótulo, dimensões, cor e classes de apresentação. A tabela descreve o catálogo do repositório e deve ser atualizada quando `lib/items.json` mudar.
+O catálogo lista 23 tipos padrão. As definições locais em `item-types` permitem criar tipos adicionais ou substituir rótulo, dimensões, cor e classes de apresentação, preservando os demais padrões do catálogo. A tabela descreve o catálogo do repositório e deve ser atualizada quando `lib/items.json` mudar.
 
 ```json5
 item-types: {

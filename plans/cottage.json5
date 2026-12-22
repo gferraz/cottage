@@ -24,8 +24,6 @@
     "water-tank-1000l": {
       label: "Caixa-d’água 1.000 L",
       size: [1.52, 1.52, 0.97],
-      color: "#5b91a6",
-      classes: "water-tank"
     }
   },
   terrain: {

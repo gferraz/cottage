@@ -59,10 +59,13 @@ const FloorPlanProject = {
     plan.errors = [];
     plan.warnings = model.warnings;
     plan.errors.push(...FloorPlanValidation.validateBayRoofClearance(source));
-    plan.itemTypes = {
-      ...(plan.catalog.items ?? {}),
-      ...(config["item-types"] ?? {}),
-    };
+    const itemTypes = { ...(plan.catalog.items ?? {}) };
+    for (const [type, definition] of Object.entries(
+      config["item-types"] ?? {},
+    )) {
+      itemTypes[type] = { ...(itemTypes[type] ?? {}), ...definition };
+    }
+    plan.itemTypes = itemTypes;
     measure("referências e geometria-base", () => {
       plan.prepareRoomReferences(config);
       FloorPlanReferenceGeometry.registerTerrainCornerReferences(plan, config);

@@ -32,6 +32,33 @@ const item = (plan, id) => plan.allItems.find((entry) => entry.id === id);
 const xFor = (plan, cartesian, legacy) =>
   plan.model.coordinateFrame === "cartesian" ? cartesian : legacy;
 
+test("local item types inherit catalog defaults while overriding only explicit fields", () => {
+  const config = {
+    "item-types": {
+      "water-tank-1000l": {
+        label: "Caixa local",
+        size: [1.2, 1.2, 0.9],
+      },
+    },
+    floors: [
+      {
+        id: "attic",
+        z0: 6,
+        h: 3,
+        rooms: [],
+        items: [{ id: "tank", type: "water-tank-1000l", pos: [0, 0] }],
+      },
+    ],
+  };
+  const plan = prepare(config);
+  assert.deepEqual(plan.errors, []);
+  const tank = item(plan, "tank");
+  assert.equal(tank.label, "Caixa local");
+  assert.equal(tank.color, "#1e3a5f");
+  assert.equal(tank.classes, "water-tank");
+  assert.deepEqual([tank.w, tank.l, tank.h], [1.2, 1.2, 0.9]);
+});
+
 test("items crossing another floor are projected based on their geometry", () => {
   const lower = {
     id: "lower",

@@ -40,7 +40,7 @@ window.FloorPlanCatalog = {
 
 if (!(typeof module === "object" && module.exports)) {
   window.FloorPlanItemLibraryReady = fetch(
-    "../lib/items.json?v=stair-railing-offwhite-20261208",
+    "../lib/items.json?v=water-tank-dark-blue-20261222",
   )
     .then((response) => {
       if (!response.ok)
