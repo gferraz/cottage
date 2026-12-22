@@ -251,12 +251,14 @@ const FloorPlanVisibilityControls = {
 
   toggleStairs(plan, ids, checked) {
     plan.hiddenStairs ??= new Set();
-    ids.forEach((id) => {
+    const changed = ids.filter((id) => plan.hiddenStairs.has(id) === checked);
+    if (!changed.length) return plan;
+    changed.forEach((id) => {
       if (checked) plan.hiddenStairs.delete(id);
       else plan.hiddenStairs.add(id);
     });
     FloorPlanSession.saveVisibility(plan);
-    return plan.renderView();
+    return plan.renderStairVisibility();
   },
 
   renderVisibilityOptions(plan) {

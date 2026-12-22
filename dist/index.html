@@ -21093,12 +21093,14 @@ const FloorPlanVisibilityControls = {
 
   toggleStairs(plan, ids, checked) {
     plan.hiddenStairs ??= new Set();
-    ids.forEach((id) => {
+    const changed = ids.filter((id) => plan.hiddenStairs.has(id) === checked);
+    if (!changed.length) return plan;
+    changed.forEach((id) => {
       if (checked) plan.hiddenStairs.delete(id);
       else plan.hiddenStairs.add(id);
     });
     FloorPlanSession.saveVisibility(plan);
-    return plan.renderView();
+    return plan.renderStairVisibility();
   },
 
   renderVisibilityOptions(plan) {
@@ -25643,7 +25645,7 @@ const FloorPlanDom = {
     return element;
   },
 
-  addRoom(plan, room) {
+  addRoom(plan, room, { updateSummary = true } = {}) {
     const derived = room.derived === true;
     const firstClassStair = room.firstClassStair === true;
     const { container = plan.root } = room;
@@ -25843,7 +25845,7 @@ const FloorPlanDom = {
       plan.updateOverlaps();
       plan.roomArea += element.area();
       plan.roomCount += 1;
-      plan.updateSummary();
+      if (updateSummary) plan.updateSummary();
     }
     return element;
   },
@@ -27479,14 +27481,14 @@ window.FloorPlanProject = FloorPlanProject;
 
 
 const FloorPlanViewRendering = {
-  addRooms(rooms) {
+  addRooms(rooms, options) {
     let pending = [...rooms];
     while (pending.length > 0) {
       const next = [];
       let added = 0;
       pending.forEach((room) => {
         try {
-          this.addRoom(room);
+          this.addRoom(room, options);
           added += 1;
         } catch (error) {
           if (
@@ -27572,7 +27574,9 @@ const FloorPlanViewRendering = {
             this.roomDefinitions.get(room.id) === room &&
             !invalidRoomIds.has(room.id),
         );
-        FloorPlanViewRendering.addRooms.call(this, validRooms);
+        FloorPlanViewRendering.addRooms.call(this, validRooms, {
+          updateSummary: false,
+        });
         stairs
           .filter(
             (entry) => (entry.floorId ?? null) === (floorConfig.id ?? null),
@@ -28568,6 +28572,46 @@ const FloorPlanSession = {
     return result;
   },
 
+  renderFloorContents(plan, config, floorConfig) {
+    const previousErrors = new Set(plan.errors);
+    plan.renderPlanFloors(config, floorConfig);
+    if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
+    FloorPlanStairAccessView.render(plan);
+    plan.updateLayerVisibility();
+    plan.renderMultiFloorUnderlay(floorConfig);
+    if (plan.heightAnalysisReady) {
+      FloorPlanHeadroomView.render(plan);
+      FloorPlanStairHeadroomView.renderOutlines(plan);
+    }
+    plan.floorPresentationErrors = new Set(
+      plan.errors.filter((error) => !previousErrors.has(error)),
+    );
+  },
+
+  renderStairVisibility(plan) {
+    return this.measure("alternância de escadas", () => {
+      const config = plan.currentConfig;
+      const floorConfig =
+        config.floors?.find(
+          (floor) => (floor.id || null) === plan.currentFloorId,
+        ) ?? config;
+      plan.errors = plan.errors.filter(
+        (error) =>
+          !plan.floorPresentationErrors?.has(error) &&
+          error.source !== "facade-3d",
+      );
+      plan.renderVisibilityOptions();
+      plan.clearFloorView();
+      FloorPlanProject.restoreReferences(plan);
+      this.renderFloorContents(plan, config, floorConfig);
+      plan.renderFacades(plan.facadeDefinitions);
+      plan.updateRoofVisibility();
+      plan.observeFacade3D();
+      plan.updateSummary();
+      return plan;
+    });
+  },
+
   renderView(
     plan,
     {
@@ -28673,11 +28717,7 @@ const FloorPlanSession = {
             message: error.message,
           });
         }
-        plan.renderPlanFloors(config, floorConfig);
-        if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
-        FloorPlanStairAccessView.render(plan);
-        plan.updateLayerVisibility();
-        plan.renderMultiFloorUnderlay(floorConfig);
+        this.renderFloorContents(plan, config, floorConfig);
       },
     );
     this.measure("caminhos, telhados, pé-direito, guias e fachadas 2D", () => {
@@ -28689,10 +28729,6 @@ const FloorPlanSession = {
       FloorPlanPathView.render(plan);
       const visibleRoofs = plan.allRoofs;
       plan.renderRoofs(visibleRoofs);
-      if (plan.heightAnalysisReady) {
-        FloorPlanHeadroomView.render(plan);
-        FloorPlanStairHeadroomView.renderOutlines(plan);
-      }
       plan.updateRoofVisibility();
       plan.renderGuides(
         plan.showAllFloors && config.floors
@@ -29028,10 +29064,11 @@ class FloorPlan {
   /**
    * Adiciona um cômodo retangular ou composto por partes.
    * @param {Object} room Definição com `id` e geometria (`pos`/`size` ou `parts`).
+   * @param {Object} [options] Opções de atualização da apresentação.
    * @returns {Object|null} Elemento visual do cômodo.
    */
-  addRoom(room) {
-    return FloorPlanDom.addRoom(this, room);
+  addRoom(room, options) {
+    return FloorPlanDom.addRoom(this, room, options);
   }
   normalizeGeometryAtFloor(data, floorConfig) {
     return FloorPlanGeometryDomain.normalizeGeometryAtFloor(
@@ -29177,6 +29214,7 @@ class FloorPlan {
       this.errors.push({
         category: "presentation",
         message: `Falha ao renderizar a fachada 3D: ${detail}`,
+        source: "facade-3d",
       });
       this.facade3dLayer.replaceChildren();
       const message = document.createElement("pre");
@@ -29385,10 +29423,14 @@ class FloorPlan {
     );
   }
   clearView() {
+    this.clearFloorView();
+    this.clearTerrain();
+  }
+
+  clearFloorView() {
     FloorPlanRenderer.clearGenerated(this.root);
     this.projectionLayer.replaceChildren();
     this.multiFloorLayer.replaceChildren();
-    this.clearTerrain();
     this.stairElements = [];
     this.roomElements = [];
     this.itemElements = [];
@@ -29437,6 +29479,10 @@ class FloorPlan {
 
   toggleStairs(ids, checked) {
     return FloorPlanVisibilityControls.toggleStairs(this, ids, checked);
+  }
+
+  renderStairVisibility() {
+    return FloorPlanSession.renderStairVisibility(this);
   }
 
   renderVisibilityOptions() {

@@ -1,12 +1,12 @@
 const FloorPlanViewRendering = {
-  addRooms(rooms) {
+  addRooms(rooms, options) {
     let pending = [...rooms];
     while (pending.length > 0) {
       const next = [];
       let added = 0;
       pending.forEach((room) => {
         try {
-          this.addRoom(room);
+          this.addRoom(room, options);
           added += 1;
         } catch (error) {
           if (
@@ -92,7 +92,9 @@ const FloorPlanViewRendering = {
             this.roomDefinitions.get(room.id) === room &&
             !invalidRoomIds.has(room.id),
         );
-        FloorPlanViewRendering.addRooms.call(this, validRooms);
+        FloorPlanViewRendering.addRooms.call(this, validRooms, {
+          updateSummary: false,
+        });
         stairs
           .filter(
             (entry) => (entry.floorId ?? null) === (floorConfig.id ?? null),

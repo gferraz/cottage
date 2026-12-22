@@ -213,6 +213,8 @@ test("stairs remain visible without their floors and individual selection never 
     "entry,access",
   );
   const selection = plan.selectedFloorIds;
+  plan.renderStairVisibility = () =>
+    plan.renderPlanFloors(config, config.floors[0]);
   plan.toggleStairs(["access"], false);
   assert.equal(plan.stairElements.map((entry) => entry.id).join(","), "entry");
   assert.equal(plan.selectedFloorIds, selection);

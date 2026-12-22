@@ -285,10 +285,11 @@ class FloorPlan {
   /**
    * Adiciona um cômodo retangular ou composto por partes.
    * @param {Object} room Definição com `id` e geometria (`pos`/`size` ou `parts`).
+   * @param {Object} [options] Opções de atualização da apresentação.
    * @returns {Object|null} Elemento visual do cômodo.
    */
-  addRoom(room) {
-    return FloorPlanDom.addRoom(this, room);
+  addRoom(room, options) {
+    return FloorPlanDom.addRoom(this, room, options);
   }
   normalizeGeometryAtFloor(data, floorConfig) {
     return FloorPlanGeometryDomain.normalizeGeometryAtFloor(
@@ -434,6 +435,7 @@ class FloorPlan {
       this.errors.push({
         category: "presentation",
         message: `Falha ao renderizar a fachada 3D: ${detail}`,
+        source: "facade-3d",
       });
       this.facade3dLayer.replaceChildren();
       const message = document.createElement("pre");
@@ -642,10 +644,14 @@ class FloorPlan {
     );
   }
   clearView() {
+    this.clearFloorView();
+    this.clearTerrain();
+  }
+
+  clearFloorView() {
     FloorPlanRenderer.clearGenerated(this.root);
     this.projectionLayer.replaceChildren();
     this.multiFloorLayer.replaceChildren();
-    this.clearTerrain();
     this.stairElements = [];
     this.roomElements = [];
     this.itemElements = [];
@@ -694,6 +700,10 @@ class FloorPlan {
 
   toggleStairs(ids, checked) {
     return FloorPlanVisibilityControls.toggleStairs(this, ids, checked);
+  }
+
+  renderStairVisibility() {
+    return FloorPlanSession.renderStairVisibility(this);
   }
 
   renderVisibilityOptions() {

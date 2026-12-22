@@ -233,6 +233,46 @@ const FloorPlanSession = {
     return result;
   },
 
+  renderFloorContents(plan, config, floorConfig) {
+    const previousErrors = new Set(plan.errors);
+    plan.renderPlanFloors(config, floorConfig);
+    if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
+    FloorPlanStairAccessView.render(plan);
+    plan.updateLayerVisibility();
+    plan.renderMultiFloorUnderlay(floorConfig);
+    if (plan.heightAnalysisReady) {
+      FloorPlanHeadroomView.render(plan);
+      FloorPlanStairHeadroomView.renderOutlines(plan);
+    }
+    plan.floorPresentationErrors = new Set(
+      plan.errors.filter((error) => !previousErrors.has(error)),
+    );
+  },
+
+  renderStairVisibility(plan) {
+    return this.measure("alternância de escadas", () => {
+      const config = plan.currentConfig;
+      const floorConfig =
+        config.floors?.find(
+          (floor) => (floor.id || null) === plan.currentFloorId,
+        ) ?? config;
+      plan.errors = plan.errors.filter(
+        (error) =>
+          !plan.floorPresentationErrors?.has(error) &&
+          error.source !== "facade-3d",
+      );
+      plan.renderVisibilityOptions();
+      plan.clearFloorView();
+      FloorPlanProject.restoreReferences(plan);
+      this.renderFloorContents(plan, config, floorConfig);
+      plan.renderFacades(plan.facadeDefinitions);
+      plan.updateRoofVisibility();
+      plan.observeFacade3D();
+      plan.updateSummary();
+      return plan;
+    });
+  },
+
   renderView(
     plan,
     {
@@ -338,11 +378,7 @@ const FloorPlanSession = {
             message: error.message,
           });
         }
-        plan.renderPlanFloors(config, floorConfig);
-        if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
-        FloorPlanStairAccessView.render(plan);
-        plan.updateLayerVisibility();
-        plan.renderMultiFloorUnderlay(floorConfig);
+        this.renderFloorContents(plan, config, floorConfig);
       },
     );
     this.measure("caminhos, telhados, pé-direito, guias e fachadas 2D", () => {
@@ -354,10 +390,6 @@ const FloorPlanSession = {
       FloorPlanPathView.render(plan);
       const visibleRoofs = plan.allRoofs;
       plan.renderRoofs(visibleRoofs);
-      if (plan.heightAnalysisReady) {
-        FloorPlanHeadroomView.render(plan);
-        FloorPlanStairHeadroomView.renderOutlines(plan);
-      }
       plan.updateRoofVisibility();
       plan.renderGuides(
         plan.showAllFloors && config.floors

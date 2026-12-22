@@ -398,6 +398,48 @@ test("session measurements preserve return values and record thrown callbacks", 
   assert.equal(measured.length, 2);
 });
 
+test("stair refresh rebuilds floor-dependent views and keeps site diagnostics", () => {
+  const ground = { id: "ground" };
+  const config = { floors: [ground] };
+  const siteError = { category: "roof", message: "Cobertura inválida" };
+  const oldError = { category: "overlap", message: "Diagnóstico anterior" };
+  const old3DError = { category: "presentation", source: "facade-3d" };
+  const floorError = { category: "wall", message: "Parede inválida" };
+  const calls = [];
+  const plan = {
+    currentConfig: config,
+    currentFloorId: ground.id,
+    preparedProject: { references: new Map(), rooms: new Map() },
+    references: new Map([["old", {}]]),
+    rooms: new Map(),
+    errors: [siteError, oldError, old3DError],
+    floorPresentationErrors: new Set([oldError]),
+    renderVisibilityOptions: () => calls.push("controls"),
+    clearFloorView: () => calls.push("clear"),
+    renderPlanFloors(currentConfig, floor) {
+      assert.equal(currentConfig, config);
+      assert.equal(floor, ground);
+      assert.equal(this.references.size, 0);
+      this.errors.push(floorError);
+      calls.push("plan");
+    },
+    updateLayerVisibility: () => calls.push("layers"),
+    renderMultiFloorUnderlay: () => calls.push("underlay"),
+    renderFacades: () => calls.push("elevations"),
+    updateRoofVisibility: () => calls.push("roof controls"),
+    observeFacade3D: () => calls.push("perspective"),
+    updateSummary: () => calls.push("summary"),
+  };
+
+  assert.equal(FloorPlanSession.renderStairVisibility(plan), plan);
+  assert.deepEqual(calls, [
+    "controls", "clear", "plan", "layers", "underlay",
+    "elevations", "roof controls", "perspective", "summary",
+  ]);
+  assert.deepEqual(plan.errors, [siteError, floorError]);
+  assert.deepEqual([...plan.floorPresentationErrors], [floorError]);
+});
+
 test("session measurements stay within their rolling history limit", (t) => {
   const originalInfo = console.info;
   console.info = () => {};
