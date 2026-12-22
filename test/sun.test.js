@@ -18,7 +18,7 @@ test("projects without geographic coordinates still receive ambient and directio
   class DirectionalLight extends Object3D {
     shadow = { mapSize: { set() {} }, camera: { updateProjectionMatrix() {} } };
   }
-  sun.addToScene({
+  const update = sun.addToScene({
     THREE: { Object3D, HemisphereLight, DirectionalLight },
     scene: {
       add(object) {
@@ -32,6 +32,14 @@ test("projects without geographic coordinates still receive ambient and directio
   const daylight = lights.find((light) => light instanceof DirectionalLight);
   assert.ok(daylight);
   assert.ok(daylight.position.z > daylight.target.position.z);
+  update({ elevation: -1 });
+  assert.equal(daylight.visible, false);
+  daylight.shadow.needsUpdate = false;
+  update({ elevation: 45, direction: [0.5, 0, Math.SQRT1_2] });
+  assert.equal(daylight.visible, true);
+  assert.equal(daylight.position.x, 42);
+  assert.equal(daylight.shadow.needsUpdate, true);
+  assert.equal(lights.length, 3);
 });
 
 test("solar defaults use noon for every season", () => {

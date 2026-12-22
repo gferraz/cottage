@@ -4,7 +4,7 @@ const FloorPlanSolarCameraControls = {
       plan.solarSeasonSelect.addEventListener("change", () => {
         plan.solarSeason = plan.solarSeasonSelect.value;
         this.updateSolarTimeControls(plan);
-        if (plan.currentConfig) plan.renderFacade3D();
+        this.updateLighting(plan);
       });
     }
     if (plan.facade3dCameraControls) {
@@ -20,6 +20,12 @@ const FloorPlanSolarCameraControls = {
     plan.solarTimeNext?.addEventListener("click", () =>
       this.adjustSolarTime(plan, 1),
     );
+  },
+
+  updateLighting(plan) {
+    if (!plan.facade3dSection?.open) return;
+    const update = plan.facade3dLayer?._updateFacadeSun;
+    if (update) FloorPlanSession.measure("iluminação da perspectiva 3D", update);
   },
 
   availableSolarHours(plan) {
@@ -108,7 +114,7 @@ const FloorPlanSolarCameraControls = {
     if (nextIndex === startIndex && currentIndex >= 0) return;
     plan.solarTime = plan.formatSolarTime(hours[nextIndex]);
     this.updateSolarTimeControls(plan);
-    if (plan.currentConfig) plan.renderFacade3D();
+    this.updateLighting(plan);
   },
 
   adjustFacade3DCamera(plan, action) {

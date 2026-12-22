@@ -14161,10 +14161,6 @@ const FloorPlan3DSun = {
 
   addToScene({ THREE, scene, position, bounds }) {
     scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 1.25));
-    // Unlocated studies still need daylight to show their materials.
-    // This direction is illustrative, rather than a geographic solar result.
-    position ??= { elevation: 45, direction: [-0.5, -0.5, Math.SQRT1_2] };
-    if (position.elevation <= 0) return;
     const target = new THREE.Object3D();
     target.position.set(
       (bounds.x0 + bounds.x1) / 2,
@@ -14175,11 +14171,6 @@ const FloorPlan3DSun = {
     const distance =
       Math.max(bounds.x1 - bounds.x0, bounds.y1 - bounds.y0, 12) * 3;
     const sunlight = new THREE.DirectionalLight(0xfff1d2, 2.2);
-    sunlight.position.set(
-      target.position.x + position.direction[0] * distance,
-      target.position.y + position.direction[1] * distance,
-      target.position.z + position.direction[2] * distance,
-    );
     sunlight.target = target;
     sunlight.castShadow = true;
     sunlight.shadow.mapSize.set(2048, 2048);
@@ -14190,6 +14181,20 @@ const FloorPlan3DSun = {
     sunlight.shadow.camera.updateProjectionMatrix();
     sunlight.shadow.bias = -0.0002;
     scene.add(sunlight);
+    const update = (position) => {
+      // Unlocated studies use illustrative daylight.
+      position ??= { elevation: 45, direction: [-0.5, -0.5, Math.SQRT1_2] };
+      sunlight.visible = !(position.elevation <= 0);
+      if (!sunlight.visible) return;
+      sunlight.position.set(
+        target.position.x + position.direction[0] * distance,
+        target.position.y + position.direction[1] * distance,
+        target.position.z + position.direction[2] * distance,
+      );
+      sunlight.shadow.needsUpdate = true;
+    };
+    update(position);
+    return update;
   },
 };
 
@@ -14519,6 +14524,7 @@ const FloorPlanFacades3D = {
     container._threeRenderer?.dispose();
     container._threeRenderer = null;
     container._updateFacadeCamera = null;
+    container._updateFacadeSun = null;
     container._captureFacadeImage = null;
     container.replaceChildren();
 
@@ -14843,23 +14849,22 @@ const FloorPlanFacades3D = {
       { side: THREE.DoubleSide },
       { themed: false },
     );
-    const solarConfig = {
-      ...plan.currentConfig,
-      solar: {
-        ...plan.currentConfig.solar,
-        season:
-          plan.solarSeason ?? plan.currentConfig.solar?.season ?? "equinox",
-        time: plan.solarTime ?? plan.currentConfig.solar?.time ?? "12:00",
-      },
-    };
-    const solarPosition = FloorPlan3DSun.position(
-      solarConfig,
-      plan.terrainReference,
-    );
-    FloorPlan3DSun.addToScene({
+    const solarPosition = () =>
+      FloorPlan3DSun.position(
+        {
+          ...plan.currentConfig,
+          solar: {
+            ...plan.currentConfig.solar,
+            season: plan.solarSeason ?? plan.currentConfig.solar?.season,
+            time: plan.solarTime ?? plan.currentConfig.solar?.time,
+          },
+        },
+        plan.terrainReference,
+      );
+    const updateSun = FloorPlan3DSun.addToScene({
       THREE,
       scene,
-      position: solarPosition,
+      position: solarPosition(),
       bounds: {
         x0: roomBounds.x0,
         x1: roomBounds.x1,
@@ -14944,6 +14949,10 @@ const FloorPlanFacades3D = {
         });
     };
     container._updateFacadeCamera = updateCamera;
+    container._updateFacadeSun = () => {
+      updateSun(solarPosition());
+      renderer.render(scene, camera);
+    };
     container._captureFacadeImage = () => {
       updateCamera();
       return renderer.domElement.toDataURL("image/png");
@@ -21351,7 +21360,7 @@ const FloorPlanSolarCameraControls = {
       plan.solarSeasonSelect.addEventListener("change", () => {
         plan.solarSeason = plan.solarSeasonSelect.value;
         this.updateSolarTimeControls(plan);
-        if (plan.currentConfig) plan.renderFacade3D();
+        this.updateLighting(plan);
       });
     }
     if (plan.facade3dCameraControls) {
@@ -21367,6 +21376,12 @@ const FloorPlanSolarCameraControls = {
     plan.solarTimeNext?.addEventListener("click", () =>
       this.adjustSolarTime(plan, 1),
     );
+  },
+
+  updateLighting(plan) {
+    if (!plan.facade3dSection?.open) return;
+    const update = plan.facade3dLayer?._updateFacadeSun;
+    if (update) FloorPlanSession.measure("iluminação da perspectiva 3D", update);
   },
 
   availableSolarHours(plan) {
@@ -21455,7 +21470,7 @@ const FloorPlanSolarCameraControls = {
     if (nextIndex === startIndex && currentIndex >= 0) return;
     plan.solarTime = plan.formatSolarTime(hours[nextIndex]);
     this.updateSolarTimeControls(plan);
-    if (plan.currentConfig) plan.renderFacade3D();
+    this.updateLighting(plan);
   },
 
   adjustFacade3DCamera(plan, action) {
@@ -27255,6 +27270,9 @@ const FloorPlanProject = {
     plan.facade3dLayer?._threeRenderer?.dispose?.();
     if (plan.facade3dLayer) {
       plan.facade3dLayer._threeRenderer = null;
+      plan.facade3dLayer._updateFacadeCamera = null;
+      plan.facade3dLayer._updateFacadeSun = null;
+      plan.facade3dLayer._captureFacadeImage = null;
       plan.facade3dLayer.replaceChildren();
     }
     plan.model = model;

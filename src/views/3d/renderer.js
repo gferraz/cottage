@@ -321,6 +321,7 @@ const FloorPlanFacades3D = {
     container._threeRenderer?.dispose();
     container._threeRenderer = null;
     container._updateFacadeCamera = null;
+    container._updateFacadeSun = null;
     container._captureFacadeImage = null;
     container.replaceChildren();
 
@@ -645,23 +646,22 @@ const FloorPlanFacades3D = {
       { side: THREE.DoubleSide },
       { themed: false },
     );
-    const solarConfig = {
-      ...plan.currentConfig,
-      solar: {
-        ...plan.currentConfig.solar,
-        season:
-          plan.solarSeason ?? plan.currentConfig.solar?.season ?? "equinox",
-        time: plan.solarTime ?? plan.currentConfig.solar?.time ?? "12:00",
-      },
-    };
-    const solarPosition = FloorPlan3DSun.position(
-      solarConfig,
-      plan.terrainReference,
-    );
-    FloorPlan3DSun.addToScene({
+    const solarPosition = () =>
+      FloorPlan3DSun.position(
+        {
+          ...plan.currentConfig,
+          solar: {
+            ...plan.currentConfig.solar,
+            season: plan.solarSeason ?? plan.currentConfig.solar?.season,
+            time: plan.solarTime ?? plan.currentConfig.solar?.time,
+          },
+        },
+        plan.terrainReference,
+      );
+    const updateSun = FloorPlan3DSun.addToScene({
       THREE,
       scene,
-      position: solarPosition,
+      position: solarPosition(),
       bounds: {
         x0: roomBounds.x0,
         x1: roomBounds.x1,
@@ -746,6 +746,10 @@ const FloorPlanFacades3D = {
         });
     };
     container._updateFacadeCamera = updateCamera;
+    container._updateFacadeSun = () => {
+      updateSun(solarPosition());
+      renderer.render(scene, camera);
+    };
     container._captureFacadeImage = () => {
       updateCamera();
       return renderer.domElement.toDataURL("image/png");

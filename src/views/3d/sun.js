@@ -138,10 +138,6 @@ const FloorPlan3DSun = {
 
   addToScene({ THREE, scene, position, bounds }) {
     scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 1.25));
-    // Unlocated studies still need daylight to show their materials.
-    // This direction is illustrative, rather than a geographic solar result.
-    position ??= { elevation: 45, direction: [-0.5, -0.5, Math.SQRT1_2] };
-    if (position.elevation <= 0) return;
     const target = new THREE.Object3D();
     target.position.set(
       (bounds.x0 + bounds.x1) / 2,
@@ -152,11 +148,6 @@ const FloorPlan3DSun = {
     const distance =
       Math.max(bounds.x1 - bounds.x0, bounds.y1 - bounds.y0, 12) * 3;
     const sunlight = new THREE.DirectionalLight(0xfff1d2, 2.2);
-    sunlight.position.set(
-      target.position.x + position.direction[0] * distance,
-      target.position.y + position.direction[1] * distance,
-      target.position.z + position.direction[2] * distance,
-    );
     sunlight.target = target;
     sunlight.castShadow = true;
     sunlight.shadow.mapSize.set(2048, 2048);
@@ -167,6 +158,20 @@ const FloorPlan3DSun = {
     sunlight.shadow.camera.updateProjectionMatrix();
     sunlight.shadow.bias = -0.0002;
     scene.add(sunlight);
+    const update = (position) => {
+      // Unlocated studies use illustrative daylight.
+      position ??= { elevation: 45, direction: [-0.5, -0.5, Math.SQRT1_2] };
+      sunlight.visible = !(position.elevation <= 0);
+      if (!sunlight.visible) return;
+      sunlight.position.set(
+        target.position.x + position.direction[0] * distance,
+        target.position.y + position.direction[1] * distance,
+        target.position.z + position.direction[2] * distance,
+      );
+      sunlight.shadow.needsUpdate = true;
+    };
+    update(position);
+    return update;
   },
 };
 
