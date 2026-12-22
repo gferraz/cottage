@@ -20855,6 +20855,41 @@ const FloorPlanVisibilityControls = {
     this.updateAllVisibilityOption(plan);
   },
 
+  roofVisible(plan, id) {
+    return plan.showRoofs && !plan.hiddenRoofs?.has(id);
+  },
+
+  toggleRoofs(plan, roofs, checked) {
+    return FloorPlanSession.measure("alternância de telhados", () => {
+      plan.hiddenRoofs ??= new Set();
+      for (const roof of roofs) {
+        if (checked) plan.hiddenRoofs.delete(roof.id);
+        else plan.hiddenRoofs.add(roof.id);
+      }
+      const allRoofs = plan.allRoofs ?? [];
+      const visibleCount = allRoofs.filter(
+        (roof) => !plan.hiddenRoofs.has(roof.id),
+      ).length;
+      plan.showRoofs = visibleCount > 0;
+      const group = plan.floorOptions?.querySelector('[data-group="roofs"]');
+      if (group) {
+        const all = group.querySelector("summary input");
+        all.checked = visibleCount === allRoofs.length;
+        all.indeterminate = visibleCount > 0 && !all.checked;
+        group
+          .querySelectorAll(".visibility-children input")
+          .forEach((input, index) => {
+            input.checked = this.roofVisible(plan, allRoofs[index].id);
+          });
+      }
+      FloorPlanSession.saveVisibility(plan);
+      this.updateRoofVisibility(plan);
+      plan.renderFacades(plan.facadeDefinitions);
+      plan.observeFacade3D();
+      return plan;
+    });
+  },
+
   updateAllVisibilityOption(plan) {
     const all = plan.floorOptions
       ?.closest(".floor-selector")
@@ -21086,8 +21121,7 @@ const FloorPlanVisibilityControls = {
     const visibleCount =
       floors.filter((floor) => selected.has(String(floor.id))).length +
       visibleItemFloors +
-      roofs.filter((roof) => plan.showRoofs && !plan.hiddenRoofs?.has(roof.id))
-        .length +
+      roofs.filter((roof) => this.roofVisible(plan, roof.id)).length +
       stairs.filter((stair) => !plan.hiddenStairs?.has(stair.id)).length +
       paths.filter((path) => this.pathVisible(plan, path)).length;
     const total =
@@ -21188,28 +21222,18 @@ const FloorPlanVisibilityControls = {
             (checked) => this.toggleStairs(plan, [stair.id], checked),
           ),
       );
-    const toggleRoofs = (entries, checked) => {
-      plan.hiddenRoofs ??= new Set();
-      entries.forEach((roof) => {
-        if (checked) plan.hiddenRoofs.delete(roof.id);
-        else plan.hiddenRoofs.add(roof.id);
-      });
-      plan.showRoofs = roofs.some((roof) => !plan.hiddenRoofs.has(roof.id));
-      FloorPlanSession.saveVisibility(plan);
-      plan.renderView();
-    };
     if (roofs.length)
       group(
         "roofs",
         "Telhados",
         roofs,
-        (roof) => plan.showRoofs && !plan.hiddenRoofs?.has(roof.id),
-        (checked) => toggleRoofs(roofs, checked),
+        (roof) => this.roofVisible(plan, roof.id),
+        (checked) => this.toggleRoofs(plan, roofs, checked),
         (roof) =>
           option(
             roof.label || roof.id || "Telhado",
-            plan.showRoofs && !plan.hiddenRoofs?.has(roof.id),
-            (checked) => toggleRoofs([roof], checked),
+            this.roofVisible(plan, roof.id),
+            (checked) => this.toggleRoofs(plan, [roof], checked),
           ),
       );
     plan.floorOptions

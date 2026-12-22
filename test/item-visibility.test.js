@@ -109,3 +109,42 @@ test("global path visibility toggles every path and preserves configured default
   FloorPlanVisibilityControls.togglePaths(plan, paths, true);
   assert.deepEqual([...plan.hiddenPaths], []);
 });
+
+test("roof visibility updates the roof controls and projections without rebuilding the plan", () => {
+  const roofs = [{ id: "long" }, { id: "cross" }];
+  const master = {};
+  const inputs = [{}, {}];
+  const hidden = new Map();
+  const planRoofs = roofs.map(({ id }) => ({
+    dataset: { id },
+    classList: { toggle: (_, value) => hidden.set(id, value) },
+  }));
+  let elevations = 0;
+  let perspectives = 0;
+  const plan = {
+    allRoofs: roofs,
+    showRoofs: true,
+    root: { querySelectorAll: () => planRoofs },
+    floorOptions: {
+      closest: () => null,
+      querySelector: () => ({
+        querySelector: () => master,
+        querySelectorAll: () => inputs,
+      }),
+    },
+    renderFacades: () => elevations++,
+    observeFacade3D: () => perspectives++,
+  };
+
+  FloorPlanVisibilityControls.toggleRoofs(plan, [roofs[1]], false);
+  assert.deepEqual([...hidden], [["long", false], ["cross", true]]);
+  assert.deepEqual(inputs.map((input) => input.checked), [true, false]);
+  assert.deepEqual(master, { checked: false, indeterminate: true });
+  assert.equal(elevations, 1);
+  assert.equal(perspectives, 1);
+
+  FloorPlanVisibilityControls.toggleRoofs(plan, roofs, true);
+  assert.deepEqual([...hidden], [["long", false], ["cross", false]]);
+  assert.deepEqual(inputs.map((input) => input.checked), [true, true]);
+  assert.deepEqual(master, { checked: true, indeterminate: false });
+});
