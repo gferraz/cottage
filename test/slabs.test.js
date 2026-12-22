@@ -66,7 +66,7 @@ test("slabs preserve concave footprints, union overlaps and exclude stairs at ea
       slabs: [{ id: "upper-slab", thickness: 0.2 }],
     },
   ];
-  const slabs = FloorPlanSlabs.collect({
+  const slabs = FloorPlanSlabGeometry.collect({
     currentConfig: { floors },
     getRoomGeometry: (id) => ({ geometryParts: geometries[id] }),
   });
@@ -109,7 +109,7 @@ test("slab openings preserve L-shaped parts and only cut their owning slab", () 
       l: y1 - y,
     }),
   };
-  const slabs = FloorPlanSlabs.collect(plan);
+  const slabs = FloorPlanSlabGeometry.collect(plan);
   const area = (slab) =>
     slab.parts.reduce((sum, part) => sum + part.w * part.l, 0);
   assert.equal(area(slabs[0]), 11);
@@ -170,7 +170,7 @@ test("copied slab openings use their source footprint while floor IDs select the
     showAllFloors: true,
     getRoomGeometry: () => ({ geometryParts: [{ x: 0, y: 0, w: 4, l: 4 }] }),
   };
-  const slabs = FloorPlanSlabs.collect(plan);
+  const slabs = FloorPlanSlabGeometry.collect(plan);
   const area = slabs[1].parts.reduce((sum, part) => sum + part.w * part.l, 0);
   assert.ok(area < 16);
   assert.ok(area > 15.8);
@@ -190,9 +190,9 @@ test("copied slab openings use their source footprint while floor IDs select the
 test("implicit slabs use the floor label and unlabeled slab keys stay distinct", () => {
   const floor = { id: "ground", label: "Térreo", z0: 0, rooms: [] };
   const plan = { currentConfig: { floors: [floor] } };
-  assert.equal(FloorPlanSlabs.collect(plan)[0].label, "Térreo");
+  assert.equal(FloorPlanSlabGeometry.collect(plan)[0].label, "Térreo");
   floor.slabs = [{}, {}];
-  const slabs = FloorPlanSlabs.collect(plan);
+  const slabs = FloorPlanSlabGeometry.collect(plan);
   assert.notEqual(slabs[0].key, slabs[1].key);
 });
 

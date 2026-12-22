@@ -296,6 +296,10 @@
     "nodeSafe": true
   },
   {
+    "src": "models/slab-geometry.js",
+    "nodeSafe": true
+  },
+  {
     "src": "models/project.js?v=terrain-corner-references-20261207",
     "nodeSafe": true
   },

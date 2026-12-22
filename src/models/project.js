@@ -125,7 +125,7 @@ const FloorPlanProject = {
         config.paths === undefined
           ? []
           : FloorPlanPaths.prepare(plan, config.paths);
-      plan.allSlabs = FloorPlanSlabs.collect(plan);
+      plan.allSlabs = FloorPlanSlabGeometry.collect(plan);
     });
     measure("comunicações entre cômodos", () =>
       FloorPlanCommunications.prepare(plan),
