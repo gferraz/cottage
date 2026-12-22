@@ -661,6 +661,7 @@
         {
           id: "attic-room",
           label: "Attic",
+          color: "light-grey",
           from: ["main.x0 + 5.29", "main.y0"],
           to: ["main.x1 - 3.29", "main.y1"],
           walls: ["front", "rear", "left", "right"],

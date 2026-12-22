@@ -23,6 +23,8 @@ window.FloorPlanCatalog = {
     circulation: "#f5eede",
     terracotta: "#b15232",
     neutral: "#d8d8d8",
+    "light-gray": "#d3d3d3",
+    "light-grey": "#d3d3d3",
     item: "#b8b9b6",
   },
   items:
