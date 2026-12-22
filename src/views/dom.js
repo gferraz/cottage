@@ -195,6 +195,7 @@ const FloorPlanDom = {
       stairRise = h > 0 ? "up" : "flat",
     } = normalized;
     const element = document.createElement("div");
+    element.projectionGeometry = normalized;
     element.className = `plan-item plan-generated${room ? " room" : ""}${classes ? ` ${classes}` : ""}${visible === false ? " plan-hidden" : ""}`;
     if (data.type) element.dataset.itemType = data.type;
     if (data.burners !== undefined)

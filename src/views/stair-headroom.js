@@ -94,6 +94,10 @@ const FloorPlanStairHeadroomView = {
           classes: "stair-step-outline-overlay",
           showLabel: false,
         });
+        overlay.stairProjectionTarget =
+          stairElement.geometryParts.find((entry) => entry.id === part.id)
+            ?.element ?? stairElement;
+        overlay.style.clipPath = overlay.stairProjectionTarget.style.clipPath;
         overlay.dataset.stairOutlineOwner = stairElement.dataset.id;
         overlay.dataset.floorId = stairElement.dataset.floorId ?? "";
         const svg = document.createElementNS(

@@ -52,7 +52,10 @@ const FloorPlanWallView = {
           classes: `plan-wall independent-wall${wall.stairFootprints?.length ? " wall-under-stair" : ""}`,
           showLabel: false,
         });
-        element.style.transform = `rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
+        const angle = Math.atan2(y1 - y0, x1 - x0);
+        if (element.projectionGeometry)
+          element.projectionGeometry.rotation = angle * 180 / Math.PI;
+        element.style.transform = `rotate(${angle}rad)`;
         element.style.transformOrigin = "center";
         element.dataset.wallId = wall.id;
         plan.wallElements.push(element);

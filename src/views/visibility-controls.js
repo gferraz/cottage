@@ -276,6 +276,7 @@ const FloorPlanVisibilityControls = {
       else plan.hiddenItemFloorIds.add(String(id));
     });
     this.updateItemVisibility(plan);
+    window.FloorPlanStairProjectionView?.update(plan);
     if (plan.currentConfig) {
       plan.renderFacades(plan.facadeDefinitions);
       plan.updateFacadeObjectVisibility();

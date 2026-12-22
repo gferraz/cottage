@@ -49,6 +49,39 @@ const FloorPlanStairProjection = {
     return layer;
   },
 
+  exposedSurfaces(surfaces, scene) {
+    const geometry = FloorPlanGeometryOperations;
+    const bounds = (polygon) => {
+      const xs = polygon.map(([x]) => x);
+      const ys = polygon.map(([, y]) => y);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    };
+    const candidates = scene.map((surface) => ({
+      surface,
+      bounds: surface.bounds ?? bounds(surface.polygon),
+    }));
+    return surfaces.flatMap((surface) => {
+      const [left, front, right, rear] = surface.bounds ?? bounds(surface.polygon);
+      let polygons = [surface.polygon];
+      for (const { surface: other, bounds: box } of candidates) {
+        if (
+          surface.owner === other.owner ||
+          box[2] <= left || box[0] >= right ||
+          box[3] <= front || box[1] >= rear
+        ) continue;
+        const difference = other.plane.map((value, index) => value - surface.plane[index]);
+        const [a, b, c] = difference;
+        const tolerance = 1e-8;
+        if (other.polygon.every(([x, y]) => a * x + b * y + c <= tolerance))
+          continue;
+        const cutter = geometry.clipPolygon(other.polygon, [-a, -b, 0, tolerance - c]);
+        polygons = polygons.flatMap((polygon) => geometry.subtract(polygon, cutter));
+        if (!polygons.length) break;
+      }
+      return polygons;
+    });
+  },
+
   visiblePolygons(part, floors, stairParts = []) {
     if (part.rotation) return [FloorPlanGeometryOperations.rectangle(part)];
     const flight = FloorPlanGeometry.hasClass(part.classes, "stair-flight");

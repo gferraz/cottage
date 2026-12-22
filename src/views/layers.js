@@ -104,7 +104,6 @@ const FloorPlanLayerView = {
   },
 
   updateLayerVisibility(plan) {
-    window.FloorPlanStairProjectionView?.update(plan);
     const cutoff = plan.layerCutoff;
     plan.root
       .querySelectorAll(".plan-generated, [data-layer]")
@@ -122,6 +121,7 @@ const FloorPlanLayerView = {
           !FloorPlanLayers.isLayerVisible(layer, cutoff),
         );
       });
+    window.FloorPlanStairProjectionView?.update(plan);
     window.FloorPlanStairHeadroomView?.updateVisibility(plan);
     window.FloorPlanStairAccessView?.updateVisibility(plan);
     if (plan.layerOptions) {
