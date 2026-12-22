@@ -202,7 +202,7 @@ test("editor example and active file parse and all schema references exist", () 
   };
   visit(schema);
   for (const file of [
-    "plans/examples/parametros-e-aberturas.json5",
+    "test/fixtures/examples/parametros-e-aberturas.json5",
     "test/fixtures/archive/cottage-ferraz-cesar.json5",
   ]) {
     const config = parser.parse(fs.readFileSync(file, "utf8"), {

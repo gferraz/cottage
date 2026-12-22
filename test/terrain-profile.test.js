@@ -442,13 +442,13 @@ test("Cartesian cadastral frame keeps X right and Y into the lot for either boun
   }
 });
 
-test("current site plans start at the Cartesian front-right cadastral corner", () => {
+test("archived site plans start at the Cartesian front-right cadastral corner", () => {
   const fs = require("node:fs");
   for (const file of [
     "plans/archive/cottage-ferraz-cesar-2-level-floors.json5",
-    "plans/cottage-ferraz-cesar-v1.0.json5",
+    "test/fixtures/archive/cottage-ferraz-cesar-v1.0.json5",
     "plans/archive/cottage-ferraz-cesar-pisos-livres.json5",
-    "plans/cottage-left-living.json5",
+    "test/fixtures/archive/cottage-left-living.json5",
     "plans/archive/kitnets-balneario-camboriu.json5",
   ]) {
     const source = FloorPlanParser.parse(fs.readFileSync(file, "utf8"));

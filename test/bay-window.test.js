@@ -108,7 +108,7 @@ test("bay window generates exact floor area, three windows and a full-height sha
 
 test("the cottage plan retains its bay roof in the single top-level roof list", () => {
   const config = FloorPlanParser.parse(
-    fs.readFileSync("plans/cottage-left-living.json5", "utf8"),
+    fs.readFileSync("test/fixtures/archive/cottage-left-living.json5", "utf8"),
   );
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     catalog: FloorPlanCatalog,
@@ -126,10 +126,10 @@ test("the cottage plan retains its bay roof in the single top-level roof list", 
   assert.equal(FloorPlanBayWindow.roofGeometry(plan, roof).polygons.length, 3);
 });
 
-test("the active and legacy cottage plans keep the fixture bay roof elevation", () => {
+test("the archived and legacy cottage plans keep the fixture bay roof elevation", () => {
   for (const path of [
-    "plans/cottage-left-living.json5",
-    "plans/migration/legacy-site/cottage-left-living.json5",
+    "test/fixtures/archive/cottage-left-living.json5",
+    "test/fixtures/legacy/site/cottage-left-living.json5",
   ]) {
     const plan = Object.assign(Object.create(FloorPlan.prototype), {
       catalog: FloorPlanCatalog,

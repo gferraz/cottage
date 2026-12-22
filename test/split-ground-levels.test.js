@@ -64,7 +64,7 @@ test("front plan excludes rear room walls while retaining walls spanning overlap
 test("living roof-height walls remain on their floor and stay off the non-overlapping upper floor", () => {
   const config = FloorPlanParser.parse(
     fs.readFileSync(
-      path.join(__dirname, "../plans/cottage-left-living.json5"),
+      path.join(__dirname, "../test/fixtures/archive/cottage-left-living.json5"),
       "utf8",
     ),
   );

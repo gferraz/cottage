@@ -80,8 +80,8 @@ function legacy(value) {
 test("migrated plans retain wall cuts and vertical geometry across every floor", () => {
   for (const file of [
     "test/fixtures/archive/cottage-ferraz-cesar.json5",
-    "plans/examples/parametros-e-aberturas.json5",
-    "plans/examples/portas-janelas-vaos.json5",
+    "test/fixtures/examples/parametros-e-aberturas.json5",
+    "test/fixtures/examples/portas-janelas-vaos.json5",
   ]) {
     const source = FloorPlanParser.parse(fs.readFileSync(file, "utf8"), {
       filename: "plan.json5",

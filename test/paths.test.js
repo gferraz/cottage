@@ -92,7 +92,7 @@ test("the cottage paths reach the garage and the porch stairs in the Cartesian p
   });
   plan.prepareProject(
     FloorPlanParser.parse(
-      fs.readFileSync("plans/cottage-left-living.json5", "utf8"),
+      fs.readFileSync("test/fixtures/archive/cottage-left-living.json5", "utf8"),
     ),
   );
   const driveway = plan.allPaths.find((path) => path.id === "garage-driveway");

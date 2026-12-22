@@ -230,7 +230,7 @@ test("directly connected flights must share the full interface width", () => {
 test("sample project prepares both types without errors or mutating the input", () => {
   const fs = require("node:fs");
   const input = FloorPlanParser.parse(
-    fs.readFileSync("plans/examples/escadas-percurso.json5", "utf8"),
+    fs.readFileSync("test/fixtures/examples/escadas-percurso.json5", "utf8"),
   );
   const before = JSON.stringify(input);
   const plan = Object.assign(Object.create(FloorPlan.prototype), {

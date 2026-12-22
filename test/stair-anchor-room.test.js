@@ -282,12 +282,12 @@ test("Cartesian stairs preserve physical wall clearances and direction across th
 test("Cartesian cottage stairs preserve their separation from the office wall", () => {
   const legacy = FloorPlanParser.parse(
     require("node:fs").readFileSync(
-      "plans/migration/legacy-site/cottage-left-living.json5",
+      "test/fixtures/legacy/site/cottage-left-living.json5",
       "utf8",
     ),
   );
   const migrated = FloorPlanParser.parse(
-    require("node:fs").readFileSync("plans/cottage-left-living.json5", "utf8"),
+    require("node:fs").readFileSync("test/fixtures/archive/cottage-left-living.json5", "utf8"),
   );
   const old = prepare(legacy, historicalAdapter),
     direct = prepare(migrated, FloorPlanCoordinateAdapters.cartesianDirect);

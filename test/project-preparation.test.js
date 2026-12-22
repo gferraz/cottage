@@ -195,11 +195,11 @@ test("converted geometry-copy example matches its legacy source in the Cartesian
   const oldPlan = newPlan(),
     newPlanInstance = newPlan();
   const oldPrepared = oldPlan.prepareProject(
-    read("plans/examples/legacy/copiar-geometria.json5"),
+    read("test/fixtures/legacy/examples/copiar-geometria.json5"),
     { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian },
   );
   const newPrepared = newPlanInstance.prepareProject(
-    read("plans/examples/copiar-geometria.json5"),
+    read("test/fixtures/examples/copiar-geometria.json5"),
     { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect },
   );
   assert.deepEqual(oldPrepared.errors, []);
@@ -218,8 +218,10 @@ test("converted parameter example preserves room and opening geometry", () => {
       fs.readFileSync(path.resolve(__dirname, "..", file), "utf8"),
     );
   for (const width of [4, 6]) {
-    const legacy = read("plans/examples/legacy/parametros-e-aberturas.json5");
-    const cartesian = read("plans/examples/parametros-e-aberturas.json5");
+    const legacy = read(
+      "test/fixtures/legacy/examples/parametros-e-aberturas.json5",
+    );
+    const cartesian = read("test/fixtures/examples/parametros-e-aberturas.json5");
     legacy.parameters.room_width = cartesian.parameters.room_width = width;
     const a = newPlan(),
       b = newPlan();
@@ -264,12 +266,13 @@ for (const [name, ids] of [
     const a = newPlan(),
       b = newPlan();
     const first = a.prepareProject(
-      read(`plans/examples/legacy/${name}.json5`),
+      read(`test/fixtures/legacy/examples/${name}.json5`),
       { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian },
     );
-    const second = b.prepareProject(read(`plans/examples/${name}.json5`), {
-      coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect,
-    });
+    const second = b.prepareProject(
+      read(`test/fixtures/examples/${name}.json5`),
+      { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect },
+    );
     assert.deepEqual(first.errors, []);
     assert.deepEqual(second.errors, []);
     const bounds = (plan) =>
@@ -312,11 +315,11 @@ test("converted staircase example preserves all flight and landing geometry", ()
   const a = newPlan(),
     b = newPlan();
   const first = a.prepareProject(
-    read("plans/examples/legacy/escadas-percurso.json5"),
+    read("test/fixtures/legacy/escadas-percurso.json5"),
     { coordinateAdapter: FloorPlanCoordinateAdapters.legacyToCartesian },
   );
   const second = b.prepareProject(
-    read("plans/examples/escadas-percurso.json5"),
+    read("test/fixtures/examples/escadas-percurso.json5"),
     { coordinateAdapter: FloorPlanCoordinateAdapters.cartesianDirect },
   );
   assert.deepEqual(first.errors, []);
@@ -866,22 +869,18 @@ test("Cartesian terrain grid references use the building minimum X edge", () => 
 });
 
 test("migrated site plans preserve the physical position of each building reference", () => {
-  const plans = [
-    "cottage-ferraz-cesar-2-level-floors.json5",
-    "cottage-ferraz-cesar-v1.0.json5",
-    "cottage-ferraz-cesar-pisos-livres.json5",
-    "cottage-left-living.json5",
-    "kitnets-balneario-camboriu.json5",
+  const convertedPlans = [
+    "plans/archive/cottage-ferraz-cesar-2-level-floors.json5",
+    "test/fixtures/archive/cottage-ferraz-cesar-v1.0.json5",
+    "plans/archive/cottage-ferraz-cesar-pisos-livres.json5",
+    "test/fixtures/archive/cottage-left-living.json5",
+    "plans/archive/kitnets-balneario-camboriu.json5",
   ];
   const read = (name) => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
-  for (const file of plans) {
-    const convertedPath = fs.existsSync(file)
-      ? file
-      : fs.existsSync(path.join("plans", file))
-        ? path.join("plans", file)
-        : `plans/archive/${file}`;
-    const original = read(`plans/migration/legacy-site/${file}`),
-      converted = read(convertedPath);
+  for (const convertedPath of convertedPlans) {
+    const file = path.basename(convertedPath);
+    const original = read(`test/fixtures/legacy/site/${file}`);
+    const converted = read(convertedPath);
     const a = newPlan(),
       b = newPlan();
     a.prepareProject(original);
@@ -905,8 +904,8 @@ test("migrated site plans preserve the physical position of each building refere
 
 test("migrated terrain grid preserves elevations at the same physical points", () => {
   const read = (name) => FloorPlanParser.parse(fs.readFileSync(name, "utf8"));
-  const source = read("plans/migration/legacy-site/cottage-left-living.json5"),
-    migrated = read("plans/cottage-left-living.json5");
+  const source = read("test/fixtures/legacy/site/cottage-left-living.json5"),
+    migrated = read("test/fixtures/archive/cottage-left-living.json5");
   const a = newPlan(),
     b = newPlan();
   a.prepareProject(source);
@@ -940,12 +939,12 @@ test("migrated terrain grid preserves elevations at the same physical points", (
     }
 });
 
-test("active site plans prepare in Cartesian coordinates without changing their placement", () => {
+test("archived site plans prepare in Cartesian coordinates without changing their placement", () => {
   for (const file of [
     "plans/archive/cottage-ferraz-cesar-2-level-floors.json5",
-    "plans/cottage-ferraz-cesar-v1.0.json5",
+    "test/fixtures/archive/cottage-ferraz-cesar-v1.0.json5",
     "plans/archive/cottage-ferraz-cesar-pisos-livres.json5",
-    "plans/cottage-left-living.json5",
+    "test/fixtures/archive/cottage-left-living.json5",
     "plans/archive/kitnets-balneario-camboriu.json5",
   ]) {
     const source = FloorPlanParser.parse(fs.readFileSync(file, "utf8"));
@@ -1045,7 +1044,7 @@ test("the cottage right knee wall is capped in the prepared model", () => {
   const plan = newPlan();
   plan.prepareProject(
     FloorPlanParser.parse(
-      fs.readFileSync("plans/cottage-left-living.json5", "utf8"),
+      fs.readFileSync("test/fixtures/archive/cottage-left-living.json5", "utf8"),
     ),
   );
   const roomId = plan.roomDefinitions.has("knee-front-right2")
@@ -1064,7 +1063,7 @@ test("the Mirante rear wall rises to the main gable above its nominal top", () =
   const plan = newPlan();
   plan.prepareProject(
     FloorPlanParser.parse(
-      fs.readFileSync("plans/cottage-left-living.json5", "utf8"),
+      fs.readFileSync("test/fixtures/archive/cottage-left-living.json5", "utf8"),
     ),
   );
   const wall = plan.walls.get("lookout-nook-rear");
@@ -1089,7 +1088,7 @@ test("the kitchen rear wall stays below the service roof across its thickness", 
   const plan = newPlan();
   plan.prepareProject(
     FloorPlanParser.parse(
-      fs.readFileSync("plans/cottage-left-living.json5", "utf8"),
+      fs.readFileSync("test/fixtures/archive/cottage-left-living.json5", "utf8"),
     ),
   );
   const roof = plan.allRoofs.find(({ id }) => id === "service-roof");
@@ -1109,7 +1108,7 @@ test("the west room and north bathroom reach the transverse roof at the right ed
   const plan = newPlan();
   plan.prepareProject(
     FloorPlanParser.parse(
-      fs.readFileSync("plans/cottage-left-living.json5", "utf8"),
+      fs.readFileSync("test/fixtures/archive/cottage-left-living.json5", "utf8"),
     ),
   );
   const roof = plan.allRoofs.find(({ id }) => id === "transversal-roof");
@@ -1138,7 +1137,7 @@ test("the lower bedroom wall does not fill either upper gable window", () => {
   const plan = newPlan();
   plan.prepareProject(
     FloorPlanParser.parse(
-      fs.readFileSync("plans/cottage-left-living.json5", "utf8"),
+      fs.readFileSync("test/fixtures/archive/cottage-left-living.json5", "utf8"),
     ),
   );
   const lowerWall = plan.walls.get("master-bedroom-right");

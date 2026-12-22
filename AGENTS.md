@@ -18,6 +18,8 @@ Domain tests run with Node's built-in test runner (no dependencies):
 node --test test/*.test.js
 ```
 
+Use stable floor-plan fixtures in `test/fixtures/` or archived plans in `plans/archive/`. Tests must never read floor plans from elsewhere under `plans/`, because those files can change.
+
 The tests cover only the pure, DOM-free geometry and validation logic; no jsdom or package manager is used. Manually test every visual change in a current browser, checking room placement, labels, grid scaling, overflow, and legibility. Validate that the document still loads without console errors and that changes to dimensions do not create unintended overlaps.
 
 ## Atualização do distribuível
