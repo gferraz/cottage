@@ -124,7 +124,18 @@ const FloorPlan3DElements = {
         mesh.userData.domainId = item.id || "";
         group.add(mesh);
       };
-      if (item.type === "laundry-chute") {
+      if (item.shape === "cylinder") {
+        const cylinder = new THREE.Mesh(
+          new THREE.CylinderGeometry(w / 2, w / 2, h, 48),
+          material,
+        );
+        cylinder.rotation.x = Math.PI / 2;
+        cylinder.position.z = h / 2;
+        cylinder.castShadow = true;
+        cylinder.receiveShadow = true;
+        cylinder.userData.domainId = item.id || "";
+        group.add(cylinder);
+      } else if (item.type === "laundry-chute") {
         const chute = new THREE.Mesh(
           new THREE.CylinderGeometry(
             Math.min(w, l) / 2,

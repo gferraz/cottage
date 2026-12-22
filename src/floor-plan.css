@@ -1006,6 +1006,10 @@ p {
   background-color: var(--theme-item, #b8b9b6);
 }
 
+.plan-item.water-tank {
+  border-radius: 50%;
+}
+
 .plan-item:not(.room) {
   z-index: calc(7 + var(--layer, 0));
   opacity: 0.45;

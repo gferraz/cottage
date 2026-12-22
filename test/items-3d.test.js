@@ -96,6 +96,32 @@ test("beds use the correct floor elevation, center and rotation", () => {
   });
 });
 
+test("cylindrical library items render inside their item group", () => {
+  const { groups, errors } = render([
+    {
+      id: "tank",
+      type: "water-tank-1000l",
+      shape: "cylinder",
+      x: 2,
+      y: 4,
+      w: 1.52,
+      l: 1.52,
+      z0: 3,
+      h: 0.97,
+    },
+  ]);
+  assert.deepEqual(errors, []);
+  assert.equal(groups.length, 1);
+  assert.deepEqual(groups[0].center, [2.76, 4.76, 3]);
+  assert.equal(groups[0].children.length, 1);
+  const [cylinder] = groups[0].children;
+  assert.equal(cylinder.geometry.type, "CylinderGeometry");
+  assert.deepEqual(cylinder.geometry.size, [0.76, 0.76, 0.97, 48]);
+  assert.equal(cylinder.rotation.x, Math.PI / 2);
+  assert.equal(cylinder.position.z, 0.485);
+  assert.equal(cylinder.userData.domainId, "tank");
+});
+
 test("queen and twin headboards rise 1.30 meters from their floor independently of bed height", () => {
   for (const type of ["queen-bed", "twin-bed"]) {
     for (const h of [0.55, 0.7]) {
