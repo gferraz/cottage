@@ -9718,7 +9718,8 @@ const FloorPlanTerrain = {
         const midpoint =
           frontPoints.reduce((sum, point) => sum + point.x, 0) /
           frontPoints.length;
-        const verticalMidpoint = (minY + maxY) / 2 + offsetY;
+        const frontY = Math.min(...frontPoints.map((point) => point.y));
+        const verticalMidpoint = frontY + plan.viewport.size[1] / 2;
         window.FloorPlanViewport?.centerOn?.(plan, midpoint, verticalMidpoint);
       }
       plan.centerTerrainFrontOnNextRender = false;
