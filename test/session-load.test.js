@@ -411,3 +411,18 @@ test("session measurements stay within their rolling history limit", (t) => {
   assert.equal(FloorPlanSession.measurements[0].name, "measurement 5");
   assert.equal(FloorPlanSession.measurements.at(-1).duration, 104);
 });
+
+test("latest performance measurements use the last sample for each section", (t) => {
+  const previous = FloorPlanSession.measurements;
+  t.after(() => {
+    FloorPlanSession.measurements = previous;
+  });
+  FloorPlanSession.measurements = [];
+  FloorPlanSession.record("alternância de caminhos", 12);
+  FloorPlanSession.record("perspectiva 3D", 30);
+  FloorPlanSession.record("alternância de caminhos", 2);
+  assert.deepEqual(FloorPlanPerformance.latest(), [
+    { section: "alternância de caminhos", milliseconds: 2 },
+    { section: "perspectiva 3D", milliseconds: 30 },
+  ]);
+});

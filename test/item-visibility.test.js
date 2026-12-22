@@ -66,6 +66,8 @@ test("selecting all floors also restores every storey's items", () => {
 });
 
 test("global path visibility toggles every path and preserves configured defaults", () => {
+  let elevations = 0;
+  let perspectives = 0;
   const paths = [
     { id: "walk", type: "sidewalk" },
     { id: "drive", type: "driveway" },
@@ -80,8 +82,12 @@ test("global path visibility toggles every path and preserves configured default
     resetVisibility() {
       FloorPlanVisibilityControls.resetVisibility(this);
     },
-    renderView() {
-      return this;
+    facade3dSection: { open: false },
+    renderFacades() {
+      elevations += 1;
+    },
+    activateFacade3D() {
+      perspectives += 1;
     },
   };
   FloorPlanVisibilityControls.resetVisibility(plan);
@@ -90,9 +96,14 @@ test("global path visibility toggles every path and preserves configured default
   assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[2]), false);
   FloorPlanVisibilityControls.togglePaths(plan, [paths[0]], false);
   assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[0]), false);
+  assert.equal(elevations, 0);
+  assert.equal(perspectives, 0);
+  plan.facade3dSection.open = true;
   FloorPlanVisibilityControls.togglePaths(plan, [paths[0], paths[2]], true);
   assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[0]), true);
   assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[2]), true);
+  assert.equal(elevations, 1);
+  assert.equal(perspectives, 1);
   FloorPlanVisibilityControls.togglePaths(plan, paths, false);
   assert.deepEqual([...plan.hiddenPaths], ["walk", "drive", "fence"]);
   FloorPlanVisibilityControls.togglePaths(plan, paths, true);

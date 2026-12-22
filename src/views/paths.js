@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noUnusedVariables: consumed by main and the later classic 3D renderer script
 const FloorPlanPathView = {
   color(plan, path) {
     return plan.themeColor(
@@ -8,6 +7,9 @@ const FloorPlanPathView = {
 
   render(plan) {
     if (!plan.terrainLayer) return;
+    const previous = plan.terrainLayer.querySelector(".terrain-paths");
+    const layer = FloorPlanSvg.create("g");
+    layer.classList.add("terrain-paths");
     const style = FloorPlanViewStyle.read(plan);
     const x0 = style.number("--building-offset-x");
     const y0 = style.number("--building-offset-y");
@@ -26,8 +28,10 @@ const FloorPlanPathView = {
       const title = create("title");
       title.textContent = path.label ?? path.id;
       polygon.append(title);
-      plan.terrainLayer.append(polygon);
+      layer.append(polygon);
     }
+    if (previous) previous.replaceWith(layer);
+    else plan.terrainLayer.append(layer);
   },
 
   render3D(
@@ -174,3 +178,5 @@ const FloorPlanPathView = {
     }
   },
 };
+
+window.FloorPlanPathView = FloorPlanPathView;

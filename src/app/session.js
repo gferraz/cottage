@@ -390,7 +390,7 @@ window.FloorPlanPerformance = {
   latest() {
     const latest = new Map();
     for (const entry of FloorPlanSession.measurements) {
-      if (!latest.has(entry.name)) latest.set(entry.name, entry.duration);
+      latest.set(entry.name, entry.duration);
     }
     return [...latest].map(([section, milliseconds]) => ({
       section,

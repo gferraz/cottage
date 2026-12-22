@@ -105,6 +105,10 @@ const FloorPlanVisibilityControls = {
     });
     FloorPlanFacades.updateRoofVisibility(plan);
     this.updateVisibilityHeading(plan);
+    this.updateAllVisibilityOption(plan);
+  },
+
+  updateAllVisibilityOption(plan) {
     const all = plan.floorOptions
       ?.closest(".floor-selector")
       ?.querySelector("#floor-option-all");
@@ -191,13 +195,34 @@ const FloorPlanVisibilityControls = {
   },
 
   togglePaths(plan, paths, checked) {
-    plan.hiddenPaths ??= new Set();
-    paths.forEach((path) => {
-      if (checked) plan.hiddenPaths.delete(path.id);
-      else plan.hiddenPaths.add(path.id);
+    return FloorPlanSession.measure("alternância de caminhos", () => {
+      plan.hiddenPaths ??= new Set();
+      const changed = paths.filter(
+        (path) => this.pathVisible(plan, path) !== checked,
+      );
+      for (const path of changed) {
+        if (checked) plan.hiddenPaths.delete(path.id);
+        else plan.hiddenPaths.add(path.id);
+      }
+      const all = plan.floorOptions?.querySelector("#path-option-all");
+      if (all) {
+        const entries = plan.allPaths ?? [];
+        const visible = entries.filter((path) =>
+          this.pathVisible(plan, path),
+        ).length;
+        all.checked = visible === entries.length;
+        all.indeterminate = visible > 0 && visible < entries.length;
+      }
+      this.updateAllVisibilityOption(plan);
+      if (changed.length) {
+        FloorPlanSession.saveVisibility(plan);
+        FloorPlanPathView.render(plan);
+        if (changed.some((path) => path.type === "fence"))
+          plan.renderFacades(plan.facadeDefinitions);
+        if (plan.facade3dSection?.open) plan.activateFacade3D();
+      }
+      return plan;
     });
-    FloorPlanSession.saveVisibility(plan);
-    return plan.renderView();
   },
 
   updateItemVisibility(plan) {
