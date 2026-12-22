@@ -448,27 +448,9 @@
           to: ["front-wing.x1", "y0 + 2.5"],
           walls: [],
           items: [
-            {
-              id: "porch-front-left-post",
-              type: "post",
-              pos: ["x0 + 0.4", "y0"],
-              size: [0.15, 0.15, 2.7],
-              plinth: { size: [0.22, 0.22, 0.12] }
-            },
-            {
-              id: "porch-entry-right-post",
-              type: "post",
-              pos: ["foyer.x1 - 0.5", "y0"],
-              size: [0.15, 0.15, 2.7],
-              plinth: { size: [0.22, 0.22, 0.12] }
-            },
-            {
-              id: "porch-front-right-post",
-              type: "post",
-              pos: ["x1 - 0.15", "y0"],
-              size: [0.15, 0.15, 2.7],
-              plinth: { size: [0.22, 0.22, 0.12] }
-            },
+            { id: "porch-front-left-post", type: "post", pos: ["x0 + 0.4", "y0"], size: [0.15, 0.15, 2.7], plinth: { size: [0.22, 0.22, 0.12] } },
+            { id: "porch-entry-right-post", type: "post", pos: ["foyer.x1 - 0.5", "y0"], size: [0.15, 0.15, 2.7], plinth: { size: [0.22, 0.22, 0.12] } },
+            { id: "porch-front-right-post", type: "post", pos: ["x1 - 0.15", "y0"], size: [0.15, 0.15, 2.7], plinth: { size: [0.22, 0.22, 0.12] } },
             // Guarda-corpo frontal com vão alinhado à porta do foyer.
             { type: "railing", pos: ["x0", "y0"], size: [0.5, 0.08, 1.1] },
             { type: "railing", pos: ["foyer.x1 - 0.5", "y0"], size: [4.6, 0.08, 1.1] },
@@ -480,16 +462,14 @@
           type: "circulation",
           label: "foyer",
           walls: ["front"],
-          from: ["left-axis.x0", "porch.y1"],
-          to: ["x0 + 2.4", "y0 + 1.8"],
+          rectangle: ["left-axis.x0", "porch.y1", "x0 + 2.4", "y0 + 1.8"],
           doors: [{ wall: "front", to: "porch", opens: "outside", w: 1 }]
         },
         {
           id: "office",
           type: "work",
           label: "Escritório",
-          from: ["foyer.x1", "main.y0"],
-          to: ["main.x1", "y0 + 3.8"],
+          rectangle: ["foyer.x1", "main.y0", "main.x1", "y0 + 3.8"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", to: "foyer", dy: 0.5, transom: true }],
           windows: [
