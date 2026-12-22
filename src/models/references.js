@@ -203,7 +203,7 @@ const FloorPlanReferences = {
     });
     floorConfigs.forEach((floorConfig) => {
       [
-        ...FloorPlanItems.items(plan, floorConfig),
+        ...FloorPlanItems.items(plan, floorConfig, { includeProjected: false }),
         ...FloorPlanOpenings.forFloor(plan, floorConfig),
       ].forEach((object) => {
         if (!object.id) return;

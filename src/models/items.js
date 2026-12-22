@@ -4,8 +4,9 @@ const FloorPlanItems = {
   nightstandSource: Symbol("nightstand-source"),
   recamierSource: Symbol("recamier-source"),
 
-  items(plan, floor) {
-    const projectedItems = (plan.currentConfig?.floors ?? [])
+  items(plan, floor, { includeProjected = true } = {}) {
+    const projectedItems = includeProjected
+      ? (plan.currentConfig?.floors ?? [])
       .filter((sourceFloor) => sourceFloor !== floor)
       .flatMap((sourceFloor) =>
         (sourceFloor.items ?? []).filter((item) => {
@@ -22,7 +23,8 @@ const FloorPlanItems = {
             return false;
           }
         }),
-      );
+      )
+      : [];
     return [...(floor.items ?? []), ...projectedItems].flatMap((item) => {
       const nightstand =
         item.nightstand ?? plan.itemTypes?.[item.type]?.nightstand;
