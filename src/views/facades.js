@@ -11,6 +11,41 @@ const FloorPlanFacades = {
     });
   },
 
+  roomProjection(plan, definition, floor) {
+    const { nominalGeometry, normalizedParts } = plan.getRoomGeometry(
+      definition.id,
+    );
+    const defaultWallHeight = Number(floor?.h ?? 0);
+    const geometry =
+      nominalGeometry.z1 > nominalGeometry.z0
+        ? nominalGeometry
+        : {
+            ...nominalGeometry,
+            z1: nominalGeometry.z0 + defaultWallHeight,
+            h: defaultWallHeight,
+          };
+    const id = String(definition.id || "");
+    const registered = plan.roomDefinitions?.get(id);
+    return {
+      id,
+      label: definition.label || definition.id || "",
+      classes: registered?.classes,
+      bay: window.FloorPlanBayWindow?.isBay(registered) ?? false,
+      geometry,
+      walls: plan.normalizeWalls(definition.walls),
+      parts: registered?.parts?.length
+        ? normalizedParts.map((part, index) => ({
+            geometry: part,
+            walls: plan.normalizeWalls(
+              definition.parts?.find((source) => source.id === part.id)?.walls ??
+                registered.parts[index]?.walls ??
+                registered.walls,
+            ),
+          }))
+        : null,
+    };
+  },
+
   render(plan, facades = []) {
     if (!plan.facadeLayer) return;
     plan.facadeLayer.replaceChildren();
@@ -55,52 +90,13 @@ const FloorPlanFacades = {
     const rooms = floorConfigs.flatMap((floorConfig) =>
       (floorConfig?.rooms ?? []).flatMap((definition) => {
         try {
-          const defaultWallHeight = Number(floorConfig?.h ?? 0);
-          const resolved = plan.getRoomGeometry(definition.id);
-          const parts = definition.parts?.length
-            ? resolved.normalizedParts
-            : null;
-          const geometry = resolved.nominalGeometry;
-          const facadeGeometry =
-            geometry.z1 > geometry.z0
-              ? geometry
-              : {
-                  ...geometry,
-                  z1: geometry.z0 + defaultWallHeight,
-                  h: defaultWallHeight,
-                };
-          const walls = plan.normalizeWalls(definition.walls);
-          const room = {
-            dataset: {
-              id: definition.id || "",
-              label: definition.label || definition.id || "",
-            },
-            geometryParts: parts?.map((part) => ({
-              ...part,
-              sourceWalls: definition.parts.find(
-                (source) => source.id === part.id,
-              )?.walls,
-            })) ?? [facadeGeometry],
-            x0: () => facadeGeometry.x,
-            x1: () => facadeGeometry.x + facadeGeometry.w,
-            y0: () => facadeGeometry.y,
-            y1: () => facadeGeometry.y + facadeGeometry.l,
-            z0: () => facadeGeometry.z0,
-            z1: () => facadeGeometry.z1,
-            w: () => facadeGeometry.w,
-            l: () => facadeGeometry.l,
-            wallState: (side) => walls[side],
-            querySelector: () => null,
-          };
-          room.facadeFloorId = floorConfig?.id ?? null;
-          room.facadeFloorZ0 = Number(floorConfig?.z0 ?? 0);
-          return [room];
+          return [this.roomProjection(plan, definition, floorConfig)];
         } catch {
           return [];
         }
       }),
     );
-    const floorHeight = Math.max(...rooms.map((room) => room.z1()), 3);
+    const floorHeight = Math.max(...rooms.map(({ geometry }) => geometry.z1), 3);
 
     const visibleRoofs = (plan.allRoofs ?? []).filter(
       (roof) => !plan.hiddenRoofs?.has(roof.id),

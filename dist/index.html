@@ -10059,19 +10059,13 @@ const FloorPlanFacadeGeometry = {
     };
   },
 
-  facadeDatumEdge(rooms, facadeAxis, facadeEdge, definitionForRoom) {
+  facadeDatumEdge(rooms, facadeAxis, facadeEdge) {
     const datumRooms = rooms.filter(
-      (room) =>
-        !FloorPlanGeometry.hasClass(
-          definitionForRoom(String(room.dataset.id || ""))?.classes,
-          "stair-flight",
-        ),
+      (room) => !FloorPlanGeometry.hasClass(room.classes, "stair-flight"),
     );
-    const edgeValues = (datumRooms.length ? datumRooms : rooms).map((room) => {
-      const start = facadeAxis === "x" ? room.x0() : room.y0();
-      const end = facadeAxis === "x" ? room.x1() : room.y1();
-      return facadeEdge === "min" ? start : end;
-    });
+    const edgeValues = (datumRooms.length ? datumRooms : rooms).map((room) =>
+      this.roomDepthCoordinate(room, facadeAxis === "x", facadeEdge),
+    );
     return facadeEdge === "min"
       ? Math.min(...edgeValues)
       : Math.max(...edgeValues);
@@ -10079,27 +10073,22 @@ const FloorPlanFacadeGeometry = {
 
   projectionCoordinates(projectedRooms, stairs, side) {
     return [
-      ...projectedRooms.flatMap((room) =>
-        side ? [room.y0(), room.y1()] : [room.x0(), room.x1()],
-      ),
-      ...stairs.flatMap((part) =>
-        side ? [part.y, part.y + part.l] : [part.x, part.x + part.w],
-      ),
+      ...projectedRooms.flatMap((room) => this.roomSpanCoordinates(room, side)),
+      ...stairs.flatMap((part) => this.geometrySpan(part, side)),
     ];
   },
 
+  geometrySpan({ x, y, w, l }, alongY) {
+    return alongY ? [y, y + l] : [x, x + w];
+  },
+
   roomDepthCoordinate(room, side, facadeEdge) {
-    return side
-      ? facadeEdge === "min"
-        ? room.x0()
-        : room.x1()
-      : facadeEdge === "min"
-        ? room.y0()
-        : room.y1();
+    const [near, far] = this.geometrySpan(room.geometry, !side);
+    return facadeEdge === "min" ? near : far;
   },
 
   roomSpanCoordinates(room, side) {
-    return side ? [room.y0(), room.y1()] : [room.x0(), room.x1()];
+    return this.geometrySpan(room.geometry, side);
   },
 
   roofBaseDepthCoordinate(geometry, side, facadeEdge) {
@@ -10181,7 +10170,7 @@ const FloorPlanFacadeGeometry = {
       terrainDrop,
       0,
       ...slabs.map((slab) => slab.thickness - slab.z),
-      ...rooms.map((room) => -room.z0()),
+      ...rooms.map((room) => -room.geometry.z0),
       ...stairs.map((part) => -part.z0),
     );
     return {
@@ -10300,16 +10289,15 @@ const FloorPlanFacadeGeometry = {
   coveredRoomIds(surfaceRooms, roomFacadeSpan, roomFacadeDepth, facadeEdge) {
     const coveredRoomIds = new Set();
     surfaceRooms.forEach(({ room }) => {
-      const roomId = String(room.dataset.id || "");
       const [roomStart, roomEnd] = roomFacadeSpan(room);
       const roomDepth = roomFacadeDepth(room);
-      const roomZ0 = room.z0();
-      const roomZ1 = room.z1();
+      const { z0: roomZ0, z1: roomZ1 } = room.geometry;
       const isCovered = surfaceRooms.some(({ room: other }) => {
         if (other === room) return false;
         const [otherStart, otherEnd] = roomFacadeSpan(other);
         const overlapsHeight =
-          Math.min(roomZ1, other.z1()) - Math.max(roomZ0, other.z0()) > 0.001;
+          Math.min(roomZ1, other.geometry.z1) -
+            Math.max(roomZ0, other.geometry.z0) > 0.001;
         const coversAxis =
           otherStart <= roomStart + 0.01 && otherEnd >= roomEnd - 0.01;
         return (
@@ -10318,58 +10306,42 @@ const FloorPlanFacadeGeometry = {
           this.isStrictlyInFront(roomFacadeDepth(other), roomDepth, facadeEdge)
         );
       });
-      if (isCovered) coveredRoomIds.add(roomId);
+      if (isCovered) coveredRoomIds.add(room.id);
     });
     return coveredRoomIds;
   },
 
-  surfaceRooms(projectedRooms, facadeWall, definitionForRoom, normalizeWalls) {
+  surfaceRooms(projectedRooms, facadeWall) {
+    const hasSurface = (walls) =>
+      ["solid", "virtual"].includes(walls[facadeWall] ?? "solid");
     return projectedRooms.flatMap((room) => {
-      const roomId = String(room.dataset.id || "");
-      const definition = definitionForRoom(roomId);
-      if (definition?.parts?.length) {
-        return room.geometryParts
-          .filter((part, partIndex) => {
-            const partDefinition = definition.parts[partIndex];
-            const walls = normalizeWalls(
-              part.sourceWalls ?? partDefinition.walls ?? definition.walls,
-            );
-            const state = walls[facadeWall];
-            return state === "solid" || state === "virtual";
-          })
-          .map((part) => ({ room, geometry: part, compoundPart: true }));
+      if (room.parts) {
+        return room.parts
+          .filter(({ walls }) =>
+            ["solid", "virtual"].includes(walls[facadeWall]),
+          )
+          .map(({ geometry }) => ({ room, geometry, compoundPart: true }));
       }
-      const state = room.wallState?.(facadeWall) ?? "solid";
-      return state === "solid" || state === "virtual"
-        ? [{ room, geometry: room, compoundPart: false }]
+      return hasSurface(room.walls)
+        ? [{ room, geometry: room.geometry, compoundPart: false }]
         : [];
     });
   },
 
   roomsWithinFacade(
     rooms,
-    {
-      side,
-      facadeEdge,
-      edge,
-      depth,
-      explicitDepth,
-      facadeWall,
-      definitionForRoom,
-      isBay,
-    },
+    { side, facadeEdge, edge, depth, explicitDepth, facadeWall },
   ) {
     return rooms.filter((room) => {
-      const near = side ? room.x0() : room.y0();
-      const far = side ? room.x1() : room.y1();
+      const [near, far] = this.geometrySpan(room.geometry, !side);
       const withinDepth =
         facadeEdge === "min" ? near <= edge + depth : far >= edge - depth;
-      const wallState = room.wallState?.(facadeWall);
+      const wallState = room.walls[facadeWall];
       return (
         withinDepth ||
         wallState === "solid" ||
         wallState === "virtual" ||
-        (!explicitDepth && isBay(definitionForRoom(room.dataset.id)))
+        (!explicitDepth && room.bay)
       );
     });
   },
@@ -10398,26 +10370,12 @@ const FloorPlanFacadeGeometry = {
     const roofNear = side ? geometry.x0 : geometry.y0;
     const roofFar = side ? geometry.x1 : geometry.y1;
     const coversProjectedWall = surfaceRooms.some(
-      ({ geometry: roomGeometry, compoundPart }) => {
-        const x0 = compoundPart ? roomGeometry.x : roomGeometry.x0();
-        const x1 = compoundPart
-          ? roomGeometry.x + roomGeometry.w
-          : roomGeometry.x1();
-        const y0 = compoundPart ? roomGeometry.y : roomGeometry.y0();
-        const y1 = compoundPart
-          ? roomGeometry.y + roomGeometry.l
-          : roomGeometry.y1();
-        const coordinate = side
-          ? facadeEdge === "min"
-            ? x0
-            : x1
-          : facadeEdge === "min"
-            ? y0
-            : y1;
+      ({ geometry: roomGeometry }) => {
+        const [near, far] = this.geometrySpan(roomGeometry, !side);
+        const coordinate = facadeEdge === "min" ? near : far;
         const roofStart = side ? geometry.baseY0 : geometry.baseX0;
         const roofEnd = side ? geometry.baseY1 : geometry.baseX1;
-        const start = side ? y0 : x0;
-        const end = side ? y1 : x1;
+        const [start, end] = this.geometrySpan(roomGeometry, side);
         return (
           coordinate >= roofNear - 0.01 &&
           coordinate <= roofFar + 0.01 &&
@@ -10437,8 +10395,7 @@ const FloorPlanFacadeGeometry = {
     )
       return false;
     return rooms.some((room) => {
-      const roomNear = side ? room.x0() : room.y0();
-      const roomFar = side ? room.x1() : room.y1();
+      const [roomNear, roomFar] = this.geometrySpan(room.geometry, !side);
       return Math.min(roofFar, roomFar) - Math.max(roofNear, roomNear) > 0.001;
     });
   },
@@ -10459,7 +10416,7 @@ const FloorPlanFacadeGeometry = {
     const [roofStart, roofEnd] = roofFacadeSpan(geometry);
     const roofDepth = roofFacadeDepth(geometry);
     return rooms.some((room) => {
-      const wallState = room.wallState?.(facadeWall) ?? "solid";
+      const wallState = room.walls[facadeWall] ?? "solid";
       if (wallState !== "solid" && wallState !== "virtual") return false;
       const [roomStart, roomEnd] = roomFacadeSpan(room);
       const overlapsAxis =
@@ -11069,7 +11026,6 @@ const FloorPlanFacadeElevation = {
       scale,
       floorHeight,
       roomsCoveredByCloserRoom,
-      definitionForRoom,
       roofBehindRoom,
       roomSection,
       roomFacadeDepth,
@@ -11077,25 +11033,10 @@ const FloorPlanFacadeElevation = {
       addFace,
     } = frame;
     surfaceRooms.forEach(({ room, geometry, compoundPart }) => {
-      if (window.FloorPlanBayWindow?.isBay(definitionForRoom(room.dataset.id)))
-        return;
+      if (room.bay) return;
       if (!roofBehindRoom(room)) return;
-      const start = compoundPart
-        ? side
-          ? geometry.y
-          : geometry.x
-        : side
-          ? room.y0()
-          : room.x0();
-      const end = compoundPart
-        ? side
-          ? geometry.y + geometry.l
-          : geometry.x + geometry.w
-        : side
-          ? room.y1()
-          : room.x1();
-      const z0 = compoundPart ? geometry.z0 : room.z0();
-      const z1 = compoundPart ? geometry.z1 : room.z1();
+      const [start, end] = FloorPlanFacadeGeometry.geometrySpan(geometry, side);
+      const { z0, z1 } = geometry;
       const occluder = document.createElementNS(svgNamespace, "path");
       occluder.setAttribute(
         "d",
@@ -11106,32 +11047,11 @@ const FloorPlanFacadeElevation = {
     });
 
     surfaceRooms.forEach(({ room, geometry, compoundPart }) => {
-      if (window.FloorPlanBayWindow?.isBay(definitionForRoom(room.dataset.id)))
-        return;
-      if (
-        !compoundPart &&
-        roomsCoveredByCloserRoom.has(String(room.dataset.id || ""))
-      )
-        return;
-      const start = compoundPart
-        ? side
-          ? geometry.y
-          : geometry.x
-        : side
-          ? geometry.y0()
-          : geometry.x0();
-      const end = side
-        ? compoundPart
-          ? geometry.y + geometry.l
-          : geometry.y1()
-        : compoundPart
-          ? geometry.x + geometry.w
-          : geometry.x1();
-      const z0 = compoundPart ? geometry.z0 : geometry.z0();
-      const height = Math.max(
-        (compoundPart ? geometry.z1 : geometry.z1()) - z0,
-        0,
-      );
+      if (room.bay) return;
+      if (!compoundPart && roomsCoveredByCloserRoom.has(room.id)) return;
+      const [start, end] = FloorPlanFacadeGeometry.geometrySpan(geometry, side);
+      const { z0, z1 } = geometry;
+      const height = Math.max(z1 - z0, 0);
       const section = roomSection(
         room,
         geometry,
@@ -11150,8 +11070,8 @@ const FloorPlanFacadeElevation = {
       rect.classList.add("facade-room");
       rect.style.stroke = "none";
       rect.dataset.id = compoundPart
-        ? `${room.dataset.id || ""}.${geometry.id || "part"}`
-        : room.dataset.id || "";
+        ? `${room.id}.${geometry.id || "part"}`
+        : room.id;
       svg.append(rect);
       const roomOutline = appendWallOutline(
         section.polygons,
@@ -11165,10 +11085,7 @@ const FloorPlanFacadeElevation = {
         true,
       );
 
-      const roomLabel = compoundPart
-        ? ""
-        : room.querySelector(".room-label")?.textContent?.trim() ||
-          room.dataset.label?.trim();
+      const roomLabel = compoundPart ? "" : room.label.trim();
       if (roomLabel) {
         const label = document.createElementNS(svgNamespace, "text");
         const labelX = (start - min + padding + 0.12) * scale;
@@ -11835,7 +11752,6 @@ const FloorPlanFacadeElevation = {
       rooms,
       side ? "x" : "y",
       facadeEdge,
-      (roomId) => plan.roomDefinitions?.get(roomId),
     );
     const facadeDepth = Number(facade.depth ?? (side ? Infinity : 3));
     const projectedRooms = FloorPlanFacadeGeometry.roomsWithinFacade(rooms, {
@@ -11845,15 +11761,10 @@ const FloorPlanFacadeElevation = {
       depth: facadeDepth,
       explicitDepth: facade.depth !== undefined,
       facadeWall,
-      definitionForRoom: (roomId) => plan.roomDefinitions?.get(roomId),
-      isBay: (definition) =>
-        window.FloorPlanBayWindow?.isBay(definition) ?? false,
     });
     const surfaceRooms = FloorPlanFacadeGeometry.surfaceRooms(
       projectedRooms,
       facadeWall,
-      (roomId) => plan.roomDefinitions?.get(roomId),
-      (walls) => plan.normalizeWalls(walls),
     );
     const roomFacadeDepth = (room) =>
       FloorPlanFacadeGeometry.roomDepthCoordinate(room, side, facadeEdge);
@@ -12138,10 +12049,9 @@ const FloorPlanFacadeElevation = {
       base,
       top,
     ) => {
-      const roomId = String(room.dataset.id || "");
       const wall = compoundPart
-        ? roomWallIndex.part(roomId, facadeWall, geometry.id)
-        : roomWallIndex.room(roomId, facadeWall);
+        ? roomWallIndex.part(room.id, facadeWall, geometry.id)
+        : roomWallIndex.room(room.id, facadeWall);
       const polygons = wall?.solids
         ? FloorPlanWallGeometry.projectWallSolids(wall.solids, side)
         : [
@@ -12230,7 +12140,6 @@ const FloorPlanFacadeElevation = {
       roofReachesFacade,
       roofIsInFrontAtBase,
       roomsCoveredByCloserRoom,
-      definitionForRoom: (roomId) => plan.roomDefinitions.get(roomId),
       roomFacadeDepth,
       appendWallOutline,
       roomSection,
@@ -12241,7 +12150,7 @@ const FloorPlanFacadeElevation = {
 
     const facadeWalls = [facadeWall];
     const facadeRoomIds = new Set(
-      projectedRooms.map((room) => String(room.dataset.id || "")),
+      projectedRooms.map((room) => room.id),
     );
     const outdoorRoomIds = new Set(
       [...(plan.roomDefinitions?.entries() ?? [])]
@@ -12251,8 +12160,8 @@ const FloorPlanFacadeElevation = {
     const outdoorSideEdges = side
       ? [...outdoorRoomIds].flatMap((id) => {
           try {
-            const room = plan.getRoomGeometry(id);
-            return [room.x0(), room.x1()];
+            const { nominalGeometry } = plan.getRoomGeometry(id);
+            return FloorPlanFacadeGeometry.geometrySpan(nominalGeometry, false);
           } catch {
             return [];
           }
@@ -12543,6 +12452,41 @@ const FloorPlanFacades = {
     });
   },
 
+  roomProjection(plan, definition, floor) {
+    const { nominalGeometry, normalizedParts } = plan.getRoomGeometry(
+      definition.id,
+    );
+    const defaultWallHeight = Number(floor?.h ?? 0);
+    const geometry =
+      nominalGeometry.z1 > nominalGeometry.z0
+        ? nominalGeometry
+        : {
+            ...nominalGeometry,
+            z1: nominalGeometry.z0 + defaultWallHeight,
+            h: defaultWallHeight,
+          };
+    const id = String(definition.id || "");
+    const registered = plan.roomDefinitions?.get(id);
+    return {
+      id,
+      label: definition.label || definition.id || "",
+      classes: registered?.classes,
+      bay: window.FloorPlanBayWindow?.isBay(registered) ?? false,
+      geometry,
+      walls: plan.normalizeWalls(definition.walls),
+      parts: registered?.parts?.length
+        ? normalizedParts.map((part, index) => ({
+            geometry: part,
+            walls: plan.normalizeWalls(
+              definition.parts?.find((source) => source.id === part.id)?.walls ??
+                registered.parts[index]?.walls ??
+                registered.walls,
+            ),
+          }))
+        : null,
+    };
+  },
+
   render(plan, facades = []) {
     if (!plan.facadeLayer) return;
     plan.facadeLayer.replaceChildren();
@@ -12587,52 +12531,13 @@ const FloorPlanFacades = {
     const rooms = floorConfigs.flatMap((floorConfig) =>
       (floorConfig?.rooms ?? []).flatMap((definition) => {
         try {
-          const defaultWallHeight = Number(floorConfig?.h ?? 0);
-          const resolved = plan.getRoomGeometry(definition.id);
-          const parts = definition.parts?.length
-            ? resolved.normalizedParts
-            : null;
-          const geometry = resolved.nominalGeometry;
-          const facadeGeometry =
-            geometry.z1 > geometry.z0
-              ? geometry
-              : {
-                  ...geometry,
-                  z1: geometry.z0 + defaultWallHeight,
-                  h: defaultWallHeight,
-                };
-          const walls = plan.normalizeWalls(definition.walls);
-          const room = {
-            dataset: {
-              id: definition.id || "",
-              label: definition.label || definition.id || "",
-            },
-            geometryParts: parts?.map((part) => ({
-              ...part,
-              sourceWalls: definition.parts.find(
-                (source) => source.id === part.id,
-              )?.walls,
-            })) ?? [facadeGeometry],
-            x0: () => facadeGeometry.x,
-            x1: () => facadeGeometry.x + facadeGeometry.w,
-            y0: () => facadeGeometry.y,
-            y1: () => facadeGeometry.y + facadeGeometry.l,
-            z0: () => facadeGeometry.z0,
-            z1: () => facadeGeometry.z1,
-            w: () => facadeGeometry.w,
-            l: () => facadeGeometry.l,
-            wallState: (side) => walls[side],
-            querySelector: () => null,
-          };
-          room.facadeFloorId = floorConfig?.id ?? null;
-          room.facadeFloorZ0 = Number(floorConfig?.z0 ?? 0);
-          return [room];
+          return [this.roomProjection(plan, definition, floorConfig)];
         } catch {
           return [];
         }
       }),
     );
-    const floorHeight = Math.max(...rooms.map((room) => room.z1()), 3);
+    const floorHeight = Math.max(...rooms.map(({ geometry }) => geometry.z1), 3);
 
     const visibleRoofs = (plan.allRoofs ?? []).filter(
       (roof) => !plan.hiddenRoofs?.has(roof.id),

@@ -117,20 +117,6 @@ test("front and rear elevation render their rooms, windows, and doors", () => {
     themeColor: (color) => color,
     floors: [],
   };
-  const rooms = ["front", "rear"].map((direction) => ({
-    dataset: { id: `room-${direction}`, label: direction },
-    geometryParts: [],
-    x0: () => 0,
-    x1: () => 4,
-    y0: () => 0,
-    y1: () => 4,
-    z0: () => 0,
-    z1: () => 3,
-    w: () => 4,
-    l: () => 4,
-    wallState: (side) => (side === direction ? "solid" : "open"),
-    querySelector: () => null,
-  }));
   const openings = ["front", "rear"].flatMap((wall) => [
     {
       id: `window-${wall}`,
@@ -159,7 +145,6 @@ test("front and rear elevation render their rooms, windows, and doors", () => {
       z0: 0,
     },
   ]);
-  plan.roomElements = rooms;
   plan.currentConfig = {
     coordinate_system: "cartesian",
     floors: [{ id: "ground", z0: 0, h: 3, rooms: [] }],
@@ -186,6 +171,13 @@ test("front and rear elevation render their rooms, windows, and doors", () => {
   plan.allPaths = [];
   plan.allSlabs = [];
   plan.hiddenRoofs = new Set();
+  const rooms = ["front", "rear"].map((direction) =>
+    FloorPlanFacades.roomProjection(
+      plan,
+      { id: `room-${direction}`, label: direction, walls: [direction] },
+      { h: 3 },
+    ),
+  );
   // Use the actual renderer's public entry point and its supplied room context.
   for (const direction of ["front", "rear"]) {
     root.replaceChildren();

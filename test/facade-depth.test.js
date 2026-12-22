@@ -347,42 +347,41 @@ for (const edge of ["min", "max"]) {
 }
 
 test("facade surface selection respects room walls and compound-part overrides", () => {
-  const ordinary = {
-    dataset: { id: "ordinary" },
-    wallState: (side) => (side === "front" ? "solid" : "open"),
+  const definitions = [
+    { id: "ordinary", walls: { front: "solid" } },
+    { id: "open-room", walls: { front: "open" } },
+    {
+      id: "compound",
+      walls: { front: "solid" },
+      parts: [
+        { id: "a", walls: { front: "virtual" } },
+        { id: "b", walls: { front: "open" } },
+        { id: "c" },
+      ],
+    },
+  ];
+  const normalizedParts = [
+    { id: "a", z0: 3, z1: 4 },
+    { id: "b", z0: 3, z1: 5 },
+    { id: "c", z0: 3, z1: 6 },
+  ];
+  const nominalGeometry = { x: 0, y: 0, w: 5, l: 6, z0: 3, z1: 3 };
+  const plan = {
+    roomDefinitions: new Map(definitions.map((room) => [room.id, room])),
+    getRoomGeometry: () => ({ nominalGeometry, normalizedParts }),
+    normalizeWalls: (walls) => walls ?? {},
   };
-  const openRoom = {
-    dataset: { id: "open-room" },
-    wallState: () => "open",
-  };
-  const compound = {
-    dataset: { id: "compound" },
-    geometryParts: [
-      { id: "a", sourceWalls: { front: "virtual" } },
-      { id: "b", sourceWalls: { front: "open" } },
-      { id: "c" },
-    ],
-  };
-  const definitions = new Map([
-    ["ordinary", { walls: { front: "solid" } }],
-    ["open-room", { walls: { front: "open" } }],
-    [
-      "compound",
-      {
-        walls: { front: "solid" },
-        parts: [{ id: "a" }, { id: "b" }, { id: "c" }],
-      },
-    ],
-  ]);
-  const surfaces = FloorPlanFacadeGeometry.surfaceRooms(
-    [ordinary, openRoom, compound],
-    "front",
-    (id) => definitions.get(id),
-    (walls) => walls ?? {},
+  const rooms = definitions.map((room) =>
+    FloorPlanFacades.roomProjection(plan, room, { h: 2.8 }),
   );
+  const surfaces = FloorPlanFacadeGeometry.surfaceRooms(rooms, "front");
+  assert.equal(surfaces[0].geometry.z1, 5.8);
+  assert.equal(nominalGeometry.z1, 3);
+  assert.equal(surfaces[1].geometry, normalizedParts[0]);
+  assert.equal(surfaces[2].geometry, normalizedParts[2]);
   assert.deepEqual(
     surfaces.map(({ room, geometry, compoundPart }) => [
-      room.dataset.id,
+      room.id,
       geometry.id ?? null,
       compoundPart,
     ]),
@@ -395,55 +394,24 @@ test("facade surface selection respects room walls and compound-part overrides",
 });
 
 test("facade datum ignores stair flights unless they are the only rooms", () => {
-  const room = (id, x0, x1, y0, y1) => ({
-    dataset: { id },
-    x0: () => x0,
-    x1: () => x1,
-    y0: () => y0,
-    y1: () => y1,
+  const room = (classes, x, y, w, l) => ({
+    classes,
+    geometry: { x, y, w, l },
   });
-  const rooms = [room("stair", -5, -4, 1, 2), room("living", 0, 6, 0, 8)];
-  const definitions = new Map([
-    ["stair", { classes: "stair-flight" }],
-    ["living", { classes: "living-room" }],
-  ]);
-  const definitionForRoom = (id) => definitions.get(id);
+  const rooms = [
+    room("stair-flight", -5, 1, 1, 1),
+    room("living-room", 0, 0, 6, 8),
+  ];
+  assert.equal(FloorPlanFacadeGeometry.facadeDatumEdge(rooms, "x", "min"), 0);
   assert.equal(
-    FloorPlanFacadeGeometry.facadeDatumEdge(
-      rooms,
-      "x",
-      "min",
-      definitionForRoom,
-    ),
-    0,
-  );
-  assert.equal(
-    FloorPlanFacadeGeometry.facadeDatumEdge(
-      [rooms[0]],
-      "x",
-      "min",
-      definitionForRoom,
-    ),
+    FloorPlanFacadeGeometry.facadeDatumEdge([rooms[0]], "x", "min"),
     -5,
   );
-  assert.equal(
-    FloorPlanFacadeGeometry.facadeDatumEdge(
-      rooms,
-      "y",
-      "max",
-      definitionForRoom,
-    ),
-    8,
-  );
+  assert.equal(FloorPlanFacadeGeometry.facadeDatumEdge(rooms, "y", "max"), 8);
 });
 
 test("facade span coordinates combine projected rooms and stairs along the view axis", () => {
-  const room = {
-    x0: () => 1,
-    x1: () => 5,
-    y0: () => 2,
-    y1: () => 8,
-  };
+  const room = { geometry: { x: 1, y: 2, w: 4, l: 6 } };
   const stairs = [{ x: 0, y: 3, w: 1, l: 2 }];
   assert.deepEqual(
     FloorPlanFacadeGeometry.projectionCoordinates([room], stairs, false),
@@ -552,7 +520,7 @@ for (const facadeEdge of ["min", "max"]) {
     const room = {
       span: [1, 5],
       depth: roomDepth,
-      wallState: () => "solid",
+      walls: { front: "solid" },
     };
     const roof = { span: [2, 4], depth: roofDepth };
     const options = {
@@ -568,7 +536,7 @@ for (const facadeEdge of ["min", "max"]) {
     assert.equal(isVisible(roof), true);
     assert.equal(isVisible({ ...roof, span: [5.1, 6] }), false);
     assert.equal(
-      isVisible(roof, [{ ...room, wallState: () => "open" }]),
+      isVisible(roof, [{ ...room, walls: { front: "open" } }]),
       false,
     );
     assert.equal(
@@ -613,12 +581,7 @@ for (const side of [false, true]) {
 for (const side of [false, true]) {
   for (const facadeEdge of ["min", "max"]) {
     test(`facade coordinate mapping uses ${side ? "X" : "Y"} depth at ${facadeEdge}`, () => {
-      const room = {
-        x0: () => 1,
-        x1: () => 4,
-        y0: () => 2,
-        y1: () => 8,
-      };
+      const room = { geometry: { x: 1, y: 2, w: 3, l: 6 } };
       const geometry = {
         baseX0: 10,
         baseX1: 14,
@@ -785,7 +748,7 @@ test("facade vertical frame includes the highest roof and deepest lower element"
     roofDrop: 0.7,
     terrainDrop: 1,
     slabs: [{ thickness: 0.4, z: 0.2 }],
-    rooms: [{ z0: () => -0.5 }],
+    rooms: [{ geometry: { z0: -0.5 } }],
     stairs: [{ z0: -1 }],
     padding: 0.5,
     dimensionGap: 0.35,
@@ -846,12 +809,10 @@ for (const facadeEdge of ["min", "max"]) {
     const near = isMin ? 0 : 10;
     const far = isMin ? 10 : 0;
     const makeRoom = (id, position, wallState) => ({
-      dataset: { id },
-      x0: () => position,
-      x1: () => position + 1,
-      y0: () => position,
-      y1: () => position + 1,
-      wallState: () => wallState,
+      id,
+      geometry: { x: position, y: position, w: 1, l: 1 },
+      walls: { front: wallState },
+      bay: id === "bay",
     });
     const rooms = [
       makeRoom("near", near, "open"),
@@ -860,8 +821,6 @@ for (const facadeEdge of ["min", "max"]) {
       makeRoom("virtual", far, "virtual"),
       makeRoom("bay", far, "open"),
     ];
-    const definitions = new Map(["bay"].map((id) => [id, { bay: true }]));
-    const isBay = (definition) => definition?.bay === true;
     const options = {
       side: false,
       facadeEdge,
@@ -869,12 +828,10 @@ for (const facadeEdge of ["min", "max"]) {
       depth: 1,
       explicitDepth: false,
       facadeWall: "front",
-      definitionForRoom: (id) => definitions.get(id),
-      isBay,
     };
     assert.deepEqual(
       FloorPlanFacadeGeometry.roomsWithinFacade(rooms, options).map(
-        (room) => room.dataset.id,
+        (room) => room.id,
       ),
       ["near", "solid", "virtual", "bay"],
     );
@@ -882,7 +839,7 @@ for (const facadeEdge of ["min", "max"]) {
       FloorPlanFacadeGeometry.roomsWithinFacade(rooms, {
         ...options,
         explicitDepth: true,
-      }).map((room) => room.dataset.id),
+      }).map((room) => room.id),
       ["near", "solid", "virtual"],
     );
   });
@@ -891,11 +848,10 @@ for (const facadeEdge of ["min", "max"]) {
 for (const facadeEdge of ["min", "max"]) {
   test(`closer room coverage respects span, height, and ${facadeEdge} depth`, () => {
     const makeRoom = (id, span, depth, z0 = 0, z1 = 3) => ({
-      dataset: { id },
+      id,
       span,
       depth,
-      z0: () => z0,
-      z1: () => z1,
+      geometry: { z0, z1 },
     });
     const near = facadeEdge === "min" ? 0 : 10;
     const far = facadeEdge === "min" ? 10 : 0;
@@ -931,19 +887,12 @@ for (const facadeEdge of ["min", "max"]) {
       baseY1: 4,
     };
     const side = false;
-    const rooms = [
-      {
-        x0: () => 0,
-        x1: () => 4,
-        y0: () => 0,
-        y1: () => 4,
-      },
-    ];
+    const rooms = [{ geometry: { x: 0, y: 0, w: 4, l: 4 } }];
     const surfaceRooms = [
       {
         compoundPart: false,
         room: rooms[0],
-        geometry: rooms[0],
+        geometry: rooms[0].geometry,
       },
     ];
     assert.equal(
