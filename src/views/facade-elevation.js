@@ -688,62 +688,21 @@ const FloorPlanFacadeElevation = {
       addFace,
     } = frame;
     facadeOpenings.forEach((opening) => {
-      let envelope = opening.components ? opening.void : opening;
-      if (opening.diagonal) {
-        const endX = opening.x + opening.ux * opening.w,
-          endY = opening.y + opening.uy * opening.w;
-        envelope = {
-          ...envelope,
-          x: Math.min(opening.x, endX),
-          y: Math.min(opening.y, endY),
-          w: Math.abs((side ? opening.uy : opening.ux) * opening.w),
-        };
-        if (envelope.w < 1e-8) return;
-      }
-      const projectedComponent = (component) => {
-        const coordinate = side ? component.y : component.x;
-        if (!opening.diagonal) return { start: coordinate, width: component.w };
-        const tangent = side ? opening.uy : opening.ux;
-        const end = coordinate + tangent * component.w;
-        return {
-          start: Math.min(coordinate, end),
-          width: Math.abs(end - coordinate),
-        };
-      };
-      const start = side ? envelope.y : envelope.x;
-      const z0 = Number(envelope.z0 ?? 0);
-      const height = Number(envelope.h ?? envelope.z1 - z0);
-      const featureWidth = Number(envelope.w ?? 0.8);
-      if (![start, z0, height, featureWidth].every(Number.isFinite)) return;
-      const depth = FloorPlanFacadeGeometry.openingDepth(
-        opening,
-        plan.walls?.get(opening.wallId),
+      const projection = FloorPlanFacadeGeometry.projectOpening(opening, {
         side,
-      );
+        walls: plan.walls,
+        independentWalls: plan.independentWalls,
+      });
+      if (!projection) return;
+      const { start, z0, height, width: featureWidth, depth, clipPolygons } =
+        projection;
       const clipId = `facade-${index}-opening-${svg.querySelectorAll("clipPath").length}`;
       const clip = document.createElementNS(svgNamespace, "clipPath");
       clip.id = clipId;
       const clipShape = document.createElementNS(svgNamespace, "path");
-      const openingWall =
-        plan.walls?.get(opening.wallId) ??
-        plan.independentWalls
-          ?.get(opening.wallId)
-          ?.geometryParts?.find(
-            (part) => part.pathSegment === opening.wallSegment,
-          );
-      const openingPolygons = openingWall?.solids
-        ? FloorPlanWallGeometry.projectWallSolids(openingWall.solids, side)
-        : [
-            [
-              [start, z0],
-              [start + featureWidth, z0],
-              [start + featureWidth, z0 + height],
-              [start, z0 + height],
-            ],
-          ];
       clipShape.setAttribute(
         "d",
-        openingPolygons
+        clipPolygons
           .map(
             (polygon) =>
               `${polygon
@@ -781,7 +740,11 @@ const FloorPlanFacadeElevation = {
         rect.style.fill = "none";
         rect.style.stroke = "none";
         for (const component of opening.components ?? []) {
-          const projection = projectedComponent(component);
+          const projection = FloorPlanFacadeGeometry.projectOpeningComponent(
+            opening,
+            component,
+            side,
+          );
           if (
             opening.type === "window" &&
             ["sill", "casing"].includes(component.kind)
@@ -862,7 +825,12 @@ const FloorPlanFacadeElevation = {
           opening.components
             .filter((component) => component.kind === "glass")
             .forEach((component, sashIndex) => {
-              const { start: sashX } = projectedComponent(component);
+              const { start: sashX } =
+                FloorPlanFacadeGeometry.projectOpeningComponent(
+                  opening,
+                  component,
+                  side,
+                );
               const normalizedX = (sashX - start) / featureWidth;
               if (sashIndex > 0) {
                 const divider = document.createElementNS(svgNamespace, "line");

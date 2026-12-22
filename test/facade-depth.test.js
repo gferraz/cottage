@@ -243,6 +243,60 @@ test("bay faces and their windows share a depth in every elevation", () => {
   );
 });
 
+test("diagonal opening projects its span and void height on each facade axis", () => {
+  const opening = {
+    x: 4,
+    y: 2,
+    ux: -0.6,
+    uy: 0.8,
+    w: 5,
+    diagonal: true,
+    components: [],
+    void: { x: 99, y: 99, w: 99, z0: 1, z1: 3 },
+  };
+  assert.deepEqual(
+    FloorPlanFacadeGeometry.projectOpening(opening, { side: false }),
+    {
+      start: 1,
+      z0: 1,
+      height: 2,
+      width: 3,
+      depth: 4,
+      clipPolygons: [[[1, 1], [4, 1], [4, 3], [1, 3]]],
+    },
+  );
+  const side = FloorPlanFacadeGeometry.projectOpening(opening, { side: true });
+  assert.deepEqual([side.start, side.width, side.depth], [2, 4, 2.5]);
+  assert.deepEqual(
+    FloorPlanFacadeGeometry.projectOpeningComponent(
+      opening,
+      { x: 4, w: 5 },
+      false,
+    ),
+    { start: 1, width: 3 },
+  );
+  assert.equal(
+    FloorPlanFacadeGeometry.projectOpening(
+      { ...opening, ux: 0 },
+      { side: false },
+    ),
+    null,
+  );
+});
+
+test("opening clipping uses the matching independent wall segment", () => {
+  const opening = { x: 2, y: 4, w: 1, h: 2, wallId: "wall", wallSegment: 1 };
+  const independentWalls = new Map([
+    ["wall", { geometryParts: [{ pathSegment: 0 }, { pathSegment: 1, solids: [] }] }],
+  ]);
+  const projection = FloorPlanFacadeGeometry.projectOpening(opening, {
+    side: false,
+    independentWalls,
+  });
+  assert.deepEqual(projection.clipPolygons, []);
+  assert.equal(projection.depth, 4);
+});
+
 for (const edge of ["min", "max"]) {
   test(`facade at ${edge} depth paints nearby faces last and preserves openings on their wall`, () => {
     const sign = edge === "min" ? 1 : -1;

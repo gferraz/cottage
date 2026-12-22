@@ -575,6 +575,58 @@ const FloorPlanFacadeGeometry = {
         ? opening.x
         : opening.y;
   },
+
+  projectOpening(opening, { side, walls, independentWalls }) {
+    // Side elevations run along Y, while front and rear elevations run along X.
+    const envelope = opening.components ? opening.void : opening;
+    let start;
+    let width;
+    if (opening.diagonal) {
+      const origin = side ? opening.y : opening.x;
+      const span = (side ? opening.uy : opening.ux) * opening.w;
+      start = Math.min(origin, origin + span);
+      width = Math.abs(span);
+      if (width < 1e-8) return null;
+    } else {
+      start = side ? envelope.y : envelope.x;
+      width = Number(envelope.w ?? 0.8);
+    }
+    const z0 = Number(envelope?.z0 ?? 0);
+    const height = Number(envelope?.h ?? envelope?.z1 - z0);
+    if (![start, z0, height, width].every(Number.isFinite)) return null;
+
+    const wall = walls?.get(opening.wallId);
+    const depth = this.openingDepth(opening, wall, side);
+    const clippingWall =
+      wall ??
+      independentWalls
+        ?.get(opening.wallId)
+        ?.geometryParts?.find(
+          (part) => part.pathSegment === opening.wallSegment,
+        );
+    const clipPolygons = clippingWall?.solids
+      ? FloorPlanWallGeometry.projectWallSolids(clippingWall.solids, side)
+      : [
+          [
+            [start, z0],
+            [start + width, z0],
+            [start + width, z0 + height],
+            [start, z0 + height],
+          ],
+        ];
+    return { start, z0, height, width, depth, clipPolygons };
+  },
+
+  projectOpeningComponent(opening, component, side) {
+    const coordinate = side ? component.y : component.x;
+    if (!opening.diagonal) return { start: coordinate, width: component.w };
+    const tangent = side ? opening.uy : opening.ux;
+    const end = coordinate + tangent * component.w;
+    return {
+      start: Math.min(coordinate, end),
+      width: Math.abs(end - coordinate),
+    };
+  },
 };
 
 window.FloorPlanFacadeGeometry = FloorPlanFacadeGeometry;
