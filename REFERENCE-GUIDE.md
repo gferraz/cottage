@@ -486,7 +486,7 @@ Erros de carregamento incluem arquivo, linha, coluna e caminho de propriedade, c
 - [`src/floor-plan.schema.json`](src/floor-plan.schema.json): contrato estrutural exaustivo para autocompletar e validação.
 - [`README.md`](README.md): regras semânticas completas, migrações e opções avançadas.
 - [`plans/archive/cottage-ferraz-cesar-v1.0.json5`](plans/archive/cottage-ferraz-cesar-v1.0.json5): estudo de dois pavimentos em terreno inclinado, com níveis deslocados, escadas, lajes, paredes independentes e cobertura.
-- [`plans/archive/cottage-left-living.json5`](plans/archive/cottage-left-living.json5): variante com implantação e relevo detalhados, circulação, mobiliário, esquadrias, zonas auxiliares, caminhos e coberturas por volume.
+- [`plans/cottage-ferraz-cesar-v2.0.json5`](plans/cottage-ferraz-cesar-v2.0.json5): variante com implantação e relevo detalhados, circulação, mobiliário, esquadrias, zonas auxiliares, caminhos e coberturas por volume.
 - [`plans/examples/parametros-e-aberturas.json5`](plans/examples/parametros-e-aberturas.json5): parâmetros, defaults, cômodos e aberturas.
 - [`plans/examples/portas-janelas-vaos.json5`](plans/examples/portas-janelas-vaos.json5): coleções de portas, janelas e vãos.
 - [`plans/examples/itens-por-comodo.json5`](plans/examples/itens-por-comodo.json5): itens locais em cômodos.

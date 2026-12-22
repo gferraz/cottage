@@ -58,7 +58,7 @@ node --require ./test/helpers/cartesian-default.js --test test/*.test.js
 
 ### Verificação visual do modelo cartesiano
 
-Uma cópia temporária do distribuível com o modelo cartesiano direto foi aberta no navegador. A planta baixa e a fachada frontal de `cottage-left-living.json5` e a fachada e perspectiva de `kitnets-balneario-camboriu.json5` carregaram sem erros de console. As setas das janelas na fachada frontal das kitnets inicialmente apareciam invertidas; a projeção dos símbolos foi corrigida e conferida novamente. A revisão visual foi concluída para as cinco plantas antes da ativação do padrão cartesiano.
+Uma cópia temporária do distribuível com o modelo cartesiano direto foi aberta no navegador. A planta baixa e a fachada frontal de `cottage-ferraz-cesar-v2.0.json5` e a fachada e perspectiva de `kitnets-balneario-camboriu.json5` carregaram sem erros de console. As setas das janelas na fachada frontal das kitnets inicialmente apareciam invertidas; a projeção dos símbolos foi corrigida e conferida novamente. A revisão visual foi concluída para as cinco plantas antes da ativação do padrão cartesiano.
 
 ### Revisão visual concluída
 
@@ -69,7 +69,7 @@ No navegador, com o modelo cartesiano experimental e a seleção de visibilidade
 | `cottage-ferraz-cesar-2-level-floors.json5` | Vistas e terreno carregados; sem erros de console.                                                       |
 | `cottage-ferraz-cesar-v1.0.json5`           | Vistas e terreno carregados; sem erros de console.                                                       |
 | `cottage-ferraz-cesar-pisos-livres.json5`   | Vistas e terreno carregados; sem erros de console.                                                       |
-| `cottage-left-living.json5`                 | Vistas e terreno carregados; sem erros de console.                                                       |
+| `cottage-ferraz-cesar-v2.0.json5`                 | Vistas e terreno carregados; sem erros de console.                                                       |
 | `kitnets-balneario-camboriu.json5`          | Vistas carregadas; a fachada lateral maior que a área da planta foi reenquadrada e verificada novamente. |
 
 A conferência cobre as vistas apresentadas e as seleções iniciais, não todas as combinações de filtros, dimensões e câmera. A comparação das exportações HTML e DXF está registrada na seção seguinte.
@@ -78,7 +78,7 @@ A conferência cobre as vistas apresentadas e as seleções iniciais, não todas
 
 O teste `test/dxf-coordinate-equivalence.test.js` verifica que os DXFs das cinco plantas e os identificadores das aberturas permanecem estáveis após recarregar o modelo cartesiano. Linhas, arcos e textos são comparados por camada e coordenadas físicas, com tolerância de 0,00001 m, sem depender da ordem ou sentido dos segmentos. Também verifica que uma planta legada convertida no carregamento é exportada em coordenadas cartesianas. A comparação encontrou diferenças na posição de criados-mudos, na distribuição das cadeiras de mesas redondas e no fogão de seis bocas; a adaptação temporária foi corrigida. Segmentos de comprimento quase zero deixaram de ser exportados.
 
-Os HTMLs de `cottage-left-living.json5` foram gerados nos dois modelos e abertos no navegador: ambos contêm cinco pavimentos, quatro fachadas e uma imagem de perspectiva, sem scripts. A planta, fachada e perspectiva do HTML cartesiano foram inspecionadas. Os outros quatro HTMLs cartesianos foram gerados e suas fachadas frontais abertas no navegador; a estrutura de pavimentos, fachadas e perspectiva foi conferida. Não foi feita uma comparação visual exaustiva de cada pavimento exportado.
+Os HTMLs de `cottage-ferraz-cesar-v2.0.json5` foram gerados nos dois modelos e abertos no navegador: ambos contêm cinco pavimentos, quatro fachadas e uma imagem de perspectiva, sem scripts. A planta, fachada e perspectiva do HTML cartesiano foram inspecionadas. Os outros quatro HTMLs cartesianos foram gerados e suas fachadas frontais abertas no navegador; a estrutura de pavimentos, fachadas e perspectiva foi conferida. Não foi feita uma comparação visual exaustiva de cada pavimento exportado.
 
 ### Padrão cartesiano ativado
 
