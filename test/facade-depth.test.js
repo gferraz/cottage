@@ -401,6 +401,68 @@ test("facade span coordinates combine projected rooms and stairs along the view 
   );
 });
 
+test("facade stair rendering creates a filled polygon using the plan color", () => {
+  const originalDocument = globalThis.document;
+  const created = [];
+  const element = (tag) => ({
+    tag,
+    classList: { add() {} },
+    setAttribute(name, value) {
+      this[name] = value;
+    },
+    style: {},
+  });
+  globalThis.document = {
+    createElementNS: (_namespace, tag) => {
+      const node = element(tag);
+      created.push(node);
+      return node;
+    },
+  };
+  try {
+    const faces = [];
+    FloorPlanFacadeElevation.renderStairs(
+      [
+        {
+          id: "front-stairs",
+          classes: "stair-flight",
+          type: "solid-flared",
+          x: -6,
+          y: -0.68,
+          w: 3,
+          l: 0.68,
+          z0: 0,
+          z1: 0.3,
+          h: 0.3,
+          stairAxis: "vertical",
+          steps: { widths: [3, 1.8] },
+        },
+      ],
+      {
+        plan: { themeFillColor: (color) => color },
+        svgNamespace: "svg",
+        side: false,
+        facadeEdge: "min",
+        min: -7,
+        padding: 0.5,
+        scale: 56,
+        floorHeight: 3,
+        addFace: (depth, elements) => {
+          faces.push({ depth, elements });
+          return {};
+        },
+      },
+    );
+    const polygon = created.find((node) => node.tag === "polygon");
+    assert.ok(polygon);
+    assert.equal(polygon.fill, "#c5bba9");
+    assert.equal(faces.length, 2);
+  } finally {
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
+});
+
 for (const facadeEdge of ["min", "max"]) {
   test(`facade depth comparisons preserve the 0.01 m tolerance at ${facadeEdge}`, () => {
     const frontDepth = facadeEdge === "min" ? 2.995 : 3.005;

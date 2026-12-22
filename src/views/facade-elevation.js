@@ -1,6 +1,7 @@
 const FloorPlanFacadeElevation = {
   renderStairs(stairs, frame) {
     const {
+      plan,
       svgNamespace,
       side,
       facadeEdge,

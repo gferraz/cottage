@@ -655,16 +655,7 @@
       visible: true,
       storey: "attic",
       label: "Attic",
-      // O piso fica 3,06 m acima do upper. Somados 1 m livres, a cobertura
-      // precisa subir 4,06 m desde o beiral, equivalentes a 3,29 m horizontais.
-      x0: "main.x0 + 5.29", y0: "main.y0",
       z0: "upper.z0 + 3.06",
-      x1: "main.x1 - 3.29", y1: "main.y1",
-      h: "params.floor_height",
-      items: [
-        { id: "attic-water-tank-1", type: "water-tank-1000l", pos: ["attic-room.x0 + (attic-room.w - 1.52) / 2", "attic-room.y0 + (attic-room.l - 3.32) / 2"] },
-        { id: "attic-water-tank-2", type: "water-tank-1000l", pos: ["attic-room.x0 + (attic-room.w - 1.52) / 2", "attic-room.y0 + (attic-room.l - 3.32) / 2 + 1.8"] }
-      ],
       slab: { visible: true },
       rooms: [
         {
@@ -672,7 +663,11 @@
           label: "Attic",
           from: ["main.x0 + 5.29", "main.y0"],
           to: ["main.x1 - 3.29", "main.y1"],
-          walls: []
+          walls: ["front", "rear", "left", "right"],
+          items: [
+            { type: "water-tank-1000l", pos: ["xc - 0.8", "attic-room.y1 - 2"] },
+            { type: "water-tank-1000l", pos: ["xc - 0.8", "attic-room.y1 - 4"] }
+          ],
         }
       ]
     }
