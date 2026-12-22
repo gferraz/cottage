@@ -29,7 +29,7 @@ As caixas de seleção dos pisos mudam apenas o desenho: marque um ou mais pisos
 
 Use o prompt abaixo como base e preencha os requisitos entre colchetes. O agente define a casa em um arquivo JSON5, carrega esse arquivo no distribuível e revisa a representação. O [guia de referência](https://github.com/gferraz/cottage/blob/main/REFERENCE-GUIDE.md) descreve o fluxo e o modelo JSON em detalhe.
 
-Consulte também o [JSON Schema publicado](https://gferraz.github.io/cottage/floor-plan.schema.json), as plantas completas [Cottage Ferraz-César](https://github.com/gferraz/cottage/blob/main/plans/cottage-ferraz-cesar-v1.0.json5) e [Cottage Ferraz-César — estar à esquerda](https://github.com/gferraz/cottage/blob/main/plans/cottage-left-living.json5), os [exemplos JSON5](https://github.com/gferraz/cottage/tree/main/plans/examples) e a [biblioteca de itens](https://github.com/gferraz/cottage/blob/main/lib/items.json). O arquivo gerado deve ser carregado no [distribuível publicado](https://gferraz.github.io/cottage/).
+Consulte também o [JSON Schema publicado](https://gferraz.github.io/cottage/floor-plan.schema.json), as plantas completas [Cottage Ferraz-César](https://github.com/gferraz/cottage/blob/main/plans/archive/cottage-ferraz-cesar-v1.0.json5) e [Cottage Ferraz-César — estar à esquerda](https://github.com/gferraz/cottage/blob/main/plans/archive/cottage-left-living.json5), os [exemplos JSON5](https://github.com/gferraz/cottage/tree/main/plans/examples) e a [biblioteca de itens](https://github.com/gferraz/cottage/blob/main/lib/items.json). O arquivo gerado deve ser carregado no [distribuível publicado](https://gferraz.github.io/cottage/).
 
 ```text
 Crie uma planta de casa usando o formato JSON5 aceito pelo Floor Plan.

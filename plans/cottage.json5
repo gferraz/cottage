@@ -641,6 +641,7 @@
         {
           id: "attic-room",
           label: "Attic",
+          unused: true,
           color: "light-gray",
           from: ["main.x0 + 5.29", "main.y0"],
           to: ["main.x1 - 3.29", "main.y1"],

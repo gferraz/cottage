@@ -7,7 +7,7 @@ Este guia descreve como escrever arquivos de planta aceitos por [`src/floor-plan
 Toda a geometria e composição da casa são definidas no arquivo JSON ou JSON5 (recomendado). O app não é um editor de desenho: ele carrega a definição, apresenta as vistas e permite exportá-las. Use o seguinte fluxo ao criar uma planta nova:
 
 1. **Organize os requisitos.** Liste os pavimentos, os cômodos, as dimensões desejadas, as conexões entre ambientes, os acessos e os elementos do terreno. Marque as decisões que ainda são estimativas.
-2. **Escolha uma referência próxima.** Comece pelo esqueleto desta seção e consulte os exemplos específicos no fim do guia. Use a planta ativa em `plans/` somente como referência de conteúdo quando ela for pertinente. Não edite uma planta existente para representar uma casa independente.
+2. **Escolha uma referência próxima.** Comece pelo esqueleto desta seção e consulte os exemplos específicos no fim do guia. Use apenas plantas arquivadas em `plans/archive/` como referência de conteúdo. Não edite uma planta existente para representar uma casa independente.
 4. **Componha a geometria em camadas.** Defina primeiro os pavimentos e os cômodos principais. Depois acrescente paredes independentes quando necessárias, aberturas, escadas, itens, telhados e elementos do terreno. Prefira expressões e referências geométricas a repetir medidas que devam permanecer relacionadas.
 5. **Valide a definição.** Use o JSON Schema para conferir a estrutura e carregue o arquivo no app para executar as validações semânticas e geométricas. Resolva erros antes de avaliar os detalhes visuais.
 6. **Inspecione e refine.** Abra `dist/index.html`, escolha **Carregar planta** e selecione o JSON local. Confira a planta baixa, os pavimentos, as elevações e a perspectiva quando disponíveis. Faça correções no JSON e carregue-o novamente. O estado da tela não substitui o arquivo como fonte da planta.
@@ -485,8 +485,8 @@ Erros de carregamento incluem arquivo, linha, coluna e caminho de propriedade, c
 
 - [`src/floor-plan.schema.json`](src/floor-plan.schema.json): contrato estrutural exaustivo para autocompletar e validação.
 - [`README.md`](README.md): regras semânticas completas, migrações e opções avançadas.
-- [`plans/cottage-ferraz-cesar-v1.0.json5`](plans/cottage-ferraz-cesar-v1.0.json5): estudo de dois pavimentos em terreno inclinado, com níveis deslocados, escadas, lajes, paredes independentes e cobertura.
-- [`plans/cottage-left-living.json5`](plans/cottage-left-living.json5): variante com implantação e relevo detalhados, circulação, mobiliário, esquadrias, zonas auxiliares, caminhos e coberturas por volume.
+- [`plans/archive/cottage-ferraz-cesar-v1.0.json5`](plans/archive/cottage-ferraz-cesar-v1.0.json5): estudo de dois pavimentos em terreno inclinado, com níveis deslocados, escadas, lajes, paredes independentes e cobertura.
+- [`plans/archive/cottage-left-living.json5`](plans/archive/cottage-left-living.json5): variante com implantação e relevo detalhados, circulação, mobiliário, esquadrias, zonas auxiliares, caminhos e coberturas por volume.
 - [`plans/examples/parametros-e-aberturas.json5`](plans/examples/parametros-e-aberturas.json5): parâmetros, defaults, cômodos e aberturas.
 - [`plans/examples/portas-janelas-vaos.json5`](plans/examples/portas-janelas-vaos.json5): coleções de portas, janelas e vãos.
 - [`plans/examples/itens-por-comodo.json5`](plans/examples/itens-por-comodo.json5): itens locais em cômodos.
