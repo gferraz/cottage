@@ -440,7 +440,7 @@ Itens são objetos concretos, aparecem em lista própria e podem usar `overlaps`
 
 ## Terreno, guias e apresentação
 
-`terrain` aceita frente/fundo, `boundary_order`, cantos e segmentos topográficos. A frente é inferida do segmento indicado no JSON; a casa permanece ortogonal, enquanto o terreno, o Norte e a rosa dos ventos refletem sua orientação. `building.anchor` e `building.position` posicionam a casa em relação ao terreno. `viewport.size` e `viewport.origin` definem a área visível; é possível arrastar a grade com o mouse.
+`terrain` aceita frente/fundo, `boundary_order`, cantos e segmentos topográficos. A frente é inferida do segmento indicado no JSON; a casa permanece ortogonal, enquanto o terreno, o Norte e a rosa dos ventos refletem sua orientação. `building.anchor` e `building.position` posicionam a casa em relação ao terreno. `viewport.size` define a área visível; sua posição é centralizada automaticamente no terreno ao carregar a planta. `viewport.origin` está obsoleto e é ignorado. É possível arrastar a grade com o mouse.
 
 Paredes independentes com `id` também podem ser usadas em expressões geométricas de cômodos, itens, guias e outras paredes, inclusive antes de sua declaração. Por exemplo: `from: ["knee-right.x0", "knee-wall-rear.y0 - 1"]`. As propriedades `x0`, `x1`, `xc`, `y0`, `y1`, `yc`, `w`, `l` e `area` usam a caixa que envolve o eixo do caminho da parede, sem incluir sua espessura; `z0`, `z1`, `zc` e `h` usam os limites verticais. Referências circulares são rejeitadas. A posição da parede pode definir um cômodo mesmo quando sua altura depende desse cômodo, desde que não haja um ciclo nas propriedades calculadas.
 

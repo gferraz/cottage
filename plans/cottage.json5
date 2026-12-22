@@ -1,11 +1,11 @@
 // X = 0 na extremidade esquerda da planta (incluindo o avanço traseiro); X cresce para a direita.
-// Origem deslocada 14 m; geometria e implantação no terreno preservadas.
+// O viewport é centralizado automaticamente no terreno.
 {
   $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
-  title: "Cottage Ferraz-César — estar à esquerda",
-  summary: "Versão com escada central",
+  title: "Cottage Ferraz-César — III",
+  summary: "Cottage",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
-  viewport: { size: [24, 24], origin: [-25, 1] },
+  viewport: { size: [21, 26] },
   config: {
     floors: { h: "params.floor_height" },
     roofs: { rake: 0.5, eaves: { left: 0.5, right: 0.5 } },

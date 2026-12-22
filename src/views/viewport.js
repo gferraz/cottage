@@ -32,9 +32,7 @@ const FloorPlanViewport = {
     const size = Array.isArray(viewport?.size)
       ? viewport.size.map(Number)
       : [20, 20];
-    const origin = Array.isArray(viewport?.origin)
-      ? viewport.origin.map(Number)
-      : [-4.25, -4.25];
+    const origin = [0, 0];
     if (size.length !== 2 || size.some((value) => !(value > 0))) {
       throw new Error("Viewport size must contain two positive metre values");
     }
@@ -72,6 +70,16 @@ const FloorPlanViewport = {
     if (!plan.viewport || !Number.isFinite(coordinate)) return;
     plan.viewport.origin[0] = coordinate - plan.viewport.size[0] / 2;
     plan.root.style.setProperty("--viewport-origin-x", plan.viewport.origin[0]);
+    this.updateTerrain(plan);
+    this.updateSummary(plan);
+  },
+
+  centerOn(plan, x, y) {
+    if (!plan.viewport || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    plan.viewport.origin[0] = x - plan.viewport.size[0] / 2;
+    plan.viewport.origin[1] = y - plan.viewport.size[1] / 2;
+    plan.root.style.setProperty("--viewport-origin-x", plan.viewport.origin[0]);
+    plan.root.style.setProperty("--viewport-origin-y", plan.viewport.origin[1]);
     this.updateTerrain(plan);
     this.updateSummary(plan);
   },

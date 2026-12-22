@@ -858,6 +858,8 @@
           "maxItems": 2
         },
         "origin": {
+          "deprecated": true,
+          "description": "Obsoleto. O viewport é centralizado automaticamente no terreno ao carregar a planta.",
           "type": "array",
           "items": {
             "anyOf": [
