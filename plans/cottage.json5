@@ -549,12 +549,7 @@
             { type: "stair-railing", pos: ["stair-well.x0", "stair-well.y0"], size: ["stair-well.w", 0.08, 1.1] }
           ]
         },
-        {
-          id: "nw-storage",
-          from: ["knee-front-right.x0", "front-knee.y1"],
-          to:   ["dorm.x1", "nw-room.y0"],
-          walls: ["right"]
-        },
+        { id: "nw-storage", from: ["knee-front-right.x0", "front-knee.y1"], to: ["dorm.x1", "nw-room.y0"], walls: ["right"] },
         {
           id: "nw-room",
           type: "bedroom",
@@ -604,11 +599,7 @@
           unused: true,
           walls: ["front", "rear", "left", "right"]
         },
-        {
-          id: "laundry-chute",
-          rectangle: ["knee-rear-left.x1", "laundry.y0", "laundry.x1", "main.y1"],
-          walls: ["front", "rear", "left"],
-        },
+        { id: "laundry-chute", rectangle: ["knee-rear-left.x1", "laundry.y0", "laundry.x1", "main.y1"], walls: ["front", "rear", "left"] },
         {
           id: "lookout-nook",
           type: "circulation",
@@ -714,16 +705,7 @@
       eaves: { left: 0, right: 0.5 },
       visible: false
     },
-    {
-      id: "garage-roof",
-      label: "Garagem",
-      type: "gable",
-      base: "garage",
-      orientation: "longitudinal",
-      z0: "upper.z0 - 1",
-      pitch: 51,
-      visible: false
-    }
+    { id: "garage-roof", label: "Garagem", type: "gable", base: "garage", orientation: "longitudinal", z0: "upper.z0 - 1", pitch: 51, visible: false }
   ],
   walls: [
     {
@@ -732,9 +714,7 @@
       base: "terrain",
       top: "ground-front.z0",
       // Frente e laterais do térreo frontal, até as mudanças de nível.
-      path: {
-        points: [["main.x0", "living.y1"], ["x0", "front-wing.y0"], ["front-wing.x1", "y0"], ["x0", "office.y1"]]
-      }
+      path: { points: [["main.x0", "living.y1"], ["x0", "front-wing.y0"], ["front-wing.x1", "y0"], ["x0", "office.y1"]] }
     },
     {
       id: "perimeter-plinth-center-left",
