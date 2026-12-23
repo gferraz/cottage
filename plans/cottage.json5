@@ -66,14 +66,6 @@
       edge: [["P1.x", "P1.y"], ["P1.x + (garage.y1 - P1.y) * (P19.x - P1.x) / (P19.y - P1.y)", "garage.y1"]]
     },
     {
-      id: "right-lot-fence",
-      type: "fence",
-      color: "#755d42",
-      height: 1.1,
-      thickness: 0.08,
-      edge: [["P2.x", "P2.y"], ["P2.x + (garage.y1 - P2.y) * (P18.x - P2.x) / (P18.y - P2.y)", "garage.y1"]]
-    },
-    {
       id: "garage-driveway",
       label: "Acesso à garagem",
       type: "driveway",
@@ -81,6 +73,16 @@
       edges: {
         a: [["garage.x0 + 0.2", -3], ["garage.x0 + 0.2", "garage.y0"]],
         b: [["garage.x1 - 0.6", -3], ["garage.x1 - 0.6", 6], ["garage.x1 - 0.2", "garage.y0"]]
+      }
+    },
+    {
+      id: "front-connector-sidewalk",
+      label: "Calçada de ligação frontal",
+      type: "sidewalk",
+      thickness: 0.08,
+      edges: {
+        a: [["garage.x1 - 0.6", "front-stairs.y0 - 1.4"], ["front-stairs.xc - 0.9", "front-stairs.y0 - 1.4"]],
+        b: [["garage.x1 - 0.6", "front-stairs.y0 - 0.2"], ["front-stairs.xc - 0.9", "front-stairs.y0 - 0.2"]]
       }
     },
     {
@@ -94,14 +96,12 @@
       }
     },
     {
-      id: "front-connector-sidewalk",
-      label: "Calçada de ligação frontal",
-      type: "sidewalk",
+      id: "right-lot-fence",
+      type: "fence",
+      color: "#755d42",
+      height: 1.1,
       thickness: 0.08,
-      edges: {
-        a: [["garage.x1 - 0.6", "front-stairs.y0 - 1.4"], ["front-stairs.xc - 0.9", "front-stairs.y0 - 1.4"]],
-        b: [["garage.x1 - 0.6", "front-stairs.y0 - 0.2"], ["front-stairs.xc - 0.9", "front-stairs.y0 - 0.2"]]
-      }
+      edge: [["P2.x", "P2.y"], ["P2.x + (garage.y1 - P2.y) * (P18.x - P2.x) / (P18.y - P2.y)", "garage.y1"]]
     }
   ],
   zones: [
@@ -121,16 +121,6 @@
   ],
   stairs: [
     {
-      id: "foyer-dining-stairs",
-      label: "Desnível Foyer",
-      scope: "ground-center",
-      from: ["foyer.x0", "foyer.y1 + 3 * 0.28 ", "ground-center.z0"],
-      to: ["lower-flight.x0", "foyer.y1", "ground-front.z0"],
-      orientation: "longitudinal",
-      risers: 3,
-      tread: 0.28
-    },
-    {
       id: "front-stairs",
       label: "Varanda",
       // Semipirâmide: dois blocos maciços, com pisos de 34 cm e espelhos de 17,06 cm.
@@ -141,6 +131,16 @@
       steps: { widths: [3, 1.8] },
       colors: { thread: "#928c7e", riser: "#c5bba9" },
       orientation: "longitudinal"
+    },
+    {
+      id: "foyer-dining-stairs",
+      label: "Desnível Foyer",
+      scope: "ground-center",
+      from: ["foyer.x0", "foyer.y1 + 3 * 0.28 ", "ground-center.z0"],
+      to: ["lower-flight.x0", "foyer.y1", "ground-front.z0"],
+      orientation: "longitudinal",
+      risers: 3,
+      tread: 0.28
     },
     {
       id: "main-stairs",
@@ -655,7 +655,17 @@
     }
   ],
   roofs: [
-    { id: "bay-suite-roof", label: "Bay Window", type: "bay-hipped", base: "bay-suite", z0: "upper.z0 - 0.97", pitch: 30, eave: 0.15, thickness: 0.12 },
+    {
+      id: "living-roof",
+      visible: false,
+      label: "Estar",
+      type: "gable",
+      rectangle: ["living.x0", "living.y0", "left-axis.x0", "living.y1 + 1"],
+      orientation: "longitudinal",
+      z0: "upper.z0",
+      pitch: 51,
+      visible: false
+    },
     {
       id: "porch-roof",
       label: "Varanda",
@@ -668,28 +678,6 @@
       pitch: 20,
       eaves: { left: 0.45, right: 0, pitch: 20 },
       rake: [0.25, 0],
-      visible: false
-    },
-    {
-      id: "service-roof",
-      label: "Serviço",
-      type: "shed",
-      rectangle: ["main.x0", "transverse-gable.y1", "kitchen.x1", "kitchen.y1"],
-      orientation: "transverse",
-      slope: "rear",
-      z0: "upper.z0 - 0.6",
-      pitch: 26,
-      eaves: { left: 0, right: 0.5 },
-      visible: false
-    },
-    {
-      id: "garage-roof",
-      label: "Garagem",
-      type: "gable",
-      base: "garage",
-      orientation: "longitudinal",
-      z0: "upper.z0 - 1",
-      pitch: 51,
       visible: false
     },
     {
@@ -713,14 +701,26 @@
       eaves: { left: 0, right: 0 },
       visible: true,
     },
+    { id: "bay-suite-roof", label: "Bay Window", type: "bay-hipped", base: "bay-suite", z0: "upper.z0 - 0.97", pitch: 30, eave: 0.15, thickness: 0.12 },
     {
-      id: "living-roof",
-      visible: false,
-      label: "Estar",
+      id: "service-roof",
+      label: "Serviço",
+      type: "shed",
+      rectangle: ["main.x0", "transverse-gable.y1", "kitchen.x1", "kitchen.y1"],
+      orientation: "transverse",
+      slope: "rear",
+      z0: "upper.z0 - 0.6",
+      pitch: 26,
+      eaves: { left: 0, right: 0.5 },
+      visible: false
+    },
+    {
+      id: "garage-roof",
+      label: "Garagem",
       type: "gable",
-      rectangle: ["living.x0", "living.y0", "left-axis.x0", "living.y1 + 1"],
+      base: "garage",
       orientation: "longitudinal",
-      z0: "upper.z0",
+      z0: "upper.z0 - 1",
       pitch: 51,
       visible: false
     }
