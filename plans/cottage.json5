@@ -44,7 +44,7 @@
     },
     north: { label: "N" },
     unit: "m",
-    rotation: 6.699,
+    rotation: 6.67,
     boundary_order: ["P1", "P2", "P18", "P19"],
     corners: {
       P1: { easting: 674802.650, northing: 7150515.678, z: 0 },
@@ -53,10 +53,10 @@
       P19: { easting: 674787.138, northing: 7150477.614, z: -6 }
     },
     segments: [
-      { from: "P1", to: "P2", distance: 18, azimuth_deg: 302.192641, azimuth_dms: "302° 11' 34\"" },
-      { from: "P2", to: "P18", distance: 43.385, azimuth_deg: 205.494801, azimuth_dms: "205° 29' 41\"" },
+      { from: "P1",  to: "P2",  distance: 18,     azimuth_deg: 302.192641, azimuth_dms: "302° 11' 34\"" },
+      { from: "P2",  to: "P18", distance: 43.385, azimuth_deg: 205.494801, azimuth_dms: "205° 29' 41\"" },
       { from: "P18", to: "P19", distance: 20.261, azimuth_deg: 114.785411, azimuth_dms: "114° 47' 07\"" },
-      { from: "P19", to: "P1", distance: 41.103, azimuth_deg: 22.172083, azimuth_dms: "22° 10' 19\"" }
+      { from: "P19", to: "P1",  distance: 41.103, azimuth_deg: 22.1720830, azimuth_dms: "22° 10' 19\"" }
     ]
   },
   building: { anchor: "terrain.front-start", position: { x: 0.5, y: 3 }, reference: "envelope" },
