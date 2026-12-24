@@ -113,7 +113,7 @@ const FloorPlanBayOpenings = {
       : plan.resolve(opening.w ?? face.length - 2 * margin);
     const position = rear
       ? 0
-      : plan.resolve(opening.dx ?? (face.length - w) / 2);
+      : plan.resolve(opening.offset ?? opening.dx ?? (face.length - w) / 2);
     const vertical = rear ? null : this.windowVertical(plan, geometry, opening);
     const z0 = rear ? geometry.z0 : vertical.z0;
     const bayRoom = plan.roomDefinitions.get(roomId);

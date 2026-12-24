@@ -72,7 +72,7 @@ const FloorPlanModel = {
                 position,
                 `${path}.${key}[${index}]`,
                 `opening-position-${position}`,
-                `${position} para posicionar uma abertura está depreciado. Use wall com dx e dz.`,
+                `${position} para posicionar uma abertura está depreciado. Use wall com offset e dz.`,
               );
             }
           if (

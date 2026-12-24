@@ -2560,6 +2560,9 @@
         "z0": {
           "$ref": "#/definitions/wall-feature/properties/z0"
         },
+        "offset": {
+          "$ref": "#/definitions/wall-feature/properties/offset"
+        },
         "dx": {
           "$ref": "#/definitions/wall-feature/properties/dx"
         },
@@ -3888,6 +3891,9 @@
         "z0": {
           "$ref": "#/definitions/wall-feature/properties/z0"
         },
+        "offset": {
+          "$ref": "#/definitions/wall-feature/properties/offset"
+        },
         "dx": {
           "$ref": "#/definitions/wall-feature/properties/dx"
         },
@@ -4002,6 +4008,9 @@
         },
         "z0": {
           "$ref": "#/definitions/wall-feature/properties/z0"
+        },
+        "offset": {
+          "$ref": "#/definitions/wall-feature/properties/offset"
         },
         "dx": {
           "$ref": "#/definitions/wall-feature/properties/dx"
@@ -4178,7 +4187,14 @@
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
           ],
-          "description": "Deslocamento ao longo da parede, inclusive nas paredes verticais. Tem prioridade sobre dy e position."
+          "description": "Deslocamento ao longo da parede, inclusive nas paredes verticais. Tem prioridade sobre dy e position quando offset é omitido."
+        },
+        "offset": {
+          "anyOf": [
+            { "type": "number" },
+            { "type": "string", "minLength": 1 }
+          ],
+          "description": "Distância em metros ao longo da parede, a partir do extremo x0 em front/rear ou y0 em left/right. Nas faces da bay window, parte do início da face. Tem prioridade sobre dx, dy e position."
         },
         "dy": {
           "anyOf": [

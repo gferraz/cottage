@@ -264,6 +264,7 @@ const FloorPlanOpeningGeometry = {
       );
 
     const relativePosition =
+      opening.offset ??
       opening.dx ??
       (horizontal
         ? (opening.position ?? opening.x)
@@ -461,6 +462,7 @@ const FloorPlanOpeningGeometry = {
     );
     if (!(openingWidth > 0)) return null;
     const rawPosition =
+      opening.offset ??
       opening.dx ??
       (horizontal
         ? (opening.position ?? opening.x)

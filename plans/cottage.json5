@@ -197,14 +197,13 @@
           top: "garage-roof",
           walls: ["front", "rear", "left", "right"],
           doors: [
-            { wall: "front", dx: 0.4, w: 1.6, opens: "outside" },
-            { wall: "front", dx: 2,   w: 1.6, hinge: "x1",   opens: "outside" },
-            { wall: "rear",  dx: 0.4, w: 1.6, opens: "outside" },
-            { wall: "rear",  dx: 2,   w: 1.6, hinge: "x1",   opens: "outside" },
+            { wall: "front", offset: 0.4, w: 1.6, opens: "outside" },
+            { wall: "front", offset: 2,   w: 1.6, hinge: "x1",   opens: "outside" },
+            { wall: "rear",  offset: 0.4, w: 1.6, opens: "outside" },
+            { wall: "rear",  offset: 2,   w: 1.6, hinge: "x1",   opens: "outside" },
             { wall: "right", to: "terrace" }
           ],
-          items: [{ pos: ["x1 - 2.8", 1], size: [1.8, 4], type: "car" }],
-          classes: "service garage"
+          items: [{ pos: ["x1 - 2.8", 1], size: [1.8, 4], type: "car" }]
         },
         {
           id: "mudroom",
@@ -252,9 +251,9 @@
           rectangle: ["main.x0", "living.y1", "closet.x0", "y0 + 4.8"],
           walls: ["left"],
           windows: [
-            { wall: "left", dx: 1.0, w: 0.8 },
-            { wall: "left", dx: 2.0, w: 0.8 },
-            { wall: "left", dx: 3.0, w: 0.8 }
+            { wall: "left", offset: 1.0, w: 0.8 },
+            { wall: "left", offset: 2.0, w: 0.8 },
+            { wall: "left", offset: 3.0, w: 0.8 }
           ],
           items: [{ type: "table", pos: [1, 1], rotation: 90, size: [2.7, 1.1, 0.75] }]
         },
@@ -265,7 +264,7 @@
           rectangle: ["foyer.xc", "office.y1", "foyer.x1 + 1", "y0 + 3.6"],
           top: "main-stairs",
           walls: ["front", "rear", "left", "right"],
-          doors: [{ wall: "right", dy: 2.6, hinge: "y1" }],
+          doors: [{ wall: "right", offset: 2.6, hinge: "y1" }],
           items: [
             { type: "closet-hangers", pos: [0, 0], size: [1, 0.6, 1.8], rotation: 90 },
             { type: "closet-hangers", pos: [0, 1], size: ["closet.l - 1", 0.6, 1.9], rotation: 90 },
@@ -381,15 +380,15 @@
           label: "Cozinha",
           rectangle: ["foyer.x0", "master-bathroom.y1", "main.x1", "y0 + 3"],
           walls: ["rear", "right"],
-          doors: [{ wall: "rear", to: "terrace", dx: 0.2, w: 1 }],
+          doors: [{ wall: "rear", to: "terrace", offset: 0.2, w: 1 }],
           // Conjunto de seis folhas nos fundos e quatro na lateral, com atributos compartilhados.
           windows: [
             {
-              wall: "rear", dx: 2.5, dz: 1.05, w: 2.7, h: 1.2,
+              wall: "rear", offset: 2.5, dz: 1.05, w: 2.7, h: 1.2,
               sashes: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"],
               glazing: { columns: 2, rows: 4 }
             },
-            { wall: "right", dx: 0.6, dz: 1.05 }
+            { wall: "right", offset: 0.6, dz: 1.05 }
           ],
           items: [
             // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
@@ -427,13 +426,13 @@
           rectangle: ["x0", "y0", "left-axis.x0", "front-knee.y0"],
           top: "living-roof",
           walls: ["front", "rear", "left", "right"],
-          doors: [{ wall: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
+          doors: [{ wall: "right", to: "foyer", offset: "foyer.y0 - living.y0 + 0.5", transom: true }],
           windows: [
-            { wall: "left", dx: 0.5 },
-            { wall: "left", dx: 2.7 },
+            { wall: "left", offset: 0.5 },
+            { wall: "left", offset: 2.7 },
             // Duas janelas de 0,70 m lado a lado, centralizadas na parede frontal.
-            { wall: "front", w: 0.7, dx: "living.w / 2 - 0.7", dz: 1.1, direction: "up", sashes: ["sliding"] },
-            { wall: "front", w: 0.7, dx: "living.w / 2", dz: 1.1, direction: "up", sashes: ["sliding"] }
+            { wall: "front", w: 0.7, offset: "living.w / 2 - 0.7", dz: 1.1, direction: "up", sashes: ["sliding"] },
+            { wall: "front", w: 0.7, offset: "living.w / 2", dz: 1.1, direction: "up", sashes: ["sliding"] }
           ],
           items: [
             { label: "Rack de TV", pos: ["x1 - 0.6", 1.1], rotation: 90, size: [1.8, 0.45, 0.6], color: "furniture" },
@@ -476,9 +475,9 @@
           label: "Escritório",
           rectangle: ["foyer.x1", "main.y0", "main.x1", "y0 + 3.8"],
           walls: ["front", "rear", "left", "right"],
-          doors: [{ wall: "left", to: "foyer", dy: 0.5, transom: true }],
+          doors: [{ wall: "left", to: "foyer", offset: 0.5, transom: true }],
           windows: [
-            { wall: "right", dx: 0.5 },
+            { wall: "right", offset: 0.5 },
             // Janela frontal de 1,80 m: folhas externas fixas e centrais de correr.
             { wall: "front", dx: 1.15, w: 1.8, dz: 1.05, sashes: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
           ]
@@ -535,7 +534,7 @@
           label: "Quarto NE",
           rectangle: ["dorm.x0", "front-knee.y0", "left-axis.x0", "y0 + 3.7"],
           walls: ["front", "rear", "left", "right"],
-          doors: [{ wall: "right", to: "circulation", dy: "ne-room.l - 0.95" }],
+          doors: [{ wall: "right", to: "circulation", offset: "ne-room.l - 0.95" }],
           windows: [],
           items: [{ type: "queen-bed", pos: [0.8, 0.1], recamier: true }]
         },

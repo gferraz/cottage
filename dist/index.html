@@ -3941,6 +3941,7 @@ const FloorPlanOpeningGeometry = {
       );
 
     const relativePosition =
+      opening.offset ??
       opening.dx ??
       (horizontal
         ? (opening.position ?? opening.x)
@@ -4138,6 +4139,7 @@ const FloorPlanOpeningGeometry = {
     );
     if (!(openingWidth > 0)) return null;
     const rawPosition =
+      opening.offset ??
       opening.dx ??
       (horizontal
         ? (opening.position ?? opening.x)
@@ -4836,7 +4838,7 @@ const FloorPlanLegacyCoordinateReflection = {
         typeof source === "string" &&
         source.match(/^(.*\.)(left|right|front|rear)$/);
       const wall = match?.[2] ?? source;
-      const positionKey = ["dx", "position", "x"].find(
+      const positionKey = ["offset", "dx", "position", "x"].find(
         (key) => entry[key] !== undefined,
       );
       if (["front", "rear"].includes(wall) && positionKey) {
@@ -5699,7 +5701,7 @@ const FloorPlanModel = {
                 position,
                 `${path}.${key}[${index}]`,
                 `opening-position-${position}`,
-                `${position} para posicionar uma abertura está depreciado. Use wall com dx e dz.`,
+                `${position} para posicionar uma abertura está depreciado. Use wall com offset e dz.`,
               );
             }
           if (
@@ -24007,7 +24009,7 @@ const FloorPlanBayOpenings = {
       : plan.resolve(opening.w ?? face.length - 2 * margin);
     const position = rear
       ? 0
-      : plan.resolve(opening.dx ?? (face.length - w) / 2);
+      : plan.resolve(opening.offset ?? opening.dx ?? (face.length - w) / 2);
     const vertical = rear ? null : this.windowVertical(plan, geometry, opening);
     const z0 = rear ? geometry.z0 : vertical.z0;
     const bayRoom = plan.roomDefinitions.get(roomId);
