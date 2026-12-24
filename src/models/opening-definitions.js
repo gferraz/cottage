@@ -93,9 +93,34 @@ const FloorPlanOpeningDefinitions = {
     };
   },
 
+  localModel(config, type, id) {
+    if (id === undefined) return undefined;
+    const models = config?.models ?? {};
+    if (!Object.hasOwn(models, id)) {
+      if (type === "window") return undefined; // Biblioteca de janelas.
+      throw new Error(`Modelo de porta desconhecido: ${id}`);
+    }
+    const model = models[id];
+    if (model?.type !== type || !["door", "window"].includes(type))
+      throw new Error(`O modelo "${id}" precisa ter type: "${type}".`);
+    return model;
+  },
+
+  withLocalModel(plan, opening) {
+    const model = this.localModel(plan.currentConfig, opening.type, opening.model);
+    if (!model) return opening;
+    const merged = { ...model, ...opening };
+    if (opening.w === undefined && opening.length !== undefined)
+      merged.w = opening.length;
+    if (opening.z0 !== undefined && opening.dz === undefined)
+      delete merged.dz;
+    return window.FloorPlanParser?.copyLocation(opening, merged) ?? merged;
+  },
+
   windowDefaults(plan, opening = {}) {
     const configDefaults = plan.currentConfig?.config?.windows ?? {};
-    const modelId = opening.model ?? configDefaults.model;
+    const local = this.localModel(plan.currentConfig, "window", opening.model);
+    const modelId = (local ? undefined : opening.model) ?? configDefaults.model;
     const model = modelId ? window.FloorPlanWindowLibrary?.[modelId] : {};
     if (modelId && !model)
       throw new Error(`Modelo de janela desconhecido: ${modelId}`);

@@ -238,7 +238,10 @@ const FloorPlanLegacyCoordinateReflection = {
       );
       if (["front", "rear"].includes(wall) && positionKey) {
         const roomId = match ? match[1].slice(0, -1) : owner;
-        const width = entry.w ?? entry.length ?? openingDefaults[category]?.w;
+        const model = result.models?.[entry.model];
+        const modelWidth = model?.type === category ? model.w : undefined;
+        const width =
+          entry.w ?? entry.length ?? modelWidth ?? openingDefaults[category]?.w;
         if (!roomId || width === undefined)
           throw new Error(
             "A transformação da abertura precisa do cômodo e da largura",

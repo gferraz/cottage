@@ -3572,9 +3572,34 @@ const FloorPlanOpeningDefinitions = {
     };
   },
 
+  localModel(config, type, id) {
+    if (id === undefined) return undefined;
+    const models = config?.models ?? {};
+    if (!Object.hasOwn(models, id)) {
+      if (type === "window") return undefined; // Biblioteca de janelas.
+      throw new Error(`Modelo de porta desconhecido: ${id}`);
+    }
+    const model = models[id];
+    if (model?.type !== type || !["door", "window"].includes(type))
+      throw new Error(`O modelo "${id}" precisa ter type: "${type}".`);
+    return model;
+  },
+
+  withLocalModel(plan, opening) {
+    const model = this.localModel(plan.currentConfig, opening.type, opening.model);
+    if (!model) return opening;
+    const merged = { ...model, ...opening };
+    if (opening.w === undefined && opening.length !== undefined)
+      merged.w = opening.length;
+    if (opening.z0 !== undefined && opening.dz === undefined)
+      delete merged.dz;
+    return window.FloorPlanParser?.copyLocation(opening, merged) ?? merged;
+  },
+
   windowDefaults(plan, opening = {}) {
     const configDefaults = plan.currentConfig?.config?.windows ?? {};
-    const modelId = opening.model ?? configDefaults.model;
+    const local = this.localModel(plan.currentConfig, "window", opening.model);
+    const modelId = (local ? undefined : opening.model) ?? configDefaults.model;
     const model = modelId ? window.FloorPlanWindowLibrary?.[modelId] : {};
     if (modelId && !model)
       throw new Error(`Modelo de janela desconhecido: ${modelId}`);
@@ -3789,6 +3814,7 @@ const FloorPlanOpeningGeometry = {
 
     const [, roomId, wall] = match;
     const type = String(opening.type ?? "opening").trim();
+    opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const room = plan.rooms.get(roomId);
     if (room?.type === "bay-window" && wall.startsWith("bay-")) {
       return FloorPlanBayWindow.normalizeOpening(plan, {
@@ -4843,7 +4869,10 @@ const FloorPlanLegacyCoordinateReflection = {
       );
       if (["front", "rear"].includes(wall) && positionKey) {
         const roomId = match ? match[1].slice(0, -1) : owner;
-        const width = entry.w ?? entry.length ?? openingDefaults[category]?.w;
+        const model = result.models?.[entry.model];
+        const modelWidth = model?.type === category ? model.w : undefined;
+        const width =
+          entry.w ?? entry.length ?? modelWidth ?? openingDefaults[category]?.w;
         if (!roomId || width === undefined)
           throw new Error(
             "A transformação da abertura precisa do cômodo e da largura",
@@ -15791,7 +15820,10 @@ const FloorPlanRoofs = {
         const baseDefinition = roof.base ?? roof;
         if (
           !roof.base &&
-          !["from", "to", "rectangle", "pos", "size", "inset", "outset"].some(
+          ![
+            "from", "to", "rectangle", "pos", "size", "inset", "outset",
+            "x0", "y0", "x1", "y1", "xc", "yc",
+          ].some(
             (key) => roof[key] !== undefined,
           )
         ) {
@@ -23954,6 +23986,7 @@ const FloorPlanBayOpenings = {
   },
 
   windowVertical(plan, geometry, opening) {
+    opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const z0 =
       opening.dz !== undefined
@@ -23994,6 +24027,7 @@ const FloorPlanBayOpenings = {
   },
 
   normalizeOpening(plan, opening) {
+    opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const roomId = opening.bayRoomId;
     const room = plan.getRoomGeometry(roomId);
     const geometry = room.normalizedParts[0];
@@ -24794,15 +24828,16 @@ const FloorPlanGeometryDomain = {
       }
       const authoredZ0 = plan.resolve(data.z0 ?? plan.currentFloorHeight);
       const origin = { z0: authoredZ0 };
+      const lower = Object.fromEntries(
+        ["x0", "y0"].filter((key) => data[key] !== undefined)
+          .map((key) => [key, plan.resolve(data[key], origin)]),
+      );
       const bounds = (lowKey, highKey, centerKey, sizeKey) => {
-        const low =
-          data[lowKey] === undefined
-            ? undefined
-            : plan.resolve(data[lowKey], origin);
+        const low = lower[lowKey];
         const high =
           data[highKey] === undefined
             ? undefined
-            : plan.resolve(data[highKey], origin);
+            : plan.resolve(data[highKey], { ...origin, ...lower });
         const center =
           data[centerKey] === undefined
             ? undefined
@@ -24903,6 +24938,10 @@ const FloorPlanGeometryDomain = {
         ...data,
         x: x0,
         y: y0,
+        x0,
+        y0,
+        x1,
+        y1,
         w: x1 - x0,
         l: y1 - y0,
         z0: Math.min(z0, z1),

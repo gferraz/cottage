@@ -16,6 +16,9 @@
     walls: { thickness: 0.12, color: "reboco-marfim" },
     windows: { sashes: ["casement"], glazing: { columns: 4, rows: 4 }, framing: { frame: 0.05, mullion: 0.025, color: "#f3f0e8" } }
   },
+  models: {
+    "garage-leaf": { type: "door", w: 1.6, opens: "outside" }
+  },
   parameters: {
     floor_height: "18 * params.level_riser",
     level_riser: 0.17,
@@ -197,10 +200,10 @@
           top: "garage-roof",
           walls: ["front", "rear", "left", "right"],
           doors: [
-            { wall: "front", offset: 0.4, w: 1.6, opens: "outside" },
-            { wall: "front", offset: 2,   w: 1.6, hinge: "x1",   opens: "outside" },
-            { wall: "rear",  offset: 0.4, w: 1.6, opens: "outside" },
-            { wall: "rear",  offset: 2,   w: 1.6, hinge: "x1",   opens: "outside" },
+            { wall: "front", offset: 0.4, model: "garage-leaf" },
+            { wall: "front", offset: 2, model: "garage-leaf", hinge: "x1" },
+            { wall: "rear",  offset: 0.4, model: "garage-leaf" },
+            { wall: "rear",  offset: 2, model: "garage-leaf", hinge: "x1" },
             { wall: "right", to: "terrace" }
           ],
           items: [{ pos: ["x1 - 2.8", 1], size: [1.8, 4], type: "car" }]

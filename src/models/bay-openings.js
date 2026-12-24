@@ -58,6 +58,7 @@ const FloorPlanBayOpenings = {
   },
 
   windowVertical(plan, geometry, opening) {
+    opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const z0 =
       opening.dz !== undefined
@@ -98,6 +99,7 @@ const FloorPlanBayOpenings = {
   },
 
   normalizeOpening(plan, opening) {
+    opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const roomId = opening.bayRoomId;
     const room = plan.getRoomGeometry(roomId);
     const geometry = room.normalizedParts[0];

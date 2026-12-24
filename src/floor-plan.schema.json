@@ -41,6 +41,16 @@
       "minItems": 2,
       "maxItems": 2
     },
+    "models": {
+      "type": "object",
+      "description": "Modelos locais de portas e janelas. A instância tem prioridade sobre o modelo, que tem prioridade sobre os padrões da planta.",
+      "additionalProperties": {
+        "oneOf": [
+          { "$ref": "#/definitions/door-model" },
+          { "$ref": "#/definitions/window-model" }
+        ]
+      }
+    },
     "parameters": {
       "type": "object",
       "propertyNames": {
@@ -3863,9 +3873,47 @@
       "required": ["under"],
       "additionalProperties": false
     },
+    "door-model": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "door" },
+        "w": { "$ref": "#/definitions/door/properties/w" },
+        "h": { "$ref": "#/definitions/door/properties/h" },
+        "z0": { "$ref": "#/definitions/door/properties/z0" },
+        "dz": { "$ref": "#/definitions/door/properties/dz" },
+        "hinge": { "$ref": "#/definitions/door/properties/hinge" },
+        "opens": { "$ref": "#/definitions/door/properties/opens" },
+        "angle": { "$ref": "#/definitions/door/properties/angle" },
+        "transom": { "$ref": "#/definitions/door/properties/transom" }
+      }
+    },
+    "window-model": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "window" },
+        "w": { "$ref": "#/definitions/window/properties/w" },
+        "h": { "$ref": "#/definitions/window/properties/h" },
+        "z0": { "$ref": "#/definitions/window/properties/z0" },
+        "dz": { "$ref": "#/definitions/window/properties/dz" },
+        "direction": { "$ref": "#/definitions/window/properties/direction" },
+        "sashes": { "$ref": "#/definitions/window/properties/sashes" },
+        "arrangement": { "$ref": "#/definitions/window/properties/arrangement" },
+        "glazing": { "$ref": "#/definitions/window/properties/glazing" },
+        "framing": { "$ref": "#/definitions/window/properties/framing" }
+      }
+    },
     "door": {
       "type": "object",
       "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ID de um modelo local com type: door."
+        },
         "id": {
           "$ref": "#/definitions/wall-feature/properties/id"
         },
@@ -3966,7 +4014,7 @@
         "model": {
           "type": "string",
           "minLength": 1,
-          "description": "ID de um preset de dimensões e aparência em lib/windows.json5."
+          "description": "ID de um modelo local com type: window ou de um modelo da biblioteca lib/windows.json5."
         },
         "direction": {
           "type": "string",

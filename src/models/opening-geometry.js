@@ -112,6 +112,7 @@ const FloorPlanOpeningGeometry = {
 
     const [, roomId, wall] = match;
     const type = String(opening.type ?? "opening").trim();
+    opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const room = plan.rooms.get(roomId);
     if (room?.type === "bay-window" && wall.startsWith("bay-")) {
       return FloorPlanBayWindow.normalizeOpening(plan, {

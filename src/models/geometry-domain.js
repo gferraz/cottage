@@ -506,15 +506,16 @@ const FloorPlanGeometryDomain = {
       }
       const authoredZ0 = plan.resolve(data.z0 ?? plan.currentFloorHeight);
       const origin = { z0: authoredZ0 };
+      const lower = Object.fromEntries(
+        ["x0", "y0"].filter((key) => data[key] !== undefined)
+          .map((key) => [key, plan.resolve(data[key], origin)]),
+      );
       const bounds = (lowKey, highKey, centerKey, sizeKey) => {
-        const low =
-          data[lowKey] === undefined
-            ? undefined
-            : plan.resolve(data[lowKey], origin);
+        const low = lower[lowKey];
         const high =
           data[highKey] === undefined
             ? undefined
-            : plan.resolve(data[highKey], origin);
+            : plan.resolve(data[highKey], { ...origin, ...lower });
         const center =
           data[centerKey] === undefined
             ? undefined
@@ -615,6 +616,10 @@ const FloorPlanGeometryDomain = {
         ...data,
         x: x0,
         y: y0,
+        x0,
+        y0,
+        x1,
+        y1,
         w: x1 - x0,
         l: y1 - y0,
         z0: Math.min(z0, z1),

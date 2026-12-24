@@ -105,7 +105,10 @@ const FloorPlanRoofs = {
         const baseDefinition = roof.base ?? roof;
         if (
           !roof.base &&
-          !["from", "to", "rectangle", "pos", "size", "inset", "outset"].some(
+          ![
+            "from", "to", "rectangle", "pos", "size", "inset", "outset",
+            "x0", "y0", "x1", "y1", "xc", "yc",
+          ].some(
             (key) => roof[key] !== undefined,
           )
         ) {
