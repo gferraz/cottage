@@ -3,7 +3,11 @@
 {
   $schema: "https://gferraz.github.io/cottage/floor-plan.schema.json",
   title: "Cottage Ferraz-César — III",
-  summary: "Cottage",
+  summary: "Clima subtropical úmido, com chuva o ano todo e inverno frio.
+            Médias anuais (30 anos): mínima 13,9°C, máxima 21,5°C, chuva 1.691 mm.
+            Mês mais chuvoso: janeiro (223 mm). Menos chuvoso: abril (85 mm).
+            Meses mais frios: julho e agosto (mínima média de 10 °C).
+            Extremos em 2025: 0,5 °C e 30,2 °C; 180 dias com chuva (≥ 1 mm).",
   coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
   viewport: { size: [21, 26] },
   config: {
@@ -24,9 +28,9 @@
     front: { edge: ["P1", "P2"], position: "frente", label: "RUA" },
     rear: { edge: ["P18", "P19"], position: "rear", label: "JARDIM" },
     grading: {
-      // Coordenadas X locais do terreno: frente, limites da casa e fim da frente.
+      // X local desde P1: frente, limites da casa e extremidade direita da frente (P2).
       grid: {
-        x: [-18, -10, -0.5, 0],
+        x: [0, 8, 17.5, 18],
         rows: [
           { y: 0,    z: [0] },
           { y: "ground-front.y0 + 0.2", z: [0.15] },
