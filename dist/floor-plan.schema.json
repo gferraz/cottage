@@ -5675,6 +5675,9 @@
       "description": "Recorte na laje proprietária, com geometria retangular ou parts para a união de retângulos. A cota vem do piso da laje; não usa from/to.",
       "anyOf": [
         {
+          "required": ["x0", "y0", "x1", "y1"]
+        },
+        {
           "required": ["rectangle"]
         },
         {

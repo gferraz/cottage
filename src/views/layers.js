@@ -201,9 +201,7 @@ const FloorPlanLayerView = {
         );
       verticalOpenings.forEach((opening) => {
         try {
-          const geometryDefinition = opening.copy
-            ? (({ from: _from, to: _to, ...definition }) => definition)(opening)
-            : opening;
+          const geometryDefinition = FloorPlanOpenings.verticalFootprint(opening);
           const geometry = plan.normalizeGeometryAtFloor(
             geometryDefinition,
             activeFloor,

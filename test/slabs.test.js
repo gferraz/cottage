@@ -192,6 +192,48 @@ test("copied slab openings use their source footprint while floor IDs select the
   assert.match(plan.createdClasses, /\bfloor-opening\b/);
 });
 
+test("explicit slab openings resolve without conflicting with floor IDs", () => {
+  const floors = [
+    { id: "ground", z0: 0, rooms: [{ id: "room" }] },
+    {
+      id: "upper",
+      z0: 3,
+      rooms: [{ id: "room" }],
+      slabs: [{
+        id: "upper-slab",
+        openings: [{ id: "well", x0: 1, y0: 1, x1: 2, y1: 2 }],
+      }],
+    },
+  ];
+  const plan = {
+    currentConfig: { floors },
+    references: new Map(),
+    partReferenceStack: [],
+    currentFloorHeight: 0,
+    resolve: FloorPlanGeometry.resolve,
+    resolveExpression: FloorPlanGeometry.resolveExpression,
+    normalizeGeometryAtFloor(definition, floor) {
+      const scoped = FloorPlanGeometry.inContext(this, {
+        floorZ: Number(floor?.z0 ?? 0),
+        floorX: 0,
+        floorY: 0,
+        floorId: floor?.id ?? null,
+      });
+      return FloorPlanGeometryDomain.normalizeGeometry(scoped, definition);
+    },
+    add: () => ({ dataset: {} }),
+    root: { querySelectorAll: () => [] },
+    showAllFloors: true,
+    getRoomGeometry: () => ({ geometryParts: [{ x: 0, y: 0, w: 4, l: 4 }] }),
+  };
+  const slabs = FloorPlanSlabGeometry.collect(plan);
+  const area = slabs[1].parts.reduce((sum, part) => sum + part.w * part.l, 0);
+  assert.equal(area, 15);
+  const vertical = FloorPlanOpenings.verticalForFloor(plan, floors[1])[0];
+  const geometry = FloorPlanOpeningView.addVerticalOpening(plan, vertical, floors[1]);
+  assert.deepEqual([geometry.x, geometry.y, geometry.w, geometry.l], [1, 1, 1, 1]);
+});
+
 test("implicit slabs use the floor label and unlabeled slab keys stay distinct", () => {
   const floor = { id: "ground", label: "Térreo", z0: 0, rooms: [] };
   const plan = { currentConfig: { floors: [floor] } };

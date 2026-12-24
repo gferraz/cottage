@@ -67,12 +67,7 @@ const FloorPlanSlabGeometry = {
             (Number(floor.z0) <= bottom + 1e-8 || Number(floor.z0) > top + 1e-8)
           )
             continue;
-          // Floor IDs describe which slabs a vertical opening crosses. A copied
-          // footprint already owns its complete geometry, so keep those IDs out
-          // of the geometry definition passed to the copy resolver.
-          const geometryDefinition = opening.copy
-            ? (({ from: _from, to: _to, ...definition }) => definition)(opening)
-            : opening;
+          const geometryDefinition = FloorPlanOpenings.verticalFootprint(opening);
           const geometry = plan.normalizeGeometryAtFloor(
             geometryDefinition,
             from,

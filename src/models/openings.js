@@ -207,6 +207,11 @@ const FloorPlanOpenings = {
     return floor.slabs;
   },
 
+  verticalFootprint({ from: _sourceFloor, to: _targetFloor, ...footprint }) {
+    // The floor IDs select the cut and its projection.
+    return footprint;
+  },
+
   verticalForFloor(plan, floor) {
     const floors = plan.currentConfig?.floors ?? [plan.currentConfig];
     const lower = floors
