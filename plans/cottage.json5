@@ -208,7 +208,7 @@
         {
           id: "mudroom",
           label: "Mudroom",
-          rectangle: ["main.x0", "rear-wing.y1 - 2.1", "x0 + 2", "y0 + 2.1"],
+          x0: "main.x0", y0: "rear-wing.y1 - 2.1", x1: "main.x0 + 2", y1: "(rear-wing.y1 - 2.1) + 2.1",
           walls: ["rear"],
           doors: [{ wall: "left", to: "garage" }],
           windows: [{ wall: "rear", dz: 1.4, w: 0.8 }]
@@ -217,7 +217,7 @@
           id: "terrace",
           type: "outdoor",
           label: "Terraço",
-          rectangle: ["garage.x1", "kitchen.y1", "kitchen.x1", "y0 + 4.5"],
+          x0: "garage.x1", y0: "kitchen.y1", x1: "kitchen.x1", y1: "kitchen.y1 + 4.5",
           items: [
             { type: "railing", pos: [0, "y1 - 0.08"], size: ["terrace.w", 0.08, 1.1] },
             { type: "railing", pos: ["x1 - 0.08", 0], size: [0.08, "terrace.l", 1.1] }
@@ -248,7 +248,7 @@
           id: "dining",
           type: "social",
           label: "Jantar",
-          rectangle: ["main.x0", "living.y1", "closet.x0", "y0 + 4.8"],
+          x0: "main.x0", y0: "living.y1", x1: "closet.x0", y1: "living.y1 + 4.8",
           walls: ["left"],
           windows: [
             { wall: "left", offset: 1.0, w: 0.8 },
@@ -261,7 +261,7 @@
           id: "closet",
           type: "storage",
           label: "Closet",
-          rectangle: ["foyer.xc", "office.y1", "foyer.x1 + 1", "y0 + 3.6"],
+          x0: "foyer.xc", y0: "office.y1", x1: "foyer.x1 + 1", y1: "office.y1 + 3.6",
           top: "main-stairs",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", offset: 2.6, hinge: "y1" }],
@@ -275,7 +275,7 @@
           id: "master-bedroom",
           type: "bedroom",
           label: "Suíte",
-          rectangle: ["closet.x1", "office.y1", "main.x1", "y0 + 3.6"],
+          x0: "closet.x1", y0: "office.y1", x1: "main.x1", y1: "office.y1 + 3.6",
           walls: ["front", "left", "right"],
           items: [{ type: "queen-bed", pos: [1.1, 0.1], recamier: true }]
         },
@@ -301,7 +301,7 @@
           id: "vestibule",
           type: "circulation",
           label: "Vest.",
-          rectangle: ["closet.x0 + 0.5", "closet.y1", "master-bathroom.x0", "y0 + 1.2"],
+          x0: "closet.x0 + 0.5", y0: "closet.y1", x1: "master-bathroom.x0", y1: "closet.y1 + 1.2",
           walls: ["front", "rear", "left"],
           doors: [
             { wall: "left", to: "hallway", hinge: "y1" }
@@ -314,7 +314,7 @@
           id: "master-bathroom",
           type: "bathroom",
           label: "Banheiro",
-          rectangle: ["master-bedroom.x0 + 1", "master-bedroom.y1", "main.x1", "y0 + 1.9"],
+          x0: "master-bedroom.x0 + 1", y0: "master-bedroom.y1", x1: "main.x1", y1: "master-bedroom.y1 + 1.9",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", to: "vestibule" }],
           // Janelas laterais com venezianas externas de abrir previstas.
@@ -341,7 +341,7 @@
           id: "powder",
           type: "bathroom",
           label: "Lavabo",
-          rectangle: ["main.x0", "dining.y1", "left-axis.x0", "y0 + 1.2"],
+          x0: "main.x0", y0: "dining.y1", x1: "left-axis.x0", y1: "dining.y1 + 1.2",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "hallway" }],
           windows: [{ wall: "left", w: 0.8 }],
@@ -354,7 +354,7 @@
           id: "laundry",
           type: "service",
           label: "Lavanderia",
-          rectangle: ["main.x0", "powder.y1", "left-axis.x0", "y0 + 1.8"],
+          x0: "main.x0", y0: "powder.y1", x1: "left-axis.x0", y1: "powder.y1 + 1.8",
           walls: ["left", "right"],
           doors: [{ wall: "right", to: "kitchen" }],
           windows: [{ wall: "left", to: "exterior", w: 0.8 }],
@@ -378,7 +378,7 @@
           id: "kitchen",
           type: "social",
           label: "Cozinha",
-          rectangle: ["foyer.x0", "master-bathroom.y1", "main.x1", "y0 + 3"],
+          x0: "foyer.x0", y0: "master-bathroom.y1", x1: "main.x1", y1: "master-bathroom.y1 + 3",
           walls: ["rear", "right"],
           doors: [{ wall: "rear", to: "terrace", offset: 0.2, w: 1 }],
           // Conjunto de seis folhas nos fundos e quatro na lateral, com atributos compartilhados.
@@ -404,7 +404,7 @@
         {
           id: "pantry",
           label: "Dispensa",
-          rectangle: ["main.x0 + 2", "kitchen.y1 - 1.9", "foyer.x0", "kitchen.y1"],
+          x0: "main.x0 + 2", y0: "kitchen.y1 - 1.9", x1: "foyer.x0", y1: "kitchen.y1",
           walls: ["rear", "left", "right"],
           windows: [{ wall: "rear", w: 0.8 }]
         }
@@ -449,7 +449,7 @@
           id: "porch",
           type: "outdoor",
           label: "Varanda",
-          rectangle: ["left-axis.x0", "y0", "front-wing.x1", "y0 + 2.5"],
+          x0: "left-axis.x0", y0: "y0", x1: "front-wing.x1", y1: "y0 + 2.5",
           walls: [],
           items: [
             { id: "porch-front-left-post", type: "post", pos: [0.4, 0] },
@@ -465,7 +465,7 @@
           id: "foyer",
           type: "circulation",
           label: "foyer",
-          rectangle: ["left-axis.x0", "porch.y1", "x0 + 2.4", "y0 + 1.8"],
+          x0: "left-axis.x0", y0: "porch.y1", x1: "left-axis.x0 + 2.4", y1: "porch.y1 + 1.8",
           walls: ["front"],
           doors: [{ wall: "front", to: "porch", opens: "outside", w: 1 }]
         },
@@ -473,7 +473,7 @@
           id: "office",
           type: "work",
           label: "Escritório",
-          rectangle: ["foyer.x1", "main.y0", "main.x1", "y0 + 3.8"],
+          x0: "foyer.x1", y0: "main.y0", x1: "main.x1", y1: "main.y0 + 3.8",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", to: "foyer", offset: 0.5, transom: true }],
           windows: [
@@ -513,7 +513,7 @@
           id: "n-room",
           type: "bedroom",
           label: "Quarto N",
-          rectangle: ["right-axis.x1", "y0", "knee-front-right.x0", "front-knee.y0 + 0.5"],
+          x0: "right-axis.x1", y0: "y0", x1: "knee-front-right.x0", y1: "front-knee.y0 + 0.5",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", dy: 2 }],
           windows: [{ wall: "front", dx: 2.8, dz: 0.8 }, { wall: "front", dx: 1.7, dz: 0.8 }],
@@ -524,7 +524,7 @@
         },
         {
           id: "knee-front-right",
-          rectangle: ["dorm.x1 - params.knee_setback", "dorm.y0", "dorm.x1", "front-knee.y0"],
+          x0: "dorm.x1 - params.knee_setback", y0: "dorm.y0", x1: "dorm.x1", y1: "front-knee.y0",
           walls: ["front", "rear", "left", "right"],
           unused: true
         },
@@ -532,7 +532,7 @@
           id: "ne-room",
           type: "bedroom",
           label: "Quarto NE",
-          rectangle: ["dorm.x0", "front-knee.y0", "left-axis.x0", "y0 + 3.7"],
+          x0: "dorm.x0", y0: "front-knee.y0", x1: "left-axis.x0", y1: "front-knee.y0 + 3.7",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation", offset: "ne-room.l - 0.95" }],
           windows: [],
@@ -617,7 +617,7 @@
         },
         {
           id: "knee-rear-right",
-          rectangle: ["main.x1 - params.knee_setback", "main.y1 - params.knee_setback", "main.x1", "main.y1"],
+          x0: "main.x1 - params.knee_setback", y0: "main.y1 - params.knee_setback", x1: "main.x1", y1: "main.y1",
           walls: ["front", "rear", "left", "right"],
           unused: true
         }
@@ -635,7 +635,7 @@
         {
           id: "attic-room",
           label: "Attic",
-          rectangle: ["main.x0 + 5.29", "main.y0", "main.x1 - 3.29", "main.y1"],
+          x0: "main.x0 + 5.29", y0: "main.y0", x1: "main.x1 - 3.29", y1: "main.y1",
           walls: ["front", "rear", "left", "right"],
           items: [
             { type: "water-tank-1000l", pos: ["xc - 0.8", "y1 - 2"] },
@@ -653,7 +653,7 @@
       id: "living-roof",
       label: "Estar",
       type: "gable",
-      rectangle: ["living.x0", "living.y0", "left-axis.x0", "living.y1 + 1"],
+      x0: "living.x0", y0: "living.y0", x1: "left-axis.x0", y1: "living.y1 + 1",
       orientation: "longitudinal",
       z0: "upper.z0",
       visible: false
@@ -677,7 +677,7 @@
       label: "Principal",
       type: "gable",
       orientation: "longitudinal",
-      rectangle: ["main.x0 + 2", "main.y0", "main.x1", "main.y1"],
+      x0: "main.x0 + 2", y0: "main.y0", x1: "main.x1", y1: "main.y1",
       z0: "upper.z0",
       visible: false
     },
