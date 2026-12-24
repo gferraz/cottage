@@ -24,9 +24,12 @@
     knee_wall_offset: 0.81
   },
   item-types: {
+    // Base quadrada de 0,22 × 0,22 × 0,12 m sob os pilares da varanda.
     post: { plinth: { size: [0.22, 0.22, 0.12] } },
+    // Frente de 0,65 m para a máquina de lavar e a secadora.
     "washing-machine": { size: [0.6, 0.65, 0.85] }
   },
+  // Terreno: relevo, orientação e coordenadas topográficas.
   terrain: {
     front: { edge: ["P1", "P2"], position: "frente", label: "RUA" },
     rear: { edge: ["P18", "P19"], position: "rear", label: "JARDIM" },
@@ -37,11 +40,11 @@
         rows: [
           { y: 0,    z: [0] },
           { y: "ground-front.y0 + 0.2", z: [0.15] },
-          { y: "ground-center.y0", z: [-0.1, -0.1, -0.40] },
-          { y: "garage.y0",        z: ["garage.z0", "garage.z0", -0.8, -0.8] },
-          { y: 23.8, z: [-2, -2, -2, -2] },
-          { y: 29,   z: [-3, -3, -3, -3] },
-          { y: 43.385, z: [-6, -6, -6, -6] }
+          { y: "ground-center.y0",      z: [-0.1, -0.1, -0.40] },
+          { y: "garage.y0",             z: ["garage.z0", "garage.z0", -0.8, -0.8] },
+          { y: 23.8,                    z: [-2, -2, -2, -2] },
+          { y: 29,                      z: [-3, -3, -3, -3] },
+          { y: 43.385,                  z: [-6, -6, -6, -6] }
         ]
       }
     },
@@ -62,7 +65,9 @@
       { from: "P19", to: "P1",  distance: 41.103, azimuth_deg: 22.1720830, azimuth_dms: "22° 10' 19\"" }
     ]
   },
+  // Implantação da edificação no terreno.
   building: { anchor: "terrain.front-start", position: { x: 0.5, y: 3 }, reference: "envelope" },
+  // Caminhos e acessos externos.
   paths: [
     {
       id: "left-lot-fence",
@@ -111,6 +116,7 @@
       edge: [["P2.x", "P2.y"], ["P2.x + (garage.y1 - P2.y) * (P18.x - P2.x) / (P18.y - P2.y)", "garage.y1"]]
     }
   ],
+  // Envelopes de referência para ambientes e esquadrias.
   zones: [
     { id: "envelope", rectangle: [0, 0, "main.x1", 18.2], visible: true },
     { id: "front-wing", pos: [4, 0], size: [11, 2.5], visible: false, color: "red" },
@@ -118,6 +124,7 @@
     { id: "dorm", from: ["main.x0", "main.y0"], to: ["main.x1", "main.y1 + 0.7"], visible: false, color: "#fff2ad" },
     { id: "rear-wing", from: ["main.x0", "main.y1"], to: ["kitchen.x1", "kitchen.y1"], visible: false, color: "red" }
   ],
+  // Guias auxiliares de eixos e joelhos.
   guides: [
     { id: "front-knee",      label: "Joelho frontal",   from: [-2, "dorm.y0 + 2.6"], to: [16, "y0"] },
     { id: "transverse-axis", label: "Eixo transversal", from: [-2, "transverse-gable.yc"], to: [16, "transverse-gable.yc"], color: "blue" },
@@ -126,6 +133,7 @@
     { id: "left-axis",       label: "Eixo esquerdo",    from: ["main.x0 + 3.7",      -2], to: ["x0", 20], color: "blue" },
     { id: "right-axis",      label: "Eixo direito",     from: ["left-axis.x0 + 2.4", -2], to: ["x0", 20], color: "blue" }
   ],
+  // Escadas e desníveis entre pavimentos.
   stairs: [
     {
       id: "front-stairs",
@@ -167,9 +175,11 @@
       orientation: "longitudinal",
       risers: 3,
       tread: 0.3
-    },
+    }
   ],
+  // Pavimentos, ambientes e itens.
   floors: [
+    // 4. Garagem — ground-garage.
     {
       id: "ground-garage",
       storey: "ground",
@@ -191,9 +201,9 @@
             { wall: "front", dx: 2,   w: 1.6, hinge: "end",   opens: "outside" },
             { wall: "rear",  dx: 0.4, w: 1.6, opens: "outside" },
             { wall: "rear",  dx: 2,   w: 1.6, hinge: "end",   opens: "outside" },
-            { wall: "right", to: "terrace"}
+            { wall: "right", to: "terrace" }
           ],
-          items: [{ pos: ["x1 - 2.8", 1], size: [1.8, 4], type: "car" } ],
+          items: [{ pos: ["x1 - 2.8", 1], size: [1.8, 4], type: "car" }],
           classes: "service garage"
         },
         {
@@ -201,7 +211,7 @@
           label: "Mudroom",
           rectangle: ["main.x0", "rear-wing.y1 - 2.1", "x0 + 2", "y0 + 2.1"],
           walls: ["rear"],
-          doors: [{ wall: "left", to: "garage"}],
+          doors: [{ wall: "left", to: "garage" }],
           windows: [{ wall: "rear", dz: 1.4, w: 0.8 }]
         },
         {
@@ -217,6 +227,7 @@
         }
       ]
     },
+    // 2. Meio — ground-center.
     {
       id: "ground-center",
       visible: false,
@@ -257,7 +268,7 @@
           from: ["foyer.xc", "office.y1"],
           to: ["foyer.x1 + 1", "y0 + 3.6"],
           walls: ["front", "rear", "left", "right"],
-          doors: [ { wall: "right", dy: 2.6, hinge: "end" }],
+          doors: [{ wall: "right", dy: 2.6, hinge: "end" }],
           items: [
             { type: "closet-hangers", pos: [0, 0], size: [1, 0.6, 1.8], rotation: 90 },
             { type: "closet-hangers", pos: [0, 1], size: ["closet.l - 1", 0.6, 1.9], rotation: 90 },
@@ -271,7 +282,7 @@
           from: ["closet.x1", "office.y1"],
           to: ["main.x1", "y0 + 3.6"],
           walls: ["front", "left", "right"],
-          items: [{type: "queen-bed", pos: [1.1, 0.1], recamier: true } ]
+          items: [{ type: "queen-bed", pos: [1.1, 0.1], recamier: true }]
         },
         {
           id: "bay-suite",
@@ -284,14 +295,13 @@
           windows: [
             { wall: "bay-front", sashes: ["fixed"] },
             { wall: "bay-left" },
-            { wall: "bay-right" } ]
+            { wall: "bay-right" }]
         },
         {
           id: "hallway",
           type: "circulation",
           from: ["left-axis.x0", "vestibule.y0"],
           to: ["vestibule.x0", "vestibule.y1"]
-          //items: [{ label: "Buffet", pos: ["x1 - 0.5", "closet.y0"], size: [2.8, 0.5, 0.85], rotation: 90 }]
         },
         {
           id: "vestibule",
@@ -300,7 +310,7 @@
           from: ["closet.x0 + 0.5", "closet.y1"],
           to: ["master-bathroom.x0", "y0 + 1.2"],
           doors: [
-            {wall: "left", to: "hallway", hinge: "end" }
+            { wall: "left", to: "hallway", hinge: "end" }
           ],
           openings: [
             { wall: "front", to: "master-bedroom" }
@@ -325,6 +335,7 @@
         }
       ]
     },
+    // 3. Fundos — ground-rear.
     {
       id: "ground-rear",
       visible: false,
@@ -341,7 +352,7 @@
           from: ["main.x0", "dining.y1"],
           to: ["left-axis.x0", "y0 + 1.2"],
           walls: ["front", "rear", "left", "right"],
-          doors: [{wall: "right", to: "hallway" } ],
+          doors: [{ wall: "right", to: "hallway" }],
           windows: [{ wall: "left", w: 0.8 }],
           items: [
             { type: "toilet", pos: [0.1, "y1 - 0.76"], rotation: 180 },
@@ -355,7 +366,7 @@
           from: ["main.x0", "powder.y1"],
           to: ["left-axis.x0", "y0 + 1.8"],
           walls: ["left", "right"],
-          doors: [{ wall: "right", to: "kitchen"}],
+          doors: [{ wall: "right", to: "kitchen" }],
           windows: [{ wall: "left", to: "exterior", w: 0.8 }],
           items: [
             // Equipamentos na parede dos fundos, preservando a circulação pela frente.
@@ -384,18 +395,22 @@
           doors: [{ wall: "rear", to: "terrace", dx: 0.2, w: 1 }],
           // Conjunto de seis folhas nos fundos e quatro na lateral, com atributos compartilhados.
           windows: [
-            { wall: "rear",  dx: 2.5, dz: 1.05, w: 2.7, h: 1.2, sashes: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
+            {
+              wall: "rear", dx: 2.5, dz: 1.05, w: 2.7, h: 1.2,
+              sashes: ["fixed", "sliding", "sliding", "sliding", "sliding", "fixed"],
+              glazing: { columns: 2, rows: 4 }
+            },
             { wall: "right", dx: 0.6, dz: 1.05 }
           ],
           items: [
             // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
             { id: "kitchen-fridge", type: "fridge", pos: [1.2, "y1 - 0.75"], rotation: 180 },
+            // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
             { id: "kitchen-sink-left", type: "sink", label: "Pia dupla — cuba esquerda", pos: [3.55, "y1 - 0.57", 0.9], overlays: ["kitchen-rear-counter"] },
             { id: "kitchen-sink-right", type: "sink", label: "Pia dupla — cuba direita", pos: [4.1, "y1 - 0.57", 0.9], overlays: ["kitchen-rear-counter"] },
             { id: "kitchen-range", type: "range", burners: 6, pos: ["x1 - 0.7", 1.1] },
             { id: "kitchen-rear-counter", label: "Balcão dos fundos", pos: [1.2, "y1 - 0.65"], size: ["kitchen.w - 1.2", 0.65, 0.9], color: "furniture" },
             { id: "kitchen-range-right-counter", pos: ["x1", 0], size: [0.6, 0.65, 0.9], color: "furniture" }
-            // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
           ]
         },
         {
@@ -407,6 +422,7 @@
         }
       ]
     },
+    // 1. Frente — ground-front.
     {
       id: "ground-front",
       visible: false,
@@ -481,6 +497,7 @@
         }
       ]
     },
+    // 2º Piso — upper.
     {
       id: "upper",
       visible: true,
@@ -517,7 +534,7 @@
           windows: [{ wall: "front", dx: 2.8, dz: 0.8 }, { wall: "front", dx: 1.7, dz: 0.8 }],
           items: [
             { type: "twin-bed", pos: ["x1 - 1.9", 0.2], rotation: 90, nightstand: { side: "none" } },
-            { type: "twin-bed", pos: ["x1 - 1.9", 1.7], rotation: 90, nightstand: { side: "left" } },
+            { type: "twin-bed", pos: ["x1 - 1.9", 1.7], rotation: 90, nightstand: { side: "left" } }
           ]
         },
         {
@@ -535,12 +552,8 @@
           to:   ["left-axis.x0", "y0 + 3.7"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: "ne-room.l - 0.95" }],
-          // Janela vertical com peitoril a 0,90 m do piso.
-          windows: [
-            // { wall: "left", sashes: ["casement"], dy: "2 * transverse-gable.yc - se-bathroom.y0 - 0.75 - ne-room.y0", dz: 0.8 },
-            // { wall: "left", sashes: ["casement"], dy: "transverse-gable.yc - ne-room.y0 - 0.3", dz: 0.8 }
-          ],
-          items: [{type: "queen-bed", pos: [0.8, 0.1], recamier: true } ]
+          windows: [],
+          items: [{ type: "queen-bed", pos: [0.8, 0.1], recamier: true }]
         },
         {
           id: "circulation",
@@ -564,9 +577,9 @@
           from: ["right-axis.x0", "n-room.y1"],
           to:   ["main.x1", "ne-room.y1"],
           walls: ["rear", "left", "right"],
-          doors: [{ wall: "rear", to: "circulation"}],
+          doors: [{ wall: "rear", to: "circulation" }],
           windows: [{ wall: "right" }],
-          items: [{type: "queen-bed", pos: [1.7, 0.1] } ]
+          items: [{ type: "queen-bed", pos: [1.7, 0.1] }]
         },
         {
           id: "se-bathroom",
@@ -590,7 +603,7 @@
           from: ["closet.x1", "nw-room.y1"],
           to:   ["main.x1", "knee-rear-right.y0"],
           walls: ["front", "rear", "left", "right"],
-          doors: [{ wall: "left"}],
+          doors: [{ wall: "left" }],
           windows: [{ wall: "right", dy: 0.6, dz: 0.8 }],
           items: [
             { type: "shower", pos: ["x1 - 0.96", "y1 - 0.96"], rotation: 180 },
@@ -616,7 +629,11 @@
           walls: ["rear", "right"],
           windows: [
             // Janela de 1,80 m: folhas externas fixas e centrais de correr.
-            { wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9", w: 1.8, dz: 1.05, sashes: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } }
+            {
+              wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9", w: 1.8, dz: 1.05,
+              sashes: ["fixed", "sliding", "sliding", "fixed"],
+              glazing: { columns: 2, rows: 4 }
+            }
           ]
         },
         {
@@ -628,6 +645,7 @@
         }
       ]
     },
+    // Attic — attic.
     {
       id: "attic",
       visible: true,
@@ -647,11 +665,12 @@
           items: [
             { type: "water-tank-1000l", pos: ["xc - 0.8", "y1 - 2"] },
             { type: "water-tank-1000l", pos: ["xc - 0.8", "y1 - 4"] }
-          ],
+          ]
         }
       ]
     }
   ],
+  // Coberturas.
   roofs: [
     {
       id: "living-roof",
@@ -693,7 +712,7 @@
       rectangle: ["dorm.x0", "front-knee.y0", "dorm.x1", "rear-knee.y0"],
       z0: "upper.z0 + 0.8",
       eaves: { left: 0, right: 0 },
-      visible: true,
+      visible: true
     },
     { id: "bay-suite-roof", label: "Bay Window", type: "bay-hipped", base: "bay-suite", z0: "upper.z0 - 0.97", pitch: 30, eave: 0.15, thickness: 0.12 },
     {
@@ -710,6 +729,7 @@
     },
     { id: "garage-roof", label: "Garagem", type: "gable", base: "garage", orientation: "longitudinal", z0: "upper.z0 - 1", visible: false }
   ],
+  // Plintos do perímetro sobre o terreno.
   walls: [
     {
       id: "perimeter-plinth",
@@ -738,7 +758,7 @@
         ["bay-suite.x1", "bay-suite.y1 - bay-suite.w"],
         ["bay-suite.x0", "bay-suite.y1"],
         ["kitchen.x1", "kitchen.y1"],
-        ["main.x0", "kitchen.y1"],
+        ["main.x0", "kitchen.y1"]
       ] }
     },
     {
