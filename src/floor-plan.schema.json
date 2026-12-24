@@ -1350,7 +1350,10 @@
         "y1": { "$ref": "#/definitions/coordinateValue" },
         "xc": { "$ref": "#/definitions/coordinateValue" },
         "yc": { "$ref": "#/definitions/coordinateValue" },
-        "zc": { "$ref": "#/definitions/coordinateValue" },
+        "zc": {
+          "allOf": [{ "$ref": "#/definitions/coordinateValue" }],
+          "description": "Centro no eixo Z. Com h e sem z0/z1, os limites são calculados a partir de zc ± h/2."
+        },
         "z1": { "$ref": "#/definitions/coordinateValue" },
         "id": {
           "type": "string",
@@ -3908,7 +3911,16 @@
     },
     "door": {
       "type": "object",
+      "not": { "$ref": "#/definitions/conflicting-opening-position" },
       "properties": {
+        "xc": {
+          "allOf": [{ "$ref": "#/definitions/coordinateValue" }],
+          "description": "Coordenada X do centro da abertura em uma parede front ou rear."
+        },
+        "yc": {
+          "allOf": [{ "$ref": "#/definitions/coordinateValue" }],
+          "description": "Coordenada Y do centro da abertura em uma parede left ou right."
+        },
         "model": {
           "type": "string",
           "minLength": 1,
@@ -4010,7 +4022,16 @@
     },
     "window": {
       "type": "object",
+      "not": { "$ref": "#/definitions/conflicting-opening-position" },
       "properties": {
+        "xc": {
+          "allOf": [{ "$ref": "#/definitions/coordinateValue" }],
+          "description": "Coordenada X do centro da abertura em uma parede front ou rear."
+        },
+        "yc": {
+          "allOf": [{ "$ref": "#/definitions/coordinateValue" }],
+          "description": "Coordenada Y do centro da abertura em uma parede left ou right."
+        },
         "model": {
           "type": "string",
           "minLength": 1,
@@ -4174,9 +4195,32 @@
         }
       ]
     },
+    "conflicting-opening-position": {
+      "anyOf": [
+        { "required": ["xc", "yc"] },
+        { "required": ["xc", "offset"] },
+        { "required": ["xc", "dx"] },
+        { "required": ["xc", "dy"] },
+        { "required": ["yc", "offset"] },
+        { "required": ["yc", "dx"] },
+        { "required": ["yc", "dy"] },
+        { "required": ["offset", "dx"] },
+        { "required": ["offset", "dy"] },
+        { "required": ["dx", "dy"] }
+      ]
+    },
     "wall-feature": {
       "type": "object",
+      "not": { "$ref": "#/definitions/conflicting-opening-position" },
       "properties": {
+        "xc": {
+          "allOf": [{ "$ref": "#/definitions/coordinateValue" }],
+          "description": "Coordenada X do centro da abertura em uma parede front ou rear."
+        },
+        "yc": {
+          "allOf": [{ "$ref": "#/definitions/coordinateValue" }],
+          "description": "Coordenada Y do centro da abertura em uma parede left ou right."
+        },
         "id": {
           "type": "string"
         },
@@ -4235,14 +4279,14 @@
               "description": "Número, referência geométrica ou expressão com params.nome."
             }
           ],
-          "description": "Deslocamento ao longo da parede, inclusive nas paredes verticais. Tem prioridade sobre dy e position quando offset é omitido."
+          "description": "Deslocamento ao longo da parede, inclusive nas paredes verticais. Não pode ser combinado com xc, yc, offset ou dy."
         },
         "offset": {
           "anyOf": [
             { "type": "number" },
             { "type": "string", "minLength": 1 }
           ],
-          "description": "Distância em metros ao longo da parede, a partir do extremo x0 em front/rear ou y0 em left/right. Nas faces da bay window, parte do início da face. Tem prioridade sobre dx, dy e position."
+          "description": "Distância em metros ao longo da parede, a partir do extremo x0 em front/rear ou y0 em left/right. Nas faces da bay window, parte do início da face. Não pode ser combinado com xc, yc, dx ou dy."
         },
         "dy": {
           "anyOf": [

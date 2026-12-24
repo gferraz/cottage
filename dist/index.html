@@ -3572,6 +3572,32 @@ const FloorPlanOpeningDefinitions = {
     };
   },
 
+  positionField(opening, centerField) {
+    const fields = ["xc", "yc", "offset", "dx", "dy"].filter((key) =>
+      Object.hasOwn(opening, key),
+    );
+    if (fields.length > 1)
+      throw new Error(`Use apenas um campo de posição: ${fields.join(", ")}.`);
+    const [field] = fields;
+    if ((field === "xc" || field === "yc") && field !== centerField)
+      throw new Error(`${field} não é válido para a parede desta abertura.`);
+    return field;
+  },
+
+  wallOffset(plan, opening, horizontal, wallStart, width) {
+    const centerField = horizontal ? "xc" : "yc";
+    const field = this.positionField(opening, centerField);
+    if (field === centerField)
+      return plan.resolve(opening[field]) - wallStart - width / 2;
+    const offset =
+      opening.offset ??
+      opening.dx ??
+      (horizontal
+        ? (opening.position ?? opening.x)
+        : (opening.dy ?? opening.position ?? opening.y));
+    return offset === undefined ? undefined : plan.resolve(offset);
+  },
+
   localModel(config, type, id) {
     if (id === undefined) return undefined;
     const models = config?.models ?? {};
@@ -3815,6 +3841,12 @@ const FloorPlanOpeningGeometry = {
     const [, roomId, wall] = match;
     const type = String(opening.type ?? "opening").trim();
     opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
+    if (!wall.startsWith("bay-")) {
+      FloorPlanOpeningDefinitions.positionField(
+        opening,
+        ["front", "rear"].includes(wall) ? "xc" : "yc",
+      );
+    }
     const room = plan.rooms.get(roomId);
     if (room?.type === "bay-window" && wall.startsWith("bay-")) {
       return FloorPlanBayWindow.normalizeOpening(plan, {
@@ -3966,15 +3998,12 @@ const FloorPlanOpeningGeometry = {
         `Opening is wider than the shared wall segment ${opening.from}`,
       );
 
-    const relativePosition =
-      opening.offset ??
-      opening.dx ??
-      (horizontal
-        ? (opening.position ?? opening.x)
-        : (opening.dy ?? opening.position ?? opening.y));
+    const relativePosition = FloorPlanOpeningDefinitions.wallOffset(
+      plan, opening, horizontal, wallStart, width,
+    );
     const hasPosition = relativePosition !== undefined;
     const position = hasPosition
-      ? plan.resolve(relativePosition)
+      ? relativePosition
       : sharedIntervals.length
         ? (() => {
             const [start, end] =
@@ -4164,21 +4193,13 @@ const FloorPlanOpeningGeometry = {
         FloorPlanOpeningDefinitions.verticalDefaults(plan).door.w,
     );
     if (!(openingWidth > 0)) return null;
-    const rawPosition =
-      opening.offset ??
-      opening.dx ??
-      (horizontal
-        ? (opening.position ?? opening.x)
-        : (opening.dy ?? opening.position ?? opening.y));
     let position;
-    if (rawPosition !== undefined) {
-      try {
-        position = plan.resolve(rawPosition);
-      } catch {
-        return null;
-      }
-    } else {
-      position = (sourceSegment.end - sourceSegment.start - openingWidth) / 2;
+    try {
+      position = FloorPlanOpeningDefinitions.wallOffset(
+        plan, opening, horizontal, sourceSegment.start, openingWidth,
+      ) ?? (sourceSegment.end - sourceSegment.start - openingWidth) / 2;
+    } catch {
+      return null;
     }
     if (
       !Number.isFinite(position) ||
@@ -4864,6 +4885,8 @@ const FloorPlanLegacyCoordinateReflection = {
         typeof source === "string" &&
         source.match(/^(.*\.)(left|right|front|rear)$/);
       const wall = match?.[2] ?? source;
+      if (["front", "rear"].includes(wall) && entry.xc !== undefined)
+        entry.xc = this.negative(entry.xc);
       const positionKey = ["offset", "dx", "position", "x"].find(
         (key) => entry[key] !== undefined,
       );
@@ -24031,6 +24054,7 @@ const FloorPlanBayOpenings = {
     const roomId = opening.bayRoomId;
     const room = plan.getRoomGeometry(roomId);
     const geometry = room.normalizedParts[0];
+    FloorPlanOpeningDefinitions.positionField(opening);
     const baySide = this.faceName(opening.baySide);
     const face = this.faces(geometry).find((face) => face.side === baySide);
     const floor = plan.roomFloorConfigs.get(roomId);
@@ -24826,7 +24850,7 @@ const FloorPlanGeometryDomain = {
           "Limites x0/y0/x1/y1 não podem ser combinados com outra definição geométrica",
         );
       }
-      const authoredZ0 = plan.resolve(data.z0 ?? plan.currentFloorHeight);
+      let authoredZ0 = plan.resolve(data.z0 ?? plan.currentFloorHeight);
       const origin = { z0: authoredZ0 };
       const lower = Object.fromEntries(
         ["x0", "y0"].filter((key) => data[key] !== undefined)
@@ -24899,16 +24923,26 @@ const FloorPlanGeometryDomain = {
       };
       const [x0, x1] = bounds("x0", "x1", "xc", "w");
       const [y0, y1] = bounds("y0", "y1", "yc", "l");
-      const authoredZ1 =
-        data.z1 === undefined
-          ? data.h === undefined
-            ? authoredZ0
-            : authoredZ0 + plan.resolve(data.h)
-          : plan.resolve(data.z1, { x0, y0, z0: authoredZ0 });
       const zCenter =
         data.zc === undefined
           ? undefined
           : plan.resolve(data.zc, { x0, y0, z0: authoredZ0 });
+      const resolvedHeight =
+        data.h === undefined ? undefined : plan.resolve(data.h);
+      if (zCenter !== undefined && !Number.isFinite(zCenter))
+        throw new Error("zc precisa ser numérico");
+      if (
+        zCenter !== undefined &&
+        data.z0 === undefined &&
+        data.z1 === undefined &&
+        resolvedHeight !== undefined
+      ) {
+        authoredZ0 = zCenter - resolvedHeight / 2;
+      }
+      const authoredZ1 =
+        data.z1 === undefined
+          ? authoredZ0 + (resolvedHeight ?? 0)
+          : plan.resolve(data.z1, { x0, y0, z0: authoredZ0 });
       if (zCenter !== undefined) {
         if (data.z1 === undefined && data.h === undefined)
           throw new Error("zc precisa ser combinado com z0 e z1 ou h");
@@ -24921,8 +24955,6 @@ const FloorPlanGeometryDomain = {
       }
       const z0 = Math.min(authoredZ0, authoredZ1);
       const z1 = Math.max(authoredZ0, authoredZ1);
-      const resolvedHeight =
-        data.h === undefined ? undefined : plan.resolve(data.h);
       const h =
         resolvedHeight === undefined ? z1 - z0 : Math.abs(resolvedHeight);
       if (
@@ -24981,7 +25013,8 @@ const FloorPlanGeometryDomain = {
         ...data,
         size:
           data.size ??
-          (data.copy === undefined && data.x0 === undefined && itemType.size
+          (data.copy === undefined && data.x0 === undefined &&
+            data.xc === undefined && data.yc === undefined && itemType.size
             ? [
                 data.w ?? itemType.size[0],
                 data.l ?? itemType.size[1],

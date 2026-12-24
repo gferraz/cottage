@@ -233,6 +233,8 @@ const FloorPlanLegacyCoordinateReflection = {
         typeof source === "string" &&
         source.match(/^(.*\.)(left|right|front|rear)$/);
       const wall = match?.[2] ?? source;
+      if (["front", "rear"].includes(wall) && entry.xc !== undefined)
+        entry.xc = this.negative(entry.xc);
       const positionKey = ["offset", "dx", "position", "x"].find(
         (key) => entry[key] !== undefined,
       );

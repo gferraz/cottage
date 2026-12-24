@@ -504,7 +504,7 @@ const FloorPlanGeometryDomain = {
           "Limites x0/y0/x1/y1 não podem ser combinados com outra definição geométrica",
         );
       }
-      const authoredZ0 = plan.resolve(data.z0 ?? plan.currentFloorHeight);
+      let authoredZ0 = plan.resolve(data.z0 ?? plan.currentFloorHeight);
       const origin = { z0: authoredZ0 };
       const lower = Object.fromEntries(
         ["x0", "y0"].filter((key) => data[key] !== undefined)
@@ -577,16 +577,26 @@ const FloorPlanGeometryDomain = {
       };
       const [x0, x1] = bounds("x0", "x1", "xc", "w");
       const [y0, y1] = bounds("y0", "y1", "yc", "l");
-      const authoredZ1 =
-        data.z1 === undefined
-          ? data.h === undefined
-            ? authoredZ0
-            : authoredZ0 + plan.resolve(data.h)
-          : plan.resolve(data.z1, { x0, y0, z0: authoredZ0 });
       const zCenter =
         data.zc === undefined
           ? undefined
           : plan.resolve(data.zc, { x0, y0, z0: authoredZ0 });
+      const resolvedHeight =
+        data.h === undefined ? undefined : plan.resolve(data.h);
+      if (zCenter !== undefined && !Number.isFinite(zCenter))
+        throw new Error("zc precisa ser numérico");
+      if (
+        zCenter !== undefined &&
+        data.z0 === undefined &&
+        data.z1 === undefined &&
+        resolvedHeight !== undefined
+      ) {
+        authoredZ0 = zCenter - resolvedHeight / 2;
+      }
+      const authoredZ1 =
+        data.z1 === undefined
+          ? authoredZ0 + (resolvedHeight ?? 0)
+          : plan.resolve(data.z1, { x0, y0, z0: authoredZ0 });
       if (zCenter !== undefined) {
         if (data.z1 === undefined && data.h === undefined)
           throw new Error("zc precisa ser combinado com z0 e z1 ou h");
@@ -599,8 +609,6 @@ const FloorPlanGeometryDomain = {
       }
       const z0 = Math.min(authoredZ0, authoredZ1);
       const z1 = Math.max(authoredZ0, authoredZ1);
-      const resolvedHeight =
-        data.h === undefined ? undefined : plan.resolve(data.h);
       const h =
         resolvedHeight === undefined ? z1 - z0 : Math.abs(resolvedHeight);
       if (
@@ -659,7 +667,8 @@ const FloorPlanGeometryDomain = {
         ...data,
         size:
           data.size ??
-          (data.copy === undefined && data.x0 === undefined && itemType.size
+          (data.copy === undefined && data.x0 === undefined &&
+            data.xc === undefined && data.yc === undefined && itemType.size
             ? [
                 data.w ?? itemType.size[0],
                 data.l ?? itemType.size[1],

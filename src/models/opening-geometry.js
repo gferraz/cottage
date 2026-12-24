@@ -113,6 +113,12 @@ const FloorPlanOpeningGeometry = {
     const [, roomId, wall] = match;
     const type = String(opening.type ?? "opening").trim();
     opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
+    if (!wall.startsWith("bay-")) {
+      FloorPlanOpeningDefinitions.positionField(
+        opening,
+        ["front", "rear"].includes(wall) ? "xc" : "yc",
+      );
+    }
     const room = plan.rooms.get(roomId);
     if (room?.type === "bay-window" && wall.startsWith("bay-")) {
       return FloorPlanBayWindow.normalizeOpening(plan, {
@@ -264,15 +270,12 @@ const FloorPlanOpeningGeometry = {
         `Opening is wider than the shared wall segment ${opening.from}`,
       );
 
-    const relativePosition =
-      opening.offset ??
-      opening.dx ??
-      (horizontal
-        ? (opening.position ?? opening.x)
-        : (opening.dy ?? opening.position ?? opening.y));
+    const relativePosition = FloorPlanOpeningDefinitions.wallOffset(
+      plan, opening, horizontal, wallStart, width,
+    );
     const hasPosition = relativePosition !== undefined;
     const position = hasPosition
-      ? plan.resolve(relativePosition)
+      ? relativePosition
       : sharedIntervals.length
         ? (() => {
             const [start, end] =
@@ -462,21 +465,13 @@ const FloorPlanOpeningGeometry = {
         FloorPlanOpeningDefinitions.verticalDefaults(plan).door.w,
     );
     if (!(openingWidth > 0)) return null;
-    const rawPosition =
-      opening.offset ??
-      opening.dx ??
-      (horizontal
-        ? (opening.position ?? opening.x)
-        : (opening.dy ?? opening.position ?? opening.y));
     let position;
-    if (rawPosition !== undefined) {
-      try {
-        position = plan.resolve(rawPosition);
-      } catch {
-        return null;
-      }
-    } else {
-      position = (sourceSegment.end - sourceSegment.start - openingWidth) / 2;
+    try {
+      position = FloorPlanOpeningDefinitions.wallOffset(
+        plan, opening, horizontal, sourceSegment.start, openingWidth,
+      ) ?? (sourceSegment.end - sourceSegment.start - openingWidth) / 2;
+    } catch {
+      return null;
     }
     if (
       !Number.isFinite(position) ||

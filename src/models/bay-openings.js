@@ -103,6 +103,7 @@ const FloorPlanBayOpenings = {
     const roomId = opening.bayRoomId;
     const room = plan.getRoomGeometry(roomId);
     const geometry = room.normalizedParts[0];
+    FloorPlanOpeningDefinitions.positionField(opening);
     const baySide = this.faceName(opening.baySide);
     const face = this.faces(geometry).find((face) => face.side === baySide);
     const floor = plan.roomFloorConfigs.get(roomId);

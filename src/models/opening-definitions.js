@@ -93,6 +93,32 @@ const FloorPlanOpeningDefinitions = {
     };
   },
 
+  positionField(opening, centerField) {
+    const fields = ["xc", "yc", "offset", "dx", "dy"].filter((key) =>
+      Object.hasOwn(opening, key),
+    );
+    if (fields.length > 1)
+      throw new Error(`Use apenas um campo de posição: ${fields.join(", ")}.`);
+    const [field] = fields;
+    if ((field === "xc" || field === "yc") && field !== centerField)
+      throw new Error(`${field} não é válido para a parede desta abertura.`);
+    return field;
+  },
+
+  wallOffset(plan, opening, horizontal, wallStart, width) {
+    const centerField = horizontal ? "xc" : "yc";
+    const field = this.positionField(opening, centerField);
+    if (field === centerField)
+      return plan.resolve(opening[field]) - wallStart - width / 2;
+    const offset =
+      opening.offset ??
+      opening.dx ??
+      (horizontal
+        ? (opening.position ?? opening.x)
+        : (opening.dy ?? opening.position ?? opening.y));
+    return offset === undefined ? undefined : plan.resolve(offset);
+  },
+
   localModel(config, type, id) {
     if (id === undefined) return undefined;
     const models = config?.models ?? {};

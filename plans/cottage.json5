@@ -612,7 +612,7 @@
           windows: [
             // Janela de 1,80 m: folhas externas fixas e centrais de correr.
             {
-              wall: "rear", dx: "main-roof.xc - lookout-nook.x0 - 0.9", w: 1.8, dz: 1.05,
+              wall: "rear", xc: "main-roof.xc", w: 1.8, dz: 1.05,
               sashes: ["fixed", "sliding", "sliding", "fixed"],
               glazing: { columns: 2, rows: 4 }
             }

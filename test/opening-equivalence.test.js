@@ -396,12 +396,21 @@ test("independent windows preserve identity and geometry when moved out of rooms
       2,
     ],
   );
+  assert.throws(
+    () => independent.plan.normalizeOpening({
+      ...window,
+      from: "sala.left",
+      type: "window",
+      dx: 1,
+      dy: 0,
+    }),
+    /Use apenas um campo de posição/,
+  );
   const vertical = independent.plan.normalizeOpening({
     ...window,
     from: "sala.left",
     type: "window",
     dx: 1,
-    dy: 0,
     dz: 0,
   });
   assert.deepEqual(
