@@ -750,6 +750,18 @@ const FloorPlanModel = {
       const items = [...(floor.items ?? [])];
       const rooms = floor.rooms?.map((room) => {
         if (!room.items) return room;
+        const roomReference = (value) => {
+          if (typeof value === "string") {
+            return value.replace(
+              /(^|[^\w.-])room(?=\.(?:[xyz](?:[01c])?|w|l|h|area)(?![\w.]))/g,
+              (_, prefix) => `${prefix}${room.id}`,
+            );
+          }
+          if (Array.isArray(value)) return value.map(roomReference);
+          if (value && typeof value === "object" && "from" in value)
+            return { ...value, from: roomReference(value.from), delta: roomReference(value.delta) };
+          return value;
+        };
         const absolute = (value, axis, endpoint = false) => {
           // Explicit geometric references and endpoint aliases remain absolute.
           // Numbers, parameters and arithmetic constants are local offsets.
@@ -775,7 +787,15 @@ const FloorPlanModel = {
           values.map((value, index) =>
             absolute(value, ["x0", "y0", "z0"][index], endpoint),
           );
-        room.items.forEach((item) => {
+        room.items.forEach((source) => {
+          const item = { ...source };
+          for (const key of [
+            "pos", "rectangle", "from", "to", "size", "x", "y", "z0", "z1", "zc",
+            "x0", "x1", "xc", "y0", "y1", "yc", "w", "l", "h", "rotation",
+            "inset", "outset",
+          ]) {
+            if (item[key] !== undefined) item[key] = roomReference(item[key]);
+          }
           const result = { ...item };
           if (item.pos) result.pos = point(item.pos);
           if (item.rectangle)
@@ -814,7 +834,7 @@ const FloorPlanModel = {
               result.from[2] ??= `${room.id}.z0`;
             else result.z0 ??= `${room.id}.z0`;
           }
-          items.push(locate(item, result));
+          items.push(locate(source, result));
         });
         const { items: localItems, ...result } = room;
         return locate(room, result);

@@ -425,7 +425,7 @@
           id: "living",
           type: "social",
           label: "Estar",
-          rectangle: ["x0", "y0", "left-axis.x0", "front-knee.y0"],
+          rectangle: ["floor.x0", "y0", "left-axis.x0", "front-knee.y0"],
           top: "living-roof",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "foyer", offset: "foyer.y0 - living.y0 + 0.5", transom: true }],
@@ -451,7 +451,7 @@
           id: "porch",
           type: "outdoor",
           label: "Varanda",
-          x0: "left-axis.x0", y0: "y0", x1: "front-wing.x1", y1: "y0 + 2.5",
+          x0: "left-axis.x0", y0: "floor.y0", x1: "front-wing.x1", y1: "y0 + 2.5",
           walls: [],
           items: [
             { id: "porch-front-left-post", type: "post", pos: [0.4, 0] },
@@ -640,8 +640,8 @@
           x0: "main.x0 + 5.29", y0: "main.y0", x1: "main.x1 - 3.29", y1: "main.y1",
           walls: ["front", "rear", "left", "right"],
           items: [
-            { type: "water-tank-1000l", xc: "attic-room.xc", y0: "attic-room.y1 - 2" },
-            { type: "water-tank-1000l", xc: "attic-room.xc", y0: "attic-room.y1 - 4" }
+            { type: "water-tank-1000l", xc: "room.xc", y0: "attic-room.y1 - 2", z0: "floor.z0" },
+            { type: "water-tank-1000l", xc: "attic-room.xc", y0: "room.y1 - 4" }
           ],
           unused: true,
           color: "light-gray"

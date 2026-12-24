@@ -248,6 +248,13 @@ const FloorPlanGeometry = {
     }
 
     const reference = String(value).trim();
+    if (["floor.x0", "floor.y0", "floor.z0"].includes(reference)) {
+      const context = FloorPlanGeometry.context(this);
+      if (context.floorId != null) {
+        const origin = { x0: context.floorX, y0: context.floorY, z0: context.floorZ };
+        return origin[reference.slice("floor.".length)] ?? 0;
+      }
+    }
     if (["x0", "y0", "z0"].includes(reference)) {
       if (localOrigin?.[reference] !== undefined) return localOrigin[reference];
       if (reference === "x0") return this.currentFloorX ?? 0;

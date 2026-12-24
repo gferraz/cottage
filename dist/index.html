@@ -4811,7 +4811,7 @@ const FloorPlanLegacyCoordinateReflection = {
     )
       return value;
     const node = this.map(this.expression(value), (name) => {
-      if (name === "x0") return this.negate(name);
+      if (name === "x0" || name === "floor.x0") return this.negate(name);
       const match = name.match(/^(?!params\.)(.+)\.(x0|x1|xc|x)$/);
       if (!match) return name;
       const axis = { x0: "x1", x1: "x0", x: "x1", xc: "xc" }[match[2]];
@@ -6431,6 +6431,18 @@ const FloorPlanModel = {
       const items = [...(floor.items ?? [])];
       const rooms = floor.rooms?.map((room) => {
         if (!room.items) return room;
+        const roomReference = (value) => {
+          if (typeof value === "string") {
+            return value.replace(
+              /(^|[^\w.-])room(?=\.(?:[xyz](?:[01c])?|w|l|h|area)(?![\w.]))/g,
+              (_, prefix) => `${prefix}${room.id}`,
+            );
+          }
+          if (Array.isArray(value)) return value.map(roomReference);
+          if (value && typeof value === "object" && "from" in value)
+            return { ...value, from: roomReference(value.from), delta: roomReference(value.delta) };
+          return value;
+        };
         const absolute = (value, axis, endpoint = false) => {
           // Explicit geometric references and endpoint aliases remain absolute.
           // Numbers, parameters and arithmetic constants are local offsets.
@@ -6456,7 +6468,15 @@ const FloorPlanModel = {
           values.map((value, index) =>
             absolute(value, ["x0", "y0", "z0"][index], endpoint),
           );
-        room.items.forEach((item) => {
+        room.items.forEach((source) => {
+          const item = { ...source };
+          for (const key of [
+            "pos", "rectangle", "from", "to", "size", "x", "y", "z0", "z1", "zc",
+            "x0", "x1", "xc", "y0", "y1", "yc", "w", "l", "h", "rotation",
+            "inset", "outset",
+          ]) {
+            if (item[key] !== undefined) item[key] = roomReference(item[key]);
+          }
           const result = { ...item };
           if (item.pos) result.pos = point(item.pos);
           if (item.rectangle)
@@ -6495,7 +6515,7 @@ const FloorPlanModel = {
               result.from[2] ??= `${room.id}.z0`;
             else result.z0 ??= `${room.id}.z0`;
           }
-          items.push(locate(item, result));
+          items.push(locate(source, result));
         });
         const { items: localItems, ...result } = room;
         return locate(room, result);
@@ -7830,6 +7850,13 @@ const FloorPlanGeometry = {
     }
 
     const reference = String(value).trim();
+    if (["floor.x0", "floor.y0", "floor.z0"].includes(reference)) {
+      const context = FloorPlanGeometry.context(this);
+      if (context.floorId != null) {
+        const origin = { x0: context.floorX, y0: context.floorY, z0: context.floorZ };
+        return origin[reference.slice("floor.".length)] ?? 0;
+      }
+    }
     if (["x0", "y0", "z0"].includes(reference)) {
       if (localOrigin?.[reference] !== undefined) return localOrigin[reference];
       if (reference === "x0") return this.currentFloorX ?? 0;

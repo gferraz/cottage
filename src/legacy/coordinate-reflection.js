@@ -159,7 +159,7 @@ const FloorPlanLegacyCoordinateReflection = {
     )
       return value;
     const node = this.map(this.expression(value), (name) => {
-      if (name === "x0") return this.negate(name);
+      if (name === "x0" || name === "floor.x0") return this.negate(name);
       const match = name.match(/^(?!params\.)(.+)\.(x0|x1|xc|x)$/);
       if (!match) return name;
       const axis = { x0: "x1", x1: "x0", x: "x1", xc: "xc" }[match[2]];

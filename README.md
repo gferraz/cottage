@@ -139,6 +139,9 @@ Ao carregar um arquivo, os erros indicam nome, linha, coluna e caminho, por exem
 
 `floors[].x0`, `floors[].y0` e `floors[].z0` definem as origens disponíveis nas expressões dos elementos filhos do piso, como cômodos, escadas, itens, aberturas e telhados. Por exemplo, `pos: ["x0", "y0"]` começa o cômodo nas origens X e Y do piso. `x0` e `y0` são opcionais e valem `0` quando omitidos. Essas origens servem apenas como referências para fórmulas: não deslocam geometrias declaradas com coordenadas numéricas. Uma origem local de geometria, como `from` ou o início de um cômodo em itens, portas e janelas, continua prevalecendo no seu próprio contexto.
 
+Em expressões avaliadas no contexto de um pavimento, `floor.x0`, `floor.y0` e `floor.z0` indicam diretamente a origem do pavimento atual. Por exemplo, `y0: "floor.y0 + 0.4"` posiciona o limite 40 cm a partir dessa origem, mesmo dentro de um item de cômodo. Os aliases continuam apontando para o pavimento quando um segundo ponto de `rectangle` ou `from/to` tem uma origem local própria. Para referenciar outro pavimento, use seu ID, como `upper.z0`. As próprias origens do pavimento são definidas antes de resolver seus elementos.
+
+
 Cada piso informa `z0` e a altura `h`, ou a cota superior absoluta `z1`. Com `h`, calcula-se `z1 = z0 + h`; com `z1`, calcula-se `h = z1 - z0`. Declare apenas um dos dois no mesmo piso. A geometria do telhado ainda pode limitar localmente o topo das paredes.
 
 Para reunir níveis com desníveis no mesmo pavimento visual, use `storey`, por exemplo `storey: "ground"` nos dois térreos e `storey: "upper"` nos dois níveis dos dormitórios. Na página, os grupos seguem sua menor cota Z, e seus níveis são apresentados da frente para os fundos (menor Y), com desempate pelo menor X. A posição considera os limites dos cômodos. Sem `storey`, cada nível segue sua própria cota Z. A ordem do arquivo e os cálculos geométricos não mudam.
@@ -172,6 +175,9 @@ rooms: [{
 Expressões numéricas e parâmetros, como `"params.recuo + 0.2"`, também são deslocamentos locais. Referências geométricas explícitas, como `"quarto.x1 - 1"` ou `"cama-quarto.y1 + 0.2"`, mantêm coordenadas absolutas. `copy`, `inset` e `outset` continuam seguindo a referência informada. As dimensões e a rotação pertencem ao próprio item; os itens não são recortados pelo cômodo. IDs continuam globais e únicos. Itens no nível do pavimento mantêm coordenadas absolutas e podem coexistir com os itens dos cômodos.
 
 Dentro de `rooms[].items`, os atalhos `x0`, `x1`, `xc`, `y0`, `y1`, `yc`, `z0`, `z1` e `zc` em coordenadas referem-se ao próprio cômodo. Por exemplo, `pos: ["xc - 0.8", "y0 + 0.1"]` centraliza uma cama de 1,60 m na largura do cômodo. Em `rectangle` e `from/to`, os aliases `x0/y0/z0` do segundo ponto continuam indicando o primeiro ponto, como nas demais geometrias.
+
+Em expressões geométricas de um item declarado em `rooms[].items`, `room.*` aponta para o cômodo que contém o item. Por exemplo, `xc: "room.xc"` centraliza o item no eixo X e `y0: "room.y1 - 4"` posiciona sua extremidade inicial em Y a quatro metros da face interna dos fundos. O prefixo usa os mesmos limites internos e as mesmas cotas de uma referência pelo ID do cômodo. Ao mover a definição para outro cômodo, `room.*` passa a apontar para o novo proprietário. Em itens independentes, guias e outras definições fora de `rooms[].items`, use o ID explícito do cômodo.
+
 
 Veja um [exemplo carregável com itens por cômodo](plans/examples/itens-por-comodo.json5).
 
