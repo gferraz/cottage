@@ -12,7 +12,7 @@
   viewport: { size: [21, 26] },
   config: {
     floors: { h: "params.floor_height" },
-    roofs: { rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
+    roofs: { pitch: 51, rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
     walls: { thickness: 0.12, color: "reboco-marfim" },
     windows: { sashes: ["casement"], glazing: { columns: 4, rows: 4 }, framing: { frame: 0.05, mullion: 0.025, color: "#f3f0e8" } }
   },
@@ -21,7 +21,6 @@
     level_riser: 0.17,
     knee_setback: 1.0,
     knee_half_width: 4.505,
-    knee_wall_height: 1.3,
     knee_wall_offset: 0.81
   },
   item-types: {
@@ -144,7 +143,7 @@
       id: "foyer-dining-stairs",
       label: "Desnível Foyer",
       scope: "ground-center",
-      from: ["foyer.x0", "foyer.y1 + 3 * 0.28 ", "ground-center.z0"],
+      from: ["foyer.x0", "foyer.y1 + 3 * 0.28", "ground-center.z0"],
       to: ["lower-flight.x0", "foyer.y1", "ground-front.z0"],
       orientation: "longitudinal",
       risers: 3,
@@ -188,9 +187,9 @@
           size: [4, 6.5],
           walls: ["front", "right", "rear", "left"],
           doors: [
-            { wall: "front", dx: 0.4, w: 1.6, hinge: "start", opens: "outside" },
+            { wall: "front", dx: 0.4, w: 1.6, opens: "outside" },
             { wall: "front", dx: 2,   w: 1.6, hinge: "end",   opens: "outside" },
-            { wall: "rear",  dx: 0.4, w: 1.6, hinge: "start", opens: "outside" },
+            { wall: "rear",  dx: 0.4, w: 1.6, opens: "outside" },
             { wall: "rear",  dx: 2,   w: 1.6, hinge: "end",   opens: "outside" },
             { wall: "right", to: "terrace"}
           ],
@@ -656,13 +655,11 @@
   roofs: [
     {
       id: "living-roof",
-      visible: false,
       label: "Estar",
       type: "gable",
       rectangle: ["living.x0", "living.y0", "left-axis.x0", "living.y1 + 1"],
       orientation: "longitudinal",
       z0: "upper.z0",
-      pitch: 51,
       visible: false
     },
     {
@@ -675,7 +672,7 @@
       slope: "front",
       z0: "ground-front.z0 + 2.7",
       pitch: 20,
-      eaves: { left: 0.45, right: 0, pitch: 20 },
+      eaves: { left: 0.45, right: 0 },
       rake: [0.25, 0],
       visible: false
     },
@@ -685,8 +682,7 @@
       type: "gable",
       orientation: "longitudinal",
       rectangle: ["main.x0 + 2", "main.y0", "main.x1", "main.y1"],
-      z0: "upper.z0 + 0",
-      pitch: 51,
+      z0: "upper.z0",
       visible: false
     },
     {
@@ -696,7 +692,6 @@
       orientation: "transverse",
       rectangle: ["dorm.x0", "front-knee.y0", "dorm.x1", "rear-knee.y0"],
       z0: "upper.z0 + 0.8",
-      pitch: 51,
       eaves: { left: 0, right: 0 },
       visible: true,
     },
@@ -713,7 +708,7 @@
       eaves: { left: 0, right: 0.5 },
       visible: false
     },
-    { id: "garage-roof", label: "Garagem", type: "gable", base: "garage", orientation: "longitudinal", z0: "upper.z0 - 1", pitch: 51, visible: false }
+    { id: "garage-roof", label: "Garagem", type: "gable", base: "garage", orientation: "longitudinal", z0: "upper.z0 - 1", visible: false }
   ],
   walls: [
     {
