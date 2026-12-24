@@ -25226,6 +25226,14 @@ const FloorPlanOpeningView = {
     element.dataset.to = toId;
     if ((floorConfig?.id ?? plan.currentFloorId) === fromId) {
       plan.root.querySelectorAll("[data-spanning-stair]").forEach((stair) => {
+        if (
+          opening.slabOpening &&
+          stair.normalizedParts?.length &&
+          !stair.normalizedParts.some(
+            (part) => part.z0 < fromHeight && part.z1 >= fromHeight - 1e-8,
+          )
+        )
+          return;
         plan.clipProjection(
           stair,
           { x: stair.x0(), y: stair.y0(), w: stair.w(), l: stair.l() },
