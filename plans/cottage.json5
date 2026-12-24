@@ -192,9 +192,9 @@
           id: "garage",
           type: "service",
           label: "Garagem",
-          top: "garage-roof",
           pos: ["main.x0 - 4", "main.y1 + 0.5"],
           size: [4, 6.5],
+          top: "garage-roof",
           walls: ["front", "right", "rear", "left"],
           doors: [
             { wall: "front", dx: 0.4, w: 1.6, opens: "outside" },
@@ -216,14 +216,14 @@
         },
         {
           id: "terrace",
-          label: "Terraço",
           type: "outdoor",
+          label: "Terraço",
           rectangle: ["garage.x1", "kitchen.y1", "kitchen.x1", "y0 + 4.5"],
-          unused: true,
           items: [
             { type: "railing", pos: [0, "y1 - 0.08"], size: ["terrace.w", 0.08, 1.1] },
             { type: "railing", pos: ["x1 - 0.08", 0], size: [0.08, "terrace.l", 1.1] }
-          ]
+          ],
+          unused: true
         }
       ]
     },
@@ -240,11 +240,11 @@
       rooms: [
         {
           id: "under-stairs",
-          top: "main-stairs",
           from: ["foyer.xc", "foyer.y1"],
           to: ["foyer.x1", "closet.y0"],
-          unused: true,
-          walls: ["front", "rear", "left"]
+          top: "main-stairs",
+          walls: ["front", "rear", "left"],
+          unused: true
         },
         {
           id: "dining",
@@ -262,11 +262,11 @@
         },
         {
           id: "closet",
-          label: "Closet",
           type: "storage",
-          top: "main-stairs",
+          label: "Closet",
           from: ["foyer.xc", "office.y1"],
           to: ["foyer.x1 + 1", "y0 + 3.6"],
+          top: "main-stairs",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", dy: 2.6, hinge: "end" }],
           items: [
@@ -286,8 +286,8 @@
         },
         {
           id: "bay-suite",
-          label: "Bay Window",
           type: "bay-window",
+          label: "Bay Window",
           pos: ["master-bedroom.x1", "master-bedroom.yc - 1.2"],
           size: [0.6, 2.4],
           facing: "right",
@@ -309,13 +309,13 @@
           label: "Vest.",
           from: ["closet.x0 + 0.5", "closet.y1"],
           to: ["master-bathroom.x0", "y0 + 1.2"],
+          walls: ["front", "rear", "left"],
           doors: [
             { wall: "left", to: "hallway", hinge: "end" }
           ],
           openings: [
             { wall: "front", to: "master-bedroom" }
-          ],
-          walls: ["front", "rear", "left"]
+          ]
         },
         {
           id: "master-bathroom",
@@ -435,9 +435,17 @@
           id: "living",
           type: "social",
           label: "Estar",
-          top: "living-roof",
           rectangle: ["x0", "y0", "left-axis.x0", "front-knee.y0"],
+          top: "living-roof",
+          walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "foyer", dy: "foyer.y0 - living.y0 + 0.5", transom: true }],
+          windows: [
+            { wall: "left", dx: 0.5 },
+            { wall: "left", dx: 2.7 },
+            // Duas janelas de 0,70 m lado a lado, centralizadas na parede frontal.
+            { wall: "front", w: 0.7, dx: "living.w / 2 - 0.7", dz: 1.1, direction: "up", sashes: ["sliding"] },
+            { wall: "front", w: 0.7, dx: "living.w / 2", dz: 1.1, direction: "up", sashes: ["sliding"] }
+          ],
           items: [
             { label: "Rack de TV", pos: ["x1 - 0.6", 1.1], rotation: 90, size: [1.8, 0.45, 0.6], color: "furniture" },
             { type: "armchair", pos: [1.6, 0.2] },
@@ -447,14 +455,6 @@
             { type: "three-seat-sofa", pos: [0.2, 1.1], rotation: 270 },
             { pos: [0.2, 0.2], size: [0.6, 0.6, 0.45], color: "furniture" },
             { pos: [1.65, 1.5], rotation: 90, size: [1.5, 0.6, 0.4] }
-          ],
-          walls: ["front", "rear", "left", "right"],
-          windows: [
-            { wall: "left", dx: 0.5 },
-            { wall: "left", dx: 2.7 },
-            // Duas janelas de 0,70 m lado a lado, centralizadas na parede frontal.
-            { wall: "front", w: 0.7, dx: "living.w / 2 - 0.7", dz: 1.1, direction: "up", sashes: ["sliding"] },
-            { wall: "front", w: 0.7, dx: "living.w / 2", dz: 1.1, direction: "up", sashes: ["sliding"] }
           ]
         },
         {
@@ -478,8 +478,8 @@
           id: "foyer",
           type: "circulation",
           label: "foyer",
-          walls: ["front"],
           rectangle: ["left-axis.x0", "porch.y1", "x0 + 2.4", "y0 + 1.8"],
+          walls: ["front"],
           doors: [{ wall: "front", to: "porch", opens: "outside", w: 1 }]
         },
         {
@@ -613,11 +613,11 @@
         },
         {
           id: "knee-rear-left",
-          color: "red",
           from: ["main.x0", "main.y1"],
           to: ["main.x0 + 2 + params.knee_setback", "bay-suite.yc + params.knee_half_width - params.knee_wall_offset - params.knee_setback + 0.3"],
+          walls: ["front", "rear", "left", "right"],
           unused: true,
-          walls: ["front", "rear", "left", "right"]
+          color: "red"
         },
         { id: "laundry-chute", rectangle: ["knee-rear-left.x1", "laundry.y0", "laundry.x1", "main.y1"], walls: ["front", "rear", "left"] },
         {
@@ -657,15 +657,15 @@
         {
           id: "attic-room",
           label: "Attic",
-          unused: true,
-          color: "light-gray",
           from: ["main.x0 + 5.29", "main.y0"],
           to: ["main.x1 - 3.29", "main.y1"],
           walls: ["front", "rear", "left", "right"],
           items: [
             { type: "water-tank-1000l", pos: ["xc - 0.8", "y1 - 2"] },
             { type: "water-tank-1000l", pos: ["xc - 0.8", "y1 - 4"] }
-          ]
+          ],
+          unused: true,
+          color: "light-gray"
         }
       ]
     }
