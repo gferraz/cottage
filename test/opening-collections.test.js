@@ -307,6 +307,41 @@ test("door symbols put the hinge and door panel on the correct side for every wa
   }
 });
 
+test("door hinge labels identify the wall axis and reject the other axis", () => {
+  for (const wall of ["front", "rear"]) {
+    assert.equal(
+      FloorPlanOpeningDefinitions.doorAppearance({ wall, hinge: "x0" }).hinge,
+      "start",
+    );
+    assert.equal(
+      FloorPlanOpeningDefinitions.doorAppearance({ wall, hinge: "x1" }).hinge,
+      "end",
+    );
+    assert.throws(() =>
+      FloorPlanOpeningDefinitions.doorAppearance({ wall, hinge: "y0" }),
+    );
+    assert.throws(() =>
+      FloorPlanOpeningDefinitions.doorAppearance({ wall, hinge: "y1" }),
+    );
+  }
+  for (const wall of ["left", "right"]) {
+    assert.equal(
+      FloorPlanOpeningDefinitions.doorAppearance({ wall, hinge: "y0" }).hinge,
+      "start",
+    );
+    assert.equal(
+      FloorPlanOpeningDefinitions.doorAppearance({ wall, hinge: "y1" }).hinge,
+      "end",
+    );
+    assert.throws(() =>
+      FloorPlanOpeningDefinitions.doorAppearance({ wall, hinge: "x0" }),
+    );
+    assert.throws(() =>
+      FloorPlanOpeningDefinitions.doorAppearance({ wall, hinge: "x1" }),
+    );
+  }
+});
+
 test("cartesian reflection mirrors the door hinge along horizontal walls", () => {
   const config = FloorPlanModel.fromConfig(
     {

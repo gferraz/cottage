@@ -56,6 +56,15 @@ const FloorPlanModel = {
       for (const key of ["openings", "doors", "windows"]) {
         if (!Array.isArray(value[key])) continue;
         value[key].forEach((entry, index) => {
+          if (["start", "end"].includes(entry.hinge)) {
+            emit(
+              entry,
+              "hinge",
+              `${path}.${key}[${index}]`,
+              "door-hinge-start-end",
+              'hinge: "start" ou "end" está depreciado. Use x0/x1 em paredes front/rear e y0/y1 em paredes left/right.',
+            );
+          }
           for (const position of ["x", "y"])
             if (Object.hasOwn(entry, position)) {
               emit(

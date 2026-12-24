@@ -198,9 +198,9 @@
           walls: ["front", "rear", "left", "right"],
           doors: [
             { wall: "front", dx: 0.4, w: 1.6, opens: "outside" },
-            { wall: "front", dx: 2,   w: 1.6, hinge: "end",   opens: "outside" },
+            { wall: "front", dx: 2,   w: 1.6, hinge: "x1",   opens: "outside" },
             { wall: "rear",  dx: 0.4, w: 1.6, opens: "outside" },
-            { wall: "rear",  dx: 2,   w: 1.6, hinge: "end",   opens: "outside" },
+            { wall: "rear",  dx: 2,   w: 1.6, hinge: "x1",   opens: "outside" },
             { wall: "right", to: "terrace" }
           ],
           items: [{ pos: ["x1 - 2.8", 1], size: [1.8, 4], type: "car" }],
@@ -265,7 +265,7 @@
           rectangle: ["foyer.xc", "office.y1", "foyer.x1 + 1", "y0 + 3.6"],
           top: "main-stairs",
           walls: ["front", "rear", "left", "right"],
-          doors: [{ wall: "right", dy: 2.6, hinge: "end" }],
+          doors: [{ wall: "right", dy: 2.6, hinge: "y1" }],
           items: [
             { type: "closet-hangers", pos: [0, 0], size: [1, 0.6, 1.8], rotation: 90 },
             { type: "closet-hangers", pos: [0, 1], size: ["closet.l - 1", 0.6, 1.9], rotation: 90 },
@@ -305,7 +305,7 @@
           rectangle: ["closet.x0 + 0.5", "closet.y1", "master-bathroom.x0", "y0 + 1.2"],
           walls: ["front", "rear", "left"],
           doors: [
-            { wall: "left", to: "hallway", hinge: "end" }
+            { wall: "left", to: "hallway", hinge: "y1" }
           ],
           openings: [
             { wall: "front", to: "master-bedroom" }

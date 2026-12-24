@@ -344,7 +344,7 @@ const FloorPlanOpeningGeometry = {
     const normalized = {
       ...opening,
       ...(type === "door"
-        ? FloorPlanOpeningDefinitions.doorAppearance(opening)
+        ? FloorPlanOpeningDefinitions.doorAppearance({ ...opening, wall })
         : {}),
       ...(type === "window"
         ? FloorPlanOpeningDefinitions.windowAppearance({

@@ -3924,8 +3924,8 @@
           "description": "Parede local (front, rear, left, right) ou referência qualificada como quarto.front. Tem prioridade sobre from."
         },
         "hinge": {
-          "enum": ["start", "end"],
-          "default": "start"
+          "enum": ["x0", "x1", "y0", "y1", "start", "end"],
+          "description": "Extremidade da abertura: front/rear aceitam x0 ou x1; left/right aceitam y0 ou y1. start e end estão depreciados."
         },
         "opens": {
           "enum": ["inside", "outside"],

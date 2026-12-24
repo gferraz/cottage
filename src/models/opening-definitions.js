@@ -118,11 +118,23 @@ const FloorPlanOpeningDefinitions = {
   },
 
   doorAppearance(opening) {
-    const hinge = opening.hinge ?? "start";
+    const horizontal = ["front", "rear"].includes(opening.wall);
+    const axisValues = horizontal ? ["x0", "x1"] : ["y0", "y1"];
+    const authoredHinge = opening.hinge ?? axisValues[0];
+    let hinge;
+    if (axisValues.includes(authoredHinge)) {
+      hinge = authoredHinge === axisValues[0] ? "start" : "end";
+    } else if (["start", "end"].includes(authoredHinge)) {
+      hinge = authoredHinge;
+    } else {
+      throw new Error(
+        `hinge inválido para parede ${opening.wall}: use ${axisValues.join(" ou ")}`,
+      );
+    }
     const opens = opening.opens ?? "inside";
     const angle = opening.angle ?? 90;
     if (!["start", "end"].includes(hinge))
-      throw new Error("hinge deve ser start ou end");
+      throw new Error("hinge deve indicar uma extremidade da abertura");
     if (!["inside", "outside"].includes(opens))
       throw new Error("opens deve ser inside ou outside");
     if (!Number.isFinite(angle) || angle <= 0 || angle > 180)
