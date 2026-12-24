@@ -286,8 +286,7 @@
           id: "bay-suite",
           type: "bay-window",
           label: "Bay Window",
-          pos: ["master-bedroom.x1", "master-bedroom.yc - 1.2"],
-          size: [0.6, 2.4],
+          x0: "master-bedroom.x1", yc: "master-bedroom.yc", w: 0.6, l: 2.4,
           facing: "right",
           angle: 45,
           windows: [
@@ -434,8 +433,8 @@
             { wall: "left", offset: 0.5 },
             { wall: "left", offset: 2.7 },
             // Duas janelas de 0,70 m lado a lado, centralizadas na parede frontal.
-            { wall: "front", w: 0.7, offset: "living.w / 2 - 0.7", dz: 1.1, direction: "up", sashes: ["sliding"] },
-            { wall: "front", w: 0.7, offset: "living.w / 2", dz: 1.1, direction: "up", sashes: ["sliding"] }
+            { wall: "front", w: 0.7, xc: "living.xc - 0.35", dz: 1.1, direction: "up", sashes: ["sliding"] },
+            { wall: "front", w: 0.7, xc: "living.xc + 0.35", dz: 1.1, direction: "up", sashes: ["sliding"] }
           ],
           items: [
             { label: "Rack de TV", pos: ["x1 - 0.6", 1.1], rotation: 90, size: [1.8, 0.45, 0.6], color: "furniture" },
@@ -641,8 +640,8 @@
           x0: "main.x0 + 5.29", y0: "main.y0", x1: "main.x1 - 3.29", y1: "main.y1",
           walls: ["front", "rear", "left", "right"],
           items: [
-            { type: "water-tank-1000l", pos: ["xc - 0.8", "y1 - 2"] },
-            { type: "water-tank-1000l", pos: ["xc - 0.8", "y1 - 4"] }
+            { type: "water-tank-1000l", xc: "attic-room.xc", y0: "attic-room.y1 - 2" },
+            { type: "water-tank-1000l", xc: "attic-room.xc", y0: "attic-room.y1 - 4" }
           ],
           unused: true,
           color: "light-gray"

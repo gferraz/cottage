@@ -19478,6 +19478,17 @@ const FloorPlanItems = {
       result.classes =
         `${result.classes || ""} kitchen-range-${burners}`.trim();
     }
+    if (
+      item.size === undefined && result.size && item.copy === undefined &&
+      ["x0", "y0", "x1", "y1", "xc", "yc"].some((key) => item[key] !== undefined)
+    ) {
+      if (item.x0 === undefined || item.x1 === undefined)
+        result.w ??= result.size[0];
+      if (item.y0 === undefined || item.y1 === undefined)
+        result.l ??= result.size[1];
+      if (item.z1 === undefined) result.h ??= result.size[2];
+      delete result.size;
+    }
     if (item.size === undefined && result.size && item.copy === undefined) {
       result.size = [
         item.w ?? result.size[0],

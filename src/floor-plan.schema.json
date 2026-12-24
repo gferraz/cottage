@@ -1665,6 +1665,8 @@
         "y0": { "$ref": "#/definitions/coordinateValue" },
         "x1": { "$ref": "#/definitions/coordinateValue" },
         "y1": { "$ref": "#/definitions/coordinateValue" },
+        "xc": { "$ref": "#/definitions/coordinateValue" },
+        "yc": { "$ref": "#/definitions/coordinateValue" },
         "z1": { "$ref": "#/definitions/coordinateValue" },
         "items": {
           "type": "array",
@@ -2146,6 +2148,7 @@
         "y0": { "$ref": "#/definitions/coordinateValue" },
         "x1": { "$ref": "#/definitions/coordinateValue" },
         "y1": { "$ref": "#/definitions/coordinateValue" },
+        "xc": { "$ref": "#/definitions/coordinateValue" },
         "z1": { "$ref": "#/definitions/coordinateValue" },
         "chairs": {
           "oneOf": [
