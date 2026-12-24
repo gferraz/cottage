@@ -195,7 +195,7 @@
           pos: ["main.x0 - 4", "main.y1 + 0.5"],
           size: [4, 6.5],
           top: "garage-roof",
-          walls: ["front", "right", "rear", "left"],
+          walls: ["front", "rear", "left", "right"],
           doors: [
             { wall: "front", dx: 0.4, w: 1.6, opens: "outside" },
             { wall: "front", dx: 2,   w: 1.6, hinge: "end",   opens: "outside" },
