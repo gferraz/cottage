@@ -240,8 +240,7 @@
       rooms: [
         {
           id: "under-stairs",
-          from: ["foyer.xc", "foyer.y1"],
-          to: ["foyer.x1", "closet.y0"],
+          rectangle: ["foyer.xc", "foyer.y1", "foyer.x1", "closet.y0"],
           top: "main-stairs",
           walls: ["front", "rear", "left"],
           unused: true
@@ -250,8 +249,7 @@
           id: "dining",
           type: "social",
           label: "Jantar",
-          from: ["main.x0", "living.y1"],
-          to: ["closet.x0", "y0 + 4.8"],
+          rectangle: ["main.x0", "living.y1", "closet.x0", "y0 + 4.8"],
           walls: ["left"],
           windows: [
             { wall: "left", dx: 1.0, w: 0.8 },
@@ -264,8 +262,7 @@
           id: "closet",
           type: "storage",
           label: "Closet",
-          from: ["foyer.xc", "office.y1"],
-          to: ["foyer.x1 + 1", "y0 + 3.6"],
+          rectangle: ["foyer.xc", "office.y1", "foyer.x1 + 1", "y0 + 3.6"],
           top: "main-stairs",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", dy: 2.6, hinge: "end" }],
@@ -279,8 +276,7 @@
           id: "master-bedroom",
           type: "bedroom",
           label: "Suíte",
-          from: ["closet.x1", "office.y1"],
-          to: ["main.x1", "y0 + 3.6"],
+          rectangle: ["closet.x1", "office.y1", "main.x1", "y0 + 3.6"],
           walls: ["front", "left", "right"],
           items: [{ type: "queen-bed", pos: [1.1, 0.1], recamier: true }]
         },
@@ -300,15 +296,13 @@
         {
           id: "hallway",
           type: "circulation",
-          from: ["left-axis.x0", "vestibule.y0"],
-          to: ["vestibule.x0", "vestibule.y1"]
+          rectangle: ["left-axis.x0", "vestibule.y0", "vestibule.x0", "vestibule.y1"]
         },
         {
           id: "vestibule",
           type: "circulation",
           label: "Vest.",
-          from: ["closet.x0 + 0.5", "closet.y1"],
-          to: ["master-bathroom.x0", "y0 + 1.2"],
+          rectangle: ["closet.x0 + 0.5", "closet.y1", "master-bathroom.x0", "y0 + 1.2"],
           walls: ["front", "rear", "left"],
           doors: [
             { wall: "left", to: "hallway", hinge: "end" }
@@ -321,8 +315,7 @@
           id: "master-bathroom",
           type: "bathroom",
           label: "Banheiro",
-          from: ["master-bedroom.x0 + 1", "master-bedroom.y1"],
-          to: ["main.x1", "y0 + 1.9"],
+          rectangle: ["master-bedroom.x0 + 1", "master-bedroom.y1", "main.x1", "y0 + 1.9"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", to: "vestibule" }],
           // Janelas laterais com venezianas externas de abrir previstas.
@@ -349,8 +342,7 @@
           id: "powder",
           type: "bathroom",
           label: "Lavabo",
-          from: ["main.x0", "dining.y1"],
-          to: ["left-axis.x0", "y0 + 1.2"],
+          rectangle: ["main.x0", "dining.y1", "left-axis.x0", "y0 + 1.2"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "hallway" }],
           windows: [{ wall: "left", w: 0.8 }],
@@ -363,8 +355,7 @@
           id: "laundry",
           type: "service",
           label: "Lavanderia",
-          from: ["main.x0", "powder.y1"],
-          to: ["left-axis.x0", "y0 + 1.8"],
+          rectangle: ["main.x0", "powder.y1", "left-axis.x0", "y0 + 1.8"],
           walls: ["left", "right"],
           doors: [{ wall: "right", to: "kitchen" }],
           windows: [{ wall: "left", to: "exterior", w: 0.8 }],
@@ -381,16 +372,14 @@
           id: "kitchen-appendix",
           type: "social",
           label: "Copa",
-          from: ["left-axis.x0", "vestibule.y1"],
-          to: ["vestibule.x1", "master-bathroom.y1"],
+          rectangle: ["left-axis.x0", "vestibule.y1", "vestibule.x1", "master-bathroom.y1"],
           items: [{ type: "table", pos: [2.2, 0.2], rotation: 90, size: [1.4, 0.8, 0.75], chairs: ["left", "right"] }]
         },
         {
           id: "kitchen",
           type: "social",
           label: "Cozinha",
-          from: ["foyer.x0", "master-bathroom.y1"],
-          to: ["main.x1", "y0 + 3"],
+          rectangle: ["foyer.x0", "master-bathroom.y1", "main.x1", "y0 + 3"],
           walls: ["rear", "right"],
           doors: [{ wall: "rear", to: "terrace", dx: 0.2, w: 1 }],
           // Conjunto de seis folhas nos fundos e quatro na lateral, com atributos compartilhados.
@@ -461,8 +450,7 @@
           id: "porch",
           type: "outdoor",
           label: "Varanda",
-          from: ["left-axis.x0", "y0"],
-          to: ["front-wing.x1", "y0 + 2.5"],
+          rectangle: ["left-axis.x0", "y0", "front-wing.x1", "y0 + 2.5"],
           walls: [],
           items: [
             { id: "porch-front-left-post", type: "post", pos: [0.4, 0] },
@@ -516,8 +504,7 @@
           id: "playroom",
           type: "bedroom",
           label: "Playroom",
-          from: ["left-axis.x0", "y0"],
-          to:   ["right-axis.x0", "front-knee.y0"],
+          rectangle: ["left-axis.x0", "y0", "right-axis.x0", "front-knee.y0"],
           walls: ["front", "left"],
           windows: [
             { wall: "front", dx: 0.9, dz: 0.8 }
@@ -527,8 +514,7 @@
           id: "n-room",
           type: "bedroom",
           label: "Quarto N",
-          from: ["right-axis.x1", "y0"],
-          to:   ["knee-front-right.x0", "front-knee.y0 + 0.5"],
+          rectangle: ["right-axis.x1", "y0", "knee-front-right.x0", "front-knee.y0 + 0.5"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", dy: 2 }],
           windows: [{ wall: "front", dx: 2.8, dz: 0.8 }, { wall: "front", dx: 1.7, dz: 0.8 }],
@@ -539,8 +525,7 @@
         },
         {
           id: "knee-front-right",
-          from: ["dorm.x1 - params.knee_setback", "dorm.y0"],
-          to: ["dorm.x1", "front-knee.y0"],
+          rectangle: ["dorm.x1 - params.knee_setback", "dorm.y0", "dorm.x1", "front-knee.y0"],
           walls: ["front", "rear", "left", "right"],
           unused: true
         },
@@ -548,8 +533,7 @@
           id: "ne-room",
           type: "bedroom",
           label: "Quarto NE",
-          from: ["dorm.x0", "front-knee.y0"],
-          to:   ["left-axis.x0", "y0 + 3.7"],
+          rectangle: ["dorm.x0", "front-knee.y0", "left-axis.x0", "y0 + 3.7"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "right", to: "circulation", dy: "ne-room.l - 0.95" }],
           windows: [],
@@ -569,13 +553,12 @@
             { type: "stair-railing", pos: ["stair-well.x0", "stair-well.y0"], size: ["stair-well.w", 0.08, 1.1] }
           ]
         },
-        { id: "nw-storage", from: ["knee-front-right.x0", "front-knee.y1"], to: ["dorm.x1", "nw-room.y0"], walls: ["right"] },
+        { id: "nw-storage", rectangle: ["knee-front-right.x0", "front-knee.y1", "dorm.x1", "nw-room.y0"], walls: ["right"] },
         {
           id: "nw-room",
           type: "bedroom",
           label: "Quarto NW",
-          from: ["right-axis.x0", "n-room.y1"],
-          to:   ["main.x1", "ne-room.y1"],
+          rectangle: ["right-axis.x0", "n-room.y1", "main.x1", "ne-room.y1"],
           walls: ["rear", "left", "right"],
           doors: [{ wall: "rear", to: "circulation" }],
           windows: [{ wall: "right" }],
@@ -585,8 +568,7 @@
           id: "se-bathroom",
           type: "bathroom",
           label: "Banheiro SE",
-          from: ["x0", "ne-room.y1"],
-          to:   ["circulation.x0", "knee-rear-left.y0"],
+          rectangle: ["x0", "ne-room.y1", "circulation.x0", "knee-rear-left.y0"],
           walls: ["front", "left", "right"],
           doors: [{ wall: "right", to: "circulation" }],
           windows: [{ wall: "left", dy: 0.15, dz: 0.8 }],
@@ -600,8 +582,7 @@
           id: "nw-bathroom",
           type: "bathroom",
           label: "Banheiro NW",
-          from: ["closet.x1", "nw-room.y1"],
-          to:   ["main.x1", "knee-rear-right.y0"],
+          rectangle: ["closet.x1", "nw-room.y1", "main.x1", "knee-rear-right.y0"],
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left" }],
           windows: [{ wall: "right", dy: 0.6, dz: 0.8 }],
@@ -624,8 +605,7 @@
           id: "lookout-nook",
           type: "circulation",
           label: "Mirante",
-          from: ["left-axis.x0", "nw-bathroom.y1"],
-          to: ["knee-rear-right.x0", "main.y1"],
+          rectangle: ["left-axis.x0", "nw-bathroom.y1", "knee-rear-right.x0", "main.y1"],
           walls: ["rear", "right"],
           windows: [
             // Janela de 1,80 m: folhas externas fixas e centrais de correr.
@@ -638,8 +618,7 @@
         },
         {
           id: "knee-rear-right",
-          from: ["main.x1 - params.knee_setback", "main.y1 - params.knee_setback"],
-          to: ["main.x1", "main.y1"],
+          rectangle: ["main.x1 - params.knee_setback", "main.y1 - params.knee_setback", "main.x1", "main.y1"],
           walls: ["front", "rear", "left", "right"],
           unused: true
         }
@@ -657,8 +636,7 @@
         {
           id: "attic-room",
           label: "Attic",
-          from: ["main.x0 + 5.29", "main.y0"],
-          to: ["main.x1 - 3.29", "main.y1"],
+          rectangle: ["main.x0 + 5.29", "main.y0", "main.x1 - 3.29", "main.y1"],
           walls: ["front", "rear", "left", "right"],
           items: [
             { type: "water-tank-1000l", pos: ["xc - 0.8", "y1 - 2"] },
