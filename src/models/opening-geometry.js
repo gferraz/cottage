@@ -112,6 +112,20 @@ const FloorPlanOpeningGeometry = {
 
     const [, roomId, wall] = match;
     const type = String(opening.type ?? "opening").trim();
+    const authoredZ0 = opening.z0;
+    const authoredDz = opening.dz;
+    const selectedWindowModel =
+      type === "window"
+        ? FloorPlanOpeningDefinitions.localModel(
+            plan.currentConfig,
+            "window",
+            opening.model,
+          ) ??
+          window.FloorPlanWindowLibrary?.[
+            opening.model ?? plan.currentConfig?.config?.windows?.model
+          ] ??
+          {}
+        : {};
     opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     if (!wall.startsWith("bay-")) {
       FloorPlanOpeningDefinitions.positionField(
@@ -338,16 +352,21 @@ const FloorPlanOpeningGeometry = {
     const openingDefaults = verticalDefaults[type] || {};
     const floorZ0 = Number(plan.currentFloorHeight) || 0;
     const z0 =
-      opening.dz !== undefined
-        ? floorZ0 + plan.resolve(opening.dz)
-        : opening.z0 === undefined
+      authoredDz !== undefined
+        ? floorZ0 + plan.resolve(authoredDz)
+        : authoredZ0 === undefined
           ? floorZ0 +
             plan.resolve(
-              (type === "window" ? configDefaults.dz : undefined) ??
+              (type === "window"
+                ? selectedWindowModel.z0 ??
+                  selectedWindowModel.dz ??
+                  configDefaults.z0 ??
+                  configDefaults.dz
+                : undefined) ??
                 openingDefaults.z0 ??
                 0,
             )
-          : plan.resolve(opening.z0);
+          : plan.resolve(authoredZ0);
     const height = plan.resolve(
       opening.h ??
         (type === "window" ? configDefaults.h : undefined) ??

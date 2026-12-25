@@ -4,7 +4,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 globalThis.window = globalThis;
 
-function prepare(config) {
+function prepare(
+  config,
+  { assertLocation = true, includeFloorZ0 = false } = {},
+) {
   const model = FloorPlanModel.fromConfig(config);
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     model,
@@ -34,23 +37,25 @@ function prepare(config) {
         });
       } else {
         const geometry = plan.normalizeOpening(entry);
-        entries.push(
-          Object.fromEntries(
-            [
-              "type",
-              "from",
-              "to",
-              "x",
-              "y",
-              "w",
-              "h",
-              "z0",
-              "wallId",
-              "position",
-            ].map((key) => [key, geometry[key]]),
-          ),
+        const normalized = Object.fromEntries(
+          [
+            "type",
+            "id",
+            "from",
+            "to",
+            "x",
+            "y",
+            "w",
+            "h",
+            "z0",
+            "wallId",
+            "position",
+          ].map((key) => [key, geometry[key]]),
         );
-        assert.equal(FloorPlanParser.location(geometry)?.file, "plan.json5");
+        if (includeFloorZ0) normalized.floorZ0 = plan.currentFloorHeight;
+        entries.push(normalized);
+        if (assertLocation)
+          assert.equal(FloorPlanParser.location(geometry)?.file, "plan.json5");
       }
     }
   }
@@ -73,6 +78,55 @@ test("local window model without sash defaults falls back to a fixed sash", () =
   });
   assert.deepEqual(defaults.sashes, ["fixed"]);
   assert.deepEqual(FloorPlanOpeningDefinitions.windowSashes(defaults.sashes), ["fixed"]);
+});
+
+test("window geometry uses z0 from the selected local or library model", () => {
+  const libraryId = "test-raised-window";
+  const previous = FloorPlanWindowLibrary[libraryId];
+  FloorPlanWindowLibrary[libraryId] = {
+    w: 1,
+    h: 1.2,
+    z0: 1.35,
+    sashes: ["fixed"],
+  };
+  try {
+    for (const [modelId, modelDefinition] of [
+      ["local", { type: "window", w: 1, h: 1.2, z0: 1.25, sashes: ["fixed"] }],
+      [libraryId, undefined],
+    ]) {
+      const config = FloorPlanParser.parse(
+        fs.readFileSync(
+          "test/fixtures/archive/cottage-left-living.json5",
+          "utf8",
+        ),
+        { filename: "plan.json5" },
+      );
+      const room = config.floors
+        .flatMap((floor) => floor.rooms ?? [])
+        .find((entry) => entry.windows?.length);
+      const opening = room.windows[0];
+      opening.id = "test-window-z0";
+      opening.model = modelId;
+      for (const key of ["w", "h", "z0", "dz", "sashes"]) delete opening[key];
+      if (modelDefinition)
+        config.models = { ...config.models, [modelId]: modelDefinition };
+      const result = prepare(config, {
+        assertLocation: false,
+        includeFloorZ0: true,
+      });
+      const geometry = result.entries
+        .map(JSON.parse)
+        .find((entry) => entry.id === "test-window-z0");
+      assert.ok(geometry);
+      assert.equal(
+        geometry.z0,
+        geometry.floorZ0 + (modelId === "local" ? 1.25 : 1.35),
+      );
+    }
+  } finally {
+    if (previous === undefined) delete FloorPlanWindowLibrary[libraryId];
+    else FloorPlanWindowLibrary[libraryId] = previous;
+  }
 });
 
 test("window settings follow internal, global, model and instance precedence", () => {
