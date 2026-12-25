@@ -33,6 +33,24 @@ const prepare = (config, expectedFloorErrors = []) => {
   );
   return plan;
 };
+
+test("legacy reflection transforms terrain paths and walls", () => {
+  const reflected = FloorPlanLegacyCoordinateReflection.reflectX({
+    terrain: {
+      paths: [
+        { id: "drive", edges: { a: [[1, 0], [2, 0]], b: [[1, 1], [2, 1]] } },
+        { id: "fence", type: "fence", edge: [[3, 0], [4, 0]] },
+      ],
+      walls: [{ id: "wall", x0: 1, x1: 2, y0: 0, y1: 1 }],
+    },
+  });
+  assert.deepEqual(reflected.terrain.paths[0].edges.a, [[-1, 0], [-2, 0]]);
+  assert.deepEqual(reflected.terrain.paths[1].edge, [[-3, 0], [-4, 0]]);
+  assert.deepEqual(
+    [reflected.terrain.walls[0].x0, reflected.terrain.walls[0].x1],
+    [-2, -1],
+  );
+});
 // Transitional adapter: express the current internal X axis in physical Cartesian coordinates.
 // When the domain itself becomes Cartesian, remove this reflection while keeping the expectations.
 const cartesianRoom = (plan, id) => {

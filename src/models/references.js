@@ -29,11 +29,15 @@ const FloorPlanReferences = {
     plan.roomDefinitions = collected.definitions;
     plan.errors.push(...collected.errors);
     plan.stairDefinitions = new Map();
-    const owners = config.floors ? [config, ...config.floors] : [config];
+    const owners = [
+      config,
+      ...(config.terrain ? [config.terrain] : []),
+      ...(config.floors ?? []),
+    ];
     const nonStairIds = new Set(
       owners
         .flatMap((owner) => [
-          ...(owner === config && config.floors ? [] : [owner.id]),
+          ...(owner === config ? [] : [owner.id]),
           ...["walls", "roofs", "items", "zones", "guides", "paths"].flatMap((key) =>
             (Array.isArray(owner[key]) ? owner[key] : []).map(
               (object) => object.id,

@@ -77,6 +77,22 @@ test("global scoped stairs and floor stairs register geometry without adding roo
   );
 });
 
+test("terrain wall and path IDs are reserved against stairs", () => {
+  for (const terrainObject of [
+    { walls: [{ id: "shared", from: [0, 0], to: [1, 0] }] },
+    { paths: [{ id: "shared", edges: { a: [[0, 0], [1, 0]], b: [[0, 1], [1, 1]] } }] },
+  ]) {
+    const plan = prepare(
+      config({
+        terrain: terrainObject,
+        stairs: [flight("shared", { scope: "ground" })],
+      }),
+    );
+    assert.ok(plan.errors.some((error) => error.message === "ID global duplicado: shared"));
+    assert.equal(plan.stairDefinitions.has("shared"), false);
+  }
+});
+
 test("compound stairs infer flights and landings and expose global part references", () => {
   const plan = prepare(
     config({

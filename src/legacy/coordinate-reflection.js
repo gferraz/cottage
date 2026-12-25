@@ -400,19 +400,25 @@ const FloorPlanLegacyCoordinateReflection = {
         opening(item, undefined, type),
       );
     };
-    for (const path of Array.isArray(result.paths) ? result.paths : []) {
-      for (const key of ["a", "b"]) {
-        const edge = path?.edges?.[key];
-        if (Array.isArray(edge))
-          path.edges[key] = edge.map((p) =>
-            Array.isArray(p) &&
-            [2, 3].includes(p.length) &&
-            ["number", "string"].includes(typeof p[0])
-              ? point(p)
-              : p,
-          );
+    const reflectPaths = (paths) => {
+      for (const path of Array.isArray(paths) ? paths : []) {
+        if (Array.isArray(path?.edge)) path.edge = path.edge.map(point);
+        for (const key of ["a", "b"]) {
+          const edge = path?.edges?.[key];
+          if (Array.isArray(edge))
+            path.edges[key] = edge.map((p) =>
+              Array.isArray(p) &&
+              [2, 3].includes(p.length) &&
+              ["number", "string"].includes(typeof p[0])
+                ? point(p)
+                : p,
+            );
+        }
       }
-    }
+    };
+    reflectPaths(result.paths);
+    reflectPaths(result.terrain?.paths);
+    result.terrain?.walls?.forEach(geometry);
     floor(result);
     result.floors?.forEach(floor);
     for (const key of ["eaves", "eave", "rake", "slope"])
