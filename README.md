@@ -108,7 +108,7 @@ config: {
 
 Use `"params.nome"` como valor, ou em expressões geométricas como `"office.x0 + params.knee_setback"`. Parâmetros podem depender de outros parâmetros (`"params.ground_height * 2"`); ciclos, nomes inexistentes e valores não numéricos geram erro. Não use referências a cômodos dentro de `parameters`.
 
-`config.walls` define padrões somente das paredes independentes; `config.roofs`, dos telhados; `config.doors`, das portas; `config.windows`, das janelas; `config.openings`, dos vãos livres; e `config.floors`, dos pavimentos. O valor explícito no elemento prevalece. Use `h` para a altura do piso. `ceiling_height` e `wall_max_height` continuam aceitos durante a migração e geram avisos de depreciação.
+`config.walls` define padrões somente das paredes independentes; `config.roofs`, dos telhados; `config.doors`, das portas; `config.windows`, das janelas; `config.openings`, dos vãos livres; e `config.floors`, dos pavimentos. Nas janelas, os valores seguem a precedência padrão interno → `config.windows` → modelo → instância. Para as demais coleções, o valor explícito no elemento prevalece sobre a configuração. Use `h` para a altura do piso. `ceiling_height` e `wall_max_height` continuam aceitos durante a migração e geram avisos de depreciação.
 
 O [JSON Schema](https://gferraz.github.io/cottage/floor-plan.schema.json) fornece sugestões e validação estrutural em editores com suporte a JSON5 e JSON Schema. Use esse endereço no campo `$schema` dos arquivos de planta; assim, eles podem ficar em qualquer pasta ou repositório sem depender da estrutura local deste projeto. O arquivo-fonte do schema está em [`src/floor-plan.schema.json`](src/floor-plan.schema.json), e o build o copia para `dist/floor-plan.schema.json` para publicação. O VS Code precisa de suporte a JSON5 com integração ao schema para oferecer validação e autocompletar nesse formato.
 
@@ -736,13 +736,13 @@ A grade representa subdivisões do vidro, não uma proteção metálica externa.
 
 ### Moldura de janela
 
-`config.windows` define padrões de dimensões, folhas, grade e moldura para as janelas do projeto; valores informados na janela prevalecem. `framing` configura moldura, montantes, peitoril e guarnição em metros. Os defaults gerais do aplicativo são `frame: 0.04`, `mullion: 0.024`, `sill: 0.06`, `sillProjection: 0.05`, `casing: 0.05` e cor `#454545`. Neste projeto, `config.windows.framing` define `frame: 0.05`, `mullion: 0.025` e a cor `#f3f0e8`. O peitoril aparece abaixo da abertura e avança 5 cm para cada lado do plano da parede. `sill: 0` remove o peitoril, e `casing: 0` remove a guarnição. A guarnição forma as laterais e a peça superior. Peitoril, guarnição e esquadria usam a mesma cor definida em `framing.color` e aparecem na fachada e na perspectiva 3D.
+`config.windows` define a base de dimensões, folhas, grade e moldura para as janelas do projeto. Um modelo selecionado pode sobrescrever essa base, e a instância pode sobrescrever ambos. `framing` configura moldura, montantes, peitoril e guarnição em metros. Os defaults gerais do aplicativo são `frame: 0.04`, `mullion: 0.024`, `sill: 0.06`, `sillProjection: 0.05`, `casing: 0.05` e cor `#454545`. Neste projeto, `config.windows.framing` define `frame: 0.05`, `mullion: 0.025` e a cor `#f3f0e8`. O peitoril aparece abaixo da abertura e avança 5 cm para cada lado do plano da parede. `sill: 0` remove o peitoril, e `casing: 0` remove a guarnição. A guarnição forma as laterais e a peça superior. Peitoril, guarnição e esquadria usam a mesma cor definida em `framing.color` e aparecem na fachada e na perspectiva 3D.
 
 ```json5
 framing: { frame: 0.05, mullion: 0.025, sill: 0.08, sillProjection: 0.05, casing: 0.06 }
 ```
 
-Presets reutilizáveis específicos continuam disponíveis em [`lib/windows.json5`](lib/windows.json5); `model` seleciona um deles e propriedades locais prevalecem. As dimensões padrão do aplicativo são largura 0,9 m, altura 1,5 m e peitoril 0,9 m.
+Modelos reutilizáveis de portas e janelas podem ser definidos em `models` na raiz da planta, com `type: "door"` ou `type: "window"`. O campo `model` da instância seleciona um modelo local ou um preset de janela da biblioteca [`lib/windows.json5`](lib/windows.json5). Para janelas, a precedência é padrão interno → `config.windows` → modelo selecionado → propriedades da instância. O merge é raso; arrays como `sashes` e objetos como `framing` são substituídos por inteiro quando definidos no nível seguinte. Mantenha parede, posição e identidade na instância. Modelos reutilizáveis de paredes e telhados ainda não são suportados. As dimensões padrão do aplicativo são largura 0,9 m, altura 1,5 m e peitoril 0,9 m.
 
 Janelas `sliding` aceitam `direction: "left"`, `"right"`, `"up"` ou `"down"`, indicando para onde a folha se move na vista da fachada. Em composições `sashes`, folhas iguais compartilham dimensões e aparência, e as folhas móveis correm em direção à folha fixa mais próxima.
 

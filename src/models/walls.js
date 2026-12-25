@@ -75,7 +75,7 @@ const FloorPlanWalls = {
     // Resolve independent footprints directly, so references work even before
     // walls are rendered or while a wall is using an item as its height limit.
     const config = plan.currentConfig;
-    for (const source of config.walls ?? []) {
+    for (const source of [...(config.walls ?? []), ...(config.terrain?.walls ?? [])]) {
       const definition = { ...(config.config?.walls ?? {}), ...source };
       if (ignoreStairId) {
         const stair = plan.stairDefinitions?.get(ignoreStairId);
@@ -1227,7 +1227,10 @@ const FloorPlanWalls = {
       .filter(Number.isFinite);
     const terrainMinimumZ = Math.min(groundLevel, ...terrainElevations);
     let stairLimits = null;
-    (config.walls ?? []).forEach((definition) => {
+    [
+      ...(config.walls ?? []),
+      ...(config.terrain?.walls ?? []).map((wall) => ({ ...wall, base: "terrain" })),
+    ].forEach((definition) => {
       try {
         const defaults = config.config?.walls ?? {};
         definition = { ...definition };

@@ -360,7 +360,7 @@ const FloorPlanReferenceGeometry = {
     const resolving = new Set();
     const floors = config.floors ?? [config];
     const ground = Number(floors[0]?.z0 ?? 0);
-    for (const source of config.walls ?? []) {
+    for (const source of [...(config.walls ?? []), ...(config.terrain?.walls ?? [])]) {
       if (
         !source.id ||
         FloorPlanValidation.isReservedId(source.id) ||

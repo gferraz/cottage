@@ -283,7 +283,24 @@ openings: [
 ],
 ```
 
-Portas aceitam `hinge: "start" | "end"`, `opens: "inside" | "outside"`, `angle` (maior que 0 e até 180 graus) e `transom`. Janelas aceitam `sashes` com `fixed`, `sliding`, `casement`, `awning` ou `tilt`, `arrangement: "side-by-side" | "stacked"`, `direction` e uma grade `glazing: {columns, rows}`. `model` pode selecionar um preset em `lib/windows.json5`. `w`, `h`, `dx`, `dz` e aparências locais sobrescrevem o padrão configurado.
+Portas aceitam `hinge: "start" | "end"`, `opens: "inside" | "outside"`, `angle` (maior que 0 e até 180 graus) e `transom`. Janelas aceitam `sashes` com `fixed`, `sliding`, `casement`, `awning` ou `tilt`, `arrangement: "side-by-side" | "stacked"`, `direction` e uma grade `glazing: {columns, rows}`. `model` pode selecionar um modelo local em `models` ou um preset em `lib/windows.json5`. Modelos locais de esquadria usam `type: "door"` ou `type: "window"`.
+
+A precedência para janelas é **padrão interno → `config.windows` → modelo selecionado → instância**. Cada nível substitui os valores anteriores por propriedade. O merge é raso, portanto arrays como `sashes` e objetos como `framing` são substituídos por inteiro. Propriedades de parede, posição e identidade devem permanecer na instância. Modelos reutilizáveis de paredes e telhados não fazem parte do formato atual.
+
+```json5
+models: {
+  "sliding-pane": {
+    type: "window", w: 0.7, h: 1.2, dz: 1.1,
+    sashes: ["sliding"], direction: "up"
+  }
+},
+windows: [
+  { id: "living-window", wall: "living.front", xc: "living.xc - 0.35",
+    model: "sliding-pane" },
+],
+```
+
+`h` no exemplo é explícito porque difere da altura padrão de 1,5 m; se omitido, a janela herda a altura configurada ou padrão.
 
 Campos `from`, `to`, `x`, `y`, `position` e `z0` ainda são aceitos em algumas coleções por compatibilidade; prefira `wall`, `dx`, `dz`, `w` e `h`. O schema marca explicitamente alguns campos legados como depreciados.
 
