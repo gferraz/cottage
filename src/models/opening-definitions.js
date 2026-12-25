@@ -135,7 +135,13 @@ const FloorPlanOpeningDefinitions = {
   withLocalModel(plan, opening) {
     const model = this.localModel(plan.currentConfig, opening.type, opening.model);
     if (!model) return opening;
-    const merged = { ...model, ...opening };
+    const merged = {
+      ...(opening.type === "window"
+        ? plan.currentConfig?.config?.windows ?? {}
+        : {}),
+      ...model,
+      ...opening,
+    };
     if (opening.w === undefined && opening.length !== undefined)
       merged.w = opening.length;
     if (opening.z0 !== undefined && opening.dz === undefined)
@@ -147,7 +153,8 @@ const FloorPlanOpeningDefinitions = {
     const configDefaults = plan.currentConfig?.config?.windows ?? {};
     const local = this.localModel(plan.currentConfig, "window", opening.model);
     const modelId = (local ? undefined : opening.model) ?? configDefaults.model;
-    const model = modelId ? window.FloorPlanWindowLibrary?.[modelId] : {};
+    const model =
+      local ?? (modelId ? window.FloorPlanWindowLibrary?.[modelId] : {});
     if (modelId && !model)
       throw new Error(`Modelo de janela desconhecido: ${modelId}`);
     const legacyType =
@@ -155,16 +162,16 @@ const FloorPlanOpeningDefinitions = {
         ? opening.type
         : (opening.windowType ?? configDefaults.type ?? model?.type);
     return {
-      ...model,
       ...configDefaults,
+      ...model,
       ...opening,
       sashes: opening.sashes ??
         (opening.type && opening.type !== "window"
           ? [opening.type]
           : undefined) ??
         (opening.windowType ? [opening.windowType] : undefined) ??
-        configDefaults.sashes ??
-        model?.sashes ?? [legacyType ?? "fixed"],
+        model?.sashes ??
+        configDefaults.sashes ?? [legacyType ?? "fixed"],
     };
   },
 
@@ -230,9 +237,9 @@ const FloorPlanOpeningDefinitions = {
           ? (window.FloorPlanWindowLibrary?.[config.windows.model] ?? {})
           : {};
       const configured = {
-        ...windowModel,
         ...(config.openings?.[type] ?? {}),
         ...(config[key] ?? {}),
+        ...windowModel,
       };
       defaults[type] = { ...defaults[type] };
       for (const key of ["w", "h", "z0"]) {

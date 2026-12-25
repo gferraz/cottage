@@ -61,8 +61,8 @@ const FloorPlanBayOpenings = {
     opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
     const z0 =
-      opening.dz !== undefined
-        ? geometry.z0 + plan.resolve(opening.dz)
+      (opening.dz ?? defaults.dz) !== undefined
+        ? geometry.z0 + plan.resolve(opening.dz ?? defaults.dz)
         : opening.z0 !== undefined
           ? plan.resolve(opening.z0)
           : geometry.z0 + plan.resolve(defaults.z0 ?? 0.9);
@@ -113,7 +113,7 @@ const FloorPlanBayOpenings = {
     const margin = rear ? 0 : Math.min(0.12, face.length / 5);
     const w = rear
       ? face.length
-      : plan.resolve(opening.w ?? face.length - 2 * margin);
+      : plan.resolve(opening.w ?? defaults.w ?? face.length - 2 * margin);
     const position = rear
       ? 0
       : plan.resolve(opening.offset ?? opening.dx ?? (face.length - w) / 2);

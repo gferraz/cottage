@@ -61,6 +61,58 @@ function prepare(config) {
   };
 }
 
+test("window settings follow internal, global, model and instance precedence", () => {
+  const plan = {
+    currentConfig: {
+      config: {
+        windows: {
+          w: 1.1,
+          h: 1.2,
+          dz: 0.8,
+          sashes: ["casement"],
+          direction: "left",
+          framing: { frame: 0.03 },
+        },
+      },
+      models: {
+        local: {
+          type: "window",
+          w: 1.8,
+          h: 1.4,
+          dz: 1.05,
+          sashes: ["fixed", "sliding"],
+          direction: "up",
+          framing: { frame: 0.05 },
+        },
+      },
+    },
+  };
+  const local = FloorPlanOpeningDefinitions.windowDefaults(plan, {
+    type: "window",
+    model: "local",
+  });
+  assert.deepEqual(
+    [local.w, local.h, local.dz, local.sashes, local.direction, local.framing],
+    [1.8, 1.4, 1.05, ["fixed", "sliding"], "up", { frame: 0.05 }],
+  );
+  const instance = FloorPlanOpeningDefinitions.windowDefaults(plan, {
+    type: "window",
+    model: "local",
+    w: 2,
+    sashes: ["sliding"],
+  });
+  assert.equal(instance.w, 2);
+  assert.deepEqual(instance.sashes, ["sliding"]);
+  const library = FloorPlanOpeningDefinitions.windowDefaults(plan, {
+    type: "window",
+    model: "cottage-sliding",
+  });
+  assert.equal(library.w, 0.9);
+  assert.equal(library.h, 1.5);
+  assert.deepEqual(library.sashes, ["sliding"]);
+  assert.equal(library.direction, "right");
+});
+
 function legacy(value) {
   if (!value || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map(legacy);

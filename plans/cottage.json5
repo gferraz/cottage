@@ -20,7 +20,9 @@
     }
   },
   models: {
-    "garage-leaf": { type: "door", w: 1.6, opens: "outside" }
+    "garage-leaf": { type: "door", w: 1.6, opens: "outside" },
+    "four-sash-sliding": { type: "window", w: 1.8, dz: 1.05, sashes: ["fixed", "sliding", "sliding", "fixed"], glazing: { columns: 2, rows: 4 } },
+    "sliding-pane": { type: "window", w: 0.7, dz: 1.1, sashes: ["sliding"], direction: "up" }
   },
   parameters: {
     floor_height: "18 * params.level_riser",
@@ -449,8 +451,8 @@
             { wall: "left", offset: 0.5 },
             { wall: "left", offset: 2.7 },
             // Duas janelas de 0,70 m lado a lado, centralizadas na parede frontal.
-            { wall: "front", w: 0.7, xc: "living.xc - 0.35", dz: 1.1, direction: "up", sashes: ["sliding"] },
-            { wall: "front", w: 0.7, xc: "living.xc + 0.35", dz: 1.1, direction: "up", sashes: ["sliding"] }
+            { wall: "front", xc: "living.xc - 0.35", model: "sliding-pane" },
+            { wall: "front", xc: "living.xc + 0.35", model: "sliding-pane" }
           ],
           items: [
             { label: "Rack de TV", pos: ["x1 - 0.6", 1.1], rotation: 90, size: [1.8, 0.45, 0.6], color: "furniture" },
@@ -496,11 +498,7 @@
           windows: [
             { wall: "right", offset: 0.5 },
             // Janela frontal de 1,80 m: folhas externas fixas e centrais de correr.
-            {
-              wall: "front", dx: 1.15, w: 1.8, dz: 1.05,
-              sashes: ["fixed", "sliding", "sliding", "fixed"],
-              glazing: { columns: 2, rows: 4 }
-            }
+            { wall: "front", dx: 1.15, model: "four-sash-sliding" }
           ]
         }
       ]
@@ -647,11 +645,7 @@
           walls: ["rear", "right"],
           windows: [
             // Janela de 1,80 m: folhas externas fixas e centrais de correr.
-            {
-              wall: "rear", xc: "main-roof.xc", w: 1.8, dz: 1.05,
-              sashes: ["fixed", "sliding", "sliding", "fixed"],
-              glazing: { columns: 2, rows: 4 }
-            }
+            { wall: "rear", xc: "main-roof.xc", model: "four-sash-sliding" }
           ]
         },
         {
