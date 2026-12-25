@@ -6,12 +6,13 @@ require("./helpers/load-modules");
 window.FloorPlanWindowLibrary = FloorPlanParser.parse(
   fs.readFileSync("test/fixtures/lib/windows.json5", "utf8"),
 );
-const create = (bay = {}) => {
+const create = (bay = {}, projectOptions = {}) => {
   const { roof, ...roomOptions } = bay;
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     catalog: FloorPlanCatalog,
   });
   plan.prepareProject({
+    ...projectOptions,
     roofs:
       roof === undefined || roof === false
         ? []
@@ -44,6 +45,37 @@ const create = (bay = {}) => {
   });
   return plan;
 };
+
+test("bay-window geometry uses z0 from local and library models", () => {
+  const modelId = "test-raised-bay-window";
+  const previous = FloorPlanWindowLibrary[modelId];
+  FloorPlanWindowLibrary[modelId] = {
+    w: 1,
+    h: 1.2,
+    z0: 1.5,
+    sashes: ["fixed"],
+  };
+  try {
+    for (const [id, model] of [
+      ["local", { type: "window", w: 1, h: 1.2, z0: 1.5, sashes: ["fixed"] }],
+      [modelId, undefined],
+    ]) {
+      const plan = create(
+        { windows: [{ wall: "bay-front", model: id }] },
+        {
+          config: { windows: { dz: 0.9 } },
+          ...(model ? { models: { [id]: model } } : {}),
+        },
+      );
+      const window = plan.allWindows.find((entry) => entry.baySide === "bay-front");
+      assert.ok(window, JSON.stringify(plan.errors));
+      assert.equal(window.z0, 1.95);
+    }
+  } finally {
+    if (previous === undefined) delete FloorPlanWindowLibrary[modelId];
+    else FloorPlanWindowLibrary[modelId] = previous;
+  }
+});
 
 test("bay window generates exact floor area, three windows and a full-height shared opening", () => {
   const plan = create();

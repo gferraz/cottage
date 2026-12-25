@@ -93,6 +93,20 @@ test("terrain wall and path IDs are reserved against stairs", () => {
   }
 });
 
+test("single-floor project IDs remain reserved against stairs", () => {
+  const plan = prepare({
+    id: "ground",
+    z0: 0,
+    h: 3,
+    rooms: [],
+    stairs: [flight("ground")],
+  });
+  assert.ok(
+    plan.errors.some((error) => error.message === "ID global duplicado: ground"),
+  );
+  assert.equal(plan.stairDefinitions.has("ground"), false);
+});
+
 test("compound stairs infer flights and landings and expose global part references", () => {
   const plan = prepare(
     config({

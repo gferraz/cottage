@@ -59,6 +59,8 @@ function bootApp({
   const reports = [];
   const calls = { parsed: [], loaded: [], files: [] };
   const downloads = [];
+  const timers = [];
+  const revokedUrls = [];
   const catalog = { items: {} };
   const window = {
     location: { hash },
@@ -89,7 +91,11 @@ function bootApp({
   };
   function FloorPlan(options) {
     calls.options = options;
-    this.loadFile = async (file) => calls.files.push(file);
+    this.loadFile = async (file) => {
+      calls.files.push(file);
+      this.currentSourceText = await file.text();
+      return this;
+    };
     this.load = (value) => calls.loaded.push(value);
     calls.floor = this;
   }
@@ -97,6 +103,10 @@ function bootApp({
     constructor(parts, name) {
       this.parts = parts;
       this.name = name;
+    }
+
+    async text() {
+      return this.parts.join("");
     }
   }
   const context = {
@@ -113,7 +123,14 @@ function bootApp({
     TextDecoder,
     Uint8Array,
     Blob,
-    URL: { createObjectURL: () => "blob:plan", revokeObjectURL: () => {} },
+    URL: {
+      createObjectURL: () => "blob:plan",
+      revokeObjectURL: (url) => revokedUrls.push(url),
+    },
+    setTimeout: (callback, delay) => {
+      timers.push({ callback, delay });
+      return timers.length;
+    },
     atob: (value) => Buffer.from(value, "base64").toString("binary"),
     document,
     fetch: fetchImpl,
@@ -128,6 +145,8 @@ function bootApp({
     elements,
     exampleButtons,
     reports,
+    revokedUrls,
+    timers,
     window,
   };
 }
@@ -160,11 +179,15 @@ test("the initial new plan button protects unapplied editor changes", async () =
 });
 
 test("saving the plant downloads the current JSON5 editor contents", async () => {
-  const { elements, downloads } = bootApp();
+  const { elements, downloads, revokedUrls, timers } = bootApp();
   const source = elements.get("#plan-editor-source");
   source.value = '{ title: "Rascunho" }';
   elements.get("#save-plan-json5").listeners.get("click")();
   assert.deepEqual(downloads, [{ href: "blob:plan", filename: "minha-planta.json5" }]);
+  assert.deepEqual(revokedUrls, []);
+  assert.equal(timers[0].delay, 1000);
+  timers[0].callback();
+  assert.deepEqual(revokedUrls, ["blob:plan"]);
 });
 
 test("app bootstrap constructs FloorPlan and registers the keyboard shortcut", () => {
@@ -214,6 +237,24 @@ test("the example button loads a file and restores its controls", async () => {
   assert.equal(state.calls.files[0].parts.length, 1);
   assert.equal(state.calls.files[0].parts[0], "{ floors: [] }");
   assert.deepEqual(state.reports, []);
+});
+
+test("the loaded plan can reopen its source editor and save with its filename", async () => {
+  const state = bootApp({
+    fetchImpl: async () => ({ ok: true, text: async () => '{ title: "Loaded example" }' }),
+  });
+  await state.exampleButtons[0].listeners.get("click")();
+
+  const dialog = state.elements.get("#plan-editor");
+  const source = state.elements.get("#plan-editor-source");
+  await state.elements.get("#edit-plan-source").listeners.get("click")();
+  assert.equal(dialog.open, true);
+  assert.equal(source.value, '{ title: "Loaded example" }');
+
+  state.elements.get("#save-plan-json5").listeners.get("click")();
+  assert.deepEqual(state.downloads, [
+    { href: "blob:plan", filename: "cottage-ferraz-cesar-2-level-floors.json5" },
+  ]);
 });
 
 test("the example loader reports failures in the page and restores its controls", async () => {

@@ -120,14 +120,24 @@ test("eaves defaults merge per property and local legacy widths still override d
   assert.equal(source.roofs[0].eaves.pitch, undefined);
 });
 
-test("terrain wall bases are normalized once to terrain", () => {
+test("terrain wall bases default to terrain and reject explicit alternatives", () => {
   const source = {
-    terrain: { walls: [{ id: "site-wall", base: 4, from: [0, 0], to: [1, 0] }] },
+    terrain: {
+      walls: [
+        { id: "site-wall", from: [0, 0], to: [1, 0] },
+        { id: "site-wall-explicit", base: "terrain", from: [0, 1], to: [1, 1] },
+      ],
+    },
   };
   const result = model.applyDefaults(source);
-  assert.equal(result.terrain.walls[0].base, "terrain");
-  assert.equal(source.terrain.walls[0].base, 4);
+  assert.deepEqual(result.terrain.walls.map((wall) => wall.base), ["terrain", "terrain"]);
+  assert.equal(source.terrain.walls[0].base, undefined);
   assert.deepEqual(model.applyDefaults(result), result);
+  for (const base of [4, "level", "ground.z0"])
+    assert.throws(
+      () => model.applyDefaults({ terrain: { walls: [{ id: "invalid", base }] } }),
+      /terrain\.walls\[\]\.base deve ser "terrain"/,
+    );
 });
 
 test("house wall sides preserve the named side for rooms and parts", () => {

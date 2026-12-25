@@ -735,17 +735,27 @@ const FloorPlanModel = {
     const result = expand(config);
     if (config.floors) result.floors = config.floors.map(expand);
     if (result.terrain?.walls) {
-      result.terrain = window.FloorPlanParser?.copyLocation(result.terrain, {
-        ...result.terrain,
-        walls: result.terrain.walls.map((wall) =>
+      const walls = result.terrain.walls.map((wall) => {
+        if (wall.base !== undefined && wall.base !== "terrain") {
+          throw FloorPlanExpressions.withLocation(
+            new Error('terrain.walls[].base deve ser "terrain"'),
+            window.FloorPlanParser?.location(wall, "base") ??
+              window.FloorPlanParser?.location(wall),
+          );
+        }
+        return (
           window.FloorPlanParser?.copyLocation(wall, {
             ...wall,
             base: "terrain",
-          }) ?? { ...wall, base: "terrain" },
-        ),
+          }) ?? { ...wall, base: "terrain" }
+        );
+      });
+      result.terrain = window.FloorPlanParser?.copyLocation(result.terrain, {
+        ...result.terrain,
+        walls,
       }) ?? {
         ...result.terrain,
-        walls: result.terrain.walls.map((wall) => ({ ...wall, base: "terrain" })),
+        walls,
       };
     }
     // Internal definitions use plan coordinates, including when a floor is reloaded.

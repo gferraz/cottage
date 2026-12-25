@@ -57,15 +57,15 @@ const FloorPlanBayOpenings = {
     ];
   },
 
-  windowVertical(plan, geometry, opening) {
+  windowVertical(plan, geometry, opening, authoredOpening = opening) {
     opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
-    const z0 =
-      (opening.dz ?? defaults.dz) !== undefined
-        ? geometry.z0 + plan.resolve(opening.dz ?? defaults.dz)
-        : opening.z0 !== undefined
-          ? plan.resolve(opening.z0)
-          : geometry.z0 + plan.resolve(defaults.z0 ?? 0.9);
+    const z0 = FloorPlanOpeningDefinitions.windowZ0(
+      plan,
+      authoredOpening,
+      geometry.z0,
+      defaults.z0 ?? 0.9,
+    );
     const h = plan.resolve(opening.h ?? defaults.h ?? 1.2);
     if (![z0, h].every(Number.isFinite) || h <= 0 || z0 < geometry.z0) {
       throw new FloorPlanBayWindowOpeningError(
@@ -99,6 +99,7 @@ const FloorPlanBayOpenings = {
   },
 
   normalizeOpening(plan, opening) {
+    const authoredOpening = opening;
     opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const roomId = opening.bayRoomId;
     const room = plan.getRoomGeometry(roomId);
@@ -117,7 +118,9 @@ const FloorPlanBayOpenings = {
     const position = rear
       ? 0
       : plan.resolve(opening.offset ?? opening.dx ?? (face.length - w) / 2);
-    const vertical = rear ? null : this.windowVertical(plan, geometry, opening);
+    const vertical = rear
+      ? null
+      : this.windowVertical(plan, geometry, opening, authoredOpening);
     const z0 = rear ? geometry.z0 : vertical.z0;
     const bayRoom = plan.roomDefinitions.get(roomId);
     const roofDefinitions = rear ? this.roofsForRoom(plan, bayRoom) : [];

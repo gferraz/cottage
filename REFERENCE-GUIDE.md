@@ -473,7 +473,7 @@ terrain: {
 building: { reference: "main-footprint" },
 ```
 
-`terrain.paths` define percursos com `id`, `type`, `points`, `z0`, `thickness`, `height`, `edge/edges`, `color` e `visible`. `zones` e `guides` também aceitam geometria retangular referenciável:
+`terrain.paths` define percursos com `id`, `type`, `z0`, `thickness`, `height`, `edge/edges`, `color` e `visible`. `zones` e `guides` também aceitam geometria retangular referenciável:
 
 ```json5
 terrain: {

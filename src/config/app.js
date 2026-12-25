@@ -90,16 +90,34 @@ const editorSource = document.querySelector("#plan-editor-source");
 const editorError = document.querySelector("#plan-editor-error");
 const savePlanButton = document.querySelector("#save-plan-json5");
 const newPlanButton = document.querySelector("#empty-new-plan");
+const editPlanButton = document.querySelector("#edit-plan-source");
 let appliedEditorSource = "";
 let editorLoading = false;
 let hasAppliedEditorPlan = false;
+let currentPlanFilename = "minha-planta.json5";
 
-async function loadEditorSource(source) {
+function rememberEditorSource(source, filename) {
+  currentPlanFilename = filename || "minha-planta.json5";
+  editorSource.value = source;
+  appliedEditorSource = source;
+  hasAppliedEditorPlan = true;
+}
+
+const loadPlanFile = floor.loadFile.bind(floor);
+floor.loadFile = async (file) => {
+  const result = await loadPlanFile(file);
+  if (floor.currentSourceText !== null && floor.currentSourceText !== undefined) {
+    rememberEditorSource(floor.currentSourceText, file.name);
+  }
+  return result;
+};
+
+async function loadEditorSource(source, filename = currentPlanFilename) {
   editorLoading = true;
   editorSource.readOnly = true;
   editorError.hidden = true;
   try {
-    await floor.loadFile(new File([source], "minha-planta.json5"));
+    await floor.loadFile(new File([source], filename));
     appliedEditorSource = source;
     hasAppliedEditorPlan = true;
     return true;
@@ -123,7 +141,13 @@ newPlanButton.addEventListener("click", async () => {
 
   editorSource.value = minimumPlanSource;
   editor.showModal();
-  await loadEditorSource(minimumPlanSource);
+  currentPlanFilename = "minha-planta.json5";
+  await loadEditorSource(minimumPlanSource, currentPlanFilename);
+});
+editPlanButton.addEventListener("click", () => {
+  if (editorLoading || !hasAppliedEditorPlan) return;
+  editorError.hidden = true;
+  editor.showModal();
 });
 document.querySelector("#close-plan-editor").addEventListener("click", () => editor.close());
 savePlanButton.addEventListener("click", () => {
@@ -131,9 +155,9 @@ savePlanButton.addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const download = document.createElement("a");
   download.href = url;
-  download.download = "minha-planta.json5";
+  download.download = `${currentPlanFilename.replace(/\.json5?$/i, "")}.json5`;
   download.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 editorForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -208,7 +232,10 @@ async function loadJsonFromCommandLine() {
     const bytes = Uint8Array.from(binary, (character) =>
       character.charCodeAt(0),
     );
-    floor.load(FloorPlanParser.parse(new TextDecoder().decode(bytes)));
+    const source = new TextDecoder().decode(bytes);
+    floor.currentSourceText = source;
+    floor.load(FloorPlanParser.parse(source));
+    rememberEditorSource(source, "planta-compartilhada.json5");
   } catch (error) {
     window.FloorPlanBootstrap?.report(error, {
       title: "Não foi possível carregar a planta compartilhada",

@@ -3086,6 +3086,7 @@ body:has(.hide-headroom) #comfort-legend {
       <fieldset class="project-actions" aria-label="Arquivos da planta">
         <button id="load-json" type="button" title="Carregar planta (⌘/ / Ctrl+/)" aria-keyshortcuts="Meta+/ Control+/" onclick="document.querySelector('#json-file').click()">↑ Planta (⌘/ / Ctrl+/)</button>
         <button id="load-example" type="button" data-load-example>Carregar exemplo</button>
+        <button id="edit-plan-source" type="button">Editar código</button>
         <button id="download-html" type="button">↓ HTML</button>
         <button id="download-markdown" type="button">↓ Markdown</button>
         <button id="download-dxf" type="button">↓ DXF</button>
@@ -3687,6 +3688,23 @@ const FloorPlanOpeningDefinitions = {
     };
   },
 
+  windowZ0(plan, opening, floorZ0, fallbackZ0 = 0.9) {
+    if (opening.dz !== undefined)
+      return floorZ0 + plan.resolve(opening.dz);
+    if (opening.z0 !== undefined) return plan.resolve(opening.z0);
+
+    const configDefaults = plan.currentConfig?.config?.windows ?? {};
+    const modelId = opening.model ?? configDefaults.model;
+    const local = this.localModel(plan.currentConfig, "window", modelId);
+    const model =
+      local ??
+      (modelId ? window.FloorPlanWindowLibrary?.[modelId] : undefined) ??
+      {};
+    const offset =
+      model.z0 ?? model.dz ?? configDefaults.z0 ?? configDefaults.dz ?? fallbackZ0;
+    return floorZ0 + plan.resolve(offset);
+  },
+
   doorAppearance(opening) {
     const horizontal = ["front", "rear"].includes(opening.wall);
     const axisValues = horizontal ? ["x0", "x1"] : ["y0", "y1"];
@@ -3880,20 +3898,9 @@ const FloorPlanOpeningGeometry = {
 
     const [, roomId, wall] = match;
     const type = String(opening.type ?? "opening").trim();
+    const authoredOpening = opening;
     const authoredZ0 = opening.z0;
     const authoredDz = opening.dz;
-    const selectedWindowModel =
-      type === "window"
-        ? FloorPlanOpeningDefinitions.localModel(
-            plan.currentConfig,
-            "window",
-            opening.model,
-          ) ??
-          window.FloorPlanWindowLibrary?.[
-            opening.model ?? plan.currentConfig?.config?.windows?.model
-          ] ??
-          {}
-        : {};
     opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     if (!wall.startsWith("bay-")) {
       FloorPlanOpeningDefinitions.positionField(
@@ -4120,21 +4127,18 @@ const FloorPlanOpeningGeometry = {
     const openingDefaults = verticalDefaults[type] || {};
     const floorZ0 = Number(plan.currentFloorHeight) || 0;
     const z0 =
-      authoredDz !== undefined
-        ? floorZ0 + plan.resolve(authoredDz)
-        : authoredZ0 === undefined
-          ? floorZ0 +
-            plan.resolve(
-              (type === "window"
-                ? selectedWindowModel.z0 ??
-                  selectedWindowModel.dz ??
-                  configDefaults.z0 ??
-                  configDefaults.dz
-                : undefined) ??
-                openingDefaults.z0 ??
-                0,
-            )
-          : plan.resolve(authoredZ0);
+      type === "window"
+        ? FloorPlanOpeningDefinitions.windowZ0(
+            plan,
+            authoredOpening,
+            floorZ0,
+            openingDefaults.z0,
+          )
+        : authoredDz !== undefined
+          ? floorZ0 + plan.resolve(authoredDz)
+          : authoredZ0 === undefined
+            ? floorZ0 + plan.resolve(openingDefaults.z0 ?? 0)
+            : plan.resolve(authoredZ0);
     const height = plan.resolve(
       opening.h ??
         (type === "window" ? configDefaults.h : undefined) ??
@@ -6499,17 +6503,27 @@ const FloorPlanModel = {
     const result = expand(config);
     if (config.floors) result.floors = config.floors.map(expand);
     if (result.terrain?.walls) {
-      result.terrain = window.FloorPlanParser?.copyLocation(result.terrain, {
-        ...result.terrain,
-        walls: result.terrain.walls.map((wall) =>
+      const walls = result.terrain.walls.map((wall) => {
+        if (wall.base !== undefined && wall.base !== "terrain") {
+          throw FloorPlanExpressions.withLocation(
+            new Error('terrain.walls[].base deve ser "terrain"'),
+            window.FloorPlanParser?.location(wall, "base") ??
+              window.FloorPlanParser?.location(wall),
+          );
+        }
+        return (
           window.FloorPlanParser?.copyLocation(wall, {
             ...wall,
             base: "terrain",
-          }) ?? { ...wall, base: "terrain" },
-        ),
+          }) ?? { ...wall, base: "terrain" }
+        );
+      });
+      result.terrain = window.FloorPlanParser?.copyLocation(result.terrain, {
+        ...result.terrain,
+        walls,
       }) ?? {
         ...result.terrain,
-        walls: result.terrain.walls.map((wall) => ({ ...wall, base: "terrain" })),
+        walls,
       };
     }
     // Internal definitions use plan coordinates, including when a floor is reloaded.
@@ -20160,7 +20174,7 @@ const FloorPlanReferences = {
     const nonStairIds = new Set(
       owners
         .flatMap((owner) => [
-          ...(owner === config ? [] : [owner.id]),
+          ...(owner === config && config.floors ? [] : [owner.id]),
           ...["walls", "roofs", "items", "zones", "guides", "paths"].flatMap((key) =>
             (Array.isArray(owner[key]) ? owner[key] : []).map(
               (object) => object.id,
@@ -24161,15 +24175,15 @@ const FloorPlanBayOpenings = {
     ];
   },
 
-  windowVertical(plan, geometry, opening) {
+  windowVertical(plan, geometry, opening, authoredOpening = opening) {
     opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, opening);
-    const z0 =
-      (opening.dz ?? defaults.dz) !== undefined
-        ? geometry.z0 + plan.resolve(opening.dz ?? defaults.dz)
-        : opening.z0 !== undefined
-          ? plan.resolve(opening.z0)
-          : geometry.z0 + plan.resolve(defaults.z0 ?? 0.9);
+    const z0 = FloorPlanOpeningDefinitions.windowZ0(
+      plan,
+      authoredOpening,
+      geometry.z0,
+      defaults.z0 ?? 0.9,
+    );
     const h = plan.resolve(opening.h ?? defaults.h ?? 1.2);
     if (![z0, h].every(Number.isFinite) || h <= 0 || z0 < geometry.z0) {
       throw new FloorPlanBayWindowOpeningError(
@@ -24203,6 +24217,7 @@ const FloorPlanBayOpenings = {
   },
 
   normalizeOpening(plan, opening) {
+    const authoredOpening = opening;
     opening = FloorPlanOpeningDefinitions.withLocalModel(plan, opening);
     const roomId = opening.bayRoomId;
     const room = plan.getRoomGeometry(roomId);
@@ -24221,7 +24236,9 @@ const FloorPlanBayOpenings = {
     const position = rear
       ? 0
       : plan.resolve(opening.offset ?? opening.dx ?? (face.length - w) / 2);
-    const vertical = rear ? null : this.windowVertical(plan, geometry, opening);
+    const vertical = rear
+      ? null
+      : this.windowVertical(plan, geometry, opening, authoredOpening);
     const z0 = rear ? geometry.z0 : vertical.z0;
     const bayRoom = plan.roomDefinitions.get(roomId);
     const roofDefinitions = rear ? this.roofsForRoom(plan, bayRoom) : [];
@@ -30069,16 +30086,34 @@ const editorSource = document.querySelector("#plan-editor-source");
 const editorError = document.querySelector("#plan-editor-error");
 const savePlanButton = document.querySelector("#save-plan-json5");
 const newPlanButton = document.querySelector("#empty-new-plan");
+const editPlanButton = document.querySelector("#edit-plan-source");
 let appliedEditorSource = "";
 let editorLoading = false;
 let hasAppliedEditorPlan = false;
+let currentPlanFilename = "minha-planta.json5";
 
-async function loadEditorSource(source) {
+function rememberEditorSource(source, filename) {
+  currentPlanFilename = filename || "minha-planta.json5";
+  editorSource.value = source;
+  appliedEditorSource = source;
+  hasAppliedEditorPlan = true;
+}
+
+const loadPlanFile = floor.loadFile.bind(floor);
+floor.loadFile = async (file) => {
+  const result = await loadPlanFile(file);
+  if (floor.currentSourceText !== null && floor.currentSourceText !== undefined) {
+    rememberEditorSource(floor.currentSourceText, file.name);
+  }
+  return result;
+};
+
+async function loadEditorSource(source, filename = currentPlanFilename) {
   editorLoading = true;
   editorSource.readOnly = true;
   editorError.hidden = true;
   try {
-    await floor.loadFile(new File([source], "minha-planta.json5"));
+    await floor.loadFile(new File([source], filename));
     appliedEditorSource = source;
     hasAppliedEditorPlan = true;
     return true;
@@ -30102,7 +30137,13 @@ newPlanButton.addEventListener("click", async () => {
 
   editorSource.value = minimumPlanSource;
   editor.showModal();
-  await loadEditorSource(minimumPlanSource);
+  currentPlanFilename = "minha-planta.json5";
+  await loadEditorSource(minimumPlanSource, currentPlanFilename);
+});
+editPlanButton.addEventListener("click", () => {
+  if (editorLoading || !hasAppliedEditorPlan) return;
+  editorError.hidden = true;
+  editor.showModal();
 });
 document.querySelector("#close-plan-editor").addEventListener("click", () => editor.close());
 savePlanButton.addEventListener("click", () => {
@@ -30110,9 +30151,9 @@ savePlanButton.addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const download = document.createElement("a");
   download.href = url;
-  download.download = "minha-planta.json5";
+  download.download = `${currentPlanFilename.replace(/\.json5?$/i, "")}.json5`;
   download.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 editorForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -30187,7 +30228,10 @@ async function loadJsonFromCommandLine() {
     const bytes = Uint8Array.from(binary, (character) =>
       character.charCodeAt(0),
     );
-    floor.load(FloorPlanParser.parse(new TextDecoder().decode(bytes)));
+    const source = new TextDecoder().decode(bytes);
+    floor.currentSourceText = source;
+    floor.load(FloorPlanParser.parse(source));
+    rememberEditorSource(source, "planta-compartilhada.json5");
   } catch (error) {
     window.FloorPlanBootstrap?.report(error, {
       title: "Não foi possível carregar a planta compartilhada",

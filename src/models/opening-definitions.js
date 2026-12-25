@@ -178,6 +178,23 @@ const FloorPlanOpeningDefinitions = {
     };
   },
 
+  windowZ0(plan, opening, floorZ0, fallbackZ0 = 0.9) {
+    if (opening.dz !== undefined)
+      return floorZ0 + plan.resolve(opening.dz);
+    if (opening.z0 !== undefined) return plan.resolve(opening.z0);
+
+    const configDefaults = plan.currentConfig?.config?.windows ?? {};
+    const modelId = opening.model ?? configDefaults.model;
+    const local = this.localModel(plan.currentConfig, "window", modelId);
+    const model =
+      local ??
+      (modelId ? window.FloorPlanWindowLibrary?.[modelId] : undefined) ??
+      {};
+    const offset =
+      model.z0 ?? model.dz ?? configDefaults.z0 ?? configDefaults.dz ?? fallbackZ0;
+    return floorZ0 + plan.resolve(offset);
+  },
+
   doorAppearance(opening) {
     const horizontal = ["front", "rear"].includes(opening.wall);
     const axisValues = horizontal ? ["x0", "x1"] : ["y0", "y1"];
