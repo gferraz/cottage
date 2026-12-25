@@ -71,6 +71,55 @@
       { from: "P2",  to: "P18", distance: 43.385, azimuth_deg: 205.494801, azimuth_dms: "205° 29' 41\"" },
       { from: "P18", to: "P19", distance: 20.261, azimuth_deg: 114.785411, azimuth_dms: "114° 47' 07\"" },
       { from: "P19", to: "P1",  distance: 41.103, azimuth_deg: 22.1720830, azimuth_dms: "22° 10' 19\"" }
+    ],
+    // Muros apoiados no terreno.
+    walls: [
+      {
+      id: "perimeter-plinth",
+      color: "mate-amargo",
+      top: "ground-front.z0",
+      // Frente e laterais do térreo frontal, até as mudanças de nível.
+      path: { points: [
+        ["main.x0", "living.y1"],
+        ["x0", "front-wing.y0"],
+        ["front-wing.x1", "y0"],
+        ["x0", "office.y1"]
+      ] }
+      },
+      {
+      id: "perimeter-plinth-center-left",
+      color: "mate-amargo",
+      top: "ground-center.z0",
+      path: { points: [["main.x0", "living.y1"], ["x0", "main.y1"]] }
+      },
+      {
+      id: "perimeter-plinth-center-right",
+      color: "mate-amargo",
+      top: "ground-center.z0",
+      path: { points: [
+        ["front-wing.x1", "office.y1"],
+        ["bay-suite.x0", "bay-suite.y0"],
+        ["bay-suite.x1", "bay-suite.y0 + bay-suite.w"],
+        ["bay-suite.x1", "bay-suite.y1 - bay-suite.w"],
+        ["bay-suite.x0", "bay-suite.y1"],
+        ["kitchen.x1", "kitchen.y1"],
+        ["main.x0", "kitchen.y1"]
+      ] }
+      },
+      {
+      id: "perimeter-plinth-garage-terrace",
+      scope: "ground-garage",
+      color: "mate-amargo",
+      top: "ground-garage.z0",
+      path: { points: [
+        ["garage.x0", "garage.y0"],
+        ["garage.x0", "garage.y1"],
+        ["garage.x1", "garage.y1"],
+        ["garage.x1", "terrace.y1"],
+        ["terrace.x1", "terrace.y1"],
+        ["terrace.x1", "terrace.y0"]
+      ] }
+      }
     ]
   },
   // Implantação da edificação no terreno.
@@ -754,57 +803,4 @@
       visible: false
     }
   ],
-  // Plintos do perímetro sobre o terreno.
-  walls: [
-    {
-      id: "perimeter-plinth",
-      color: "mate-amargo",
-      base: "terrain",
-      top: "ground-front.z0",
-      // Frente e laterais do térreo frontal, até as mudanças de nível.
-      path: { points: [
-        ["main.x0", "living.y1"],
-        ["x0", "front-wing.y0"],
-        ["front-wing.x1", "y0"],
-        ["x0", "office.y1"]
-      ] }
-    },
-    {
-      id: "perimeter-plinth-center-left",
-      color: "mate-amargo",
-      base: "terrain",
-      top: "ground-center.z0",
-      path: { points: [["main.x0", "living.y1"], ["x0", "main.y1"]] }
-    },
-    {
-      id: "perimeter-plinth-center-right",
-      color: "mate-amargo",
-      base: "terrain",
-      top: "ground-center.z0",
-      path: { points: [
-        ["front-wing.x1", "office.y1"],
-        ["bay-suite.x0", "bay-suite.y0"],
-        ["bay-suite.x1", "bay-suite.y0 + bay-suite.w"],
-        ["bay-suite.x1", "bay-suite.y1 - bay-suite.w"],
-        ["bay-suite.x0", "bay-suite.y1"],
-        ["kitchen.x1", "kitchen.y1"],
-        ["main.x0", "kitchen.y1"]
-      ] }
-    },
-    {
-      id: "perimeter-plinth-garage-terrace",
-      scope: "ground-garage",
-      color: "mate-amargo",
-      base: "terrain",
-      top: "ground-garage.z0",
-      path: { points: [
-        ["garage.x0", "garage.y0"],
-        ["garage.x0", "garage.y1"],
-        ["garage.x1", "garage.y1"],
-        ["garage.x1", "terrace.y1"],
-        ["terrace.x1", "terrace.y1"],
-        ["terrace.x1", "terrace.y0"]
-      ] }
-    }
-  ]
 }

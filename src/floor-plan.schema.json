@@ -892,6 +892,21 @@
     "terrain": {
       "type": "object",
       "properties": {
+        "walls": {
+          "type": "array",
+          "description": "Muros apoiados no terreno. A base é sempre o terreno e não precisa ser declarada.",
+          "items": {
+            "allOf": [
+              { "$ref": "#/definitions/wall" },
+              {
+                "not": {
+                  "required": ["base"],
+                  "properties": { "base": { "const": "level" } }
+                }
+              }
+            ]
+          }
+        },
         "grading": {
           "type": "object",
           "oneOf": [
