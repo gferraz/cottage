@@ -161,3 +161,19 @@ test("terrain paths are included in the prepared project", () => {
   assert.ok(plan.allPaths.some((path) => path.id === "garage-driveway"));
   assert.ok(plan.allPaths.some((path) => path.id === "porch-sidewalk"));
 });
+
+test("root paths remain supported for compatibility", () => {
+  const fs = require("node:fs");
+  window.FloorPlanWindowLibrary = FloorPlanParser.parse(
+    fs.readFileSync("test/fixtures/lib/windows.json5", "utf8"),
+  );
+  const config = FloorPlanParser.parse(
+    fs.readFileSync("test/fixtures/archive/cottage-left-living.json5", "utf8"),
+  );
+  delete config.terrain.paths;
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject(config);
+  assert.ok(plan.allPaths.some((path) => path.id === "garage-driveway"));
+});

@@ -107,7 +107,7 @@ Uma planta de vários níveis normalmente usa `floors`. Cada piso recebe um ID g
 }
 ```
 
-Campos frequentes da raiz: `$schema`, `title`, `summary`, `parameters`, `config`, `viewport`, `terrain`, `building`, `theme`, `solar`, `item-types`, `paths`, `zones`, `floors`, `walls`, `roofs`, `guides`, `stairs`, `slab` e, em planta de nível único, coleções como `rooms`, `items`, `openings`, `windows` e `doors`. O schema lista a estrutura integral.
+Campos frequentes da raiz: `$schema`, `title`, `summary`, `parameters`, `config`, `viewport`, `terrain`, `building`, `theme`, `solar`, `item-types`, `zones`, `floors`, `walls`, `roofs`, `guides`, `stairs`, `slab` e, em planta de nível único, coleções como `rooms`, `items`, `openings`, `windows` e `doors`. `paths` na raiz continua aceito por compatibilidade; a forma canônica é `terrain.paths`. O schema lista a estrutura integral.
 
 Uma planta simples, sem coleção de pisos, também pode declarar `rooms`, `items`, `walls`, `roofs`, `stairs`, `doors`, `windows`, `openings`, `z0` e `h` ou `z1` diretamente na raiz. Em projetos com `floors`, as coleções próprias de cada piso ficam em `floors[n]`; paredes, telhados, caminhos e escadas independentes também podem ser coleções de projeto.
 
@@ -408,7 +408,7 @@ O percurso usa direções `+x`, `-x`, `+y` ou `-y`; propriedades opcionais inclu
 
 ## 12. Terreno, caminhos, zonas e guias
 
-O terreno (`terrain`) representa a parcela e o relevo. 
+O terreno (`terrain`) representa a parcela, o relevo e os elementos lineares implantados.
 Sua definição é opcional. Defina-o nesta ordem, usando as coordenadas do levantamento:
 
 1. **Escolha os vértices cadastrais.** Dê um ID estável a cada canto ou ponto levantado e registre as coordenadas horizontais em `corners`. Os exemplos atuais usam `easting`, `northing` e `z` em metros. `z` representa a cota vertical dos pontos, no mesmo referencial vertical dos pisos.
@@ -456,6 +456,8 @@ O terreno também aceita `boundary`, além de `corners` e `boundary_order`, conf
 
 `grading.profile` descreve uma seção longitudinal quando todos os pontos usam `y`, ou transversal quando todos usam `x`. `grading.profiles` representa variação lateral com perfis longitudinais em posições X distintas. `grading.grid` permite informar cotas em nós de uma malha. `grading.flatAreas` declara regiões niveladas referenciadas a objetos. A origem local e a interpretação de cada forma devem seguir o README e o schema.
 
+`terrain.walls` contém muros apoiados no terreno. Sua base é sempre `terrain` e não precisa ser informada; se `base` aparecer explicitamente, seu valor deve ser `"terrain"`. `terrain.paths` contém caminhos, calçadas e cercas implantados na parcela. A antiga coleção de projeto `paths` na raiz permanece aceita por compatibilidade.
+
 ```json5
 terrain: {
   // Relevo longitudinal (coordenadas locais do terreno).
@@ -471,13 +473,15 @@ terrain: {
 building: { reference: "main-footprint" },
 ```
 
-`paths` definem percursos com `id`, `type`, `points`, `z0`, `thickness`, `height`, `edge/edges`, `color` e `visible`. `zones` e `guides` também aceitam geometria retangular referenciável:
+`terrain.paths` define percursos com `id`, `type`, `points`, `z0`, `thickness`, `height`, `edge/edges`, `color` e `visible`. `zones` e `guides` também aceitam geometria retangular referenciável:
 
 ```json5
-paths: [{
-  id: "walk", type: "sidewalk", thickness: 0.1,
-  edges: { a: [[0, 0], [0, -3], [2, -3]], b: [[0.8, 0], [0.8, -3], [2.8, -3]] },
-}],
+terrain: {
+  paths: [{
+    id: "walk", type: "sidewalk", thickness: 0.1,
+    edges: { a: [[0, 0], [0, -3], [2, -3]], b: [[0.8, 0], [0.8, -3], [2.8, -3]] },
+  }],
+},
 zones: [{ id: "garden", rectangle: [-3, 0, 0, 4], color: "#8caa70" }],
 guides: [{ id: "axis", from: [0, 0], to: [8, 0], label: "Eixo" }],
 ```

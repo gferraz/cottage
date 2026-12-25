@@ -156,6 +156,11 @@ test("the shared schema has no duplicate JSON keys and validates supported room 
   const schemaSource = fs.readFileSync("src/floor-plan.schema.json", "utf8");
   assertUniqueKeys(schemaSource);
   const schema = JSON.parse(schemaSource);
+  assert.equal(schema.properties.paths.type, "array");
+  assert.equal(schema.properties.terrain.properties.paths.type, "array");
+  assert.deepEqual(schema.properties.terrain.properties.paths.items, {
+    $ref: "#/definitions/path",
+  });
   const terrainWallBase = schema.properties.terrain.properties.walls.items.allOf[1];
   assert.deepEqual(terrainWallBase.if, { required: ["base"] });
   assert.deepEqual(terrainWallBase.then.properties.base, { const: "terrain" });

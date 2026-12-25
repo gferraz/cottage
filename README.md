@@ -551,24 +551,27 @@ Na **Camada 0**, as faixas de altura livre sob escadas são recortadas pelos cô
 
 ### Caminhos externos
 
-Declare `paths` na raiz da planta para desenhar acessos e calçadas na planta e
-na perspectiva 3D. Cada borda tem pelo menos dois pontos, em metros nas
+Declare caminhos em `terrain.paths` para desenhar acessos, calçadas e cercas
+na planta e na perspectiva 3D. A antiga coleção `paths` na raiz continua
+aceita por compatibilidade. Cada borda tem pelo menos dois pontos, em metros nas
 coordenadas da planta, e pode ter uma quantidade diferente de pontos. Liste as
 duas no mesmo sentido. O contorno liga o início de uma borda ao início da outra
 e fecha do mesmo modo na chegada. Contornos cruzados ou sem área são inválidos.
 
 ```json5
-paths: [{
-  id: "front-sidewalk",
-  label: "Calçada",
-  type: "sidewalk",
-  z0: "ground-front.z0",
-  thickness: 0.08,
-  edges: {
-    a: [[0, 0], [10, 0]],
-    b: [[0, 1.5], [5, 2], [10, 1.5]]
-  }
-}]
+terrain: {
+  paths: [{
+    id: "front-sidewalk",
+    label: "Calçada",
+    type: "sidewalk",
+    z0: "ground-front.z0",
+    thickness: 0.08,
+    edges: {
+      a: [[0, 0], [10, 0]],
+      b: [[0, 1.5], [5, 2], [10, 1.5]],
+    },
+  }],
+}
 ```
 
 Use `z0` para manter toda a face superior na mesma cota. Para uma rampa, omita
@@ -634,7 +637,7 @@ Os valores de X, Y e Z também aceitam expressões aritméticas, parâmetros e r
 
 Cada ponto aceita um `id` opcional, não vazio e único dentro do perfil, por exemplo `{ id: "tp-02-entrada", y: 3, z: -0.45 }`. O ID identifica o ponto para edição; ainda não funciona como referência em expressões geométricas. O arquivo `plans/archive/cottage-ferraz-cesar.json5` contém seis pontos longitudinais provisórios (`tp-01-rua` a `tp-06-fundos-terreno`), com patamar em −0,45 m e início da descida em Y = 12 m. A cota de estudo nos fundos do envelope térreo é −0,90 m em Y = 23,8 m. O perfil alcança −6 m em Y = 44,32 m e mantém essa cota até o restante da divisa oblíqua. As cotas intermediárias são hipóteses editáveis, não um projeto de terraplenagem.
 
-A mureta periférica do estudo é a parede independente `perimeter-plinth`, com `scope: "ground"`, `base: "terrain"` e `top: "ground.z0"`. Seu caminho fechado acompanha o contorno do térreo, incluindo varanda, terraço e garagem, sem incluir a escada frontal. A espessura usa `params.wall_thickness`. A base é recortada pelo perfil do terreno nas fachadas e no 3D, inclusive nas mudanças de inclinação; a mureta permanece visível na seleção do térreo. Trata-se do fechamento geométrico entre terreno e piso, sem dimensionamento estrutural de fundação ou contenção.
+A mureta periférica do estudo é declarada em `terrain.walls`; a base no terreno é implícita. O caminho fechado acompanha o contorno do térreo, incluindo varanda, terraço e garagem, sem incluir a escada frontal. A espessura usa `params.wall_thickness`. A base é recortada pelo perfil do terreno nas fachadas e no 3D, inclusive nas mudanças de inclinação; a mureta permanece visível na seleção do térreo. Trata-se do fechamento geométrico entre terreno e piso, sem dimensionamento estrutural de fundação ou contenção.
 
 ### Avisos de depreciação
 
