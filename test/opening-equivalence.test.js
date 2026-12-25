@@ -61,6 +61,20 @@ function prepare(config) {
   };
 }
 
+test("local window model without sash defaults falls back to a fixed sash", () => {
+  const plan = {
+    currentConfig: {
+      models: { plain: { type: "window", w: 1.2 } },
+    },
+  };
+  const defaults = FloorPlanOpeningDefinitions.windowDefaults(plan, {
+    type: "window",
+    model: "plain",
+  });
+  assert.deepEqual(defaults.sashes, ["fixed"]);
+  assert.deepEqual(FloorPlanOpeningDefinitions.windowSashes(defaults.sashes), ["fixed"]);
+});
+
 test("window settings follow internal, global, model and instance precedence", () => {
   const plan = {
     currentConfig: {
