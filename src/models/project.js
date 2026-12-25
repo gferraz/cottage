@@ -120,10 +120,10 @@ const FloorPlanProject = {
     measure("listas, áreas, caminhos e lajes", () => {
       FloorPlanFloorFeatures.prepareGlobalLists(plan, config, floorFeatures);
       FloorPlanRoomArea.prepareNetAreas(plan);
-      plan.allPaths =
-        config.paths === undefined
-          ? []
-          : FloorPlanPaths.prepare(plan, config.paths);
+      plan.allPaths = FloorPlanPaths.prepare(plan, [
+        ...(config.paths ?? []),
+        ...(config.terrain?.paths ?? []),
+      ]);
       plan.allSlabs = FloorPlanSlabGeometry.collect(plan);
     });
     measure("comunicações entre cômodos", () =>

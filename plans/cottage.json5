@@ -120,12 +120,8 @@
         ["terrace.x1", "terrace.y0"]
       ] }
       }
-    ]
-  },
-  // Implantação da edificação no terreno.
-  building: { anchor: "terrain.front-start", position: { x: 0.5, y: 3 }, reference: "envelope" },
-  // Caminhos e acessos externos.
-  paths: [
+    ],
+    paths: [
     {
       type: "fence",
       id: "left-lot-fence",
@@ -172,7 +168,11 @@
       thickness: 0.08,
       edge: [["P2.x", "P2.y"], ["P2.x + (garage.y1 - P2.y) * (P18.x - P2.x) / (P18.y - P2.y)", "garage.y1"]]
     }
-  ],
+
+    ]
+  },
+  // Implantação da edificação no terreno.
+  building: { anchor: "terrain.front-start", position: { x: 0.5, y: 3 }, reference: "envelope" },
   // Envelopes de referência para ambientes e esquadrias.
   zones: [
     { id: "envelope", x0: 0, y0: 0, x1: "main.x1", y1: 18.2 },

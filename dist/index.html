@@ -20085,7 +20085,7 @@ const FloorPlanReferences = {
       owners
         .flatMap((owner) => [
           ...(owner === config && config.floors ? [] : [owner.id]),
-          ...["walls", "roofs", "items", "zones", "guides"].flatMap((key) =>
+          ...["walls", "roofs", "items", "zones", "guides", "paths"].flatMap((key) =>
             (Array.isArray(owner[key]) ? owner[key] : []).map(
               (object) => object.id,
             ),
@@ -27620,10 +27620,10 @@ const FloorPlanProject = {
     measure("listas, áreas, caminhos e lajes", () => {
       FloorPlanFloorFeatures.prepareGlobalLists(plan, config, floorFeatures);
       FloorPlanRoomArea.prepareNetAreas(plan);
-      plan.allPaths =
-        config.paths === undefined
-          ? []
-          : FloorPlanPaths.prepare(plan, config.paths);
+      plan.allPaths = FloorPlanPaths.prepare(plan, [
+        ...(config.paths ?? []),
+        ...(config.terrain?.paths ?? []),
+      ]);
       plan.allSlabs = FloorPlanSlabGeometry.collect(plan);
     });
     measure("comunicações entre cômodos", () =>

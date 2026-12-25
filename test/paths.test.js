@@ -143,3 +143,21 @@ test("the cottage paths reach the garage and the porch stairs in the Cartesian p
     assert.equal(touches.length, 2);
   }
 });
+
+test("terrain paths are included in the prepared project", () => {
+  const fs = require("node:fs");
+  window.FloorPlanWindowLibrary = FloorPlanParser.parse(
+    fs.readFileSync("lib/windows.json5", "utf8"),
+  );
+  const config = FloorPlanParser.parse(
+    fs.readFileSync("test/fixtures/archive/cottage-left-living.json5", "utf8"),
+  );
+  config.terrain.paths = config.paths;
+  delete config.paths;
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject(config);
+  assert.ok(plan.allPaths.some((path) => path.id === "garage-driveway"));
+  assert.ok(plan.allPaths.some((path) => path.id === "porch-sidewalk"));
+});

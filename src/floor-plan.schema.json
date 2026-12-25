@@ -177,6 +177,11 @@
           },
           "additionalProperties": false
         },
+        "paths": {
+          "type": "array",
+          "description": "Vias e elementos lineares implantados no terreno.",
+          "items": { "$ref": "#/definitions/path" }
+        },
         "roofs": {
           "type": "object",
           "properties": {

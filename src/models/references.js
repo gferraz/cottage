@@ -34,7 +34,7 @@ const FloorPlanReferences = {
       owners
         .flatMap((owner) => [
           ...(owner === config && config.floors ? [] : [owner.id]),
-          ...["walls", "roofs", "items", "zones", "guides"].flatMap((key) =>
+          ...["walls", "roofs", "items", "zones", "guides", "paths"].flatMap((key) =>
             (Array.isArray(owner[key]) ? owner[key] : []).map(
               (object) => object.id,
             ),
