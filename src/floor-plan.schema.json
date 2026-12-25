@@ -904,9 +904,9 @@
             "allOf": [
               { "$ref": "#/definitions/wall" },
               {
-                "not": {
-                  "required": ["base"],
-                  "properties": { "base": { "const": "level" } }
+                "if": { "required": ["base"] },
+                "then": {
+                  "properties": { "base": { "const": "terrain" } }
                 }
               }
             ]

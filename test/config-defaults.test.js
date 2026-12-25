@@ -120,6 +120,16 @@ test("eaves defaults merge per property and local legacy widths still override d
   assert.equal(source.roofs[0].eaves.pitch, undefined);
 });
 
+test("terrain wall bases are normalized once to terrain", () => {
+  const source = {
+    terrain: { walls: [{ id: "site-wall", base: 4, from: [0, 0], to: [1, 0] }] },
+  };
+  const result = model.applyDefaults(source);
+  assert.equal(result.terrain.walls[0].base, "terrain");
+  assert.equal(source.terrain.walls[0].base, 4);
+  assert.deepEqual(model.applyDefaults(result), result);
+});
+
 test("house wall sides preserve the named side for rooms and parts", () => {
   const source = {
     config: { room_wall_sides: "house" },

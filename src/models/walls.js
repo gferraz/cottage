@@ -1229,7 +1229,7 @@ const FloorPlanWalls = {
     let stairLimits = null;
     [
       ...(config.walls ?? []),
-      ...(config.terrain?.walls ?? []).map((wall) => ({ ...wall, base: "terrain" })),
+      ...(config.terrain?.walls ?? []),
     ].forEach((definition) => {
       try {
         const defaults = config.config?.walls ?? {};

@@ -6476,6 +6476,20 @@ const FloorPlanModel = {
     };
     const result = expand(config);
     if (config.floors) result.floors = config.floors.map(expand);
+    if (result.terrain?.walls) {
+      result.terrain = window.FloorPlanParser?.copyLocation(result.terrain, {
+        ...result.terrain,
+        walls: result.terrain.walls.map((wall) =>
+          window.FloorPlanParser?.copyLocation(wall, {
+            ...wall,
+            base: "terrain",
+          }) ?? { ...wall, base: "terrain" },
+        ),
+      }) ?? {
+        ...result.terrain,
+        walls: result.terrain.walls.map((wall) => ({ ...wall, base: "terrain" })),
+      };
+    }
     // Internal definitions use plan coordinates, including when a floor is reloaded.
     if (useHouseSides) result.config = elementDefaults;
     return result;
@@ -18809,7 +18823,7 @@ const FloorPlanWalls = {
     let stairLimits = null;
     [
       ...(config.walls ?? []),
-      ...(config.terrain?.walls ?? []).map((wall) => ({ ...wall, base: "terrain" })),
+      ...(config.terrain?.walls ?? []),
     ].forEach((definition) => {
       try {
         const defaults = config.config?.walls ?? {};
