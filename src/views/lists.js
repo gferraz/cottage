@@ -457,7 +457,7 @@ const FloorPlanLists = {
       } catch {
         base = null;
       }
-      const pitch = Number(roof.pitch);
+      const pitch = FloorPlanRoofGeometry.pitchDegrees(roof.pitch);
       const [eave0, eave1] = FloorPlanRoofs.eavePair(roof);
       const [rake0, rake1] = FloorPlanRoofs.overhangPair(roof.rake);
       let values = [

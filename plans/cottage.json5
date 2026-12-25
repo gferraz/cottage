@@ -12,7 +12,7 @@
   viewport: { size: [21, 26] },
   config: {
     floors: { h: "params.floor_height" },
-    roofs: { pitch: 51, rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
+    roofs: { pitch: "15:12", rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
     walls: { color: "reboco-marfim" },
     windows: {
       sashes: ["casement"],
@@ -514,14 +514,11 @@
       slab: {
         openings: [
           {
-            id: "stair-well", x0: "lower-flight.x0", y0: "front-knee.y0",
+            id: "stair-well",
+            x0: "lower-flight.x0", y0: "front-knee.y0",
             x1: "lower-flight.x1", y1: "lower-flight.y1"
           },
-          {
-            id: "laundry-chute-opening",
-            x0: "laundry-chute.x0 + 0.1", y0: "laundry-chute.y0 + 0.1",
-            x1: "laundry-chute.x1 - 0.1", y1: "laundry-chute.y1 - 0.1"
-          }
+          { id: "laundry-chute-opening", inset: ["laundry-chute", 0.1, 0.1] }
         ]
       },
       rooms: [
@@ -542,7 +539,7 @@
           x0: "right-axis.x1", y0: "y0", x1: "knee-front-right.x0", y1: "front-knee.y0 + 0.5",
           walls: ["front", "rear", "left", "right"],
           doors: [{ wall: "left", dy: 2 }],
-          windows: [{ wall: "front", dx: 2.8, dz: 0.8 }, { wall: "front", dx: 1.7, dz: 0.8 }],
+          windows: [{ wall: "front", dx: 1.7, dz: 0.8 }],
           items: [
             { type: "twin-bed", pos: ["x1 - 1.9", 0.2], rotation: 90, nightstand: { side: "none" } },
             { type: "twin-bed", pos: ["x1 - 1.9", 1.7], rotation: 90, nightstand: { side: "left" } }
@@ -708,7 +705,7 @@
       orientation: "transverse",
       slope: "front",
       z0: "ground-front.z0 + 2.7",
-      pitch: 20,
+      pitch: "4:12",
       eaves: { left: 0.45, right: 0 },
       rake: [0.25, 0],
       visible: false
@@ -738,7 +735,7 @@
       label: "Bay Window",
       base: "bay-suite",
       z0: "upper.z0 - 0.97",
-      pitch: 30,
+      pitch: "7:12",
       eave: 0.15
     },
     {
@@ -749,7 +746,7 @@
       x1: "kitchen.x1", y1: "kitchen.y1",
       orientation: "transverse",
       slope: "rear",
-      pitch: 26,
+      pitch: "6:12",
       eaves: { left: 0, right: 0.5 },
       visible: false
     },

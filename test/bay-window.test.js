@@ -682,6 +682,14 @@ test("roof custom values control slopes, eaves and thickness and survive reload 
   }
 });
 
+test("bay roof proportion pitch bypasses geometric reference resolution", () => {
+  const plan = create({ roof: { pitch: "7:12", eave: 0, thickness: 0.08 } });
+  const [roof] = plan.allRoofs;
+  const g = FloorPlanBayWindow.roofGeometry(plan, roof);
+  assert.ok(Math.abs(g.pitch - FloorPlanRoofGeometry.pitchDegrees("7:12")) < 1e-8);
+  assert.ok(Math.abs(g.rise - 0.6 * (7 / 12)) < 1e-8);
+});
+
 test("each bay roof geometry uses the options from its own roof definition", () => {
   const plan = Object.assign(Object.create(FloorPlan.prototype), {
     catalog: FloorPlanCatalog,

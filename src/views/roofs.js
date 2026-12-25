@@ -130,7 +130,7 @@ const FloorPlanRoofs = {
           hip?.base ??
           shed?.base ??
           FloorPlanRoofs.resolveBase(plan, baseDefinition);
-        const pitch = Number(roof.pitch);
+        const pitch = FloorPlanRoofGeometry.pitchDegrees(roof.pitch);
         if (!(pitch > 0 && pitch < 90))
           throw new Error(
             "A gable roof pitch must be between 0 and 90 degrees",

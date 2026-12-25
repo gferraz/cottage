@@ -10,6 +10,14 @@ test("roof capability predicate accepts supported types and rejects unknown valu
   assert.equal(geometry.isSupported(null), false);
 });
 
+test("pitch accepts rise-to-run proportions and converts them to degrees", () => {
+  close(geometry.pitchDegrees("15:12"), (Math.atan(15 / 12) * 180) / Math.PI);
+  assert.equal(geometry.pitchDegrees(45), 45);
+  assert.ok(Number.isNaN(geometry.pitchDegrees("0:12")));
+  assert.ok(Number.isNaN(geometry.pitchDegrees("15:0")));
+  assert.ok(Number.isNaN(geometry.pitchDegrees("steep")));
+});
+
 const close = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
 const base = FloorPlanGeometryBox.fromValues({
@@ -86,6 +94,21 @@ for (const orientation of ["longitudinal", "transverse"]) {
     assert.deepEqual(roof, original);
   });
 }
+
+test("gable and shed geometry use proportion pitches as rise over run", () => {
+  const proportionalGable = geometry.gableGeometry(plan, {
+    ...definition("longitudinal"),
+    pitch: "15:12",
+  });
+  close(proportionalGable.pitch, geometry.pitchDegrees("15:12"));
+  close(proportionalGable.pitchTangent, 15 / 12);
+  const proportionalShed = geometry.shedGeometry(plan, {
+    ...definition("longitudinal"),
+    type: "shed",
+    pitch: "15:12",
+  });
+  close(proportionalShed.pitchTangent, 15 / 12);
+});
 
 test("roof geometry and headroom run without loading a roof renderer", () => {
   const renderer = globalThis.FloorPlanRoofs;

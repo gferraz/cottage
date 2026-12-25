@@ -1,6 +1,19 @@
 // Shared roof construction and intersections; no DOM or rendering dependencies.
 const supportedRoofTypes = new Set(["gable", "shed", "bay-hipped"]);
 const FloorPlanRoofGeometry = {
+  pitchDegrees(value) {
+    if (typeof value === "string") {
+      const proportion = value.trim().match(/^([+]?(?:\d+(?:\.\d*)?|\.\d+))\s*:\s*([+]?(?:\d+(?:\.\d*)?|\.\d+))$/);
+      if (proportion) {
+        const rise = Number(proportion[1]);
+        const run = Number(proportion[2]);
+        if (rise > 0 && run > 0) return (Math.atan(rise / run) * 180) / Math.PI;
+        return NaN;
+      }
+    }
+    return Number(value);
+  },
+
   isSupported(roof) {
     return supportedRoofTypes.has(typeof roof === "string" ? roof : roof?.type);
   },
@@ -13,7 +26,7 @@ const FloorPlanRoofGeometry = {
       base = this.resolveBase(plan, roof.base ?? roof, floor);
     }
     const longitudinal = roof.orientation === "longitudinal";
-    const pitch = Number(roof.pitch);
+    const pitch = this.pitchDegrees(roof.pitch);
     const eave = this.eavePair(roof),
       rake = this.overhangPair(roof.rake);
     const [e0, e1] = includeEaves ? eave : [0, 0];
@@ -115,7 +128,7 @@ const FloorPlanRoofGeometry = {
   },
 
   eavePitch(roof) {
-    const pitch = Number(roof.eaves?.pitch ?? roof.pitch);
+    const pitch = this.pitchDegrees(roof.eaves?.pitch ?? roof.pitch);
     if (!Number.isFinite(pitch) || pitch < 0 || pitch >= 90) {
       throw new Error(
         "A inclinação do beiral (eaves.pitch) precisa estar entre 0 e 90 graus, exclusive 90",
@@ -214,7 +227,7 @@ const FloorPlanRoofGeometry = {
     const eaves = this.eavePair(roof);
     return (
       ridgeLength *
-      (baseSpan / Math.cos((Number(roof.pitch) * Math.PI) / 180) +
+      (baseSpan / Math.cos((this.pitchDegrees(roof.pitch) * Math.PI) / 180) +
         (eaves[0] + eaves[1]) /
           Math.cos((this.eavePitch(roof) * Math.PI) / 180))
     );
@@ -237,7 +250,7 @@ const FloorPlanRoofGeometry = {
     }
     const floor = this.floorForRoof(plan, roof, roof.base ?? roof);
     const base = this.resolveBase(plan, roof.base ?? roof, floor);
-    const pitch = Number(roof.pitch);
+    const pitch = this.pitchDegrees(roof.pitch);
     if (!(pitch > 0 && pitch < 90))
       throw new Error(
         "A inclinação do telhado precisa estar entre 0 e 90 graus",

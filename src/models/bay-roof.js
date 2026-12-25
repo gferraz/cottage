@@ -105,7 +105,7 @@ const FloorPlanBayRoof = {
 
   roofOptions(plan, roof) {
     const options = roof;
-    const pitch = plan.resolve(options.pitch ?? 30);
+    const pitch = FloorPlanRoofGeometry.pitchDegrees(options.pitch ?? 30);
     const eave = plan.resolve(options.eave ?? 0.15);
     const thickness = plan.resolve(options.thickness ?? 0.12);
     if (options.z0 !== undefined) plan.resolve(options.z0);
