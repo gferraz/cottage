@@ -13,6 +13,7 @@ const appSource = fs.readFileSync(
 class ElementStub {
   constructor(textContent = "") {
     this.textContent = textContent;
+    this.value = "";
     this.disabled = false;
     this.listeners = new Map();
     this.attributes = new Map();
@@ -33,6 +34,14 @@ class ElementStub {
   click() {
     this.clicked = true;
   }
+
+  showModal() {
+    this.open = true;
+  }
+
+  close() {
+    this.open = false;
+  }
 }
 
 function bootApp({
@@ -49,6 +58,7 @@ function bootApp({
   const documentListeners = new Map();
   const reports = [];
   const calls = { parsed: [], loaded: [], files: [] };
+  const downloads = [];
   const catalog = { items: {} };
   const window = {
     location: { hash },
@@ -72,6 +82,9 @@ function bootApp({
     },
     addEventListener(type, listener) {
       documentListeners.set(type, listener);
+    },
+    createElement() {
+      return { click() { downloads.push({ href: this.href, filename: this.download }); } };
     },
   };
   function FloorPlan(options) {
@@ -99,6 +112,8 @@ function bootApp({
     },
     TextDecoder,
     Uint8Array,
+    Blob,
+    URL: { createObjectURL: () => "blob:plan", revokeObjectURL: () => {} },
     atob: (value) => Buffer.from(value, "base64").toString("binary"),
     document,
     fetch: fetchImpl,
@@ -108,6 +123,7 @@ function bootApp({
   vm.runInNewContext(appSource, context, { filename: "config/app.js" });
   return {
     calls,
+    downloads,
     documentListeners,
     elements,
     exampleButtons,
@@ -115,6 +131,41 @@ function bootApp({
     window,
   };
 }
+
+test("the initial new plan button protects unapplied editor changes", async () => {
+  const { elements, calls, window } = bootApp();
+  const dialog = elements.get("#plan-editor");
+  const source = elements.get("#plan-editor-source");
+  window.confirm = () => { throw new Error("Não deve confirmar na primeira planta"); };
+  await elements.get("#empty-new-plan").listeners.get("click")();
+  assert.equal(dialog.open, true);
+  const template = source.value;
+  assert.match(template, /title: "Minha planta"/);
+  assert.equal(calls.files.length, 1);
+
+  dialog.close();
+  source.value += "// Alteração";
+  const newPlan = elements.get("#empty-new-plan").listeners.get("click");
+  window.confirm = () => false;
+  await newPlan();
+  assert.equal(dialog.open, false);
+  assert.match(source.value, /Alteração$/);
+  assert.equal(calls.files.length, 1);
+
+  window.confirm = () => true;
+  await newPlan();
+  assert.equal(dialog.open, true);
+  assert.equal(source.value, template);
+  assert.equal(calls.files.length, 2);
+});
+
+test("saving the plant downloads the current JSON5 editor contents", async () => {
+  const { elements, downloads } = bootApp();
+  const source = elements.get("#plan-editor-source");
+  source.value = '{ title: "Rascunho" }';
+  elements.get("#save-plan-json5").listeners.get("click")();
+  assert.deepEqual(downloads, [{ href: "blob:plan", filename: "minha-planta.json5" }]);
+});
 
 test("app bootstrap constructs FloorPlan and registers the keyboard shortcut", () => {
   const state = bootApp();

@@ -177,11 +177,6 @@
           },
           "additionalProperties": false
         },
-        "paths": {
-          "type": "array",
-          "description": "Vias e elementos lineares implantados no terreno.",
-          "items": { "$ref": "#/definitions/path" }
-        },
         "roofs": {
           "type": "object",
           "properties": {
@@ -897,6 +892,11 @@
     "terrain": {
       "type": "object",
       "properties": {
+        "paths": {
+          "type": "array",
+          "description": "Vias e elementos lineares implantados no terreno.",
+          "items": { "$ref": "#/definitions/path" }
+        },
         "walls": {
           "type": "array",
           "description": "Muros apoiados no terreno. A base é sempre o terreno e não precisa ser declarada.",
