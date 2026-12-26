@@ -31,7 +31,7 @@ test("technical storeys combine split levels, room counts and their complete env
   const groups = FloorPlanModel.presentationStoreys(plan);
   assert.deepEqual(
     groups.map((group) => group.label),
-    ["ground", "upper"],
+    ["Térreo frontal", "upper"],
   );
   assert.deepEqual(groups[0].floorIds, ["front", "center", "rear"]);
   assert.deepEqual(groups[0].rooms, [a, b]);

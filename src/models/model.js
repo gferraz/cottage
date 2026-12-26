@@ -1027,8 +1027,8 @@ const FloorPlanModel = {
           id: floor.storey ? `storey:${floor.storey}` : floor.id,
           storey: floor.storey,
           label:
-            floor.storey ||
             floor.label ||
+            floor.storey ||
             floor.id ||
             "Pavimento",
           floors: [],

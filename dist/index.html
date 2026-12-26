@@ -6809,8 +6809,8 @@ const FloorPlanModel = {
           id: floor.storey ? `storey:${floor.storey}` : floor.id,
           storey: floor.storey,
           label:
-            floor.storey ||
             floor.label ||
+            floor.storey ||
             floor.id ||
             "Pavimento",
           floors: [],
@@ -21692,8 +21692,8 @@ const FloorPlanVisibilityControls = {
     storeys.forEach((entries, key) => {
       const storey = entries[0].storey;
       const title =
-        storey ||
         entries[0].label ||
+        storey ||
         entries[0].id ||
         "Pavimento";
       group(

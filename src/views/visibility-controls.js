@@ -579,8 +579,8 @@ const FloorPlanVisibilityControls = {
     storeys.forEach((entries, key) => {
       const storey = entries[0].storey;
       const title =
-        storey ||
         entries[0].label ||
+        storey ||
         entries[0].id ||
         "Pavimento";
       group(
