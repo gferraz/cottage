@@ -414,7 +414,6 @@ const FloorPlanVisibilityControls = {
     storeys.forEach((entries, key) => {
       const storey = entries[0].storey;
       const title =
-        { ground: "Térreo", upper: "Superior", basement: "Subsolo" }[storey] ||
         storey ||
         entries[0].label ||
         entries[0].id ||

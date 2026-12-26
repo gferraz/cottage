@@ -9,7 +9,7 @@ test("technical storeys combine split levels, room counts and their complete env
   const floors = [
     { id: "upper", storey: "upper", z0: 3.51, rooms: [c] },
     { id: "center", storey: "ground", z0: 0.11, rooms: [b] },
-    { id: "front", storey: "ground", z0: 0.45, rooms: [a] },
+    { id: "front", storey: "ground", label: "Térreo frontal", z0: 0.45, rooms: [a] },
     { id: "rear", storey: "ground", z0: -0.34, rooms: [] },
   ];
   const original = structuredClone(floors);
@@ -31,7 +31,7 @@ test("technical storeys combine split levels, room counts and their complete env
   const groups = FloorPlanModel.presentationStoreys(plan);
   assert.deepEqual(
     groups.map((group) => group.label),
-    ["Térreo", "Superior"],
+    ["ground", "upper"],
   );
   assert.deepEqual(groups[0].floorIds, ["front", "center", "rear"]);
   assert.deepEqual(groups[0].rooms, [a, b]);
@@ -91,4 +91,12 @@ test("ungrouped floors remain separate and single-floor plans keep unqualified e
   });
   assert.equal(FloorPlanLists.matchesFloor({}, single), true);
   assert.equal(FloorPlanLists.matchesFloor({}, null), true);
+});
+
+test("storey fallback keeps the authored value when label and id are absent", () => {
+  const groups = FloorPlanModel.presentationStoreys({
+    model: { floors: [{ storey: "upper", rooms: [] }] },
+    roomReferences: new Map(),
+  });
+  assert.equal(groups[0].label, "upper");
 });

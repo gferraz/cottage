@@ -119,7 +119,7 @@ test("Markdown includes current project and headroom data in presentation floor 
     assert.match(output, /Avisos de depreciação/);
     assert.match(output, /Campo antigo \(rooms\[0\]\)/);
     assert.ok(
-      output.indexOf("## 05.1 — Térreo") < output.indexOf("## 05.2 — Superior"),
+      output.indexOf("## 05.1 — ground") < output.indexOf("## 05.2 — upper"),
     );
     assert.deepEqual(asciiFilters, [["ground", "rear"], ["upper"]]);
     assert.equal((output.match(/```text/g) ?? []).length, 2);
@@ -216,10 +216,10 @@ test("Markdown assigns precomputed communications to their grouped storeys", asy
     };
     await FloorPlanTextExport.downloadMarkdown(plan);
     const groundSection = output.slice(
-      output.indexOf("## 05.1 — Térreo"),
-      output.indexOf("## 05.2 — Superior"),
+      output.indexOf("## 05.1 — ground"),
+      output.indexOf("## 05.2 — upper"),
     );
-    const upperSection = output.slice(output.indexOf("## 05.2 — Superior"));
+    const upperSection = output.slice(output.indexOf("## 05.2 — upper"));
     assert.match(groundSection, /ground-link/);
     assert.doesNotMatch(groundSection, /upper-link/);
     assert.match(upperSection, /upper-link/);
