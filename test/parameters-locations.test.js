@@ -181,6 +181,7 @@ test("the shared schema has no duplicate JSON keys and validates supported room 
     required: ["edges"],
     not: { required: ["edge"] },
   });
+  assert.deepEqual(path.oneOf[1].required, ["edge", "type"]);
   assert.deepEqual(path.oneOf[1].not, { required: ["edges"] });
   for (const definition of [path, terrainFence]) {
     const edgeThickness = definition.allOf[0].then;

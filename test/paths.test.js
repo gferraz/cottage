@@ -87,6 +87,18 @@ test("non-fence paths reject the fence-only edge field", () => {
   assert.match(plan.errors[0].message, /só pode ser usado por cercas/);
 });
 
+test("legacy paths reject edge when type is omitted", () => {
+  const plan = { errors: [], resolve: Number };
+  FloorPlanPaths.prepare(plan, [
+    {
+      id: "untyped-edge",
+      edge: [[0, 0], [5, 0]],
+      thickness: 0.1,
+    },
+  ]);
+  assert.match(plan.errors[0].message, /só pode ser usado por cercas/);
+});
+
 test("rejects a crossed contour and ambiguous elevations", () => {
   assert.match(
     prepare({ edges: { ...edges, b: [...edges.b].reverse() } }).errors[0]

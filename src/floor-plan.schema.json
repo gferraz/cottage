@@ -1263,7 +1263,7 @@
       "oneOf": [
         { "required": ["edges"], "not": { "required": ["edge"] } },
         {
-          "required": ["edge"],
+          "required": ["edge", "type"],
           "not": { "required": ["edges"] },
           "properties": { "type": { "const": "fence" } }
         }
