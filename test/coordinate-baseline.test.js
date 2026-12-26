@@ -39,15 +39,17 @@ test("legacy reflection transforms terrain paths and walls", () => {
     terrain: {
       paths: [
         { id: "drive", edges: { a: [[1, 0], [2, 0]], b: [[1, 1], [2, 1]] } },
-        { id: "fence", type: "fence", edge: [[3, 0], [4, 0]] },
       ],
-      walls: [{ id: "wall", x0: 1, x1: 2, y0: 0, y1: 1 }],
+      walls: [
+        { id: "fence", type: "fence", edge: [[3, 0], [4, 0]] },
+        { id: "wall", x0: 1, x1: 2, y0: 0, y1: 1 },
+      ],
     },
   });
   assert.deepEqual(reflected.terrain.paths[0].edges.a, [[-1, 0], [-2, 0]]);
-  assert.deepEqual(reflected.terrain.paths[1].edge, [[-3, 0], [-4, 0]]);
+  assert.deepEqual(reflected.terrain.walls[0].edge, [[-3, 0], [-4, 0]]);
   assert.deepEqual(
-    [reflected.terrain.walls[0].x0, reflected.terrain.walls[0].x1],
+    [reflected.terrain.walls[1].x0, reflected.terrain.walls[1].x1],
     [-2, -1],
   );
 });

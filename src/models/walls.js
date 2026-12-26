@@ -552,6 +552,7 @@ const FloorPlanWalls = {
             id: `${wall.id}-segment-${index + 1}`,
             sourceWallId: wall.id,
             base: wall.base,
+            terrainOwned: wall.terrainOwned,
             pathSegment: index,
             axis: "path",
             from: [from[0], from[1], wall.baseZ],
@@ -583,6 +584,7 @@ const FloorPlanWalls = {
           id: `${wall.id}-segment-${index + 1}`,
           sourceWallId: wall.id,
           base: wall.base,
+          terrainOwned: wall.terrainOwned,
           pathSegment: index,
           axis,
           from: horizontal
@@ -1228,17 +1230,25 @@ const FloorPlanWalls = {
     const terrainMinimumZ = Math.min(groundLevel, ...terrainElevations);
     let stairLimits = null;
     [
-      ...(config.walls ?? []),
-      ...(config.terrain?.walls ?? []),
-    ].forEach((definition) => {
+      ...(config.walls ?? []).map((definition) => ({
+        definition,
+        terrainOwned: false,
+      })),
+      ...(config.terrain?.walls ?? []).filter((definition) => definition.type !== "fence").map((definition) => ({
+        definition,
+        terrainOwned: true,
+      })),
+    ].forEach(({ definition: source, terrainOwned }) => {
+      let definition = { ...source };
       try {
         const defaults = config.config?.walls ?? {};
-        definition = { ...definition };
         for (const key of ["base", "top", "thickness", "color"]) {
           if (definition[key] === undefined && defaults[key] !== undefined) {
             definition[key] = defaults[key];
           }
         }
+        definition.terrainOwned =
+          terrainOwned || (definition.base ?? "terrain") === "terrain";
         if (!definition.id)
           throw new Error("Parede independente precisa de id");
         if (FloorPlanValidation.isReservedId(definition.id)) {

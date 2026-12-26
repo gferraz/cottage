@@ -735,7 +735,8 @@ const FloorPlanFacades3D = {
     const hasPaths = plan.allPaths?.some((path) =>
       FloorPlanVisibilityControls.pathVisible(plan, path),
     );
-    const showTerrain = plan.selectedFloorIds?.size !== 0;
+    const showTerrain =
+      plan.showTerrain ?? plan.selectedFloorIds?.size !== 0;
     if (showTerrain || hasPaths) {
       const surface = FloorPlan3DSite.render(context, showTerrain);
       if (hasPaths) FloorPlanPathView.render3D(plan, context, surface);

@@ -136,6 +136,8 @@ test("project plinth closes the ground outline at floor level and follows the cu
   );
   const wall = plan.independentWalls.get("perimeter-plinth");
   assert.ok(wall);
+  assert.equal(wall.terrainOwned, true);
+  assert.ok(wall.geometryParts.every((part) => part.terrainOwned));
   assert.equal(wall.base, "terrain");
   assert.equal(wall.topZ, 0);
   assert.equal(wall.thickness, 0.12);

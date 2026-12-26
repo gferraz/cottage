@@ -4,6 +4,11 @@ const FloorPlanWallView = {
     if (plan.selectedFloorIds?.size === 0) return;
     plan.independentWalls.forEach((wall) => {
       if (
+        wall.terrainOwned &&
+        plan.hiddenTerrainWallIds?.has(wall.id)
+      )
+        return;
+      if (
         wall.scopeFloorId &&
         (plan.selectedFloorIds
           ? !plan.selectedFloorIds.has(String(wall.scopeFloorId))

@@ -35,6 +35,9 @@ const FloorPlanSession = {
         FloorPlanVisibilityControls.itemFloorIds(plan),
       );
       const paths = new Set((plan.allPaths ?? []).map((path) => path.id));
+      const terrainWalls = new Set(
+        FloorPlanVisibilityControls.terrainWalls(plan).map((wall) => wall.id),
+      );
       const slabs = new Set((plan.allSlabs ?? []).map((slab) => slab.key));
       plan.hiddenRoofs = new Set(
         (state.hiddenRoofs ?? [...(plan.hiddenRoofs ?? [])]).filter((id) =>
@@ -43,6 +46,8 @@ const FloorPlanSession = {
       );
       plan.showRoofs =
         roofs.size > 0 && [...roofs].some((id) => !plan.hiddenRoofs.has(id));
+      if (typeof state.showTerrain === "boolean")
+        plan.showTerrain = state.showTerrain;
       plan.hiddenStairs = new Set(
         (state.hiddenStairs ?? [...(plan.hiddenStairs ?? [])]).filter((id) =>
           stairs.has(id),
@@ -58,6 +63,11 @@ const FloorPlanSession = {
         state.hiddenPaths === undefined
           ? new Set([...(plan.hiddenPaths ?? [])].filter((id) => paths.has(id)))
           : new Set(state.hiddenPaths.filter((id) => paths.has(id)));
+      plan.hiddenTerrainWallIds = new Set(
+        (state.hiddenTerrainWalls ?? [...(plan.hiddenTerrainWallIds ?? [])]).filter(
+          (id) => terrainWalls.has(id),
+        ),
+      );
       plan.hiddenSlabs = new Set(
         (state.hiddenSlabs ?? [...(plan.hiddenSlabs ?? [])]).filter((key) =>
           slabs.has(key),
@@ -65,6 +75,9 @@ const FloorPlanSession = {
       );
       plan.collapsedVisibilityGroups = new Set(
         state.collapsedVisibilityGroups ?? [],
+      );
+      plan.expandedVisibilityGroups = new Set(
+        state.expandedVisibilityGroups ?? [],
       );
       plan.collapsedProjectionDetails = new Set(
         state.collapsedProjectionDetails ?? [],
@@ -85,8 +98,11 @@ const FloorPlanSession = {
         hiddenStairs: [...(plan.hiddenStairs ?? [])],
         hiddenItems: [...(plan.hiddenItemFloorIds ?? [])],
         hiddenPaths: [...(plan.hiddenPaths ?? [])],
+        hiddenTerrainWalls: [...(plan.hiddenTerrainWallIds ?? [])],
+        showTerrain: plan.showTerrain,
         hiddenSlabs: [...(plan.hiddenSlabs ?? [])],
         collapsedVisibilityGroups: [...(plan.collapsedVisibilityGroups ?? [])],
+        expandedVisibilityGroups: [...(plan.expandedVisibilityGroups ?? [])],
         collapsedProjectionDetails: [
           ...(plan.collapsedProjectionDetails ?? []),
         ],
@@ -192,6 +208,7 @@ const FloorPlanSession = {
     );
     if (id === "__all_floors__") {
       plan.showRoofs = checked;
+      plan.showTerrain = Boolean(plan.currentConfig?.terrain) && checked;
       plan.hiddenRoofs = new Set(
         checked ? [] : (plan.allRoofs ?? []).map((roof) => roof.id),
       );
@@ -204,13 +221,24 @@ const FloorPlanSession = {
       plan.hiddenPaths = new Set(
         checked ? [] : (plan.allPaths ?? []).map((path) => path.id),
       );
+      plan.hiddenTerrainWallIds = new Set(
+        checked
+          ? []
+          : FloorPlanVisibilityControls.terrainWalls(plan).map(
+              (wall) => wall.id,
+            ),
+      );
       selected.clear();
       (checked ? floors : []).forEach((floor) => {
         selected.add(String(floor.id));
       });
     } else if (checked) selected.add(String(id));
     else selected.delete(String(id));
-    return FloorPlanSession.setFloorSelection(plan, selected);
+    const result = FloorPlanSession.setFloorSelection(plan, selected);
+    FloorPlanVisibilityControls.updateTerrainVisibility(plan);
+    FloorPlanVisibilityControls.updateTerrainWallVisibility(plan);
+    plan.observeFacade3D();
+    return result;
   },
 
   load(
@@ -373,6 +401,7 @@ const FloorPlanSession = {
       () => {
         try {
           plan.renderTerrain(config.terrain);
+          FloorPlanVisibilityControls.updateTerrainVisibility(plan);
         } catch (error) {
           plan.errors.push({
             category: "presentation",

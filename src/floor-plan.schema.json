@@ -3650,6 +3650,7 @@
     "wall": {
       "type": "object",
       "properties": {
+        "type": { "const": "fence" },
         "id": {
           "type": "string",
           "minLength": 1
@@ -3750,6 +3751,20 @@
         "color": {
           "type": "string",
           "description": "Token do catálogo (ex.: desejo-ambar, blue) ou cor CSS."
+        },
+        "height": {
+          "anyOf": [
+            { "type": "number", "minimum": 0 },
+            { "type": "string", "minLength": 1 }
+          ],
+          "description": "Altura acima da superfície do terreno, usada por cercas."
+        },
+        "edge": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/definitions/pathPoint" },
+          "description": "Eixo central de uma cerca; thickness define sua largura."
         },
         "from": {
           "type": "array",
@@ -3856,6 +3871,17 @@
               {
                 "required": ["to"]
               }
+            ]
+          }
+        },
+        {
+          "required": ["type", "edge"],
+          "properties": { "type": { "const": "fence" } },
+          "not": {
+            "anyOf": [
+              { "required": ["path"] },
+              { "required": ["from"] },
+              { "required": ["to"] }
             ]
           }
         }

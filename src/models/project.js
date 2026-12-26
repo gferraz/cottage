@@ -123,6 +123,7 @@ const FloorPlanProject = {
       plan.allPaths = FloorPlanPaths.prepare(plan, [
         ...(config.paths ?? []),
         ...(config.terrain?.paths ?? []),
+        ...(config.terrain?.walls ?? []).filter((wall) => wall.type === "fence"),
       ]);
       plan.allSlabs = FloorPlanSlabGeometry.collect(plan);
     });

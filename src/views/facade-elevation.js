@@ -552,6 +552,11 @@ const FloorPlanFacadeElevation = {
       }));
     const independentWalls = [...(plan.independentWalls?.values() ?? [])];
     [...independentWalls, ...oppositeWalls].forEach((wall) => {
+      if (
+        wall.terrainOwned &&
+        plan.hiddenTerrainWallIds?.has(wall.id)
+      )
+        return;
       const points = wall.path?.points ?? [];
       points.slice(0, -1).forEach((point, segmentIndex) => {
         const [[x0, y0], [x1, y1]] = [point, points[segmentIndex + 1]];

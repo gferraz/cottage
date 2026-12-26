@@ -418,6 +418,7 @@ const FloorPlanLegacyCoordinateReflection = {
     };
     reflectPaths(result.paths);
     reflectPaths(result.terrain?.paths);
+    reflectPaths(result.terrain?.walls);
     result.terrain?.walls?.forEach(geometry);
     floor(result);
     result.floors?.forEach(floor);

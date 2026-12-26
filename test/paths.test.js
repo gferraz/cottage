@@ -39,6 +39,23 @@ test("unequal edges give a continuous flat surface and thickness below z0", () =
   assert.ok(Math.abs(Math.min(...solid.flat().map((p) => p[2])) - 0.07) < 1e-8);
 });
 
+test("a terrain-wall fence retains its edge, width and height as a terrain path", () => {
+  const definition = {
+    id: "lot-fence",
+    type: "fence",
+    edge: [[1, 2], [5, 7]],
+    thickness: 0.08,
+    height: 1.1,
+  };
+  const plan = { errors: [], resolve: Number };
+  const [path] = FloorPlanPaths.prepare(plan, [definition]);
+
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual(path.centerline, definition.edge);
+  assert.equal(path.thickness, 0.08);
+  assert.equal(path.height, 1.1);
+});
+
 test("rejects a crossed contour and ambiguous elevations", () => {
   assert.match(
     prepare({ edges: { ...edges, b: [...edges.b].reverse() } }).errors[0]

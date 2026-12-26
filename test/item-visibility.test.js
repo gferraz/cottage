@@ -69,22 +69,103 @@ test("items in floors hidden by default start unchecked", () => {
 test("selecting all floors also restores every storey's items", () => {
   let rendered = false;
   const plan = {
-    currentConfig: { floors: [{ id: "ground" }, { id: "upper" }] },
+    currentConfig: {
+      floors: [{ id: "ground" }, { id: "upper" }],
+      terrain: {},
+    },
     allItems: [{ floorId: "ground" }, { floorId: "upper" }],
     visibleFloors: () => [],
     renderView() {
       rendered = true;
     },
+    observeFacade3D() {},
   };
   plan.toggleFloor = (id, checked) =>
     FloorPlanSession.toggleFloor(plan, id, checked);
 
   FloorPlanSession.toggleFloor(plan, "__all_floors__", false);
   assert.deepEqual([...plan.hiddenItemFloorIds], ["ground", "upper"]);
+  assert.equal(plan.showTerrain, false);
   FloorPlanSession.toggleFloor(plan, "__all_floors__", true);
 
   assert.deepEqual([...plan.hiddenItemFloorIds], []);
+  assert.equal(plan.showTerrain, true);
   assert.equal(rendered, true);
+});
+
+test("terrain visibility hides survey marks without hiding paths", () => {
+  const attributes = new Map();
+  const terrainMark = {
+    toggleAttribute(name, hidden) {
+      if (hidden) attributes.set(name, true);
+      else attributes.delete(name);
+    },
+  };
+  let observed = 0;
+  let selector = "";
+  const plan = {
+    showTerrain: false,
+    terrainLayer: {
+      querySelectorAll: (value) => {
+        selector = value;
+        return [terrainMark];
+      },
+    },
+    observeFacade3D: () => observed++,
+    floorOptions: null,
+  };
+
+  FloorPlanVisibilityControls.updateTerrainVisibility(plan);
+
+  assert.equal(attributes.has("hidden"), true);
+  assert.equal(selector.includes("terrain-paths"), false);
+  assert.equal(observed, 0);
+});
+
+test("terrain group toggles paths and terrain walls together", () => {
+  const paths = [{ id: "walk" }, { id: "fence" }];
+  const walls = [
+    { id: "perimeter-plinth", terrainOwned: true },
+    { id: "interior-wall", terrainOwned: false },
+  ];
+  const hiddenElements = new Map();
+  const plan = {
+    currentConfig: { terrain: {} },
+    allPaths: paths,
+    independentWalls: new Map(walls.map((wall) => [wall.id, wall])),
+    wallElements: [
+      {
+        dataset: { wallId: "perimeter-plinth" },
+        toggleAttribute: (name, value) =>
+          hiddenElements.set("perimeter-plinth", value),
+      },
+    ],
+    hiddenPaths: new Set(),
+    hiddenTerrainWallIds: new Set(),
+    showTerrain: true,
+    floorOptions: null,
+    terrainLayer: null,
+    renderFacades() {},
+    observeFacade3D() {},
+  };
+  const originalRenderPaths = FloorPlanPathView.render;
+  FloorPlanPathView.render = () => {};
+
+  try {
+    FloorPlanVisibilityControls.toggleTerrainGroup(plan, false);
+    assert.equal(plan.showTerrain, false);
+    assert.deepEqual([...plan.hiddenPaths], ["walk", "fence"]);
+    assert.deepEqual([...plan.hiddenTerrainWallIds], ["perimeter-plinth"]);
+    assert.equal(hiddenElements.get("perimeter-plinth"), true);
+
+    FloorPlanVisibilityControls.toggleTerrainGroup(plan, true);
+    assert.equal(plan.showTerrain, true);
+    assert.deepEqual([...plan.hiddenPaths], []);
+    assert.deepEqual([...plan.hiddenTerrainWallIds], []);
+    assert.equal(hiddenElements.get("perimeter-plinth"), false);
+  } finally {
+    FloorPlanPathView.render = originalRenderPaths;
+  }
 });
 
 test("toggling a storey also toggles its items", () => {

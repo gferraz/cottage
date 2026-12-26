@@ -5,6 +5,11 @@ const FloorPlan3DWalls = {
     const { plan, openingsByWall } = context;
     const renderedOpenings = FloorPlanOpenings.rendered(plan);
     (plan.wallRenderParts || []).forEach((wall) => {
+      if (
+        wall.terrainOwned &&
+        plan.hiddenTerrainWallIds?.has(wall.sourceWallId)
+      )
+        return;
       try {
         const sourceWallId = wall.sourceWallId || wall.id;
         const wallOpenings = openingsByWall.get(sourceWallId) || [];
