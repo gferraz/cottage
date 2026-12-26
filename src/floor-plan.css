@@ -2037,9 +2037,6 @@ p {
   .project-fact small {
     font-size: 10px;
   }
-  .project-fact-location {
-    grid-column: 1 / -1;
-  }
   .project-fact-location dd {
     font-size: 17px;
   }

@@ -163,6 +163,32 @@ const FloorPlanLists = {
         ? `${plan.formatMeters(plan.terrainArea)} m²`
         : "—";
     }
+    const roofArea = (FloorPlanRoofGeometry.intersectingSurfaces(plan) ?? [])
+      .flatMap((surface) => surface.polygons ?? [])
+      .reduce((total, polygon) => {
+        if (polygon.length < 3) return total;
+        const origin = polygon[0];
+        let area = 0;
+        for (let index = 1; index < polygon.length - 1; index += 1) {
+          const first = polygon[index].map((value, axis) => value - origin[axis]);
+          const second = polygon[index + 1].map((value, axis) => value - origin[axis]);
+          const cross = [
+            first[1] * second[2] - first[2] * second[1],
+            first[2] * second[0] - first[0] * second[2],
+            first[0] * second[1] - first[1] * second[0],
+          ];
+          area += Math.hypot(...cross) / 2;
+        }
+        return total + area;
+      }, 0);
+    const roofAreaFact = document.querySelector("#project-roof-area-fact");
+    if (roofAreaFact) roofAreaFact.hidden = roofArea <= 0;
+    const roofAreaElement = document.querySelector("#project-roof-area");
+    if (roofAreaElement) {
+      roofAreaElement.textContent = roofArea > 0
+        ? `${plan.formatMeters(roofArea)} m²`
+        : "—";
+    }
     const terrainSideBox = document.querySelector("#project-terrain-sides");
     const terrainSideList = document.querySelector(
       "#project-terrain-side-list",
