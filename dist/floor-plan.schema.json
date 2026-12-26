@@ -1261,8 +1261,28 @@
       "type": "object",
       "required": ["id"],
       "oneOf": [
-        { "required": ["edges"] },
-        { "required": ["edge"], "properties": { "type": { "const": "fence" } } }
+        { "required": ["edges"], "not": { "required": ["edge"] } },
+        {
+          "required": ["edge"],
+          "not": { "required": ["edges"] },
+          "properties": { "type": { "const": "fence" } }
+        }
+      ],
+      "allOf": [
+        {
+          "if": { "required": ["edge"] },
+          "then": {
+            "required": ["thickness"],
+            "properties": {
+              "thickness": {
+                "anyOf": [
+                  { "type": "number", "exclusiveMinimum": 0 },
+                  { "type": "string", "minLength": 1 }
+                ]
+              }
+            }
+          }
+        }
       ],
       "additionalProperties": false,
       "properties": {
@@ -3903,6 +3923,22 @@
       "oneOf": [
         { "required": ["edges"], "not": { "required": ["edge"] } },
         { "required": ["edge"], "not": { "required": ["edges"] } }
+      ],
+      "allOf": [
+        {
+          "if": { "required": ["edge"] },
+          "then": {
+            "required": ["thickness"],
+            "properties": {
+              "thickness": {
+                "anyOf": [
+                  { "type": "number", "exclusiveMinimum": 0 },
+                  { "type": "string", "minLength": 1 }
+                ]
+              }
+            }
+          }
+        }
       ]
     },
     "undersideTop": {

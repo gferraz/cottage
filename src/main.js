@@ -54,6 +54,14 @@ const FloorPlanNavigation = {
         block: "start",
       });
     };
+    let restoreAfterSharedPlan = window.location.hash.startsWith("#json=");
+    if (restoreAfterSharedPlan) {
+      window.addEventListener("floorplan:loaded", () => {
+        if (!restoreAfterSharedPlan) return;
+        restoreAfterSharedPlan = false;
+        restoreSavedTarget();
+      });
+    }
     const openHashTarget = () => {
       let id;
       try {
@@ -75,7 +83,6 @@ const FloorPlanNavigation = {
       });
     });
     window.addEventListener("hashchange", openHashTarget);
-    window.addEventListener("floorplan:loaded", restoreSavedTarget);
     if (window.location.hash) {
       if (openHashTarget()) return;
       // Shared-plan hashes are left intact until the plan finishes loading.

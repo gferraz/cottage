@@ -87,6 +87,7 @@ test("navigation opens accordion targets already present in the initial hash", (
 });
 
 test("navigation restores its saved section when the page has no hash", () => {
+  const listeners = {};
   const details = { open: false };
   const saved = "technical-section-title";
   let scrolled = false;
@@ -101,7 +102,9 @@ test("navigation restores its saved section when the page has no hash", () => {
   };
   const window = {
     location: { hash: "" },
-    addEventListener() {},
+    addEventListener: (name, callback) => {
+      listeners[name] = callback;
+    },
     localStorage: {
       getItem: (key) =>
         key === FloorPlanNavigation.storageKey ? saved : null,
@@ -125,13 +128,14 @@ test("navigation restores its saved section when the page has no hash", () => {
   assert.equal(details.open, true);
   assert.equal(link["aria-current"], "location");
   assert.equal(scrolled, true);
+  assert.equal(listeners["floorplan:loaded"], undefined);
 });
 
 test("a shared-plan hash survives and restores the saved section after loading", () => {
   const listeners = {};
   const details = { open: false };
   const saved = "facade-3d-section";
-  let scrolled = false;
+  let scrollCount = 0;
   const link = {
     getAttribute: () => `#${saved}`,
     setAttribute(name, value) {
@@ -156,7 +160,7 @@ test("a shared-plan hash survives and restores the saved section after loading",
       id === saved
         ? {
             closest: () => details,
-            scrollIntoView: () => (scrolled = true),
+            scrollIntoView: () => (scrollCount += 1),
           }
         : null,
   };
@@ -164,9 +168,10 @@ test("a shared-plan hash survives and restores the saved section after loading",
 
   FloorPlanNavigation.bind({ navigation, document, window });
   listeners["floorplan:loaded"]();
+  listeners["floorplan:loaded"]();
 
   assert.equal(window.location.hash, "#json=shared-plan");
   assert.equal(details.open, true);
   assert.equal(link["aria-current"], "location");
-  assert.equal(scrolled, true);
+  assert.equal(scrollCount, 1);
 });

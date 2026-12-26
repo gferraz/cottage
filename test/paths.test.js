@@ -56,6 +56,37 @@ test("a terrain-wall fence retains its edge, width and height as a terrain path"
   assert.equal(path.height, 1.1);
 });
 
+test("edge fences require a positive thickness", () => {
+  for (const thickness of [undefined, 0]) {
+    const definition = {
+      id: "lot-fence",
+      type: "fence",
+      edge: [[1, 2], [5, 7]],
+      ...(thickness === undefined ? {} : { thickness }),
+    };
+    const plan = { errors: [], resolve: Number };
+    FloorPlanPaths.prepare(plan, [definition]);
+    assert.match(plan.errors[0].message, /thickness maior que zero/);
+  }
+});
+
+test("non-fence paths reject the fence-only edge field", () => {
+  const plan = {
+    errors: [],
+    resolve: Number,
+  };
+  FloorPlanPaths.prepare(plan, [
+    {
+      id: "access",
+      type: "sidewalk",
+      edge: [[0, 0], [5, 0]],
+      thickness: 0.1,
+      edges,
+    },
+  ]);
+  assert.match(plan.errors[0].message, /só pode ser usado por cercas/);
+});
+
 test("rejects a crossed contour and ambiguous elevations", () => {
   assert.match(
     prepare({ edges: { ...edges, b: [...edges.b].reverse() } }).errors[0]
