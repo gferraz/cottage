@@ -44,6 +44,28 @@ test("item visibility can be toggled independently by floor", () => {
   ]);
 });
 
+test("items in floors hidden by default start unchecked", () => {
+  const plan = {
+    currentConfig: {
+      floors: [
+        { id: "ground" },
+        { id: "attic", storey: "attic", visible: false },
+      ],
+    },
+    allItems: [{ floorId: "ground" }, { floorId: "attic" }],
+    allRoofs: [],
+    allStairs: [],
+    allPaths: [],
+    allSlabs: [],
+  };
+
+  FloorPlanVisibilityControls.resetVisibility(plan);
+
+  assert.deepEqual([...plan.selectedFloorIds], ["ground"]);
+  assert.deepEqual([...plan.hiddenItemFloorIds], ["attic"]);
+  assert.equal(FloorPlanVisibilityControls.itemFloorVisible(plan, "attic"), false);
+});
+
 test("selecting all floors also restores every storey's items", () => {
   let rendered = false;
   const plan = {
@@ -63,6 +85,40 @@ test("selecting all floors also restores every storey's items", () => {
 
   assert.deepEqual([...plan.hiddenItemFloorIds], []);
   assert.equal(rendered, true);
+});
+
+test("toggling a storey also toggles its items", () => {
+  const floors = [
+    { id: "attic-east", storey: "attic" },
+    { id: "attic-west", storey: "attic" },
+    { id: "upper", storey: "upper" },
+  ];
+  const plan = {
+    currentConfig: { floors },
+    allItems: [{ floorId: "attic-east" }, { floorId: "attic-west" }],
+    selectedFloorIds: new Set(floors.map((floor) => floor.id)),
+    hiddenItemFloorIds: new Set(),
+    visibleFloors() {
+      return floors.filter((floor) => this.selectedFloorIds.has(floor.id));
+    },
+  };
+  const originalSetFloorSelection = FloorPlanSession.setFloorSelection;
+  FloorPlanSession.setFloorSelection = (_plan, selected) => {
+    plan.selectedFloorIds = selected;
+    return plan;
+  };
+
+  try {
+    FloorPlanVisibilityControls.toggleStorey(plan, floors.slice(0, 2), false);
+    assert.deepEqual([...plan.selectedFloorIds], ["upper"]);
+    assert.deepEqual([...plan.hiddenItemFloorIds], ["attic-east", "attic-west"]);
+
+    FloorPlanVisibilityControls.toggleStorey(plan, floors.slice(0, 2), true);
+    assert.deepEqual([...plan.selectedFloorIds], ["upper", "attic-east", "attic-west"]);
+    assert.deepEqual([...plan.hiddenItemFloorIds], []);
+  } finally {
+    FloorPlanSession.setFloorSelection = originalSetFloorSelection;
+  }
 });
 
 test("global path visibility toggles every path and preserves configured defaults", () => {

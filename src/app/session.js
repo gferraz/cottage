@@ -53,6 +53,7 @@ const FloorPlanSession = {
           (id) => itemFloors.has(String(id)),
         ),
       );
+      FloorPlanVisibilityControls.hideItemsOutsideFloorSelection(plan);
       plan.hiddenPaths =
         state.hiddenPaths === undefined
           ? new Set([...(plan.hiddenPaths ?? [])].filter((id) => paths.has(id)))

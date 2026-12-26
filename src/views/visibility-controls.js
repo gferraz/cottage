@@ -225,6 +225,14 @@ const FloorPlanVisibilityControls = {
     return !plan.hiddenItemFloorIds?.has(String(floorId ?? ""));
   },
 
+  hideItemsOutsideFloorSelection(plan) {
+    const selected = plan.selectedFloorIds ?? new Set();
+    plan.hiddenItemFloorIds ??= new Set();
+    this.itemFloorIds(plan).forEach((id) => {
+      if (!selected.has(id)) plan.hiddenItemFloorIds.add(id);
+    });
+  },
+
   pathVisible(plan, path) {
     return !plan.hiddenPaths?.has(path.id);
   },
@@ -423,14 +431,7 @@ const FloorPlanVisibilityControls = {
         title,
         entries,
         (floor) => selected.has(String(floor.id)),
-        (checked) => {
-          const next = new Set(selected);
-          entries.forEach((floor) => {
-            if (checked) next.add(String(floor.id));
-            else next.delete(String(floor.id));
-          });
-          FloorPlanSession.setFloorSelection(plan, next);
-        },
+        (checked) => this.toggleStorey(plan, entries, checked),
         (floor) =>
           option(
             floor.label || floor.id || "Piso",
@@ -498,6 +499,26 @@ const FloorPlanVisibilityControls = {
     return FloorPlanSession.toggleFloor(plan, id, checked);
   },
 
+  toggleStorey(plan, floors, checked) {
+    const selected = new Set(
+      plan.visibleFloors().map((floor) => String(floor.id)),
+    );
+    const itemFloorIds = floors
+      .map((floor) => String(floor.id ?? ""))
+      .filter((id) => this.itemFloorIds(plan).includes(id));
+    plan.hiddenItemFloorIds ??= new Set();
+    floors.forEach((floor) => {
+      const id = String(floor.id);
+      if (checked) selected.add(id);
+      else selected.delete(id);
+    });
+    itemFloorIds.forEach((id) => {
+      if (checked) plan.hiddenItemFloorIds.delete(id);
+      else plan.hiddenItemFloorIds.add(id);
+    });
+    return FloorPlanSession.setFloorSelection(plan, selected);
+  },
+
   resetVisibility(plan) {
     plan.collapsedVisibilityGroups = new Set();
     plan.collapsedProjectionDetails = new Set();
@@ -522,6 +543,7 @@ const FloorPlanVisibilityControls = {
         .map((entry) => entry.id),
     );
     plan.hiddenItemFloorIds = new Set();
+    this.hideItemsOutsideFloorSelection(plan);
     plan.hiddenPaths = new Set(
       (plan.allPaths ?? [])
         .filter((path) => path.visible === false)
