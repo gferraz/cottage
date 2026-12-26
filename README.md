@@ -551,11 +551,13 @@ Na **Camada 0**, as faixas de altura livre sob escadas são recortadas pelos cô
 
 ### Caminhos externos
 
-Declare caminhos em `terrain.paths` para desenhar acessos, calçadas e cercas
-na planta e na perspectiva 3D. A antiga coleção `paths` na raiz continua
-aceita por compatibilidade. Cada borda tem pelo menos dois pontos, em metros nas
-coordenadas da planta, e pode ter uma quantidade diferente de pontos. Liste as
-duas no mesmo sentido. O contorno liga o início de uma borda ao início da outra
+Declare caminhos e calçadas em `terrain.paths` para desenhá-los na planta e na
+perspectiva 3D. Declare muros e cercas apoiados no terreno em `terrain.walls`,
+que é a forma canônica para cercas. Cercas que ainda estiverem em `terrain.paths`
+e a antiga coleção `paths` na raiz continuam aceitas por compatibilidade. Cada
+borda tem pelo menos dois pontos, em metros nas coordenadas da planta, e pode
+ter uma quantidade diferente de pontos. Liste as duas no mesmo sentido. O
+contorno liga o início de uma borda ao início da outra
 e fecha do mesmo modo na chegada. Contornos cruzados ou sem área são inválidos.
 
 ```json5

@@ -456,7 +456,7 @@ O terreno também aceita `boundary`, além de `corners` e `boundary_order`, conf
 
 `grading.profile` descreve uma seção longitudinal quando todos os pontos usam `y`, ou transversal quando todos usam `x`. `grading.profiles` representa variação lateral com perfis longitudinais em posições X distintas. `grading.grid` permite informar cotas em nós de uma malha. `grading.flatAreas` declara regiões niveladas referenciadas a objetos. A origem local e a interpretação de cada forma devem seguir o README e o schema.
 
-`terrain.walls` contém muros apoiados no terreno. Sua base é sempre `terrain` e não precisa ser informada; se `base` aparecer explicitamente, seu valor deve ser `"terrain"`. `terrain.paths` contém caminhos, calçadas e cercas implantados na parcela. A antiga coleção de projeto `paths` na raiz permanece aceita por compatibilidade.
+`terrain.walls` contém muros e cercas apoiados no terreno. Sua base é sempre `terrain` e não precisa ser informada; se `base` aparecer explicitamente, seu valor deve ser `"terrain"`. `terrain.paths` contém caminhos e calçadas implantados na parcela. Cercas declaradas em `terrain.paths` continuam aceitas por compatibilidade, mas `terrain.walls` é a forma canônica. A antiga coleção de projeto `paths` na raiz também permanece aceita por compatibilidade.
 
 ```json5
 terrain: {
@@ -473,7 +473,7 @@ terrain: {
 building: { reference: "main-footprint" },
 ```
 
-`terrain.paths` define percursos com `id`, `type`, `z0`, `thickness`, `height`, `edge/edges`, `color` e `visible`. `zones` e `guides` também aceitam geometria retangular referenciável:
+`terrain.paths` define percursos e calçadas com `id`, `type`, `z0`, `thickness`, `height`, `edge/edges`, `color` e `visible`. Para cercas novas, use `terrain.walls`; cercas que ainda estiverem em `terrain.paths` continuam compatíveis. `zones` e `guides` também aceitam geometria retangular referenciável:
 
 ```json5
 terrain: {

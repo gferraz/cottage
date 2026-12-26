@@ -58,7 +58,6 @@ const FloorPlanSession = {
           (id) => itemFloors.has(String(id)),
         ),
       );
-      FloorPlanVisibilityControls.hideItemsOutsideFloorSelection(plan);
       plan.hiddenPaths =
         state.hiddenPaths === undefined
           ? new Set([...(plan.hiddenPaths ?? [])].filter((id) => paths.has(id)))
@@ -214,9 +213,6 @@ const FloorPlanSession = {
       );
       plan.hiddenStairs = new Set(
         checked ? [] : (plan.allStairs ?? []).map((stair) => stair.id),
-      );
-      plan.hiddenItemFloorIds = new Set(
-        checked ? [] : FloorPlanVisibilityControls.itemFloorIds(plan),
       );
       plan.hiddenPaths = new Set(
         checked ? [] : (plan.allPaths ?? []).map((path) => path.id),

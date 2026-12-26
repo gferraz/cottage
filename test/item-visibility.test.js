@@ -62,11 +62,11 @@ test("items in floors hidden by default start unchecked", () => {
   FloorPlanVisibilityControls.resetVisibility(plan);
 
   assert.deepEqual([...plan.selectedFloorIds], ["ground"]);
-  assert.deepEqual([...plan.hiddenItemFloorIds], ["attic"]);
+  assert.deepEqual([...plan.hiddenItemFloorIds], []);
   assert.equal(FloorPlanVisibilityControls.itemFloorVisible(plan, "attic"), false);
 });
 
-test("selecting all floors also restores every storey's items", () => {
+test("selecting all floors preserves explicit item visibility preferences", () => {
   let rendered = false;
   const plan = {
     currentConfig: {
@@ -83,12 +83,13 @@ test("selecting all floors also restores every storey's items", () => {
   plan.toggleFloor = (id, checked) =>
     FloorPlanSession.toggleFloor(plan, id, checked);
 
+  plan.hiddenItemFloorIds = new Set(["ground"]);
   FloorPlanSession.toggleFloor(plan, "__all_floors__", false);
-  assert.deepEqual([...plan.hiddenItemFloorIds], ["ground", "upper"]);
+  assert.deepEqual([...plan.hiddenItemFloorIds], ["ground"]);
   assert.equal(plan.showTerrain, false);
   FloorPlanSession.toggleFloor(plan, "__all_floors__", true);
 
-  assert.deepEqual([...plan.hiddenItemFloorIds], []);
+  assert.deepEqual([...plan.hiddenItemFloorIds], ["ground"]);
   assert.equal(plan.showTerrain, true);
   assert.equal(rendered, true);
 });
@@ -168,7 +169,7 @@ test("terrain group toggles paths and terrain walls together", () => {
   }
 });
 
-test("toggling a storey also toggles its items", () => {
+test("toggling a storey changes item visibility through floor selection", () => {
   const floors = [
     { id: "attic-east", storey: "attic" },
     { id: "attic-west", storey: "attic" },
@@ -192,14 +193,26 @@ test("toggling a storey also toggles its items", () => {
   try {
     FloorPlanVisibilityControls.toggleStorey(plan, floors.slice(0, 2), false);
     assert.deepEqual([...plan.selectedFloorIds], ["upper"]);
-    assert.deepEqual([...plan.hiddenItemFloorIds], ["attic-east", "attic-west"]);
+    assert.deepEqual([...plan.hiddenItemFloorIds], []);
+    assert.equal(FloorPlanVisibilityControls.itemFloorVisible(plan, "attic-east"), false);
 
     FloorPlanVisibilityControls.toggleStorey(plan, floors.slice(0, 2), true);
     assert.deepEqual([...plan.selectedFloorIds], ["upper", "attic-east", "attic-west"]);
     assert.deepEqual([...plan.hiddenItemFloorIds], []);
+    assert.equal(FloorPlanVisibilityControls.itemFloorVisible(plan, "attic-east"), true);
   } finally {
     FloorPlanSession.setFloorSelection = originalSetFloorSelection;
   }
+});
+
+test("selecting a floor keeps explicitly hidden items hidden", () => {
+  const plan = {
+    selectedFloorIds: new Set(["upper"]),
+    hiddenItemFloorIds: new Set(["ground"]),
+  };
+  assert.equal(FloorPlanVisibilityControls.itemFloorVisible(plan, "ground"), false);
+  plan.selectedFloorIds.add("ground");
+  assert.equal(FloorPlanVisibilityControls.itemFloorVisible(plan, "ground"), false);
 });
 
 test("global path visibility toggles every path and preserves configured defaults", () => {
@@ -245,6 +258,40 @@ test("global path visibility toggles every path and preserves configured default
   assert.deepEqual([...plan.hiddenPaths], ["walk", "drive", "fence"]);
   FloorPlanVisibilityControls.togglePaths(plan, paths, true);
   assert.deepEqual([...plan.hiddenPaths], []);
+});
+
+test("path toggles rebuild nested visibility summaries", () => {
+  const path = { id: "walk", type: "sidewalk" };
+  let rendered = 0;
+  const plan = {
+    allPaths: [path],
+    hiddenPaths: new Set(),
+    floorOptions: {
+      closest: () => null,
+      querySelector: () => null,
+    },
+    updateAllVisibilityOption() {},
+    renderVisibilityOptions() {
+      rendered += 1;
+    },
+    observeFacade3D() {},
+  };
+  const originalSave = FloorPlanSession.saveVisibility;
+  const originalRender = FloorPlanPathView.render;
+  const originalRenderOptions = FloorPlanVisibilityControls.renderVisibilityOptions;
+  FloorPlanSession.saveVisibility = () => {};
+  FloorPlanPathView.render = () => {};
+  FloorPlanVisibilityControls.renderVisibilityOptions = () => {
+    rendered += 1;
+  };
+  try {
+    FloorPlanVisibilityControls.togglePaths(plan, [path], false);
+    assert.equal(rendered, 1);
+  } finally {
+    FloorPlanSession.saveVisibility = originalSave;
+    FloorPlanPathView.render = originalRender;
+    FloorPlanVisibilityControls.renderVisibilityOptions = originalRenderOptions;
+  }
 });
 
 test("roof visibility updates the roof controls and projections without rebuilding the plan", () => {

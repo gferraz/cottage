@@ -899,7 +899,7 @@
         },
         "walls": {
           "type": "array",
-          "description": "Muros apoiados no terreno. A base é sempre o terreno e não precisa ser declarada.",
+          "description": "Muros e cercas apoiados no terreno. Use terrain.walls para cercas; terrain.paths e a coleção paths na raiz continuam aceitas por compatibilidade. A base é sempre o terreno e não precisa ser declarada.",
           "items": {
             "oneOf": [
               {

@@ -227,15 +227,11 @@ const FloorPlanVisibilityControls = {
   },
 
   itemFloorVisible(plan, floorId) {
-    return !plan.hiddenItemFloorIds?.has(String(floorId ?? ""));
-  },
-
-  hideItemsOutsideFloorSelection(plan) {
-    const selected = plan.selectedFloorIds ?? new Set();
-    plan.hiddenItemFloorIds ??= new Set();
-    this.itemFloorIds(plan).forEach((id) => {
-      if (!selected.has(id)) plan.hiddenItemFloorIds.add(id);
-    });
+    const id = String(floorId ?? "");
+    return (
+      !plan.hiddenItemFloorIds?.has(id) &&
+      (!plan.selectedFloorIds || plan.selectedFloorIds.has(id))
+    );
   },
 
   pathVisible(plan, path) {
@@ -346,15 +342,6 @@ const FloorPlanVisibilityControls = {
           else plan.hiddenTerrainWallIds.add(path.id);
         }
       }
-      const all = plan.floorOptions?.querySelector("#path-option-all");
-      if (all) {
-        const entries = plan.allPaths ?? [];
-        const visible = entries.filter((path) =>
-          this.pathVisible(plan, path),
-        ).length;
-        all.checked = visible === entries.length;
-        all.indeterminate = visible > 0 && visible < entries.length;
-      }
       this.updateAllVisibilityOption(plan);
       if (changed.length) {
         FloorPlanSession.saveVisibility(plan);
@@ -362,6 +349,7 @@ const FloorPlanVisibilityControls = {
         if (changed.some((path) => path.type === "fence"))
           plan.renderFacades(plan.facadeDefinitions);
         plan.observeFacade3D();
+        this.renderVisibilityOptions(plan);
       }
       return plan;
     });
@@ -672,18 +660,10 @@ const FloorPlanVisibilityControls = {
     const selected = new Set(
       plan.visibleFloors().map((floor) => String(floor.id)),
     );
-    const itemFloorIds = floors
-      .map((floor) => String(floor.id ?? ""))
-      .filter((id) => this.itemFloorIds(plan).includes(id));
-    plan.hiddenItemFloorIds ??= new Set();
     floors.forEach((floor) => {
       const id = String(floor.id);
       if (checked) selected.add(id);
       else selected.delete(id);
-    });
-    itemFloorIds.forEach((id) => {
-      if (checked) plan.hiddenItemFloorIds.delete(id);
-      else plan.hiddenItemFloorIds.add(id);
     });
     return FloorPlanSession.setFloorSelection(plan, selected);
   },
@@ -714,7 +694,6 @@ const FloorPlanVisibilityControls = {
         .map((entry) => entry.id),
     );
     plan.hiddenItemFloorIds = new Set();
-    this.hideItemsOutsideFloorSelection(plan);
     plan.hiddenPaths = new Set(
       (plan.allPaths ?? [])
         .filter((path) => path.visible === false)
