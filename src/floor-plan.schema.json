@@ -901,14 +901,19 @@
           "type": "array",
           "description": "Muros apoiados no terreno. A base é sempre o terreno e não precisa ser declarada.",
           "items": {
-            "allOf": [
-              { "$ref": "#/definitions/wall" },
+            "oneOf": [
               {
-                "if": { "required": ["base"] },
-                "then": {
-                  "properties": { "base": { "const": "terrain" } }
-                }
-              }
+                "allOf": [
+                  { "$ref": "#/definitions/wall" },
+                  {
+                    "if": { "required": ["base"] },
+                    "then": {
+                      "properties": { "base": { "const": "terrain" } }
+                    }
+                  }
+                ]
+              },
+              { "$ref": "#/definitions/terrain-fence" }
             ]
           }
         },
@@ -3650,7 +3655,6 @@
     "wall": {
       "type": "object",
       "properties": {
-        "type": { "const": "fence" },
         "id": {
           "type": "string",
           "minLength": 1
@@ -3751,20 +3755,6 @@
         "color": {
           "type": "string",
           "description": "Token do catálogo (ex.: desejo-ambar, blue) ou cor CSS."
-        },
-        "height": {
-          "anyOf": [
-            { "type": "number", "minimum": 0 },
-            { "type": "string", "minLength": 1 }
-          ],
-          "description": "Altura acima da superfície do terreno, usada por cercas."
-        },
-        "edge": {
-          "type": "array",
-          "minItems": 2,
-          "maxItems": 2,
-          "items": { "$ref": "#/definitions/pathPoint" },
-          "description": "Eixo central de uma cerca; thickness define sua largura."
         },
         "from": {
           "type": "array",
@@ -3873,18 +3863,46 @@
               }
             ]
           }
-        },
-        {
-          "required": ["type", "edge"],
-          "properties": { "type": { "const": "fence" } },
-          "not": {
-            "anyOf": [
-              { "required": ["path"] },
-              { "required": ["from"] },
-              { "required": ["to"] }
-            ]
-          }
         }
+      ]
+    },
+    "terrain-fence": {
+      "type": "object",
+      "required": ["id", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "const": "fence" },
+        "label": { "type": "string" },
+        "color": { "type": "string" },
+        "base": { "const": "terrain" },
+        "visible": { "type": "boolean" },
+        "z0": { "type": ["number", "string"] },
+        "thickness": {
+          "anyOf": [
+            { "type": "number", "minimum": 0 },
+            { "type": "string", "minLength": 1 }
+          ]
+        },
+        "height": {
+          "anyOf": [
+            { "type": "number", "minimum": 0 },
+            { "type": "string", "minLength": 1 }
+          ],
+          "description": "Altura acima da superfície do terreno, usada por cercas."
+        },
+        "edge": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/definitions/pathPoint" },
+          "description": "Eixo central de uma cerca; thickness define sua largura."
+        },
+        "edges": { "$ref": "#/definitions/path/properties/edges" }
+      },
+      "oneOf": [
+        { "required": ["edges"], "not": { "required": ["edge"] } },
+        { "required": ["edge"], "not": { "required": ["edges"] } }
       ]
     },
     "undersideTop": {

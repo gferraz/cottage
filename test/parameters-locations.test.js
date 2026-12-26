@@ -161,9 +161,23 @@ test("the shared schema has no duplicate JSON keys and validates supported room 
   assert.deepEqual(schema.properties.terrain.properties.paths.items, {
     $ref: "#/definitions/path",
   });
-  const terrainWallBase = schema.properties.terrain.properties.walls.items.allOf[1];
+  const terrainWallItems = schema.properties.terrain.properties.walls.items;
+  assert.equal(terrainWallItems.oneOf.length, 2);
+  const terrainWallBase = terrainWallItems.oneOf[0].allOf[1];
   assert.deepEqual(terrainWallBase.if, { required: ["base"] });
   assert.deepEqual(terrainWallBase.then.properties.base, { const: "terrain" });
+  const genericWall = schema.definitions.wall;
+  assert.equal(genericWall.properties.type, undefined);
+  assert.equal(genericWall.properties.edge, undefined);
+  assert.equal(genericWall.properties.height, undefined);
+  assert.deepEqual(terrainWallItems.oneOf[1], {
+    $ref: "#/definitions/terrain-fence",
+  });
+  const terrainFence = schema.definitions["terrain-fence"];
+  assert.deepEqual(terrainFence.properties.type, { const: "fence" });
+  assert.deepEqual(terrainFence.properties.base, { const: "terrain" });
+  for (const field of ["visible", "z0", "edge", "edges"])
+    assert.ok(terrainFence.properties[field], `terrain fence supports ${field}`);
   const roomType = schema.definitions.room.properties.type;
   assert.deepEqual(roomType.enum, [
     "bedroom",
