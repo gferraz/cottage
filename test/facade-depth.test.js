@@ -34,6 +34,33 @@ test("front and rear SVG projections reflect geometry and keep labels readable",
   );
 });
 
+test("2D elevations use all floors and ignore plan visibility filters", () => {
+  const source = {
+    currentConfig: { floors: [{ id: "ground" }, { id: "upper" }] },
+    selectedFloorIds: new Set(["upper"]),
+    hiddenRoofs: new Set(["main-roof"]),
+    hiddenStairs: new Set(["stair"]),
+    hiddenTerrainWallIds: new Set(["plinth"]),
+    hiddenItemFloorIds: new Set(["ground"]),
+    showRoofs: false,
+  };
+
+  const elevationPlan = FloorPlanFacades.elevationView(source);
+
+  assert.equal(elevationPlan.showRoofs, true);
+  assert.deepEqual([...elevationPlan.selectedFloorIds], ["ground", "upper"]);
+  assert.deepEqual([...elevationPlan.hiddenRoofs], []);
+  assert.deepEqual([...elevationPlan.hiddenStairs], []);
+  assert.deepEqual([...elevationPlan.hiddenTerrainWallIds], []);
+  assert.deepEqual([...elevationPlan.hiddenItemFloorIds], []);
+  assert.equal(
+    FloorPlanVisibilityControls.itemFloorVisible(elevationPlan, "ground"),
+    true,
+  );
+  assert.equal(source.showRoofs, false);
+  assert.deepEqual([...source.selectedFloorIds], ["upper"]);
+});
+
 test("slab at foundation top remains visible over the foundation at either depth", () => {
   for (const edge of ["min", "max"]) {
     const slab = { depth: 1, slabZ: 0.45, occluder: {} };

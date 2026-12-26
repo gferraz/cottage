@@ -1,4 +1,18 @@
 const FloorPlanFacades = {
+  elevationView(plan) {
+    const floors = plan.currentConfig?.floors ?? [plan.currentConfig];
+    return Object.assign(Object.create(plan), {
+      showRoofs: true,
+      hiddenRoofs: new Set(),
+      hiddenStairs: new Set(),
+      hiddenTerrainWallIds: new Set(),
+      hiddenItemFloorIds: new Set(),
+      selectedFloorIds: new Set(
+        floors.filter(Boolean).map((floor) => String(floor.id ?? "")),
+      ),
+    });
+  },
+
   updateRoofVisibility(plan) {
     [plan.facadeLayer, plan.secondaryFacadeLayer].forEach((layer) => {
       layer
@@ -6,7 +20,7 @@ const FloorPlanFacades = {
           ".facade-roof-occlusion, .facade-roof-face, .facade-roof, .facade-roof-eave, .facade-roof-ridge, .facade-roof-label",
         )
         .forEach((element) => {
-          element.classList.toggle("roof-hidden", !plan.showRoofs);
+          element.classList.remove("roof-hidden");
         });
     });
   },
@@ -48,6 +62,7 @@ const FloorPlanFacades = {
 
   render(plan, facades = []) {
     if (!plan.facadeLayer) return;
+    const elevationPlan = this.elevationView(plan);
     plan.facadeLayer.replaceChildren();
     plan.secondaryFacadeLayer?.replaceChildren();
     const frontFacades = facades.filter(
@@ -73,24 +88,26 @@ const FloorPlanFacades = {
     const svgNamespace = "http://www.w3.org/2000/svg";
     const style = FloorPlanViewStyle.read(plan);
     const scale = Number.parseFloat(style.value("--m")) || 56;
-    const floorConfigs = plan.currentConfig?.floors ?? [plan.currentConfig];
-    const stairs = (plan.visibleStairs?.() ?? plan.allStairs ?? [])
-      .filter(
-        (entry) =>
-          !plan.hiddenStairs?.has(entry.id) &&
-          !plan.invalidRoomIds?.has(entry.id),
-      )
-      .flatMap((entry) => {
-        try {
-          return plan.getRoomGeometry(entry.id).normalizedParts;
-        } catch {
-          return [];
-        }
-      });
+    const floorConfigs =
+      elevationPlan.currentConfig?.floors ?? [elevationPlan.currentConfig];
+    const stairs =
+      (elevationPlan.visibleStairs?.() ?? elevationPlan.allStairs ?? [])
+        .filter(
+          (entry) =>
+            !elevationPlan.hiddenStairs?.has(entry.id) &&
+            !elevationPlan.invalidRoomIds?.has(entry.id),
+        )
+        .flatMap((entry) => {
+          try {
+            return elevationPlan.getRoomGeometry(entry.id).normalizedParts;
+          } catch {
+            return [];
+          }
+        });
     const rooms = floorConfigs.flatMap((floorConfig) =>
       (floorConfig?.rooms ?? []).flatMap((definition) => {
         try {
-          return [this.roomProjection(plan, definition, floorConfig)];
+          return [this.roomProjection(elevationPlan, definition, floorConfig)];
         } catch {
           return [];
         }
@@ -98,16 +115,16 @@ const FloorPlanFacades = {
     );
     const floorHeight = Math.max(...rooms.map(({ geometry }) => geometry.z1), 3);
 
-    const visibleRoofs = (plan.allRoofs ?? []).filter(
-      (roof) => !plan.hiddenRoofs?.has(roof.id),
+    const visibleRoofs = (elevationPlan.allRoofs ?? []).filter(
+      (roof) => !elevationPlan.hiddenRoofs?.has(roof.id),
     );
     const roofSurfaces = FloorPlanRoofs.intersectingSurfaces(
-      plan,
+      elevationPlan,
       visibleRoofs,
     );
 
     facades.forEach((facade, index) => {
-      FloorPlanFacadeElevation.render(plan, facade, index, {
+      FloorPlanFacadeElevation.render(elevationPlan, facade, index, {
         svgNamespace,
         scale,
         stairs,
@@ -116,7 +133,7 @@ const FloorPlanFacades = {
         roofSurfaces,
       });
     });
-    this.updateRoofVisibility(plan);
+    this.updateRoofVisibility(elevationPlan);
   },
 };
 
