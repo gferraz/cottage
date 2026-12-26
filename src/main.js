@@ -1,5 +1,59 @@
 const FloorPlanNavigation = {
+  storageKey: "floor-plan-navigation-v1",
+
   bind({ navigation, document, window }) {
+    const links = () =>
+      [...(navigation?.querySelectorAll?.("a[href^='#']") ?? [])];
+    const linkId = (link) => {
+      try {
+        return decodeURIComponent(link.getAttribute("href").slice(1));
+      } catch {
+        return "";
+      }
+    };
+    const select = (id) => {
+      const link = links().find((entry) => linkId(entry) === id);
+      if (!link) return null;
+      links().forEach((entry) => {
+        if (entry === link) entry.setAttribute("aria-current", "location");
+        else entry.removeAttribute("aria-current");
+      });
+      try {
+        window.localStorage?.setItem(this.storageKey, id);
+      } catch {
+        // Navigation still works when browser storage is unavailable.
+      }
+      return link;
+    };
+    const openTarget = (id) => {
+      if (!select(id)) return false;
+      const target = document.getElementById(id);
+      const accordion = target?.closest("details");
+      if (accordion) accordion.open = true;
+      return true;
+    };
+    const savedTarget = () => {
+      try {
+        const saved = window.localStorage?.getItem(this.storageKey);
+        return links().some((link) => linkId(link) === saved) ? saved : "";
+      } catch {
+        return "";
+      }
+    };
+    const restoreSavedTarget = () => {
+      let id = "";
+      try {
+        id = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        id = "";
+      }
+      if (!links().some((link) => linkId(link) === id)) id = savedTarget();
+      if (!id || !openTarget(id)) return;
+      document.getElementById(id)?.scrollIntoView?.({
+        behavior: "smooth",
+        block: "start",
+      });
+    };
     const openHashTarget = () => {
       let id;
       try {
@@ -7,25 +61,27 @@ const FloorPlanNavigation = {
       } catch {
         return;
       }
-      const target = id ? document.getElementById(id) : null;
-      const accordion = target?.closest("details");
-      if (accordion) accordion.open = true;
+      return id ? openTarget(id) : false;
     };
     navigation?.addEventListener("click", (event) => {
       const link = event.target.closest?.("a[href^='#']");
       if (!link) return;
-      let id;
-      try {
-        id = decodeURIComponent(link.getAttribute("href").slice(1));
-      } catch {
-        return;
-      }
-      const target = document.getElementById(id);
-      const accordion = target?.closest("details");
-      if (accordion) accordion.open = true;
+      event.preventDefault?.();
+      const id = linkId(link);
+      if (!openTarget(id)) return;
+      document.getElementById(id)?.scrollIntoView?.({
+        behavior: "smooth",
+        block: "start",
+      });
     });
     window.addEventListener("hashchange", openHashTarget);
-    openHashTarget();
+    window.addEventListener("floorplan:loaded", restoreSavedTarget);
+    if (window.location.hash) {
+      if (openHashTarget()) return;
+      // Shared-plan hashes are left intact until the plan finishes loading.
+      return;
+    }
+    restoreSavedTarget();
   },
 };
 window.FloorPlanNavigation = FloorPlanNavigation;

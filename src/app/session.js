@@ -443,6 +443,12 @@ const FloorPlanSession = {
       plan.updateSummary();
       FloorPlanExportControls.setVisible(plan, true);
     });
+    if (
+      typeof window !== "undefined" &&
+      typeof window.dispatchEvent === "function" &&
+      typeof Event !== "undefined"
+    )
+      window.dispatchEvent(new Event("floorplan:loaded"));
     return plan;
   },
 };

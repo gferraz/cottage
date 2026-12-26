@@ -2269,6 +2269,18 @@ p {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
+  .project-navigation a[aria-current="location"] {
+    color: #74472f;
+    font-weight: 750;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  #floor-plan-title,
+  #secondary-facade-section,
+  #facade-3d-section,
+  #technical-section-title {
+    scroll-margin-top: 56px;
+  }
   .project-navigation a:focus-visible {
     outline: 2px solid #85543b;
     outline-offset: 4px;
