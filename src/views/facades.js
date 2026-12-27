@@ -122,6 +122,7 @@ const FloorPlanFacades = {
       elevationPlan,
       visibleRoofs,
     );
+    const wallSilhouettes = FloorPlanFacadeGeometry.wallSilhouetteCache();
 
     facades.forEach((facade, index) => {
       FloorPlanFacadeElevation.render(elevationPlan, facade, index, {
@@ -131,6 +132,7 @@ const FloorPlanFacades = {
         rooms,
         floorHeight,
         roofSurfaces,
+        wallSilhouettes,
       });
     });
     this.updateRoofVisibility(elevationPlan);

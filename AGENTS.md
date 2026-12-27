@@ -22,6 +22,8 @@ Use stable floor-plan fixtures in `test/fixtures/` or archived plans in `plans/a
 
 The tests cover only the pure, DOM-free geometry and validation logic; no jsdom or package manager is used. Manually test every visual change in a current browser, checking room placement, labels, grid scaling, overflow, and legibility. Validate that the document still loads without console errors and that changes to dimensions do not create unintended overlaps.
 
+After changing application code, run `bin/benchmark check` to check performance regressions in loading, parsing, and preparing a floor plan, elevations, the floor plan view, and the 3D perspective against the latest baseline in `bench/`. Generate a new dated baseline with `bin/benchmark baseline` only when intentionally resetting the performance reference.
+
 ## Atualização do distribuível
 
 Sempre que alterar código da aplicação (HTML, CSS ou JavaScript), execute `bin/build` ao concluir e inclua `dist/index.html` na entrega.

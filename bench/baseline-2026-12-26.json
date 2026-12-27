@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-27T16:30:36.339Z",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "workload": {
+    "samples": 7,
+    "rounds": 100
+  },
+  "elevationMode": "cached",
+  "medianMs": {
+    "elevations": 0.8885012499999994,
+    "planLoadParsePrepare": 57.258037079999994,
+    "floorPlan": 0.004417079999984708,
+    "perspective3D": 1.1952124999999796
+  }
+}

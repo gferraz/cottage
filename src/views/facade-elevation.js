@@ -537,6 +537,7 @@ const FloorPlanFacadeElevation = {
       addFace,
       facadeFaces,
       theme,
+      wallSilhouettes,
     } = frame;
     const projectedIndependentWalls = [];
     // An open near side can expose the opposite wall, as in the garage.
@@ -585,16 +586,19 @@ const FloorPlanFacadeElevation = {
           : first.depth - second.depth,
       )
       .forEach(({ wall, depth, segmentIndex }) => {
-        const boundedPolygons = FloorPlanFacadeGeometry.boundedWallSilhouettes(
-          wall,
-          segmentIndex,
-          side,
-          {
-            terrainReference:
-              wall.base === "terrain" ? plan.terrainReference : null,
-            terrainOffset,
-          },
-        );
+        const silhouetteOptions = {
+          terrainReference:
+            wall.base === "terrain" ? plan.terrainReference : null,
+          terrainOffset,
+        };
+        const boundedPolygons = wallSilhouettes
+          ? wallSilhouettes(wall, segmentIndex, side, silhouetteOptions)
+          : FloorPlanFacadeGeometry.boundedWallSilhouettes(
+              wall,
+              segmentIndex,
+              side,
+              silhouetteOptions,
+            );
         if (!boundedPolygons.length) return;
         // Adjacent segments in the same facade plane share one silhouette.
         // Outlining each separately exposes their internal vertical seam.
@@ -1135,8 +1139,15 @@ const FloorPlanFacadeElevation = {
   },
 
   render(plan, facade, index, context) {
-    const { svgNamespace, scale, stairs, rooms, floorHeight, roofSurfaces } =
-      context;
+    const {
+      svgNamespace,
+      scale,
+      stairs,
+      rooms,
+      floorHeight,
+      roofSurfaces,
+      wallSilhouettes,
+    } = context;
     const style = FloorPlanViewStyle.read(plan);
     const theme = {
       label: style.value("--theme-label", "#263746"),
@@ -1547,6 +1558,7 @@ const FloorPlanFacadeElevation = {
       edge,
       facadeDepth,
       explicitDepth: facade.depth !== undefined,
+      wallSilhouettes,
       roofSurfaces,
       roofGeometry,
       roofReachesFacade,

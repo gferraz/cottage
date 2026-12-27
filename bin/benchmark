@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/.."
+
+case "${1:-check}" in
+  check)
+    shift || true
+    baseline=""
+    for argument in "$@"; do
+      case "$argument" in
+        --baseline) baseline="provided" ;;
+      esac
+    done
+    if [ -z "$baseline" ]; then
+      latest=$(find bench -maxdepth 1 -type f -name 'baseline-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json' -print 2>/dev/null | sort | tail -n 1)
+      if [ -z "$latest" ]; then
+        echo "Nenhuma baseline encontrada em bench/. Gere uma com bin/benchmark baseline." >&2
+        exit 1
+      fi
+      set -- --baseline "$latest" "$@"
+    fi
+    exec node bin/benchmark-regression.js --check "$@"
+    ;;
+  baseline)
+    shift || true
+    exec node bin/benchmark-regression.js --write-baseline "$@"
+    ;;
+  *)
+    echo "Uso: bin/benchmark check|baseline [opções]" >&2
+    exit 2
+    ;;
+esac

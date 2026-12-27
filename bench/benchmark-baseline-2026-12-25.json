@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-12-27T02:03:23.178Z",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "sourceCommit": "c9177e451360d0ca7451918c1f288dd0e4af88fe",
+  "sourceDate": "2026-12-25T21:38:15-03:00",
+  "workload": {
+    "samples": 7,
+    "rounds": 100
+  },
+  "elevationMode": "uncached",
+  "medianMs": {
+    "elevations": 1.6249641699999995,
+    "floorPlan": 0.004547500000000007,
+    "perspective3D": 1.1836458299999998
+  }
+}

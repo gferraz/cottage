@@ -1,4 +1,23 @@
 const FloorPlanFacadeGeometry = {
+  wallSilhouetteCache() {
+    const cache = new WeakMap();
+    return (wall, segmentIndex, side, options) => {
+      let bySegment = cache.get(wall);
+      if (!bySegment) {
+        bySegment = new Map();
+        cache.set(wall, bySegment);
+      }
+      const key = `${segmentIndex}:${side ? "side" : "front"}:${options.terrainReference ? "terrain" : "flat"}:${options.terrainOffset?.x ?? 0}:${options.terrainOffset?.y ?? 0}`;
+      if (!bySegment.has(key)) {
+        bySegment.set(
+          key,
+          this.boundedWallSilhouettes(wall, segmentIndex, side, options),
+        );
+      }
+      return bySegment.get(key);
+    };
+  },
+
   reflectsFront(direction, frame = "legacy") {
     return (
       direction === "rear" || (direction === "front" && frame !== "cartesian")
