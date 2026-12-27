@@ -3,7 +3,7 @@ const { performance } = require("node:perf_hooks");
 require("../test/helpers/load-modules");
 
 const samples = Number(process.argv[2] ?? 7);
-const rounds = Number(process.argv[3] ?? 100);
+const rounds = Number(process.argv[3] ?? 50);
 if (!Number.isInteger(samples) || samples < 1 || !Number.isInteger(rounds) || rounds < 1) {
   throw new Error("Uso: node bin/benchmark-facade-walls.js [amostras] [renderizações por amostra]");
 }
