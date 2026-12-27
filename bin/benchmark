@@ -24,6 +24,15 @@ case "${1:-check}" in
     ;;
   baseline)
     shift || true
+    has_baseline=""
+    for argument in "$@"; do
+      case "$argument" in
+        --baseline) has_baseline="provided" ;;
+      esac
+    done
+    if [ -z "$has_baseline" ]; then
+      set -- --baseline "bench/baseline-$(date +%F).json" "$@"
+    fi
     exec node bin/benchmark-regression.js --write-baseline "$@"
     ;;
   *)

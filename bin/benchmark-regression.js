@@ -122,7 +122,11 @@ if (jsonOutput) {
   const line = (row) =>
     `${row.flow.padEnd(widths.flow)}  ${row.baseline.padStart(widths.baseline)}  ${row.current.padStart(widths.current)}  ${row.change.padStart(widths.change)}  ${row.result}`;
   console.log(`Benchmark de performance, tolerância ${report.tolerancePercent.toFixed(0)}%`);
-  console.log(`Baseline ${baselinePath}`);
+  const baselineDate =
+    path.basename(baselinePath).match(/\d{4}-\d{2}-\d{2}/)?.[0] ??
+    baseline.generatedAt?.slice(0, 10) ??
+    "data indisponível";
+  console.log(`Baseline de ${baselineDate} · ${baselinePath}`);
   console.log(line({ flow: "Fluxo", baseline: "Baseline", current: "Atual", change: "Variação", result: "Resultado" }));
   console.log("-".repeat(widths.flow + widths.baseline + widths.current + widths.change + 22));
   rows.forEach((row) => console.log(line(row)));
