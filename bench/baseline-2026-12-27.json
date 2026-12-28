@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T20:28:23.318Z",
+  "generatedAt": "2026-12-28T01:03:11.083Z",
   "environment": {
     "node": "v26.13.1",
     "platform": "darwin",
@@ -11,9 +11,12 @@
   },
   "elevationMode": "cached",
   "medianMs": {
-    "elevations": 0.8265337499999987,
-    "planLoadParsePrepare": 55.97405709,
-    "floorPlan": 0.0043237500000395815,
-    "perspective3D": 1.1937970900000072
+    "elevations": 0.8554329199999995,
+    "planLoading": 0.01506256000000036,
+    "planParsing": 7.568931249999919,
+    "planPreparation": 49.34847586000014,
+    "planLoadParsePrepare": 58.21605127000002,
+    "floorPlan": 0.004313750000001164,
+    "perspective3D": 1.2261045900000318
   }
 }

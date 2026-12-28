@@ -94,29 +94,54 @@ const walls3d = vm.runInThisContext(`${fs.readFileSync("src/views/3d/walls.js", 
 
 function benchmarkLoadPlan() {
   const fixturePath = "test/fixtures/cottage-left-living.json5";
-  const run = () => {
+  const source = fs.readFileSync(fixturePath, "utf8");
+  const createPlan = () => Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  const time = (callback) => {
+    const startedAt = performance.now();
+    callback();
+    return performance.now() - startedAt;
+  };
+  const run = (phase) => {
+    let duration = 0;
     for (let round = 0; round < rounds; round++) {
-      const source = fs.readFileSync(fixturePath, "utf8");
-      const config = FloorPlanParser.parse(source);
-      const plan = Object.assign(Object.create(FloorPlan.prototype), {
-        catalog: FloorPlanCatalog,
-      });
-      plan.prepareProject(config);
+      if (phase === "loading") {
+        duration += time(() => fs.readFileSync(fixturePath, "utf8"));
+      } else if (phase === "parsing") {
+        duration += time(() => FloorPlanParser.parse(source));
+      } else if (phase === "preparation") {
+        const config = FloorPlanParser.parse(source);
+        const plan = createPlan();
+        duration += time(() => plan.prepareProject(config));
+      } else {
+        duration += time(() => {
+          const loadedSource = fs.readFileSync(fixturePath, "utf8");
+          const config = FloorPlanParser.parse(loadedSource);
+          const plan = createPlan();
+          plan.prepareProject(config);
+        });
+      }
     }
+    return duration;
   };
   const originalLog = console.log;
   const originalInfo = console.info;
   console.log = () => {};
   console.info = () => {};
   try {
-    run();
-    const times = [];
-    for (let sample = 0; sample < samples; sample++) {
-      const start = performance.now();
-      run();
-      times.push(performance.now() - start);
-    }
-    return median(times);
+    const measure = (phase) => {
+      run(phase);
+      const times = [];
+      for (let sample = 0; sample < samples; sample++) times.push(run(phase));
+      return median(times);
+    };
+    return {
+      loading: measure("loading"),
+      parsing: measure("parsing"),
+      preparation: measure("preparation"),
+      loadParsePrepare: measure("combined"),
+    };
   } finally {
     console.log = originalLog;
     console.info = originalInfo;
@@ -142,10 +167,15 @@ function benchmarkPerspective() {
 console.log(JSON.stringify({
   workload: { samples, rendersPerSample: rounds, walls: walls.length, solidsPerWall: 1 },
   medianMs: {
-    planLoadParsePrepare: benchmarkLoadPlan(),
+    ...Object.fromEntries(
+      Object.entries(benchmarkLoadPlan()).map(([phase, value]) => [
+        `plan${phase[0].toUpperCase()}${phase.slice(1)}`,
+        value,
+      ]),
+    ),
     floorPlanIndependentWalls: benchmarkPlan(),
     perspective3DWallMeshes: benchmarkPerspective(),
   },
   planFixture: "test/fixtures/cottage-left-living.json5",
-  note: "Mede leitura, parse e preparação da planta, paredes independentes da planta baixa e geração de malhas de parede 3D. Exclui DOM real, demais elementos, GPU e apresentação do quadro.",
+  note: "Mede separadamente leitura, parse e preparação da planta, além do fluxo combinado, paredes independentes da planta baixa e geração de malhas de parede 3D. Exclui DOM real, demais elementos, GPU e apresentação do quadro.",
 }, null, 2));

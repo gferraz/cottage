@@ -120,6 +120,31 @@ test("syntax and parameter errors report their source location", () => {
   );
 });
 
+test("parser locations keep exact line and column offsets across many lines", () => {
+  const parsed = parser.parse(
+    "{\n  first: [\n    { id: 'café' },\n    { id: 'second' },\n  ],\n}",
+    { filename: "many-lines.json5" },
+  );
+  assert.deepEqual(parser.location(parsed), {
+    file: "many-lines.json5",
+    line: 1,
+    column: 1,
+    path: "",
+  });
+  assert.deepEqual(parser.location(parsed, "first"), {
+    file: "many-lines.json5",
+    line: 2,
+    column: 3,
+    path: "first",
+  });
+  assert.deepEqual(parser.location(parsed.first[1]), {
+    file: "many-lines.json5",
+    line: 4,
+    column: 5,
+    path: "first[1]",
+  });
+});
+
 test("the shared schema has no duplicate JSON keys and validates supported room types", () => {
   const assertUniqueKeys = (source) => {
     const objects = [];

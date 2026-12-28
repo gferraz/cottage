@@ -3374,14 +3374,25 @@ const FloorPlanParser = {
 
   parse(sourceText, { filename = "" } = {}) {
     const source = String(sourceText).replace(/^\uFEFF/, "");
+    const lineStarts = [0];
+    for (let offset = 0; offset < source.length; offset += 1) {
+      if (source.charCodeAt(offset) === 10) lineStarts.push(offset + 1);
+    }
     let index = 0;
     let activePath = "";
     const locationAt = (offset, path) => {
-      const lines = source.slice(0, offset).split("\n");
+      let low = 0;
+      let high = lineStarts.length;
+      while (low < high) {
+        const middle = (low + high) >>> 1;
+        if (lineStarts[middle] <= offset) low = middle + 1;
+        else high = middle;
+      }
+      const lineIndex = low - 1;
       return {
         file: filename,
-        line: lines.length,
-        column: lines.at(-1).length + 1,
+        line: lineIndex + 1,
+        column: offset - lineStarts[lineIndex] + 1,
         path,
       };
     };

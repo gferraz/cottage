@@ -55,6 +55,9 @@ const current = {
   elevationMode: elevations.actualSourceMode,
   medianMs: {
     elevations: elevations.totalMedianMs[elevations.actualSourceMode] / rounds,
+    planLoading: otherViews.medianMs.planLoading / rounds,
+    planParsing: otherViews.medianMs.planParsing / rounds,
+    planPreparation: otherViews.medianMs.planPreparation / rounds,
     planLoadParsePrepare: otherViews.medianMs.planLoadParsePrepare / rounds,
     floorPlan: otherViews.medianMs.floorPlanIndependentWalls / rounds,
     perspective3D: otherViews.medianMs.perspective3DWallMeshes / rounds,
@@ -77,7 +80,9 @@ if (Number.isInteger(baseline.workload?.rounds) && baseline.workload.rounds !== 
     `A baseline usa ${baseline.workload.rounds} renderizações por amostra. Use --rounds ${baseline.workload.rounds} ou gere uma baseline com a nova carga.`,
   );
 }
-const comparison = Object.fromEntries(Object.entries(current.medianMs).map(([name, value]) => {
+const comparison = Object.fromEntries(Object.entries(current.medianMs).filter(([name]) =>
+  Number.isFinite(baseline.medianMs?.[name]) && baseline.medianMs[name] > 0,
+).map(([name, value]) => {
   const reference = baseline.medianMs?.[name];
   if (!Number.isFinite(reference) || reference <= 0) {
     throw new Error(`A baseline não contém uma mediana válida para ${name}.`);
@@ -102,6 +107,9 @@ if (jsonOutput) {
 } else {
   const labels = {
     elevations: "Elevações",
+    planLoading: "Carregamento da planta",
+    planParsing: "Parsing da planta",
+    planPreparation: "Preparação da planta",
     planLoadParsePrepare: "Carregar e preparar planta",
     floorPlan: "Planta baixa",
     perspective3D: "Perspectiva 3D",
@@ -130,6 +138,10 @@ if (jsonOutput) {
   console.log(line({ flow: "Fluxo", baseline: "Baseline", current: "Atual", change: "Variação", result: "Resultado" }));
   console.log("-".repeat(widths.flow + widths.baseline + widths.current + widths.change + 22));
   rows.forEach((row) => console.log(line(row)));
+  const phaseRows = ["planLoading", "planParsing", "planPreparation"]
+    .filter((name) => Number.isFinite(current.medianMs[name]) && !comparison[name])
+    .map((name) => `${labels[name]} ${current.medianMs[name].toFixed(3)} ms/rodada`);
+  if (phaseRows.length) console.log(`Diagnóstico separado, sem baseline histórica · ${phaseRows.join(" · ")}`);
   console.log(`\n${report.result === "pass" ? "Sem regressão acima da tolerância." : `${regressions.length} fluxo(s) ultrapassaram a tolerância.`}`);
 }
 if (regressions.length) process.exitCode = 1;
