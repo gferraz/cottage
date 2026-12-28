@@ -7,6 +7,79 @@ const area = (parts) => parts.reduce((sum, part) => sum + part.w * part.l, 0);
 const close = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
 
+function referenceClipSolid(faces, plane) {
+  const distance = (point) =>
+    plane.slice(0, 3).reduce((sum, n, i) => sum + n * point[i], plane[3]);
+  const distances = faces.flat().map(distance);
+  if (distances.every((value) => value <= 1e-9)) return faces;
+  if (distances.every((value) => value >= -1e-9)) return [];
+  const cuts = [];
+  const result = faces
+    .map((face) => {
+      const polygon = [];
+      face.forEach((point, i) => {
+        const next = face[(i + 1) % face.length];
+        const a = distance(point);
+        const b = distance(next);
+        if (a <= 1e-9) polygon.push(point);
+        if ((a < -1e-9 && b > 1e-9) || (a > 1e-9 && b < -1e-9)) {
+          const cut = point.map(
+            (value, axis) => value + ((next[axis] - value) * a) / (a - b),
+          );
+          polygon.push(cut);
+          cuts.push(cut);
+        } else if (Math.abs(a) <= 1e-9) cuts.push(point);
+      });
+      return polygon;
+    })
+    .filter((face) => face.length >= 3);
+  const unique = cuts.filter(
+    (point, i) =>
+      cuts.findIndex((other) =>
+        point.every((value, axis) => Math.abs(value - other[axis]) < 1e-8),
+      ) === i,
+  );
+  if (unique.length >= 3) {
+    const center = unique[0].map(
+      (_, axis) =>
+        unique.reduce((sum, point) => sum + point[axis], 0) / unique.length,
+    );
+    const normal = plane.slice(0, 3);
+    const magnitude = Math.hypot(...normal);
+    const n = normal.map((value) => value / magnitude);
+    const seed = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const cross = (a, b) => [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
+    const u = cross(n, seed);
+    const v = cross(n, u);
+    const angle = (point) => {
+      const delta = point.map((value, axis) => value - center[axis]);
+      return Math.atan2(
+        delta.reduce((sum, value, axis) => sum + value * v[axis], 0),
+        delta.reduce((sum, value, axis) => sum + value * u[axis], 0),
+      );
+    };
+    unique.sort((a, b) => angle(a) - angle(b));
+    result.push(unique);
+  }
+  const volume = result.reduce((sum, face) => {
+    const a = face[0];
+    for (let i = 1; i < face.length - 1; i += 1) {
+      const b = face[i],
+        c = face[i + 1];
+      sum +=
+        a[0] * (b[1] * c[2] - b[2] * c[1]) +
+        a[1] * (b[2] * c[0] - b[0] * c[2]) +
+        a[2] * (b[0] * c[1] - b[1] * c[0]);
+    }
+    return sum;
+  }, 0);
+  return Math.abs(volume) > 1e-10 ? result : [];
+}
+
 test("rectangle partition preserves a concave union without duplicate cells or input mutation", () => {
   const rectangles = [
     { x: -2, y: 0, w: 3, l: 1 },
@@ -94,4 +167,30 @@ test("solid clipping closes an oblique cut and preserves volume and outward wind
   assert.ok([...edges.values()].every((count) => count === 2));
   assert.deepEqual(faces, original);
   assert.deepEqual(geometry.clipSolid(faces, [0, 0, 1, 1]), []);
+});
+
+test("optimized solid clipping matches the prior implementation on 2,000 box-plane cases", () => {
+  let state = 0x6d2b79f5;
+  const random = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+  for (let index = 0; index < 2000; index += 1) {
+    const origin = [random() * 8 - 4, random() * 8 - 4, random() * 8 - 4];
+    const size = [random() * 3 + 0.01, random() * 3 + 0.01, random() * 3 + 0.01];
+    const faces = geometry.boxFaces(
+      ...origin,
+      origin[0] + size[0],
+      origin[1] + size[1],
+      origin[2] + size[2],
+    );
+    const normal = [random() * 2 - 1, random() * 2 - 1, random() * 2 - 1];
+    if (Math.hypot(...normal) < 1e-4) normal[0] = 1;
+    const plane = [...normal, random() * 14 - 7];
+    assert.deepEqual(
+      geometry.clipSolid(faces, plane),
+      referenceClipSolid(faces, plane),
+      `case ${index}`,
+    );
+  }
 });

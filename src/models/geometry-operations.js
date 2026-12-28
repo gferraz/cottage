@@ -28,37 +28,61 @@ const FloorPlanGeometryOperations = {
   },
 
   clipSolid(faces, plane) {
+    const p0 = plane[0],
+      p1 = plane[1],
+      p2 = plane[2],
+      p3 = plane[3];
     const distance = (point) =>
-      plane.slice(0, 3).reduce((sum, n, i) => sum + n * point[i], plane[3]);
-    const distances = faces.flat().map(distance);
-    if (distances.every((value) => value <= 1e-9)) return faces;
-    if (distances.every((value) => value >= -1e-9)) return [];
+      ((p3 + p0 * point[0]) + p1 * point[1]) + p2 * point[2];
+    let allInside = true;
+    let allOutside = true;
+    for (const face of faces) {
+      for (const point of face) {
+        const value = distance(point);
+        if (value > 1e-9) allInside = false;
+        if (value < -1e-9) allOutside = false;
+        if (!allInside && !allOutside) break;
+      }
+      if (!allInside && !allOutside) break;
+    }
+    if (allInside) return faces;
+    if (allOutside) return [];
     const cuts = [];
-    const result = faces
-      .map((face) => {
-        const polygon = [];
-        face.forEach((point, i) => {
-          const next = face[(i + 1) % face.length];
-          const a = distance(point);
-          const b = distance(next);
-          if (a <= 1e-9) polygon.push(point);
-          if ((a < -1e-9 && b > 1e-9) || (a > 1e-9 && b < -1e-9)) {
-            const cut = point.map(
-              (value, axis) => value + ((next[axis] - value) * a) / (a - b),
-            );
-            polygon.push(cut);
-            cuts.push(cut);
-          } else if (Math.abs(a) <= 1e-9) cuts.push(point);
-        });
-        return polygon;
-      })
-      .filter((face) => face.length >= 3);
-    const unique = cuts.filter(
-      (point, i) =>
-        cuts.findIndex((other) =>
-          point.every((value, axis) => Math.abs(value - other[axis]) < 1e-8),
-        ) === i,
-    );
+    const result = [];
+    for (const face of faces) {
+      const distances = face.map(distance);
+      const polygon = [];
+      for (let i = 0; i < face.length; i += 1) {
+        const point = face[i];
+        const next = face[(i + 1) % face.length];
+        const a = distances[i];
+        const b = distances[(i + 1) % face.length];
+        if (a <= 1e-9) polygon.push(point);
+        if ((a < -1e-9 && b > 1e-9) || (a > 1e-9 && b < -1e-9)) {
+          const cut = point.map(
+            (value, axis) => value + ((next[axis] - value) * a) / (a - b),
+          );
+          polygon.push(cut);
+          cuts.push(cut);
+        } else if (Math.abs(a) <= 1e-9) cuts.push(point);
+      }
+      if (polygon.length >= 3) result.push(polygon);
+    }
+    const unique = [];
+    for (const point of cuts) {
+      let found = false;
+      for (const other of unique) {
+        if (
+          Math.abs(point[0] - other[0]) < 1e-8 &&
+          Math.abs(point[1] - other[1]) < 1e-8 &&
+          Math.abs(point[2] - other[2]) < 1e-8
+        ) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) unique.push(point);
+    }
     if (unique.length >= 3) {
       const center = unique[0].map(
         (_, axis) =>
@@ -82,8 +106,9 @@ const FloorPlanGeometryOperations = {
           delta.reduce((sum, value, axis) => sum + value * u[axis], 0),
         );
       };
-      unique.sort((a, b) => angle(a) - angle(b));
-      result.push(unique);
+      const ordered = unique.map((point) => ({ point, angle: angle(point) }));
+      ordered.sort((a, b) => a.angle - b.angle);
+      result.push(ordered.map(({ point }) => point));
     }
     const volume = result.reduce((sum, face) => {
       const a = face[0];
