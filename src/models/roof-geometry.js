@@ -337,8 +337,8 @@ const FloorPlanRoofGeometry = {
     };
   },
 
-  clipPolygon(points, plane) {
-    return FloorPlanGeometryOperations.clipPolygon(points, plane);
+  clipPolygon(points, plane, flip = false) {
+    return FloorPlanGeometryOperations.clipPolygon(points, plane, flip);
   },
 
   intersectingSurfaces(plan, roofs = plan.allRoofs ?? []) {
@@ -448,7 +448,8 @@ const FloorPlanRoofGeometry = {
             const next = this.clipPolygon(inside, plane);
             const remainder = this.clipPolygon(
               inside,
-              plane.map((value) => -value),
+              plane,
+              true,
             );
             if (remainder.length && !(next === inside && remainder === inside))
               outside.push(remainder);

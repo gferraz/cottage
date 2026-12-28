@@ -72,10 +72,7 @@ const FloorPlanWallGeometry = {
     if (basePlane)
       solids = solids
         .map((solid) =>
-          this.clipSolid(
-            solid,
-            basePlane.map((value) => -value),
-          ),
+          this.clipSolid(solid, basePlane, true),
         )
         .filter((solid) => solid.length);
     return solids;
@@ -142,7 +139,8 @@ const FloorPlanWallGeometry = {
             const inside = insideParts[index];
             const remainder = this.clipSolid(
               inside,
-              planes[index].map((value) => -value),
+              planes[index],
+              true,
             );
             if (remainder.length) outside.push(remainder);
           }
@@ -267,8 +265,8 @@ const FloorPlanWallGeometry = {
     });
   },
 
-  clipSolid(faces, plane) {
-    return FloorPlanGeometryOperations.clipSolid(faces, plane);
+  clipSolid(faces, plane, flip = false) {
+    return FloorPlanGeometryOperations.clipSolid(faces, plane, flip);
   },
 
   roofParts(part, roofs, clip, roofOnly) {
@@ -279,7 +277,8 @@ const FloorPlanWallGeometry = {
         const next = clip(inside, plane);
         const remainder = clip(
           inside,
-          plane.map((value) => -value),
+          plane,
+          true,
         );
         if (remainder.length && !(next === inside && remainder === inside))
           outside.push(remainder);
@@ -357,7 +356,7 @@ const FloorPlanWallGeometry = {
     return this.roofParts(
       faces,
       roofs,
-      (part, plane) => this.clipSolid(part, plane),
+      (part, plane, flip) => this.clipSolid(part, plane, flip),
       roofOnly,
     );
   },
@@ -646,12 +645,14 @@ const FloorPlanWallGeometry = {
   },
 
   roofSection(polygon, from, to, roofs, roofOnly = false) {
-    const clip = (points, plane) => {
+    const clip = (points, plane, flip = false) => {
+      const direction = flip ? -1 : 1;
       const distance = ([t, z]) =>
-        plane[0] * (from[0] + (to[0] - from[0]) * t) +
-        plane[1] * (from[1] + (to[1] - from[1]) * t) +
-        plane[2] * z +
-        plane[3];
+        direction *
+        (plane[0] * (from[0] + (to[0] - from[0]) * t) +
+          plane[1] * (from[1] + (to[1] - from[1]) * t) +
+          plane[2] * z +
+          plane[3]);
       if (!points.length) return [];
       const distances = points.map(distance);
       if (distances.every((value) => value <= 1e-9)) return points;

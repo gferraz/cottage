@@ -179,6 +179,14 @@ test("optimized polygon clipping matches the prior implementation on 2,000 cases
       referenceClipPolygon(points, plane),
       `case ${index}`,
     );
+    assert.deepEqual(
+      geometry.clipPolygon(points, plane, true),
+      referenceClipPolygon(
+        points,
+        plane.map((value) => -value),
+      ),
+      `flipped case ${index}`,
+    );
   }
 });
 
@@ -247,6 +255,14 @@ test("optimized solid clipping matches the prior implementation on 2,000 box-pla
       geometry.clipSolid(faces, plane),
       referenceClipSolid(faces, plane),
       `case ${index}`,
+    );
+    assert.deepEqual(
+      geometry.clipSolid(faces, plane, true),
+      referenceClipSolid(
+        faces,
+        plane.map((value) => -value),
+      ),
+      `flipped case ${index}`,
     );
   }
 });

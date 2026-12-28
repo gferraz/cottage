@@ -1,12 +1,13 @@
 // DOM-free operations on convex polygons, convex solids and axis-aligned rectangles.
 // Preserve operation-specific tolerances; area and volume thresholds differ.
 const FloorPlanGeometryOperations = {
-  clipPolygon(points, plane) {
+  clipPolygon(points, plane, flip = false) {
     if (!points.length) return [];
-    const p0 = plane[0],
-      p1 = plane[1],
-      p2 = plane[2],
-      p3 = plane[3];
+    const direction = flip ? -1 : 1;
+    const p0 = direction * plane[0],
+      p1 = direction * plane[1],
+      p2 = direction * plane[2],
+      p3 = direction * plane[3];
     let allInside = true;
     let allOutside = true;
     for (const point of points) {
@@ -40,11 +41,12 @@ const FloorPlanGeometryOperations = {
     return result.length >= 3 ? result : [];
   },
 
-  clipSolid(faces, plane) {
-    const p0 = plane[0],
-      p1 = plane[1],
-      p2 = plane[2],
-      p3 = plane[3];
+  clipSolid(faces, plane, flip = false) {
+    const direction = flip ? -1 : 1;
+    const p0 = direction * plane[0],
+      p1 = direction * plane[1],
+      p2 = direction * plane[2],
+      p3 = direction * plane[3];
     const axis =
       p0 !== 0 && p1 === 0 && p2 === 0
         ? 0
@@ -53,13 +55,14 @@ const FloorPlanGeometryOperations = {
           : p2 !== 0 && p0 === 0 && p1 === 0
             ? 2
             : -1;
+    const axisCoefficient = axis === 0 ? p0 : axis === 1 ? p1 : p2;
     let allInside = true;
     let allOutside = true;
     for (const face of faces) {
       for (const point of face) {
         const value =
           axis >= 0
-            ? p3 + plane[axis] * point[axis]
+            ? p3 + axisCoefficient * point[axis]
             : ((p3 + p0 * point[0]) + p1 * point[1]) + p2 * point[2];
         if (!(value <= 1e-9)) allInside = false;
         if (!(value >= -1e-9)) allOutside = false;
@@ -77,7 +80,7 @@ const FloorPlanGeometryOperations = {
         const point = face[i];
         distances[i] =
           axis >= 0
-            ? p3 + plane[axis] * point[axis]
+            ? p3 + axisCoefficient * point[axis]
             : ((p3 + p0 * point[0]) + p1 * point[1]) + p2 * point[2];
       }
       const polygon = [];
@@ -117,7 +120,7 @@ const FloorPlanGeometryOperations = {
         (_, axis) =>
           unique.reduce((sum, point) => sum + point[axis], 0) / unique.length,
       );
-      const normal = plane.slice(0, 3);
+      const normal = [p0, p1, p2];
       const magnitude = Math.hypot(...normal);
       const n = normal.map((value) => value / magnitude);
       const seed = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
@@ -242,7 +245,8 @@ const FloorPlanGeometryOperations = {
       const next = this.clipPolygon(inside, plane);
       const remainder = this.clipPolygon(
         inside,
-        plane.map((v) => -v),
+        plane,
+        true,
       );
       if (
         remainder.length &&
