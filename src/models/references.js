@@ -12,6 +12,7 @@ const FloorPlanReferences = {
     plan.partOwners ??= new Map();
     plan.globalObjectIds ??= new Set();
     plan.validZoneIds ??= new Set();
+    plan.itemRoomBoundsCache = new Map();
     plan.projectedItemGeometryCache = new WeakMap();
     plan.preparedItemLists = new WeakMap();
     plan.roomDefinitions.clear();
@@ -136,6 +137,7 @@ const FloorPlanReferences = {
     FloorPlanWalls.normalizeRoomWalls(plan, config);
     // Early item references expand items before independent walls are fully
     // normalized. Rebuild both caches once every reference is available.
+    plan.itemRoomBoundsCache = new Map();
     plan.projectedItemGeometryCache = new WeakMap();
     plan.preparedItemLists = new WeakMap();
     plan.validateGlobalObjectIds(config);

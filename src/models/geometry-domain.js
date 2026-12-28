@@ -131,7 +131,7 @@ const FloorPlanGeometryDomain = {
   normalizeGeometry(plan, data) {
     const scoped = FloorPlanGeometry.inContext(plan, {
       itemReferences: Boolean(data?.[FloorPlanGeometry.itemDefinition]),
-      roomBoundsCache: new Map(),
+      roomBoundsCache: plan.itemRoomBoundsCache ?? new Map(),
     });
     const geometry = this.normalizeGeometryDefinition(scoped, data);
     // Renderers rotate the nominal rectangle around its center. Move that

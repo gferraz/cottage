@@ -475,6 +475,11 @@ test("nested resolution facades keep a flat owner and inherit only explicit cont
   assert.equal(parts.resolutionContext.partScopes[0], local);
   assert.equal(floor.resolutionContext.itemReferences, false);
   assert.equal(Object.isFrozen(parts.resolutionContext), true);
+  const floorHeight = Object.getOwnPropertyDescriptor(parts, "currentFloorHeight");
+  assert.equal(typeof floorHeight.get, "function");
+  assert.equal(floorHeight.set, undefined);
+  assert.equal(floorHeight.enumerable, false);
+  assert.equal(floorHeight.configurable, false);
 });
 
 test("a lazy reference sees its explicit floor context across nested successful and failed calculations", () => {
@@ -630,6 +635,31 @@ test("failed item resolution restores reference policy and cache before subseque
     plan.resolve("room.x0"),
     plan.model.coordinateFrame === "cartesian" ? 0 : -4,
   );
+});
+
+test("item room bounds are shared across item resolutions and reset with references", () => {
+  const plan = prepare(fixture());
+  const originalCache = plan.itemRoomBoundsCache;
+  const original = FloorPlanWalls.itemRoomBounds;
+  let calculations = 0;
+  FloorPlanWalls.itemRoomBounds = function (...args) {
+    calculations += 1;
+    return original.apply(this, args);
+  };
+  try {
+    for (let index = 0; index < 3; index += 1) {
+      const definition = plan.resolveItemType({
+        pos: ["room.x0 + 0.2", "room.y0 + 0.2"],
+        size: [0.5, 0.5, 0.5],
+      });
+      plan.normalizeGeometryAtFloor(definition, { id: "ground", z0: 0 });
+    }
+    assert.equal(calculations, 1);
+    plan.prepareRoomReferences(plan.currentConfig);
+    assert.notEqual(plan.itemRoomBoundsCache, originalCache);
+  } finally {
+    FloorPlanWalls.itemRoomBounds = original;
+  }
 });
 
 test("compound resolution failure cleans recursion state and permits a corrected retry", () => {

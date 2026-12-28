@@ -10,7 +10,8 @@ const FloorPlanParser = {
   },
 
   copyLocation(source, target) {
-    const location = this.location(source);
+    if (!source || typeof source !== "object") return target;
+    const location = this.locations.get(source);
     if (location) this.locations.set(target, location);
     const properties = this.propertyLocations.get(source);
     if (properties) this.propertyLocations.set(target, properties);

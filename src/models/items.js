@@ -299,7 +299,7 @@ const FloorPlanItems = {
   resolveItemType(plan, item) {
     const scoped = FloorPlanGeometry.inContext(plan, {
       itemReferences: true,
-      roomBoundsCache: new Map(),
+      roomBoundsCache: plan.itemRoomBoundsCache ?? new Map(),
     });
     return this.resolveItemDefinition(scoped, item);
   },

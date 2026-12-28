@@ -1,3 +1,19 @@
+const contextFieldDescriptor = (key) =>
+  Object.freeze({
+    get() {
+      return this.resolutionContext[key];
+    },
+  });
+const contextFieldDescriptors = Object.freeze({
+  currentFloorHeight: contextFieldDescriptor("floorZ"),
+  currentFloorX: contextFieldDescriptor("floorX"),
+  currentFloorY: contextFieldDescriptor("floorY"),
+  currentFloorId: contextFieldDescriptor("floorId"),
+  itemReferenceContext: contextFieldDescriptor("itemReferences"),
+  itemRoomBoundsCache: contextFieldDescriptor("roomBoundsCache"),
+  partReferenceStack: contextFieldDescriptor("partScopes"),
+});
+
 const FloorPlanGeometry = {
   itemDefinition: Symbol("item-definition"),
   nominalPosition: Symbol("nominal-position"),
@@ -58,13 +74,7 @@ const FloorPlanGeometry = {
     return Object.create(plan.resolutionOwner ?? plan, {
       resolutionContext: { value: context },
       resolutionOwner: { value: plan.resolutionOwner ?? plan },
-      currentFloorHeight: { value: context.floorZ },
-      currentFloorX: { value: context.floorX },
-      currentFloorY: { value: context.floorY },
-      currentFloorId: { value: context.floorId },
-      itemReferenceContext: { value: context.itemReferences },
-      itemRoomBoundsCache: { value: context.roomBoundsCache },
-      partReferenceStack: { value: context.partScopes },
+      ...contextFieldDescriptors,
     });
   },
 
@@ -246,12 +256,11 @@ const FloorPlanGeometry = {
   resolve(value, localOrigin = null) {
     if (typeof value === "number") return value;
 
-    if (
-      typeof value === "string" &&
-      value.trim() !== "" &&
-      Number.isFinite(Number(value))
-    ) {
-      return Number(value);
+    if (typeof value === "string") {
+      if (value.trim() !== "") {
+        const numeric = Number(value);
+        if (Number.isFinite(numeric)) return numeric;
+      }
     }
 
     if (typeof value === "object" && value !== null) {
@@ -259,22 +268,29 @@ const FloorPlanGeometry = {
     }
 
     const reference = String(value).trim();
-    if (["floor.x0", "floor.y0", "floor.z0"].includes(reference)) {
+    if (
+      reference === "floor.x0" ||
+      reference === "floor.y0" ||
+      reference === "floor.z0"
+    ) {
       const context = FloorPlanGeometry.context(this);
       if (context.floorId != null) {
-        const origin = { x0: context.floorX, y0: context.floorY, z0: context.floorZ };
-        return origin[reference.slice("floor.".length)] ?? 0;
+        if (reference === "floor.x0") return context.floorX ?? 0;
+        if (reference === "floor.y0") return context.floorY ?? 0;
+        return context.floorZ ?? 0;
       }
     }
-    if (["x0", "y0", "z0"].includes(reference)) {
+    if (reference === "x0" || reference === "y0" || reference === "z0") {
       if (localOrigin?.[reference] !== undefined) return localOrigin[reference];
       if (reference === "x0") return this.currentFloorX ?? 0;
       if (reference === "y0") return this.currentFloorY ?? 0;
       if (reference === "z0") return this.currentFloorHeight ?? 0;
     }
     if (
-      /[()]/.test(reference) ||
-      /^[+-]/.test(reference) ||
+      reference.includes("(") ||
+      reference.includes(")") ||
+      reference.startsWith("+") ||
+      reference.startsWith("-") ||
       reference.includes("*") ||
       reference.includes("/") ||
       /\s[+-]\s/.test(reference) ||

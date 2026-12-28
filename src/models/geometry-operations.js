@@ -45,13 +45,22 @@ const FloorPlanGeometryOperations = {
       p1 = plane[1],
       p2 = plane[2],
       p3 = plane[3];
-    const distance = (point) =>
-      ((p3 + p0 * point[0]) + p1 * point[1]) + p2 * point[2];
+    const axis =
+      p0 !== 0 && p1 === 0 && p2 === 0
+        ? 0
+        : p1 !== 0 && p0 === 0 && p2 === 0
+          ? 1
+          : p2 !== 0 && p0 === 0 && p1 === 0
+            ? 2
+            : -1;
     let allInside = true;
     let allOutside = true;
     for (const face of faces) {
       for (const point of face) {
-        const value = distance(point);
+        const value =
+          axis >= 0
+            ? p3 + plane[axis] * point[axis]
+            : ((p3 + p0 * point[0]) + p1 * point[1]) + p2 * point[2];
         if (!(value <= 1e-9)) allInside = false;
         if (!(value >= -1e-9)) allOutside = false;
         if (!allInside && !allOutside) break;
@@ -63,7 +72,14 @@ const FloorPlanGeometryOperations = {
     const cuts = [];
     const result = [];
     for (const face of faces) {
-      const distances = face.map(distance);
+      const distances = new Array(face.length);
+      for (let i = 0; i < face.length; i += 1) {
+        const point = face[i];
+        distances[i] =
+          axis >= 0
+            ? p3 + plane[axis] * point[axis]
+            : ((p3 + p0 * point[0]) + p1 * point[1]) + p2 * point[2];
+      }
       const polygon = [];
       for (let i = 0; i < face.length; i += 1) {
         const point = face[i];
