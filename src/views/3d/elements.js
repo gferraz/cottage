@@ -381,7 +381,8 @@ const FloorPlan3DElements = {
           ? faces
           : FloorPlanWallGeometry.clipSolid(
               faces,
-              FloorPlanWalls.stairUndersidePlane(stair).map((value) => -value),
+              FloorPlanWalls.stairUndersidePlane(stair),
+              true,
             );
         const vertices = [];
         solid.forEach((face) => {
