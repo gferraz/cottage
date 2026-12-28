@@ -673,6 +673,24 @@ test("slab removes only its concrete volume and preserves walls above, below and
   ]);
 });
 
+test("slab subtraction reuses its intersected solid pieces", () => {
+  const originalClipSolid = FloorPlanWallGeometry.clipSolid;
+  const source = FloorPlanWallGeometry.boxFaces(0, 0, 0, 4, 1, 3);
+  const slab = { z: 2, thickness: 0.2, parts: [{ x: 1, y: 0, w: 2, l: 1 }] };
+  let clipCalls = 0;
+  FloorPlanWallGeometry.clipSolid = function (...args) {
+    clipCalls += 1;
+    return originalClipSolid.apply(this, args);
+  };
+  try {
+    const result = FloorPlanWallGeometry.subtractSlabs([source], [slab]);
+    assert.ok(result.length > 0);
+    assert.equal(clipCalls, 12);
+  } finally {
+    FloorPlanWallGeometry.clipSolid = originalClipSolid;
+  }
+});
+
 test("roof-height living walls expose the slab through the full wall thickness", () => {
   const slab = {
     key: "upper",

@@ -128,24 +128,23 @@ const FloorPlanWallGeometry = {
         const planes = this.slabPlanes(slab, part, padding);
         remaining = remaining.flatMap((solid) => {
           // Avoid partitioning walls that merely touch a slab face.
-          if (
-            !planes.reduce(
-              (inside, plane) => this.clipSolid(inside, plane),
-              solid,
-            ).length
-          )
-            return [solid];
-          let inside = solid;
-          const outside = [];
+          const insideParts = [solid];
           for (const plane of planes) {
-            const next = this.clipSolid(inside, plane);
+            const inside = this.clipSolid(
+              insideParts[insideParts.length - 1],
+              plane,
+            );
+            if (!inside.length) return [solid];
+            insideParts.push(inside);
+          }
+          const outside = [];
+          for (let index = 0; index < planes.length; index += 1) {
+            const inside = insideParts[index];
             const remainder = this.clipSolid(
               inside,
-              plane.map((value) => -value),
+              planes[index].map((value) => -value),
             );
             if (remainder.length) outside.push(remainder);
-            inside = next;
-            if (!inside.length) break;
           }
           return outside;
         });
