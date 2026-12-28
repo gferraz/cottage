@@ -127,6 +127,75 @@ test("prepared expanded item lists are reused without sharing mutable arrays", (
   assert.notEqual(first, second);
 });
 
+test("tables resolve chairs after their referenced independent wall is registered", () => {
+  const plan = prepare({
+    walls: [
+      {
+        id: "line",
+        from: [0, 0],
+        to: [4, 0],
+        base: { level: 0 },
+        top: { level: 3 },
+        thickness: 0.2,
+      },
+    ],
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        ceiling_height: 3,
+        rooms: [],
+        items: [
+          { id: "table", type: "table", pos: ["line.x0", 1], size: [1.2, 0.8, 0.75] },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(plan.errors, []);
+  assert.equal(plan.allItems.filter((entry) => entry.type === "chair").length, 6);
+  assert.deepEqual(
+    plan.preparedProject.floorErrors.get(plan.model.floors[0]),
+    [],
+  );
+});
+
+test("cross-floor items resolve projections after their referenced independent wall is registered", () => {
+  const plan = prepare({
+    walls: [
+      {
+        id: "line",
+        from: [0, 0],
+        to: [4, 0],
+        base: { level: 0 },
+        top: { level: 3 },
+        thickness: 0.2,
+      },
+    ],
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        ceiling_height: 3,
+        rooms: [],
+        items: [
+          { id: "shaft", pos: ["line.x0", 1, 0], size: [0.3, 0.3, 3] },
+        ],
+      },
+      { id: "upper", z0: 3, ceiling_height: 3, rooms: [], items: [] },
+    ],
+  });
+  assert.deepEqual(plan.errors, []);
+  assert.ok(
+    plan.allItems.some(
+      (entry) => entry.id === "shaft" && entry.floorId === "upper",
+    ),
+  );
+  assert.deepEqual(
+    [...plan.preparedProject.floorErrors.values()].flat(),
+    [],
+  );
+});
+
 test("room position aliases match qualified references before cartesian reflection", () => {
   for (const coordinate_system of [undefined, "cartesian"]) {
     const config = source();

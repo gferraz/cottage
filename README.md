@@ -517,6 +517,39 @@ manualmente em **Actions → Publicar no GitHub Pages → Run workflow**.
 
 O endereço padrão é https://gferraz.github.io/cottage/.
 
+## Testes e benchmark
+
+Execute a suíte de testes com o runner integrado do Node:
+
+```sh
+node --test test/*.test.js
+```
+
+Confira os tempos de leitura, parsing e preparação da planta, além de elevações,
+planta baixa e perspectiva 3D, com:
+
+```sh
+bin/benchmark check
+```
+
+O comando compara medianas com a baseline datada mais recente em `bench/` e
+marca regressão quando um fluxo ultrapassa a tolerância padrão de 30%. Use
+`--samples N`, `--rounds N` ou `--tolerance 0.20` para ajustar a execução. A
+quantidade de rodadas deve corresponder à baseline selecionada.
+
+Para inspecionar as etapas do benchmark da planta sem comparação, execute
+`node bin/benchmark-plan-and-perspective.js [amostras] [rodadas]`. O JSON de
+saída mostra separadamente carregamento, parsing e preparação, em milissegundos
+acumulados por amostra. `node bin/benchmark-facade-walls.js [amostras]
+[rodadas]` detalha as elevações.
+
+Gere uma nova baseline somente ao redefinir intencionalmente a referência de
+performance:
+
+```sh
+bin/benchmark baseline
+```
+
 ## Arquivos principais
 
 - `src/floor-plan.html`: shell e interface da aplicação; o build incorpora as folhas de estilo carregadas em `dist/index.html`.

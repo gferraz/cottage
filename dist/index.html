@@ -20407,6 +20407,10 @@ const FloorPlanReferences = {
       }
     });
     FloorPlanWalls.normalizeRoomWalls(plan, config);
+    // Early item references expand items before independent walls are fully
+    // normalized. Rebuild both caches once every reference is available.
+    plan.projectedItemGeometryCache = new WeakMap();
+    plan.preparedItemLists = new WeakMap();
     plan.validateGlobalObjectIds(config);
   },
 
