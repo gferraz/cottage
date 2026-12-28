@@ -125,6 +125,36 @@ test("lazy geometry detects indirect cycles and clears its guard after failure",
   assert.equal(first(), 7);
 });
 
+test("lazy geometry memoizes successful results and retries failures", () => {
+  let calls = 0;
+  const geometry = FloorPlanReferenceGeometry.guardedGeometry(
+    "memoized",
+    "zone",
+    () => {
+      calls += 1;
+      return { x: calls };
+    },
+  );
+  const first = geometry();
+  assert.equal(geometry(), first);
+  assert.equal(calls, 1);
+
+  let attempts = 0;
+  const retry = FloorPlanReferenceGeometry.guardedGeometry(
+    "retry",
+    "zone",
+    () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("not ready");
+      return 9;
+    },
+  );
+  assert.throws(() => retry(), /not ready/);
+  assert.equal(retry(), 9);
+  assert.equal(retry(), 9);
+  assert.equal(attempts, 2);
+});
+
 test("zone reference keeps its existing dimensions and elevation center", () => {
   const plan = prepare({
     floors: [
@@ -523,6 +553,33 @@ test("the synchronous legacy bridge restores an existing context descriptor even
     Object.getOwnPropertyDescriptor(plan, "resolutionContext"),
     descriptor,
   );
+});
+
+test("the synchronous legacy bridge restores writable owner contexts after nested failures", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    resolutionContext: null,
+  });
+  const original = plan.resolutionContext;
+  const outer = Object.freeze({ floorZ: 4 });
+  const inner = Object.freeze({ floorZ: 9 });
+  assert.throws(
+    () =>
+      FloorPlanGeometry.withReferenceContext(plan, outer, () => {
+        assert.equal(plan.resolutionContext, outer);
+        assert.throws(
+          () =>
+            FloorPlanGeometry.withReferenceContext(plan, inner, () => {
+              assert.equal(plan.resolutionContext, inner);
+              throw new Error("nested failure");
+            }),
+          /nested failure/,
+        );
+        assert.equal(plan.resolutionContext, outer);
+        throw new Error("outer failure");
+      }),
+    /outer failure/,
+  );
+  assert.equal(plan.resolutionContext, original);
 });
 
 test("global list preparation cannot leak a floor context when item collection throws", () => {

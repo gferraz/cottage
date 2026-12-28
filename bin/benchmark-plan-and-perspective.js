@@ -97,6 +97,7 @@ function benchmarkLoadPlan() {
   const source = fs.readFileSync(fixturePath, "utf8");
   const createPlan = () => Object.assign(Object.create(FloorPlan.prototype), {
     catalog: FloorPlanCatalog,
+    resolutionContext: null,
   });
   const time = (callback) => {
     const startedAt = performance.now();

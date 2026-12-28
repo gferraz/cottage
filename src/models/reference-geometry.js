@@ -60,11 +60,16 @@ const FloorPlanReferenceGeometry = {
 
   guardedGeometry(id, kind, resolve) {
     let resolving = false;
+    let resolved = false;
+    let value;
     return () => {
+      if (resolved) return value;
       if (resolving) throw new Error(`Circular ${kind} reference: ${id}`);
       resolving = true;
       try {
-        return resolve();
+        value = resolve();
+        resolved = true;
+        return value;
       } finally {
         resolving = false;
       }

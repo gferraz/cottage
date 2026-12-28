@@ -74,6 +74,17 @@ const FloorPlanGeometry = {
   withReferenceContext(plan, context, calculate) {
     const owner = plan.resolutionOwner ?? plan;
     if (owner.resolutionContext === context) return calculate();
+    if (Object.hasOwn(owner, "resolutionContext")) {
+      const previous = owner.resolutionContext;
+      owner.resolutionContext = context;
+      if (owner.resolutionContext === context) {
+        try {
+          return calculate();
+        } finally {
+          owner.resolutionContext = previous;
+        }
+      }
+    }
     const descriptor = Object.getOwnPropertyDescriptor(
       owner,
       "resolutionContext",

@@ -7809,6 +7809,17 @@ const FloorPlanGeometry = {
   withReferenceContext(plan, context, calculate) {
     const owner = plan.resolutionOwner ?? plan;
     if (owner.resolutionContext === context) return calculate();
+    if (Object.hasOwn(owner, "resolutionContext")) {
+      const previous = owner.resolutionContext;
+      owner.resolutionContext = context;
+      if (owner.resolutionContext === context) {
+        try {
+          return calculate();
+        } finally {
+          owner.resolutionContext = previous;
+        }
+      }
+    }
     const descriptor = Object.getOwnPropertyDescriptor(
       owner,
       "resolutionContext",
@@ -28515,11 +28526,16 @@ const FloorPlanReferenceGeometry = {
 
   guardedGeometry(id, kind, resolve) {
     let resolving = false;
+    let resolved = false;
+    let value;
     return () => {
+      if (resolved) return value;
       if (resolving) throw new Error(`Circular ${kind} reference: ${id}`);
       resolving = true;
       try {
-        return resolve();
+        value = resolve();
+        resolved = true;
+        return value;
       } finally {
         resolving = false;
       }
