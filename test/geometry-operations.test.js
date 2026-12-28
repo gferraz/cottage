@@ -80,6 +80,32 @@ function referenceClipSolid(faces, plane) {
   return Math.abs(volume) > 1e-10 ? result : [];
 }
 
+function referenceClipPolygon(points, plane) {
+  if (!points.length) return [];
+  const distances = points.map((point) =>
+    plane
+      .slice(0, 3)
+      .reduce((sum, value, i) => sum + value * point[i], plane[3]),
+  );
+  if (distances.every((value) => value <= 1e-8)) return points;
+  if (distances.every((value) => value >= -1e-8)) return [];
+  const result = [];
+  points.forEach((point, i) => {
+    const next = points[(i + 1) % points.length];
+    const a = distances[i],
+      b = distances[(i + 1) % points.length];
+    if (a <= 1e-8) result.push(point);
+    if ((a < -1e-8 && b > 1e-8) || (a > 1e-8 && b < -1e-8)) {
+      result.push(
+        point.map(
+          (value, axis) => value + ((next[axis] - value) * a) / (a - b),
+        ),
+      );
+    }
+  });
+  return result.length >= 3 ? result : [];
+}
+
 test("rectangle partition preserves a concave union without duplicate cells or input mutation", () => {
   const rectangles = [
     { x: -2, y: 0, w: 3, l: 1 },
@@ -122,8 +148,38 @@ test("polygon clipping interpolates elevation and retains the selected half-plan
     clipped.every(([x, , z]) => x <= 2 && Math.abs(z - (1 + x / 2)) < 1e-8),
   );
   assert.equal(clipped.filter(([x]) => x === 2).length, 2);
+  assert.deepEqual(
+    geometry.clipPolygon([[0, 0], [1, 0], [0, 1]], [1, 0, 0, 0]),
+    referenceClipPolygon([[0, 0], [1, 0], [0, 1]], [1, 0, 0, 0]),
+  );
   assert.deepEqual(geometry.clipPolygon(polygon, [-1, 0, 0, 5]), []);
   assert.deepEqual(polygon, original);
+});
+
+test("optimized polygon clipping matches the prior implementation on 2,000 cases", () => {
+  let state = 0x9e3779b9;
+  const random = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+  for (let index = 0; index < 2000; index += 1) {
+    const count = 3 + Math.floor(random() * 8);
+    const points = Array.from({ length: count }, (_, pointIndex) => {
+      const angle = (pointIndex * Math.PI * 2) / count;
+      return [
+        Math.cos(angle) * (random() * 3 + 0.1),
+        Math.sin(angle) * (random() * 3 + 0.1),
+        random() * 6 - 3,
+      ];
+    });
+    const normal = [random() * 2 - 1, random() * 2 - 1, random() * 2 - 1];
+    const plane = [...normal, random() * 6 - 3];
+    assert.deepEqual(
+      geometry.clipPolygon(points, plane),
+      referenceClipPolygon(points, plane),
+      `case ${index}`,
+    );
+  }
 });
 
 test("convex subtraction accepts either winding and union counts overlap once", () => {

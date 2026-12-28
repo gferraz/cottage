@@ -3,15 +3,28 @@
 const FloorPlanGeometryOperations = {
   clipPolygon(points, plane) {
     if (!points.length) return [];
-    const distances = points.map((point) =>
-      plane
-        .slice(0, 3)
-        .reduce((sum, value, i) => sum + value * point[i], plane[3]),
-    );
-    if (distances.every((value) => value <= 1e-8)) return points;
-    if (distances.every((value) => value >= -1e-8)) return [];
+    const p0 = plane[0],
+      p1 = plane[1],
+      p2 = plane[2],
+      p3 = plane[3];
+    let allInside = true;
+    let allOutside = true;
+    for (const point of points) {
+      const value = ((p3 + p0 * point[0]) + p1 * point[1]) + p2 * point[2];
+      if (!(value <= 1e-8)) allInside = false;
+      if (!(value >= -1e-8)) allOutside = false;
+      if (!allInside && !allOutside) break;
+    }
+    if (allInside) return points;
+    if (allOutside) return [];
+    const distances = new Array(points.length);
+    for (let i = 0; i < points.length; i += 1) {
+      const point = points[i];
+      distances[i] = ((p3 + p0 * point[0]) + p1 * point[1]) + p2 * point[2];
+    }
     const result = [];
-    points.forEach((point, i) => {
+    for (let i = 0; i < points.length; i += 1) {
+      const point = points[i];
       const next = points[(i + 1) % points.length];
       const a = distances[i],
         b = distances[(i + 1) % points.length];
@@ -23,7 +36,7 @@ const FloorPlanGeometryOperations = {
           ),
         );
       }
-    });
+    }
     return result.length >= 3 ? result : [];
   },
 
@@ -39,8 +52,8 @@ const FloorPlanGeometryOperations = {
     for (const face of faces) {
       for (const point of face) {
         const value = distance(point);
-        if (value > 1e-9) allInside = false;
-        if (value < -1e-9) allOutside = false;
+        if (!(value <= 1e-9)) allInside = false;
+        if (!(value >= -1e-9)) allOutside = false;
         if (!allInside && !allOutside) break;
       }
       if (!allInside && !allOutside) break;
