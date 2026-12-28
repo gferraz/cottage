@@ -4,17 +4,38 @@ const FloorPlanItems = {
   nightstandSource: Symbol("nightstand-source"),
   recamierSource: Symbol("recamier-source"),
 
+  projectionBounds(plan, item, sourceFloor) {
+    const cache = plan.projectedItemGeometryCache;
+    let floorItems = cache?.get(sourceFloor);
+    const cached = floorItems?.get(item);
+    if (cached) return cached;
+    const geometry = plan.normalizeGeometryAtFloor(
+      plan.resolveItemType(item),
+      sourceFloor,
+    );
+    const bounds = { z0: geometry.z0, z1: geometry.z1 };
+    if (cache) {
+      if (!floorItems) {
+        floorItems = new WeakMap();
+        cache.set(sourceFloor, floorItems);
+      }
+      floorItems.set(item, bounds);
+    }
+    return bounds;
+  },
+
   items(plan, floor, { includeProjected = true } = {}) {
+    const cache = plan.preparedItemLists;
+    const cachedLists = cache?.get(floor);
+    const cached = cachedLists?.get(includeProjected);
+    if (cached) return cached.slice();
     const projectedItems = includeProjected
       ? (plan.currentConfig?.floors ?? [])
       .filter((sourceFloor) => sourceFloor !== floor)
       .flatMap((sourceFloor) =>
         (sourceFloor.items ?? []).filter((item) => {
           try {
-            const geometry = plan.normalizeGeometryAtFloor(
-              plan.resolveItemType(item),
-              sourceFloor,
-            );
+            const geometry = this.projectionBounds(plan, item, sourceFloor);
             const targetZ = plan.resolve(floor.z0 ?? 0);
             return (
               targetZ >= geometry.z0 - 1e-9 && targetZ <= geometry.z1 + 1e-9
@@ -25,7 +46,7 @@ const FloorPlanItems = {
         }),
       )
       : [];
-    return [...(floor.items ?? []), ...projectedItems].flatMap((item) => {
+    const expandedItems = [...(floor.items ?? []), ...projectedItems].flatMap((item) => {
       const nightstand =
         item.nightstand ?? plan.itemTypes?.[item.type]?.nightstand;
 
@@ -73,6 +94,12 @@ const FloorPlanItems = {
         })),
       ];
     });
+    if (cache) {
+      const floorLists = cachedLists ?? new Map();
+      floorLists.set(includeProjected, expandedItems);
+      if (!cachedLists) cache.set(floor, floorLists);
+    }
+    return expandedItems.slice();
   },
 
   chairItems(plan, floor, table) {

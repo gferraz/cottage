@@ -12,6 +12,8 @@ const FloorPlanReferences = {
     plan.partOwners ??= new Map();
     plan.globalObjectIds ??= new Set();
     plan.validZoneIds ??= new Set();
+    plan.projectedItemGeometryCache = new WeakMap();
+    plan.preparedItemLists = new WeakMap();
     plan.roomDefinitions.clear();
     plan.roomFloorConfigs = new Map();
     plan.roomGeometryCache.clear();

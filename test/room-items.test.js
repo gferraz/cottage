@@ -84,6 +84,49 @@ test("items crossing another floor are projected based on their geometry", () =>
   assert.ok(projected.some((item) => item.id === "second-shaft"));
 });
 
+test("cross-floor projection geometry is resolved once per source item and floor", () => {
+  const itemDefinition = { id: "shaft", pos: [1, 2, 1], size: [1, 1, 3] };
+  const lower = { id: "lower", z0: 0, items: [itemDefinition] };
+  const middle = { id: "middle", z0: 2, items: [] };
+  const upper = { id: "upper", z0: 3, items: [] };
+  let resolutions = 0;
+  let normalizations = 0;
+  const plan = {
+    currentConfig: { floors: [lower, middle, upper] },
+    projectedItemGeometryCache: new WeakMap(),
+    resolve: (value) => Number(value),
+    resolveItemType(item) {
+      resolutions += 1;
+      return item;
+    },
+    normalizeGeometryAtFloor(item) {
+      normalizations += 1;
+      return { z0: item.pos[2], z1: item.pos[2] + item.size[2] };
+    },
+    itemTypes: {},
+  };
+  assert.ok(FloorPlanItems.items(plan, middle).some((item) => item.id === "shaft"));
+  assert.ok(FloorPlanItems.items(plan, upper).some((item) => item.id === "shaft"));
+  assert.ok(FloorPlanItems.items(plan, middle).some((item) => item.id === "shaft"));
+  assert.equal(resolutions, 1);
+  assert.equal(normalizations, 1);
+});
+
+test("prepared expanded item lists are reused without sharing mutable arrays", () => {
+  const floor = { id: "ground", items: [{ id: "plain", pos: [0, 0], size: [1, 1] }] };
+  const plan = {
+    currentConfig: { floors: [floor] },
+    preparedItemLists: new WeakMap(),
+    itemTypes: {},
+    resolve: (value) => Number(value),
+  };
+  const first = FloorPlanItems.items(plan, floor);
+  first.push({ id: "caller-only" });
+  const second = FloorPlanItems.items(plan, floor);
+  assert.deepEqual(second.map((item) => item.id), ["plain"]);
+  assert.notEqual(first, second);
+});
+
 test("room position aliases match qualified references before cartesian reflection", () => {
   for (const coordinate_system of [undefined, "cartesian"]) {
     const config = source();
