@@ -308,6 +308,10 @@
     "nodeSafe": true
   },
   {
+    "src": "app/visibility-state.js",
+    "nodeSafe": true
+  },
+  {
     "src": "models/reference-geometry.js",
     "nodeSafe": true
   },
