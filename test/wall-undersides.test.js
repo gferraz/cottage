@@ -1255,3 +1255,51 @@ test("automatic wall height reaches the first overhead solid above nominal heigh
   assert.equal(topBetween(1.2, 1.8), 4);
   assert.equal(topBetween(3.2, 3.8), 3);
 });
+
+test("roof splitting preserves internal, external and cutting plane results", () => {
+  const geometry = FloorPlanWallGeometry;
+  const part = geometry.boxFaces(0, 0, 0, 2, 2, 2);
+  const roofs = [
+    { bounds: [[0, 0, 1, -3]], slopes: [] },
+    { bounds: [[0, 0, 1, 1]], slopes: [] },
+    { bounds: [[1, 0, 0, -1]], slopes: [[0, 0, 1, -1]] },
+  ];
+  const referenceRoofParts = (source, roofList, roofOnly) => {
+    const split = (piece, planes) => {
+      let inside = piece;
+      const outside = [];
+      for (const plane of planes) {
+        const next = geometry.clipSolid(inside, plane);
+        const remainder = geometry.clipSolid(inside, plane, true);
+        if (remainder.length && !(next === inside && remainder === inside))
+          outside.push(remainder);
+        inside = next;
+        if (!inside.length) break;
+      }
+      return { inside, outside };
+    };
+    const result = [];
+    const previous = [];
+    let uncovered = [source];
+    roofList.forEach((roof) => {
+      const planes = [...roof.bounds, ...roof.slopes];
+      const candidate = split(source, planes).inside;
+      let additions = candidate.length ? [candidate] : [];
+      previous.forEach((earlier) => {
+        additions = additions.flatMap((piece) => split(piece, earlier).outside);
+      });
+      result.push(...additions);
+      previous.push(planes);
+      uncovered = uncovered.flatMap((piece) => split(piece, roof.bounds).outside);
+    });
+    return roofOnly ? result : [...result, ...uncovered];
+  };
+
+  for (const roofOnly of [false, true]) {
+    assert.deepEqual(
+      geometry.roofParts(part, roofs, (solid, plane, flip) =>
+        geometry.clipSolid(solid, plane, flip), roofOnly),
+      referenceRoofParts(part, roofs, roofOnly),
+    );
+  }
+});

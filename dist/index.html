@@ -17387,15 +17387,15 @@ const FloorPlanWallGeometry = {
       const outside = [];
       for (const plane of planes) {
         const next = clip(inside, plane);
-        const remainder = clip(
-          inside,
-          plane,
-          true,
-        );
-        if (remainder.length && !(next === inside && remainder === inside))
-          outside.push(remainder);
+        if (!next.length) {
+          if (inside.length) outside.push(inside);
+          inside = [];
+          break;
+        }
+        if (next === inside) continue;
+        const remainder = clip(inside, plane, true);
+        if (remainder.length) outside.push(remainder);
         inside = next;
-        if (!inside.length) break;
       }
       return { inside, outside };
     };
