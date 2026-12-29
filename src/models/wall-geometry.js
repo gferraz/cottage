@@ -269,19 +269,25 @@ const FloorPlanWallGeometry = {
     return FloorPlanGeometryOperations.clipSolid(faces, plane, flip);
   },
 
-  roofParts(part, roofs, clip, roofOnly) {
+  roofParts(part, roofs, clip, roofOnly, splitSolid = null) {
     const split = (piece, planes) => {
       let inside = piece;
       const outside = [];
       for (const plane of planes) {
-        const next = clip(inside, plane);
+        const split = splitSolid
+          ? splitSolid(inside, plane)
+          : {
+              inside: clip(inside, plane),
+              outside: clip(inside, plane, true),
+            };
+        const next = split.inside;
+        const remainder = split.outside;
         if (!next.length) {
-          if (inside.length) outside.push(inside);
+          if (remainder.length) outside.push(remainder);
           inside = [];
           break;
         }
-        if (next === inside) continue;
-        const remainder = clip(inside, plane, true);
+        if (next === inside && remainder === inside) continue;
         if (remainder.length) outside.push(remainder);
         inside = next;
       }
@@ -358,6 +364,7 @@ const FloorPlanWallGeometry = {
       roofs,
       (part, plane, flip) => this.clipSolid(part, plane, flip),
       roofOnly,
+      (part, plane) => FloorPlanGeometryOperations.splitSolid(part, plane),
     );
   },
 

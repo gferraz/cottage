@@ -264,5 +264,45 @@ test("optimized solid clipping matches the prior implementation on 2,000 box-pla
       ),
       `flipped case ${index}`,
     );
+    const split = geometry.splitSolid(faces, plane);
+    assert.deepEqual(split.inside, geometry.clipSolid(faces, plane), `split inside ${index}`);
+    assert.deepEqual(split.outside, geometry.clipSolid(faces, plane, true), `split outside ${index}`);
+  }
+});
+
+test("solid splitting preserves clipping results around tolerance boundaries", () => {
+  const faces = geometry.boxFaces(0, 0, 0, 2, 2, 2);
+  for (const offset of [-2e-9, -1e-9, -0.5e-9, 0, 0.5e-9, 1e-9, 2e-9]) {
+    for (const plane of [
+      [1, 0, 0, -1 + offset],
+      [0, 1, 0, -2 + offset],
+      [1, 1, 1, -3 + offset],
+    ]) {
+      const split = geometry.splitSolid(faces, plane);
+      assert.deepEqual(split.inside, geometry.clipSolid(faces, plane));
+      assert.deepEqual(split.outside, geometry.clipSolid(faces, plane, true));
+    }
+  }
+});
+
+test("solid splitting preserves references and degenerate clipping behavior", () => {
+  const faces = geometry.boxFaces(0, 0, 0, 2, 2, 2);
+  const internal = geometry.splitSolid(faces, [0, 0, 1, -3]);
+  assert.equal(internal.inside, faces);
+  assert.deepEqual(internal.outside, []);
+  const external = geometry.splitSolid(faces, [0, 0, 1, 1]);
+  assert.deepEqual(external.inside, []);
+  assert.equal(external.outside, faces);
+  const onPlane = geometry.splitSolid(faces, [0, 0, 0, 0]);
+  assert.equal(onPlane.inside, faces);
+  assert.equal(onPlane.outside, faces);
+
+  for (const degenerate of [
+    geometry.boxFaces(0, 0, 0, 0, 2, 2),
+    [],
+  ]) {
+    const split = geometry.splitSolid(degenerate, [1, 0, 0, -0.5]);
+    assert.deepEqual(split.inside, geometry.clipSolid(degenerate, [1, 0, 0, -0.5]));
+    assert.deepEqual(split.outside, geometry.clipSolid(degenerate, [1, 0, 0, -0.5], true));
   }
 });

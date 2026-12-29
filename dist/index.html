@@ -5564,6 +5564,135 @@ const FloorPlanGeometryOperations = {
     return Math.abs(volume) > 1e-10 ? result : [];
   },
 
+  splitSolid(faces, plane) {
+    const [p0, p1, p2, p3] = plane;
+    const axis =
+      p0 !== 0 && p1 === 0 && p2 === 0
+        ? 0
+        : p1 !== 0 && p0 === 0 && p2 === 0
+          ? 1
+          : p2 !== 0 && p0 === 0 && p1 === 0
+            ? 2
+            : -1;
+    const axisCoefficient = axis === 0 ? p0 : axis === 1 ? p1 : p2;
+    const distance = (point) =>
+      axis >= 0
+        ? p3 + axisCoefficient * point[axis]
+        : ((p3 + p0 * point[0]) + p1 * point[1]) + p2 * point[2];
+    let allInside = true;
+    let allOutside = true;
+    for (const face of faces) {
+      for (const point of face) {
+        const value = distance(point);
+        if (!(value <= 1e-9)) allInside = false;
+        if (!(value >= -1e-9)) allOutside = false;
+        if (!allInside && !allOutside) break;
+      }
+      if (!allInside && !allOutside) break;
+    }
+    if (allInside && allOutside) return { inside: faces, outside: faces };
+    if (allInside) return { inside: faces, outside: [] };
+    if (allOutside) return { inside: [], outside: faces };
+
+    const cuts = [];
+    const insideFaces = [];
+    const outsideFaces = [];
+    for (let faceIndex = 0; faceIndex < faces.length; faceIndex += 1) {
+      const face = faces[faceIndex];
+      const faceDistances = face.map(distance);
+      const insidePolygon = [];
+      const outsidePolygon = [];
+      for (let i = 0; i < face.length; i += 1) {
+        const point = face[i];
+        const next = face[(i + 1) % face.length];
+        const a = faceDistances[i];
+        const b = faceDistances[(i + 1) % face.length];
+        if (a <= 1e-9) insidePolygon.push(point);
+        if (a >= -1e-9) outsidePolygon.push(point);
+        if ((a < -1e-9 && b > 1e-9) || (a > 1e-9 && b < -1e-9)) {
+          const cut = point.map(
+            (value, coordinate) =>
+              value + ((next[coordinate] - value) * a) / (a - b),
+          );
+          insidePolygon.push(cut);
+          outsidePolygon.push(cut);
+          cuts.push(cut);
+        } else if (Math.abs(a) <= 1e-9) {
+          cuts.push(point);
+        }
+      }
+      if (insidePolygon.length >= 3) insideFaces.push(insidePolygon);
+      if (outsidePolygon.length >= 3) outsideFaces.push(outsidePolygon);
+    }
+
+    const appendCap = (result, cuts, direction) => {
+      const unique = [];
+      for (const point of cuts) {
+        let found = false;
+        for (const other of unique) {
+          if (
+            Math.abs(point[0] - other[0]) < 1e-8 &&
+            Math.abs(point[1] - other[1]) < 1e-8 &&
+            Math.abs(point[2] - other[2]) < 1e-8
+          ) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) unique.push(point);
+      }
+      if (unique.length < 3) return;
+      const center = unique[0].map(
+        (_, coordinate) =>
+          unique.reduce((sum, point) => sum + point[coordinate], 0) /
+          unique.length,
+      );
+      const normal = [p0 * direction, p1 * direction, p2 * direction];
+      const magnitude = Math.hypot(...normal);
+      const n = normal.map((value) => value / magnitude);
+      const seed = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+      const cross = (a, b) => [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+      ];
+      const u = cross(n, seed);
+      const v = cross(n, u);
+      const angle = (point) => {
+        const delta = point.map((value, coordinate) => value - center[coordinate]);
+        return Math.atan2(
+          delta.reduce((sum, value, coordinate) => sum + value * v[coordinate], 0),
+          delta.reduce((sum, value, coordinate) => sum + value * u[coordinate], 0),
+        );
+      };
+      const ordered = unique.map((point) => ({ point, angle: angle(point) }));
+      ordered.sort((a, b) => a.angle - b.angle);
+      result.push(ordered.map(({ point }) => point));
+    };
+    appendCap(insideFaces, cuts, 1);
+    appendCap(outsideFaces, cuts, -1);
+
+    const hasVolume = (result) => {
+      const volume = result.reduce((sum, face) => {
+        const a = face[0];
+        for (let i = 1; i < face.length - 1; i += 1) {
+          const b = face[i],
+            c = face[i + 1];
+          sum +=
+            a[0] * (b[1] * c[2] - b[2] * c[1]) +
+            a[1] * (b[2] * c[0] - b[0] * c[2]) +
+            a[2] * (b[0] * c[1] - b[1] * c[0]);
+        }
+        return sum;
+      }, 0);
+      return Math.abs(volume) > 1e-10 ? result : [];
+    };
+    return {
+      inside: hasVolume(insideFaces),
+      outside: hasVolume(outsideFaces),
+    };
+  },
+
   boxFaces(x0, y0, z0, x1, y1, z1) {
     const a = [x0, y0, z0],
       b = [x1, y0, z0],
@@ -17381,19 +17510,25 @@ const FloorPlanWallGeometry = {
     return FloorPlanGeometryOperations.clipSolid(faces, plane, flip);
   },
 
-  roofParts(part, roofs, clip, roofOnly) {
+  roofParts(part, roofs, clip, roofOnly, splitSolid = null) {
     const split = (piece, planes) => {
       let inside = piece;
       const outside = [];
       for (const plane of planes) {
-        const next = clip(inside, plane);
+        const split = splitSolid
+          ? splitSolid(inside, plane)
+          : {
+              inside: clip(inside, plane),
+              outside: clip(inside, plane, true),
+            };
+        const next = split.inside;
+        const remainder = split.outside;
         if (!next.length) {
-          if (inside.length) outside.push(inside);
+          if (remainder.length) outside.push(remainder);
           inside = [];
           break;
         }
-        if (next === inside) continue;
-        const remainder = clip(inside, plane, true);
+        if (next === inside && remainder === inside) continue;
         if (remainder.length) outside.push(remainder);
         inside = next;
       }
@@ -17470,6 +17605,7 @@ const FloorPlanWallGeometry = {
       roofs,
       (part, plane, flip) => this.clipSolid(part, plane, flip),
       roofOnly,
+      (part, plane) => FloorPlanGeometryOperations.splitSolid(part, plane),
     );
   },
 
