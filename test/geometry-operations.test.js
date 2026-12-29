@@ -285,6 +285,41 @@ test("solid splitting preserves clipping results around tolerance boundaries", (
   }
 });
 
+test("solid splitting matches two clips on successively clipped convex solids", () => {
+  let faces = geometry.boxFaces(0, 0, 0, 2, 2, 2);
+  for (const plane of [
+    [1, 1, 0, -2],
+    [0, 1, 1, -2],
+    [-1, 0, 1, -0.25],
+  ]) {
+    faces = geometry.clipSolid(faces, plane);
+  }
+  assert.ok(faces.some((face) => face.length > 4));
+
+  let state = 0x9e3779b9;
+  const random = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+  const vertices = faces.flat();
+  for (let index = 0; index < 400; index += 1) {
+    const normal = [random() * 2 - 1, random() * 2 - 1, random() * 2 - 1];
+    if (Math.hypot(...normal) < 1e-4) normal[0] = 1;
+    const projections = vertices.map((point) =>
+      normal.reduce((sum, value, axis) => sum + value * point[axis], 0),
+    );
+    const min = Math.min(...projections);
+    const max = Math.max(...projections);
+    const plane = [
+      ...normal,
+      -(min + (max - min) * (0.2 + random() * 0.6)),
+    ];
+    const split = geometry.splitSolid(faces, plane);
+    assert.deepEqual(split.inside, geometry.clipSolid(faces, plane), `inside ${index}`);
+    assert.deepEqual(split.outside, geometry.clipSolid(faces, plane, true), `outside ${index}`);
+  }
+});
+
 test("solid splitting preserves references and degenerate clipping behavior", () => {
   const faces = geometry.boxFaces(0, 0, 0, 2, 2, 2);
   const internal = geometry.splitSolid(faces, [0, 0, 1, -3]);

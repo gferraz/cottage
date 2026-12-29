@@ -274,14 +274,18 @@ const FloorPlanWallGeometry = {
       let inside = piece;
       const outside = [];
       for (const plane of planes) {
-        const split = splitSolid
-          ? splitSolid(inside, plane)
-          : {
-              inside: clip(inside, plane),
-              outside: clip(inside, plane, true),
-            };
-        const next = split.inside;
-        const remainder = split.outside;
+        let next;
+        let remainder;
+        if (splitSolid) {
+          const split = splitSolid(inside, plane);
+          next = split.inside;
+          remainder = split.outside;
+        } else {
+          next = clip(inside, plane);
+          if (!next.length) remainder = inside;
+          else if (next === inside) remainder = [];
+          else remainder = clip(inside, plane, true);
+        }
         if (!next.length) {
           if (remainder.length) outside.push(remainder);
           inside = [];

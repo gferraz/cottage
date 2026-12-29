@@ -1297,10 +1297,41 @@ test("roof splitting preserves internal, external and cutting plane results", ()
 
   for (const roofOnly of [false, true]) {
     assert.deepEqual(
-      geometry.roofParts(part, roofs, (solid, plane, flip) =>
-        geometry.clipSolid(solid, plane, flip), roofOnly,
-      (solid, plane) => FloorPlanGeometryOperations.splitSolid(solid, plane)),
+      geometry.roofParts(
+        part,
+        roofs,
+        (solid, plane, flip) => geometry.clipSolid(solid, plane, flip),
+        roofOnly,
+      ),
       referenceRoofParts(part, roofs, roofOnly),
     );
+    assert.deepEqual(
+      geometry.roofParts(
+        part,
+        roofs,
+        (solid, plane, flip) => geometry.clipSolid(solid, plane, flip),
+        roofOnly,
+        (solid, plane) => FloorPlanGeometryOperations.splitSolid(solid, plane),
+      ),
+      referenceRoofParts(part, roofs, roofOnly),
+    );
+  }
+
+  for (const [plane, expectedCalls] of [
+    [[0, 0, 1, -3], 2],
+    [[0, 0, 1, 1], 2],
+    [[1, 0, 0, -1], 4],
+  ]) {
+    let calls = 0;
+    geometry.roofParts(
+      part,
+      [{ bounds: [plane], slopes: [] }],
+      (solid, currentPlane, flip) => {
+        calls += 1;
+        return geometry.clipSolid(solid, currentPlane, flip);
+      },
+      true,
+    );
+    assert.equal(calls, expectedCalls);
   }
 });
