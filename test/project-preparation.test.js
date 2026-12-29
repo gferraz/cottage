@@ -408,8 +408,8 @@ test("switching floor requests only a view and preserves prepared data and analy
   plan.selectFloor("__all_floors__");
   plan.selectFloor("missing");
   assert.deepEqual(calls, [
-    { activeFloor: 1, showAllFloors: false },
-    { activeFloor: 1, showAllFloors: true },
+    { activeFloor: 1, showAllFloors: false, skipFacadeRender: true },
+    { activeFloor: 1, showAllFloors: true, skipFacadeRender: true },
   ]);
   assert.equal(plan.preparedProject, prepared);
   assert.equal(plan.headroomResults, headroom);

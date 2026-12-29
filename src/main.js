@@ -820,6 +820,7 @@ class FloorPlan {
   renderView({
     activeFloor = null,
     showAllFloors = this.showAllFloors,
+    skipFacadeRender = false,
     selectedFloorIds = activeFloor === null &&
     showAllFloors === this.showAllFloors
       ? this.selectedFloorIds
@@ -831,6 +832,7 @@ class FloorPlan {
       showAllFloors,
       selectedFloorIds,
       preservePresentation,
+      skipFacadeRender,
     });
   }
 

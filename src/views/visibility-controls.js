@@ -137,7 +137,6 @@ const FloorPlanVisibilityControls = {
       }
       FloorPlanSession.saveVisibility(plan);
       this.updateRoofVisibility(plan);
-      plan.renderFacades(plan.facadeDefinitions);
       plan.observeFacade3D();
       return plan;
     });
@@ -280,7 +279,6 @@ const FloorPlanVisibilityControls = {
     this.updateTerrainVisibility(plan);
     this.updateTerrainWallVisibility(plan);
     FloorPlanSession.saveVisibility(plan);
-    plan.renderFacades(plan.facadeDefinitions);
     plan.observeFacade3D();
     this.renderVisibilityOptions(plan);
   },
@@ -299,7 +297,6 @@ const FloorPlanVisibilityControls = {
     this.updateTerrainWallVisibility(plan);
     FloorPlanPathView.render(plan);
     FloorPlanSession.saveVisibility(plan);
-    plan.renderFacades(plan.facadeDefinitions);
     plan.observeFacade3D();
     this.renderVisibilityOptions(plan);
   },
@@ -322,7 +319,6 @@ const FloorPlanVisibilityControls = {
     this.updateTerrainWallVisibility(plan);
     FloorPlanPathView.render(plan);
     FloorPlanSession.saveVisibility(plan);
-    plan.renderFacades(plan.facadeDefinitions);
     plan.observeFacade3D();
     this.renderVisibilityOptions(plan);
   },
@@ -346,8 +342,6 @@ const FloorPlanVisibilityControls = {
       if (changed.length) {
         FloorPlanSession.saveVisibility(plan);
         FloorPlanPathView.render(plan);
-        if (changed.some((path) => path.type === "fence"))
-          plan.renderFacades(plan.facadeDefinitions);
         plan.observeFacade3D();
         this.renderVisibilityOptions(plan);
       }
@@ -373,7 +367,6 @@ const FloorPlanVisibilityControls = {
     this.updateItemVisibility(plan);
     window.FloorPlanStairProjectionView?.update(plan);
     if (plan.currentConfig) {
-      plan.renderFacades(plan.facadeDefinitions);
       plan.updateFacadeObjectVisibility();
     }
     FloorPlanSession.saveVisibility(plan);

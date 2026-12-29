@@ -42,6 +42,29 @@ test("a successful session load clears a previous recoverable notice", (t) => {
   assert.equal(clearCalls, 1);
 });
 
+test("floor selection rerenders the main view without rerendering elevations", () => {
+  const options = [];
+  const plan = {
+    currentConfig: { floors: [{ id: "ground" }, { id: "upper" }] },
+    currentFloorId: "ground",
+    selectedFloorIds: new Set(["ground"]),
+    showAllFloors: false,
+    renderView(value) {
+      options.push(value);
+      return this;
+    },
+  };
+
+  FloorPlanSession.selectFloor(plan, "upper");
+  FloorPlanSession.selectFloors(plan, ["ground", "upper"]);
+  FloorPlanSession.setFloorSelection(plan, ["upper"]);
+
+  assert.deepEqual(
+    options.map(({ skipFacadeRender }) => skipFacadeRender),
+    [true, true, true],
+  );
+});
+
 test("visibility selections are saved and restored per project", (t) => {
   const originalLocation = window.location;
   const originalStorage = Object.getOwnPropertyDescriptor(
@@ -434,7 +457,7 @@ test("stair refresh rebuilds floor-dependent views and keeps site diagnostics", 
   assert.equal(FloorPlanSession.renderStairVisibility(plan), plan);
   assert.deepEqual(calls, [
     "controls", "clear", "plan", "layers", "underlay",
-    "elevations", "roof controls", "perspective", "summary",
+    "roof controls", "perspective", "summary",
   ]);
   assert.deepEqual(plan.errors, [siteError, floorError]);
   assert.deepEqual([...plan.floorPresentationErrors], [floorError]);

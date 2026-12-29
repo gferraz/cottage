@@ -44,6 +44,43 @@ test("item visibility can be toggled independently by floor", () => {
   ]);
 });
 
+test("toggling item visibility updates 3D objects without redrawing elevations", () => {
+  const item = fakeItem("ground");
+  let facadeRenders = 0;
+  let facadeObjectUpdates = 0;
+  let optionUpdates = 0;
+  const plan = {
+    currentConfig: { floors: [{ id: "ground" }] },
+    selectedFloorIds: new Set(["ground"]),
+    allItems: [{ floorId: "ground" }],
+    itemElements: [item],
+    hiddenItemFloorIds: new Set(),
+    renderFacades() {
+      facadeRenders += 1;
+    },
+    updateFacadeObjectVisibility() {
+      facadeObjectUpdates += 1;
+    },
+  };
+  const originalRenderOptions = FloorPlanVisibilityControls.renderVisibilityOptions;
+  const originalStairProjection = window.FloorPlanStairProjectionView;
+  FloorPlanVisibilityControls.renderVisibilityOptions = () => {
+    optionUpdates += 1;
+  };
+  window.FloorPlanStairProjectionView = { update() {} };
+
+  try {
+    FloorPlanVisibilityControls.toggleItems(plan, ["ground"], false);
+    assert.equal(item.classList.contains("item-hidden"), true);
+    assert.equal(facadeRenders, 0);
+    assert.equal(facadeObjectUpdates, 1);
+    assert.equal(optionUpdates, 1);
+  } finally {
+    FloorPlanVisibilityControls.renderVisibilityOptions = originalRenderOptions;
+    window.FloorPlanStairProjectionView = originalStairProjection;
+  }
+});
+
 test("items in floors hidden by default start unchecked", () => {
   const plan = {
     currentConfig: {
@@ -252,7 +289,7 @@ test("global path visibility toggles every path and preserves configured default
   FloorPlanVisibilityControls.togglePaths(plan, [paths[0], paths[2]], true);
   assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[0]), true);
   assert.equal(FloorPlanVisibilityControls.pathVisible(plan, paths[2]), true);
-  assert.equal(elevations, 1);
+  assert.equal(elevations, 0);
   assert.equal(perspectives, 1);
   FloorPlanVisibilityControls.togglePaths(plan, paths, false);
   assert.deepEqual([...plan.hiddenPaths], ["walk", "drive", "fence"]);
@@ -294,7 +331,7 @@ test("path toggles rebuild nested visibility summaries", () => {
   }
 });
 
-test("roof visibility updates the roof controls and projections without rebuilding the plan", () => {
+test("roof visibility updates the roof controls without redrawing elevations", () => {
   const roofs = [{ id: "long" }, { id: "cross" }];
   const master = {};
   const inputs = [{}, {}];
@@ -324,11 +361,12 @@ test("roof visibility updates the roof controls and projections without rebuildi
   assert.deepEqual([...hidden], [["long", false], ["cross", true]]);
   assert.deepEqual(inputs.map((input) => input.checked), [true, false]);
   assert.deepEqual(master, { checked: false, indeterminate: true });
-  assert.equal(elevations, 1);
+  assert.equal(elevations, 0);
   assert.equal(perspectives, 1);
 
   FloorPlanVisibilityControls.toggleRoofs(plan, roofs, true);
   assert.deepEqual([...hidden], [["long", false], ["cross", false]]);
   assert.deepEqual(inputs.map((input) => input.checked), [true, true]);
   assert.deepEqual(master, { checked: true, indeterminate: false });
+  assert.equal(elevations, 0);
 });

@@ -6,6 +6,11 @@ const vm = require("node:vm");
 globalThis.window = globalThis;
 const appContext = {
   window: {},
+  FloorPlanSession: {
+    renderView(plan, options) {
+      return { plan, options };
+    },
+  },
   FloorPlanGeometry: globalThis.FloorPlanGeometry,
   FloorPlanVisibilityControls: globalThis.FloorPlanVisibilityControls,
   FloorPlanSolarCameraControls: globalThis.FloorPlanSolarCameraControls,
@@ -108,6 +113,13 @@ function fixture(showAllFloors) {
   });
   return { plan, config, calls, layerPasses };
 }
+
+test("renderView forwards the option to keep visibility-independent elevations", () => {
+  const plan = Object.create(FloorPlan.prototype);
+  const result = plan.renderView({ skipFacadeRender: true });
+  assert.equal(result.plan, plan);
+  assert.equal(result.options.skipFacadeRender, true);
+});
 
 test("all floors render rooms, furniture and openings while validating each floor separately", () => {
   const { plan, config, calls, layerPasses } = fixture(true);

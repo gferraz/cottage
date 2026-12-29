@@ -168,6 +168,7 @@ const FloorPlanSession = {
     return plan.renderView({
       activeFloor: Math.max(0, index),
       showAllFloors: all,
+      skipFacadeRender: true,
     });
   },
 
@@ -179,6 +180,7 @@ const FloorPlanSession = {
     return plan.renderView({
       activeFloor: index,
       selectedFloorIds: selected.map((floor) => floor.id),
+      skipFacadeRender: true,
     });
   },
 
@@ -195,6 +197,7 @@ const FloorPlanSession = {
       activeFloor: index,
       selectedFloorIds: selected,
       showAllFloors: selected.size !== 1,
+      skipFacadeRender: true,
     });
     this.saveVisibility(plan);
     return result;
@@ -290,7 +293,6 @@ const FloorPlanSession = {
       plan.clearFloorView();
       FloorPlanProject.restoreReferences(plan);
       this.renderFloorContents(plan, config, floorConfig);
-      plan.renderFacades(plan.facadeDefinitions);
       plan.updateRoofVisibility();
       plan.observeFacade3D();
       plan.updateSummary();
@@ -308,6 +310,7 @@ const FloorPlanSession = {
         ? plan.selectedFloorIds
         : null,
       preservePresentation = true,
+      skipFacadeRender = false,
     } = {},
   ) {
     if (!plan.preparedProject)
@@ -431,8 +434,10 @@ const FloorPlanSession = {
         { id: "left", label: "Fachada lateral esquerda", direction: "left" },
         { id: "right", label: "Fachada lateral direita", direction: "right" },
       ];
-      const facades = config.facades ?? defaultFacades;
-      plan.renderFacades(facades);
+      if (!skipFacadeRender) {
+        const facades = config.facades ?? defaultFacades;
+        plan.renderFacades(facades);
+      }
       plan.observeFacade3D();
     });
     this.measure("resumo e quadro técnico", () => {
