@@ -46,7 +46,9 @@ const FloorPlanViewRendering = {
       : this.showAllFloors
         ? (config.floors ?? [config])
         : [selectedFloor];
-    const stairs = this.visibleStairs();
+    // Keep stair geometry in the DOM while hidden so a toggle can preserve
+    // the rest of the floor presentation.
+    const stairs = this.allStairs ?? this.visibleStairs();
     const renderFloors = [...floors];
     for (const entry of stairs) {
       const floor =
@@ -106,7 +108,8 @@ const FloorPlanViewRendering = {
               ...entry.stair,
               firstClassStair: true,
               derived: !floorVisible,
-            });
+              visible: !this.hiddenStairs?.has(entry.id),
+            }, { updateLayers: false, updateSummary: false });
           });
         if (floorVisible && !this.showAllFloors)
           this.addSpanningStairs(config, floorConfig);
@@ -207,7 +210,7 @@ const FloorPlanViewRendering = {
     FloorPlanWallView.renderIndependentWalls(this);
   },
 
-  renderWallsForFloor(floorConfig, { stairsOnly = false } = {}) {
+  renderWallsForFloor(floorConfig, { stairsOnly = false, wallIds = null } = {}) {
     const visibleStairs = this.visibleStairs();
     const visibleStairIds = new Set(visibleStairs.map((stair) => stair.id));
     const visibleStairPartIds = new Set(
@@ -223,6 +226,7 @@ const FloorPlanViewRendering = {
     ]);
     const roofs = FloorPlanWalls.roofLimits(this, this.currentConfig);
     this.walls.forEach((wall) => {
+      if (wallIds && !wallIds.has(wall.id)) return;
       if (wall.sourceRoomIds.every((id) => this.hiddenStairs?.has(id))) return;
       const belongsToFloor = wall.sourceRoomIds.some((roomId) =>
         roomIds.has(roomId),
@@ -301,7 +305,11 @@ const FloorPlanViewRendering = {
               ...this.roomElements,
               ...(this.stairElements ?? []),
             ]
-              .filter((room) => wall.sourceRoomIds.includes(room.dataset.id))
+              .filter(
+                (room) =>
+                  !room.classList?.contains?.("plan-hidden") &&
+                  wall.sourceRoomIds.includes(room.dataset.id),
+              )
               .map((room) => Number(room.dataset.layer ?? 0));
             const layer = sourceLayers.length ? Math.min(...sourceLayers) : 0;
             element.dataset.layer = String(layer);

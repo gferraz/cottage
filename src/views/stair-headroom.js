@@ -1,7 +1,6 @@
 const FloorPlanStairHeadroomView = {
   render(plan) {
     const candidates = (plan.stairHeadroomResults ?? []).filter((result) => {
-      if (plan.hiddenStairs?.has(result.ownerId)) return false;
       if (
         plan.selectedFloorIds
           ? !plan.selectedFloorIds.has(String(result.floorId))
@@ -32,7 +31,8 @@ const FloorPlanStairHeadroomView = {
               FloorPlanOverlapAnalysis.partKey(node.ownerId, node.partId),
             ) ?? 0,
         );
-      plan.maxLayer = Math.max(plan.maxLayer, ...sourceLayers);
+      if (!plan.hiddenStairs?.has(result.ownerId))
+        plan.maxLayer = Math.max(plan.maxLayer, ...sourceLayers);
       const parts = result.parts;
       const x = Math.min(...parts.map((p) => p.x)),
         y = Math.min(...parts.map((p) => p.y));
@@ -61,18 +61,16 @@ const FloorPlanStairHeadroomView = {
   },
 
   renderOutlines(plan) {
+    plan.root
+      .querySelectorAll(".stair-step-outline-overlay")
+      .forEach((element) => element.remove());
     const floors = window.FloorPlanStairProjectionView?.floors(plan) ?? [];
     const stairParts = (plan.visibleStairs?.() ?? []).flatMap(
       (entry) => plan.getRoomGeometry(entry.id).normalizedParts,
     );
     let overlayIndex = 0;
     for (const stairElement of plan.stairElements ?? []) {
-      if (
-        stairElement.dataset.kind !== "stair" ||
-        stairElement.classList.contains("layer-hidden") ||
-        stairElement.classList.contains("plan-hidden")
-      )
-        continue;
+      if (stairElement.dataset.kind !== "stair") continue;
       const parts = plan.getRoomGeometry(
         stairElement.dataset.id,
       ).normalizedParts;
@@ -93,10 +91,18 @@ const FloorPlanStairHeadroomView = {
           size: [part.w, part.l, 0],
           classes: "stair-step-outline-overlay",
           showLabel: false,
+          visible: !plan.hiddenStairs?.has(stairElement.dataset.id),
         });
         overlay.stairProjectionTarget =
           stairElement.geometryParts.find((entry) => entry.id === part.id)
             ?.element ?? stairElement;
+        const layer = Number(stairElement.dataset.layer ?? 0);
+        overlay.dataset.layer = String(layer);
+        overlay.style.setProperty("--layer", layer);
+        overlay.classList.toggle(
+          "layer-hidden",
+          !FloorPlanLayers.isLayerVisible(layer, plan.layerCutoff),
+        );
         overlay.style.clipPath = overlay.stairProjectionTarget.style.clipPath;
         overlay.dataset.stairOutlineOwner = stairElement.dataset.id;
         overlay.dataset.floorId = stairElement.dataset.floorId ?? "";
@@ -250,7 +256,9 @@ const FloorPlanStairHeadroomView = {
               FloorPlanOverlapAnalysis.partKey(ownerId, node.partId),
             ) ?? 0);
       });
-      const visible = this.isVisible(plan.layerCutoff, layers);
+      const visible =
+        !plan.hiddenStairs?.has(ownerId) &&
+        this.isVisible(plan.layerCutoff, layers);
       const result =
         plan.stairHeadroomRegions?.[Number(element.dataset.stairHeadroomIndex)];
       if (visible && result) activeRegions.push(result);

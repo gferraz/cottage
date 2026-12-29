@@ -489,7 +489,7 @@ const FloorPlanVisibilityControls = {
       else plan.hiddenStairs.add(id);
     });
     FloorPlanSession.saveVisibility(plan);
-    return plan.renderStairVisibility();
+    return plan.renderStairVisibility(changed);
   },
 
   renderVisibilityOptions(plan, { force = false } = {}) {

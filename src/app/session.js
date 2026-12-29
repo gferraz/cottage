@@ -277,13 +277,27 @@ const FloorPlanSession = {
     );
   },
 
-  renderStairVisibility(plan) {
+  renderStairVisibility(plan, changedStairIds = null) {
     return this.measure("alternância de escadas", () => {
       const config = plan.currentConfig;
       const floorConfig =
         config.floors?.find(
           (floor) => (floor.id || null) === plan.currentFloorId,
         ) ?? config;
+      const changed = new Set(changedStairIds ?? []);
+      const renderedStairs = new Set(
+        (plan.stairElements ?? [])
+          .filter((element) => element.dataset.kind === "stair")
+          .map((element) => element.dataset.id),
+      );
+      const allStairIds = new Set((plan.allStairs ?? []).map((stair) => stair.id));
+      if (
+        changed.size &&
+        [...allStairIds].every((id) => renderedStairs.has(id)) &&
+        [...changed].every((id) => renderedStairs.has(id))
+      ) {
+        return this.updateStairVisibilityIncrementally(plan, config, changed);
+      }
       plan.errors = plan.errors.filter(
         (error) =>
           !plan.floorPresentationErrors?.has(error) &&
@@ -298,6 +312,115 @@ const FloorPlanSession = {
       plan.updateVisibilitySummary();
       return plan;
     });
+  },
+
+  updateStairVisibilityIncrementally(plan, config, changedStairIds) {
+    const walls = [...(plan.walls?.values?.() ?? plan.walls ?? [])];
+    const changedParts = new Set(
+      [...changedStairIds].flatMap((id) =>
+        plan.getRoomGeometry(id).normalizedParts.map((part) => part.id),
+      ),
+    );
+    const affectedWallIds = new Set(
+      walls
+        .filter(
+          (wall) =>
+            wall.sourceRoomIds.some((id) => changedStairIds.has(id)) ||
+            (wall.undersideLimits ?? []).some((limit) =>
+              changedParts.has(limit.id),
+            ),
+        )
+        .map((wall) => wall.id),
+    );
+    for (const element of plan.stairElements ?? []) {
+      if (!changedStairIds.has(element.dataset.id)) continue;
+      element.classList.toggle(
+        "plan-hidden",
+        plan.hiddenStairs?.has(element.dataset.id) ?? false,
+      );
+    }
+    for (const element of plan.root.querySelectorAll(
+      ".stair-step-outline-overlay",
+    )) {
+      const ownerId = element.dataset.stairOutlineOwner;
+      if (changedStairIds.has(ownerId))
+        element.classList.toggle(
+          "plan-hidden",
+          plan.hiddenStairs?.has(ownerId) ?? false,
+        );
+    }
+    if (affectedWallIds.size) {
+      plan.root.querySelectorAll(".plan-wall[data-id]").forEach((element) => {
+        if (affectedWallIds.has(element.dataset.id)) element.remove();
+      });
+      const visibleFloors = FloorPlanVisibilityControls.visibleFloors(plan, config);
+      const visibleFloorIds = new Set(
+        visibleFloors.map((floor) => floor.id ?? null),
+      );
+      const floors = new Set(visibleFloors);
+      const floorById = new Map(
+        (config.floors ?? [config]).map((floor) => [floor.id ?? null, floor]),
+      );
+      for (const entry of plan.allStairs ?? []) {
+        const floor = floorById.get(entry.floorId ?? null);
+        if (floor) floors.add(floor);
+      }
+      const original = [
+        plan.currentFloorId,
+        plan.currentFloorHeight,
+        plan.currentFloorX,
+        plan.currentFloorY,
+      ];
+      try {
+        for (const floor of floors) {
+          plan.currentFloorId = floor.id ?? null;
+          plan.currentFloorHeight = Number(floor.z0 ?? 0);
+          plan.currentFloorX = plan.resolve(floor.x0 ?? 0);
+          plan.currentFloorY = plan.resolve(floor.y0 ?? 0);
+          plan.renderWallsForFloor(floor, {
+            wallIds: affectedWallIds,
+            stairsOnly: !visibleFloorIds.has(floor.id ?? null),
+          });
+        }
+      } finally {
+        [
+          plan.currentFloorId,
+          plan.currentFloorHeight,
+          plan.currentFloorX,
+          plan.currentFloorY,
+        ] = original;
+      }
+    }
+    plan.errors = plan.errors.filter(
+      (error) => !["collision", "overlap"].includes(error.category),
+    );
+    plan.updateOverlaps();
+    if (affectedWallIds.size) {
+      const wallsById = new Map(walls.map((wall) => [wall.id, wall]));
+      plan.root.querySelectorAll(".plan-wall[data-id]").forEach((element) => {
+        if (!affectedWallIds.has(element.dataset.id)) return;
+        const wall = wallsById.get(element.dataset.id);
+        if (!wall) return;
+        const layers = [...plan.roomElements, ...(plan.stairElements ?? [])]
+          .filter(
+            (room) =>
+              !room.classList.contains("plan-hidden") &&
+              wall.sourceRoomIds.includes(room.dataset.id),
+          )
+          .map((room) => Number(room.dataset.layer ?? 0));
+        const layer = layers.length ? Math.min(...layers) : 0;
+        element.dataset.layer = String(layer);
+        element.style.setProperty("--layer", layer);
+      });
+      plan.updateLayerVisibility();
+    }
+    if (plan.heightAnalysisReady)
+      FloorPlanStairHeadroomView.renderOutlines(plan);
+    plan.renderVisibilityOptions();
+    plan.updateRoofVisibility();
+    plan.observeFacade3D();
+    plan.updateVisibilitySummary();
+    return plan;
   },
 
   renderView(

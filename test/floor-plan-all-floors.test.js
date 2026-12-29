@@ -218,6 +218,7 @@ test("stairs remain visible without their floors and individual selection never 
       stair.derived,
       !this.selectedFloorIds.has(this.currentFloorId),
     );
+    assert.equal(stair.visible, !this.hiddenStairs?.has(stair.id));
     this.stairElements.push({ id: stair.id, dataset: {} });
   };
   plan.currentConfig = config;
@@ -238,10 +239,10 @@ test("stairs remain visible without their floors and individual selection never 
   plan.renderStairVisibility = () =>
     plan.renderPlanFloors(config, config.floors[0]);
   plan.toggleStairs(["access"], false);
-  assert.equal(plan.stairElements.map((entry) => entry.id).join(","), "entry");
+  assert.equal(plan.stairElements.map((entry) => entry.id).join(","), "entry,access");
   assert.equal(plan.selectedFloorIds, selection);
   plan.toggleStairs(["entry"], false);
-  assert.equal(plan.stairElements.length, 0);
+  assert.equal(plan.stairElements.length, 2);
   plan.toggleStairs(["entry", "access"], true);
   assert.equal(plan.stairElements.length, 2);
   plan.toggleFloor("__all_floors__", false);

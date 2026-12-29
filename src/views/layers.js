@@ -5,6 +5,7 @@ const FloorPlanLayerView = {
     // been resolved against the source rooms in the prepared project.
     const localRooms = rooms.filter(
       (room) =>
+        !room.classList?.contains?.("plan-hidden") &&
         room.dataset.kind !== "stair" && room.dataset.spanningStair !== "true",
     );
     const analysis = FloorPlanOverlapAnalysis.analyze({
@@ -36,6 +37,7 @@ const FloorPlanLayerView = {
       ...analysis.errors,
     ];
     rooms.forEach((room) => {
+      if (room.classList?.contains?.("plan-hidden")) return;
       const projected =
         room.dataset.kind === "stair" || room.dataset.spanningStair === "true";
       const index = localRooms.indexOf(room);
@@ -82,7 +84,9 @@ const FloorPlanLayerView = {
     });
     plan.maxLayer = Math.max(
       analysis.maxLayer,
-      ...rooms.map((room) => Number(room.dataset.layer)),
+      ...rooms
+        .filter((room) => !room.classList?.contains?.("plan-hidden"))
+        .map((room) => Number(room.dataset.layer)),
     );
     if (updateVisibility) plan.updateLayerVisibility();
     return analysis;

@@ -82,6 +82,35 @@ test("independent stairs do not collide with rooms or validate legacy overlay ta
   FloorPlanLayerView.updateOverlaps(plan);
   assert.ok(plan.errors.some((error) => error.category === "collision"));
 });
+
+test("hidden retained stairs do not participate in room collision layers", () => {
+  const element = (id, hidden = false) => ({
+    dataset: { id, floorId: "ground", layer: "0" },
+    geometryParts: [{ id, x: 0, y: 0, w: 2, l: 2 }],
+    allowedOverlaps: [],
+    allowedOverlays: [],
+    classList: {
+      contains: (name) => hidden && name === "plan-hidden",
+      remove() {},
+      add() {},
+    },
+    style: { setProperty() {} },
+  });
+  const room = element("room");
+  const stair = element("stairs", true);
+  stair.dataset.kind = "stair";
+  const plan = {
+    roomElements: [room],
+    stairElements: [stair],
+    itemElements: [],
+    errors: [],
+    updateLayerVisibility() {},
+  };
+
+  FloorPlanLayerView.updateOverlaps(plan);
+  assert.deepEqual(plan.errors, []);
+  assert.equal(plan.maxLayer, 0);
+});
 test("projected stairs keep source layers without validating source dependencies against the destination floor", () => {
   const styles = new Map();
   const element = (id, projected = false) => ({

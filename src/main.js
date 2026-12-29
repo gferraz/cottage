@@ -779,8 +779,8 @@ class FloorPlan {
     return FloorPlanVisibilityControls.toggleStairs(this, ids, checked);
   }
 
-  renderStairVisibility() {
-    return FloorPlanSession.renderStairVisibility(this);
+  renderStairVisibility(changedStairIds) {
+    return FloorPlanSession.renderStairVisibility(this, changedStairIds);
   }
 
   renderVisibilityOptions(options) {

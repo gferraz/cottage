@@ -512,6 +512,73 @@ test("stair refresh rebuilds floor-dependent views and keeps site diagnostics", 
   assert.deepEqual([...plan.floorPresentationErrors], [floorError]);
 });
 
+test("incremental stair visibility reads affected walls from the prepared Map", () => {
+  const ground = { id: "ground", z0: 0 };
+  const upper = { id: "upper", z0: 3 };
+  const changed = { id: "flight", floorId: "upper" };
+  const classes = new Set();
+  const calls = [];
+  const plan = {
+    currentConfig: { floors: [ground, upper] },
+    currentFloorId: "ground",
+    currentFloorHeight: 0,
+    currentFloorX: 0,
+    currentFloorY: 0,
+    selectedFloorIds: new Set(["ground"]),
+    showAllFloors: false,
+    hiddenStairs: new Set(["flight"]),
+    allStairs: [changed],
+    stairElements: [
+      {
+        dataset: { id: "flight", kind: "stair" },
+        classList: {
+          toggle(name, enabled) {
+            if (enabled) classes.add(name);
+            else classes.delete(name);
+          },
+        },
+      },
+    ],
+    walls: new Map([
+      ["wall-flight", {
+        id: "wall-flight",
+        sourceRoomIds: ["hall", "flight"],
+        undersideLimits: [],
+      }],
+    ]),
+    errors: [],
+    getRoomGeometry: () => ({ normalizedParts: [{ id: "flight-part" }] }),
+    root: {
+      querySelectorAll: () => [],
+    },
+    resolve: (value) => value,
+    renderWallsForFloor(floor, options) {
+      calls.push(["walls", floor.id, options.stairsOnly, options.wallIds.has("wall-flight")]);
+    },
+    updateOverlaps: () => calls.push(["overlaps"]),
+    updateLayerVisibility: () => calls.push(["layers"]),
+    renderVisibilityOptions: () => calls.push(["controls"]),
+    updateRoofVisibility: () => calls.push(["roofs"]),
+    observeFacade3D: () => calls.push(["3d"]),
+    updateVisibilitySummary: () => calls.push(["summary"]),
+    clearFloorView: () => calls.push(["clear"]),
+  };
+
+  assert.equal(FloorPlanSession.renderStairVisibility(plan, ["flight"]), plan);
+  assert.ok(classes.has("plan-hidden"));
+  assert.deepEqual(calls, [
+    ["walls", "ground", false, true],
+    ["walls", "upper", true, true],
+    ["overlaps"],
+    ["layers"],
+    ["controls"],
+    ["roofs"],
+    ["3d"],
+    ["summary"],
+  ]);
+  assert.ok(!calls.some(([name]) => name === "clear"));
+});
+
 test("session measurements stay within their rolling history limit", (t) => {
   const originalInfo = console.info;
   console.info = () => {};
