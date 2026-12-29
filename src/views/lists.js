@@ -7,6 +7,12 @@ const FloorPlanLists = {
   },
 
   updateSummary(plan) {
+    this.updateVisibleRoomArea(plan);
+    this.updateProjectOverview(plan);
+    this.updateTechnicalSections(plan);
+  },
+
+  updateVisibleRoomArea(plan) {
     plan.roomElements.forEach((room) => {
       room.netArea = plan.calculateNetRoomArea(room.dataset.id);
     });
@@ -14,19 +20,17 @@ const FloorPlanLists = {
       (total, room) => total + room.netArea,
       0,
     );
-    this.updateProjectOverview(plan);
-    this.updateTechnicalSections(plan);
+  },
+
+  updateVisibilitySummary(plan) {
+    this.updateVisibleRoomArea(plan);
+    this.updateErrorSection(plan);
   },
 
   updateTechnicalSections(plan) {
+    this.updateErrorSection(plan);
     const root = document.querySelector("#technical-floor-sections");
     if (!root) return;
-    const errorSection = document.querySelector("#plan-errors");
-    const errorList = document.querySelector("#plan-error-list");
-    if (errorSection && errorList) {
-      errorSection.hidden = !plan.errors.length;
-      this.updateErrorList(plan, errorList);
-    }
     root.replaceChildren();
     const floors = FloorPlanModel.presentationStoreys(plan);
     const floorRows = FloorPlanModel.floorRows(
@@ -117,6 +121,15 @@ const FloorPlanLists = {
         section.append(item);
       });
       root.append(section);
+    }
+  },
+
+  updateErrorSection(plan) {
+    const errorSection = document.querySelector("#plan-errors");
+    const errorList = document.querySelector("#plan-error-list");
+    if (errorSection && errorList) {
+      errorSection.hidden = !plan.errors.length;
+      this.updateErrorList(plan, errorList);
     }
   },
 

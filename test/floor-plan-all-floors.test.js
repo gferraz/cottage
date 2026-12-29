@@ -114,11 +114,11 @@ function fixture(showAllFloors) {
   return { plan, config, calls, layerPasses };
 }
 
-test("renderView forwards the option to keep visibility-independent elevations", () => {
+test("renderView forwards visibility-only updates to the session", () => {
   const plan = Object.create(FloorPlan.prototype);
-  const result = plan.renderView({ skipFacadeRender: true });
+  const result = plan.renderView({ visibilityOnly: true });
   assert.equal(result.plan, plan);
-  assert.equal(result.options.skipFacadeRender, true);
+  assert.equal(result.options.visibilityOnly, true);
 });
 
 test("all floors render rooms, furniture and openings while validating each floor separately", () => {

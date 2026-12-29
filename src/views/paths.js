@@ -15,9 +15,12 @@ const FloorPlanPathView = {
     const y0 = style.number("--building-offset-y");
     const create = (name) => FloorPlanSvg.create(name);
     for (const path of plan.allPaths ?? []) {
-      if (!FloorPlanVisibilityControls.pathVisible(plan, path)) continue;
       const polygon = create("polygon");
       polygon.dataset.path = path.id;
+      polygon.classList.toggle(
+        "path-hidden",
+        !FloorPlanVisibilityControls.pathVisible(plan, path),
+      );
       polygon.setAttribute(
         "points",
         path.points.map(([x, y]) => `${x + x0},${y + y0}`).join(" "),
@@ -32,6 +35,19 @@ const FloorPlanPathView = {
     }
     if (previous) previous.replaceWith(layer);
     else plan.terrainLayer.append(layer);
+  },
+
+  updateVisibility(plan) {
+    plan.terrainLayer
+      ?.querySelectorAll(".terrain-paths [data-path]")
+      .forEach((element) => {
+        element.classList.toggle(
+          "path-hidden",
+          !FloorPlanVisibilityControls.pathVisible(plan, {
+            id: element.dataset.path,
+          }),
+        );
+      });
   },
 
   render3D(

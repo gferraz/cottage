@@ -783,8 +783,8 @@ class FloorPlan {
     return FloorPlanSession.renderStairVisibility(this);
   }
 
-  renderVisibilityOptions() {
-    return FloorPlanVisibilityControls.renderVisibilityOptions(this);
+  renderVisibilityOptions(options) {
+    return FloorPlanVisibilityControls.renderVisibilityOptions(this, options);
   }
 
   toggleFloor(id, checked) {
@@ -820,7 +820,7 @@ class FloorPlan {
   renderView({
     activeFloor = null,
     showAllFloors = this.showAllFloors,
-    skipFacadeRender = false,
+    visibilityOnly = false,
     selectedFloorIds = activeFloor === null &&
     showAllFloors === this.showAllFloors
       ? this.selectedFloorIds
@@ -832,7 +832,7 @@ class FloorPlan {
       showAllFloors,
       selectedFloorIds,
       preservePresentation,
-      skipFacadeRender,
+      visibilityOnly,
     });
   }
 
@@ -878,6 +878,10 @@ class FloorPlan {
 
   updateSummary() {
     return FloorPlanLists.updateSummary(this);
+  }
+
+  updateVisibilitySummary() {
+    return FloorPlanLists.updateVisibilitySummary(this);
   }
 
   findNaturalCommunications() {

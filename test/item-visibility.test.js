@@ -81,6 +81,40 @@ test("toggling item visibility updates 3D objects without redrawing elevations",
   }
 });
 
+test("visibility controls synchronize existing checkboxes without replacing them", () => {
+  const inputs = [
+    { dataset: { visibilityType: "all" }, checked: true, indeterminate: false },
+    { dataset: { visibilityType: "floor", visibilityId: "upper" }, checked: true },
+    { dataset: { visibilityType: "path", visibilityId: "walk" }, checked: false },
+  ];
+  const plan = {
+    currentConfig: { floors: [{ id: "ground" }, { id: "upper" }] },
+    selectedFloorIds: new Set(["ground"]),
+    allItems: [{ floorId: "ground" }],
+    allPaths: [{ id: "walk", type: "sidewalk" }],
+    hiddenPaths: new Set(),
+    floorOptions: {
+      dataset: { visibilityBuilt: "true" },
+      querySelectorAll(selector) {
+        assert.equal(selector, "input[data-visibility-type]");
+        return inputs;
+      },
+      replaceChildren() {
+        assert.fail("visibility changes must retain the existing controls");
+      },
+    },
+  };
+
+  FloorPlanVisibilityControls.renderVisibilityOptions(plan);
+
+  assert.equal(inputs[0].checked, false);
+  assert.equal(inputs[0].indeterminate, true);
+  assert.equal(inputs[1].checked, false);
+  assert.equal(inputs[1].indeterminate, false);
+  assert.equal(inputs[2].checked, true);
+  assert.equal(inputs[2].indeterminate, false);
+});
+
 test("items in floors hidden by default start unchecked", () => {
   const plan = {
     currentConfig: {

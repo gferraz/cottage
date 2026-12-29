@@ -60,9 +60,57 @@ test("floor selection rerenders the main view without rerendering elevations", (
   FloorPlanSession.setFloorSelection(plan, ["upper"]);
 
   assert.deepEqual(
-    options.map(({ skipFacadeRender }) => skipFacadeRender),
+    options.map(({ visibilityOnly }) => visibilityOnly),
     [true, true, true],
   );
+});
+
+test("visibility summary updates visible room area and errors only", (t) => {
+  const originalDocument = globalThis.document;
+  const originalProjectOverview = FloorPlanLists.updateProjectOverview;
+  const originalTechnicalSections = FloorPlanLists.updateTechnicalSections;
+  const errorSection = { hidden: false };
+  const errorList = {
+    textContent: "previous errors",
+    replaceChildren() {},
+  };
+  globalThis.document = {
+    querySelector(selector) {
+      if (selector === "#plan-errors") return errorSection;
+      if (selector === "#plan-error-list") return errorList;
+      return null;
+    },
+  };
+  FloorPlanLists.updateProjectOverview = () => {
+    assert.fail("static project overview should be left intact");
+  };
+  FloorPlanLists.updateTechnicalSections = () => {
+    assert.fail("static technical sections should be left intact");
+  };
+  t.after(() => {
+    globalThis.document = originalDocument;
+    FloorPlanLists.updateProjectOverview = originalProjectOverview;
+    FloorPlanLists.updateTechnicalSections = originalTechnicalSections;
+  });
+
+  const plan = {
+    roomElements: [
+      { dataset: { id: "ground" }, netArea: 0 },
+      { dataset: { id: "upper" }, netArea: 0 },
+    ],
+    calculateNetRoomArea(id) {
+      return id === "ground" ? 12 : 8;
+    },
+    errors: [],
+    currentConfig: {},
+  };
+
+  FloorPlanLists.updateVisibilitySummary(plan);
+
+  assert.deepEqual(plan.roomElements.map((room) => room.netArea), [12, 8]);
+  assert.equal(plan.roomArea, 20);
+  assert.equal(errorSection.hidden, true);
+  assert.equal(errorList.textContent, "Nenhum erro.");
 });
 
 test("visibility selections are saved and restored per project", (t) => {
@@ -450,6 +498,7 @@ test("stair refresh rebuilds floor-dependent views and keeps site diagnostics", 
     renderMultiFloorUnderlay: () => calls.push("underlay"),
     renderFacades: () => calls.push("elevations"),
     updateRoofVisibility: () => calls.push("roof controls"),
+    updateVisibilitySummary: () => calls.push("visibility summary"),
     observeFacade3D: () => calls.push("perspective"),
     updateSummary: () => calls.push("summary"),
   };
@@ -457,7 +506,7 @@ test("stair refresh rebuilds floor-dependent views and keeps site diagnostics", 
   assert.equal(FloorPlanSession.renderStairVisibility(plan), plan);
   assert.deepEqual(calls, [
     "controls", "clear", "plan", "layers", "underlay",
-    "roof controls", "perspective", "summary",
+    "roof controls", "perspective", "visibility summary",
   ]);
   assert.deepEqual(plan.errors, [siteError, floorError]);
   assert.deepEqual([...plan.floorPresentationErrors], [floorError]);

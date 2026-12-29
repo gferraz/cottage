@@ -687,6 +687,9 @@ p {
 .facade-view .roof-hidden {
   display: none;
 }
+.terrain-paths [data-path].path-hidden {
+  display: none;
+}
 .roof-surface {
   fill: var(--theme-roof-fill, rgba(130, 105, 75, 0.16));
   stroke: var(--theme-roof-line, rgba(90, 70, 45, 0.62));

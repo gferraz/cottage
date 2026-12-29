@@ -222,6 +222,86 @@ test("terrain paths are included in the prepared project", () => {
   assert.ok(plan.allPaths.some((path) => path.id === "porch-sidewalk"));
 });
 
+test("terrain path visibility updates reuse pre-rendered polygons", () => {
+  const originalCreate = FloorPlanSvg.create;
+  const originalStyleRead = FloorPlanViewStyle.read;
+  const created = [];
+  const makeElement = (name) => {
+    const classes = new Set();
+    const element = {
+      name,
+      dataset: {},
+      children: [],
+      classList: {
+        add(value) {
+          classes.add(value);
+        },
+        toggle(value, force) {
+          if (force) classes.add(value);
+          else classes.delete(value);
+        },
+        contains(value) {
+          return classes.has(value);
+        },
+      },
+      setAttribute() {},
+      append(child) {
+        this.children.push(child);
+      },
+      replaceWith(replacement) {
+        layer = replacement;
+      },
+    };
+    created.push(element);
+    return element;
+  };
+  let layer;
+  const terrainLayer = {
+    querySelector(selector) {
+      return selector === ".terrain-paths" ? layer : null;
+    },
+    querySelectorAll(selector) {
+      return selector === ".terrain-paths [data-path]"
+        ? layer?.children.filter((element) => element.dataset.path !== undefined) ?? []
+        : [];
+    },
+    append(element) {
+      layer = element;
+    },
+  };
+  FloorPlanSvg.create = makeElement;
+  FloorPlanViewStyle.read = () => ({ number: () => 0 });
+  try {
+    const plan = {
+      terrainLayer,
+      allPaths: [
+        { id: "walk", points: [[0, 0], [1, 0]], label: "Walk" },
+        { id: "drive", points: [[0, 1], [1, 1]], label: "Drive" },
+      ],
+      hiddenPaths: new Set(["walk"]),
+      themeColor: (color) => color,
+    };
+    FloorPlanPathView.render(plan);
+    const originalLayer = layer;
+    const polygons = layer.children.filter((element) => element.dataset.path);
+    assert.equal(polygons.length, 2);
+    assert.equal(polygons[0].classList.contains("path-hidden"), true);
+    assert.equal(polygons[1].classList.contains("path-hidden"), false);
+
+    plan.hiddenPaths = new Set(["drive"]);
+    const createdBeforeUpdate = created.length;
+    FloorPlanPathView.updateVisibility(plan);
+
+    assert.equal(layer, originalLayer);
+    assert.equal(created.length, createdBeforeUpdate);
+    assert.equal(polygons[0].classList.contains("path-hidden"), false);
+    assert.equal(polygons[1].classList.contains("path-hidden"), true);
+  } finally {
+    FloorPlanSvg.create = originalCreate;
+    FloorPlanViewStyle.read = originalStyleRead;
+  }
+});
+
 test("root paths remain supported for compatibility", () => {
   const fs = require("node:fs");
   window.FloorPlanWindowLibrary = FloorPlanParser.parse(

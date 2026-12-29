@@ -823,6 +823,9 @@ p {
 .facade-view .roof-hidden {
   display: none;
 }
+.terrain-paths [data-path].path-hidden {
+  display: none;
+}
 .roof-surface {
   fill: var(--theme-roof-fill, rgba(130, 105, 75, 0.16));
   stroke: var(--theme-roof-line, rgba(90, 70, 45, 0.62));
@@ -9205,9 +9208,12 @@ const FloorPlanPathView = {
     const y0 = style.number("--building-offset-y");
     const create = (name) => FloorPlanSvg.create(name);
     for (const path of plan.allPaths ?? []) {
-      if (!FloorPlanVisibilityControls.pathVisible(plan, path)) continue;
       const polygon = create("polygon");
       polygon.dataset.path = path.id;
+      polygon.classList.toggle(
+        "path-hidden",
+        !FloorPlanVisibilityControls.pathVisible(plan, path),
+      );
       polygon.setAttribute(
         "points",
         path.points.map(([x, y]) => `${x + x0},${y + y0}`).join(" "),
@@ -9222,6 +9228,19 @@ const FloorPlanPathView = {
     }
     if (previous) previous.replaceWith(layer);
     else plan.terrainLayer.append(layer);
+  },
+
+  updateVisibility(plan) {
+    plan.terrainLayer
+      ?.querySelectorAll(".terrain-paths [data-path]")
+      .forEach((element) => {
+        element.classList.toggle(
+          "path-hidden",
+          !FloorPlanVisibilityControls.pathVisible(plan, {
+            id: element.dataset.path,
+          }),
+        );
+      });
   },
 
   render3D(
@@ -21623,6 +21642,112 @@ const FloorPlanVisibilityControls = {
     }
   },
 
+  visibilityOptionState(plan, type, id) {
+    const state = (entries, isVisible) => {
+      const count = entries.filter(isVisible).length;
+      return {
+        checked: entries.length > 0 && count === entries.length,
+        indeterminate: count > 0 && count < entries.length,
+      };
+    };
+    const floors = FloorPlanModel.presentationFloors(plan);
+    const paths = (plan.allPaths ?? []).filter((path) => path.type !== "fence");
+    const walls = this.terrainWalls(plan);
+    if (type === "terrain")
+      return { checked: Boolean(plan.showTerrain), indeterminate: false };
+    if (type === "path")
+      return { checked: this.pathVisible(plan, { id }), indeterminate: false };
+    if (type === "wall") {
+      const wall = walls.find((entry) => String(entry.id) === id);
+      return {
+        checked: wall ? this.terrainWallVisible(plan, wall) : false,
+        indeterminate: false,
+      };
+    }
+    if (type === "floor")
+      return { checked: plan.selectedFloorIds?.has(id) ?? false, indeterminate: false };
+    if (type === "item")
+      return { checked: this.itemFloorVisible(plan, id), indeterminate: false };
+    if (type === "items")
+      return state(JSON.parse(id || "[]"), (floorId) =>
+        this.itemFloorVisible(plan, floorId),
+      );
+    if (type === "stair")
+      return { checked: !plan.hiddenStairs?.has(id), indeterminate: false };
+    if (type === "roof")
+      return { checked: this.roofVisible(plan, id), indeterminate: false };
+
+    let entries;
+    let isVisible;
+    if (type === "group") {
+      if (id === "terrain") {
+        entries = [
+          ...(plan.currentConfig?.terrain ? [{ kind: "surface" }] : []),
+          ...paths.map((path) => ({ kind: "path", path })),
+          ...walls.map((wall) => ({ kind: "wall", wall })),
+        ];
+        isVisible = (entry) => this.terrainEntryVisible(plan, entry);
+      } else if (id === "terrain-paths") {
+        entries = paths;
+        isVisible = (path) => this.pathVisible(plan, path);
+      } else if (id === "terrain-walls") {
+        entries = walls;
+        isVisible = (wall) => this.terrainWallVisible(plan, wall);
+      } else if (id === "stairs") {
+        entries = plan.allStairs ?? [];
+        isVisible = (stair) => !plan.hiddenStairs?.has(stair.id);
+      } else if (id === "roofs") {
+        entries = plan.allRoofs ?? [];
+        isVisible = (roof) => this.roofVisible(plan, roof.id);
+      } else {
+        entries = floors.filter((floor) => {
+          const key = floor.storey
+            ? `storey:${floor.storey}`
+            : `floor:${floor.id}`;
+          return key === id;
+        });
+        isVisible = (floor) => plan.selectedFloorIds?.has(String(floor.id));
+      }
+      return state(entries, isVisible);
+    }
+
+    const terrainEntries = [
+      ...(plan.currentConfig?.terrain ? [{ kind: "surface" }] : []),
+      ...paths.map((path) => ({ kind: "path", path })),
+      ...walls.map((wall) => ({ kind: "wall", wall })),
+    ];
+    const itemFloorIds = this.itemFloorIds(plan);
+    const allEntries = [
+      ...floors.map((floor) => ({ kind: "floor", floor })),
+      ...terrainEntries,
+      ...itemFloorIds.map((floorId) => ({ kind: "item", floorId })),
+      ...(plan.allRoofs ?? []).map((roof) => ({ kind: "roof", roof })),
+      ...(plan.allStairs ?? []).map((stair) => ({ kind: "stair", stair })),
+    ];
+    return state(allEntries, (entry) => {
+      if (entry.kind === "floor")
+        return plan.selectedFloorIds?.has(String(entry.floor.id));
+      if (entry.kind === "item") return this.itemFloorVisible(plan, entry.floorId);
+      if (entry.kind === "roof") return this.roofVisible(plan, entry.roof.id);
+      if (entry.kind === "stair") return !plan.hiddenStairs?.has(entry.stair.id);
+      return this.terrainEntryVisible(plan, entry);
+    });
+  },
+
+  updateVisibilityOptions(plan) {
+    plan.floorOptions
+      ?.querySelectorAll("input[data-visibility-type]")
+      .forEach((input) => {
+        const state = this.visibilityOptionState(
+          plan,
+          input.dataset.visibilityType,
+          input.dataset.visibilityIds ?? input.dataset.visibilityId,
+        );
+        input.checked = state.checked;
+        input.indeterminate = state.indeterminate;
+      });
+  },
+
   updateVisibilityHeading(plan) {
     plan.headroomSwitch
       ?.closest(".visibility-switch")
@@ -21715,6 +21840,7 @@ const FloorPlanVisibilityControls = {
     plan.showTerrain = checked;
     this.updateTerrainVisibility(plan);
     this.updateTerrainWallVisibility(plan);
+    FloorPlanPathView.updateVisibility(plan);
     FloorPlanSession.saveVisibility(plan);
     plan.observeFacade3D();
     this.renderVisibilityOptions(plan);
@@ -21732,7 +21858,7 @@ const FloorPlanVisibilityControls = {
       }
     });
     this.updateTerrainWallVisibility(plan);
-    FloorPlanPathView.render(plan);
+    FloorPlanPathView.updateVisibility(plan);
     FloorPlanSession.saveVisibility(plan);
     plan.observeFacade3D();
     this.renderVisibilityOptions(plan);
@@ -21754,7 +21880,7 @@ const FloorPlanVisibilityControls = {
     );
     this.updateTerrainVisibility(plan);
     this.updateTerrainWallVisibility(plan);
-    FloorPlanPathView.render(plan);
+    FloorPlanPathView.updateVisibility(plan);
     FloorPlanSession.saveVisibility(plan);
     plan.observeFacade3D();
     this.renderVisibilityOptions(plan);
@@ -21778,7 +21904,7 @@ const FloorPlanVisibilityControls = {
       this.updateAllVisibilityOption(plan);
       if (changed.length) {
         FloorPlanSession.saveVisibility(plan);
-        FloorPlanPathView.render(plan);
+        FloorPlanPathView.updateVisibility(plan);
         plan.observeFacade3D();
         this.renderVisibilityOptions(plan);
       }
@@ -21822,8 +21948,12 @@ const FloorPlanVisibilityControls = {
     return plan.renderStairVisibility();
   },
 
-  renderVisibilityOptions(plan) {
+  renderVisibilityOptions(plan, { force = false } = {}) {
     if (!plan.floorOptions) return;
+    if (!force && plan.floorOptions.dataset.visibilityBuilt === "true") {
+      this.updateVisibilityOptions(plan);
+      return;
+    }
     const collapsed = new Set(
       [
         ...(plan.collapsedVisibilityGroups ?? []),
@@ -21838,13 +21968,19 @@ const FloorPlanVisibilityControls = {
     const roofs = plan.allRoofs ?? [];
     const stairs = plan.allStairs ?? [];
     const paths = (plan.allPaths ?? []).filter((path) => path.type !== "fence");
-    const option = (text, checked, change, partial = false) => {
+    const option = (text, checked, change, partial = false, binding = null) => {
       const label = document.createElement("label");
       label.className = "floor-option";
       const input = document.createElement("input");
       input.type = "checkbox";
       input.checked = checked;
       input.indeterminate = partial;
+      if (binding) {
+        input.dataset.visibilityType = binding.type;
+        if (binding.id !== undefined)
+          input.dataset.visibilityId = String(binding.id);
+        if (binding.ids) input.dataset.visibilityIds = JSON.stringify(binding.ids);
+      }
       input.addEventListener("change", (event) => {
         event.stopPropagation();
         change(input.checked);
@@ -21880,6 +22016,7 @@ const FloorPlanVisibilityControls = {
         count === entries.length,
         change,
         count > 0 && count < entries.length,
+        { type: "group", id: key },
       );
       label.addEventListener("click", (event) => event.stopPropagation());
       summary.append(label);
@@ -21925,6 +22062,7 @@ const FloorPlanVisibilityControls = {
       total > 0 && visibleCount === total,
       (checked) => this.toggleFloor(plan, "__all_floors__", checked),
       visibleCount > 0 && visibleCount < total,
+      { type: "all" },
     );
     all.querySelector("input").id = "floor-option-all";
     plan.floorOptions.append(all);
@@ -21941,6 +22079,8 @@ const FloorPlanVisibilityControls = {
               "Limite do terreno",
               plan.showTerrain,
               (checked) => this.toggleTerrain(plan, checked),
+              false,
+              { type: "terrain" },
             );
           return null;
         },
@@ -21964,6 +22104,7 @@ const FloorPlanVisibilityControls = {
               count === entries.length,
               change,
               count > 0 && count < entries.length,
+              { type: "group", id: key },
             );
             label.addEventListener("click", (event) => event.stopPropagation());
             summary.append(label);
@@ -21984,6 +22125,8 @@ const FloorPlanVisibilityControls = {
               path.label || path.id || "Caminho",
               this.pathVisible(plan, path),
               (checked) => this.togglePaths(plan, [path], checked),
+              false,
+              { type: "path", id: path.id },
             ),
           );
           terrainTypeGroup(
@@ -21996,6 +22139,8 @@ const FloorPlanVisibilityControls = {
               wall.label || wall.id || "Muro do terreno",
               this.terrainWallVisible(plan, wall),
               (checked) => this.toggleTerrainWalls(plan, [wall], checked),
+              false,
+              { type: "wall", id: wall.id },
             ),
           );
         },
@@ -22024,6 +22169,8 @@ const FloorPlanVisibilityControls = {
             floor.label || floor.id || "Piso",
             selected.has(String(floor.id)),
             (checked) => this.toggleFloor(plan, floor.id, checked),
+              false,
+              { type: "floor", id: floor.id },
           ),
         (children) => {
           const floorIds = entries
@@ -22039,6 +22186,7 @@ const FloorPlanVisibilityControls = {
               visible === floorIds.length,
               (checked) => this.toggleItems(plan, floorIds, checked),
               visible > 0 && visible < floorIds.length,
+              { type: "items", ids: floorIds },
             ),
           );
         },
@@ -22061,6 +22209,8 @@ const FloorPlanVisibilityControls = {
             stair.stair.label || stair.id || "Escada",
             !plan.hiddenStairs?.has(stair.id),
             (checked) => this.toggleStairs(plan, [stair.id], checked),
+            false,
+            { type: "stair", id: stair.id },
           ),
       );
     if (roofs.length)
@@ -22075,11 +22225,14 @@ const FloorPlanVisibilityControls = {
             roof.label || roof.id || "Telhado",
             this.roofVisible(plan, roof.id),
             (checked) => this.toggleRoofs(plan, [roof], checked),
+            false,
+            { type: "roof", id: roof.id },
           ),
       );
     plan.floorOptions
       .closest(".floor-selector")
       ?.toggleAttribute("hidden", total === 0);
+    plan.floorOptions.dataset.visibilityBuilt = "true";
   },
 
   toggleFloor(plan, id, checked) {
@@ -22296,6 +22449,12 @@ const FloorPlanLists = {
   },
 
   updateSummary(plan) {
+    this.updateVisibleRoomArea(plan);
+    this.updateProjectOverview(plan);
+    this.updateTechnicalSections(plan);
+  },
+
+  updateVisibleRoomArea(plan) {
     plan.roomElements.forEach((room) => {
       room.netArea = plan.calculateNetRoomArea(room.dataset.id);
     });
@@ -22303,19 +22462,17 @@ const FloorPlanLists = {
       (total, room) => total + room.netArea,
       0,
     );
-    this.updateProjectOverview(plan);
-    this.updateTechnicalSections(plan);
+  },
+
+  updateVisibilitySummary(plan) {
+    this.updateVisibleRoomArea(plan);
+    this.updateErrorSection(plan);
   },
 
   updateTechnicalSections(plan) {
+    this.updateErrorSection(plan);
     const root = document.querySelector("#technical-floor-sections");
     if (!root) return;
-    const errorSection = document.querySelector("#plan-errors");
-    const errorList = document.querySelector("#plan-error-list");
-    if (errorSection && errorList) {
-      errorSection.hidden = !plan.errors.length;
-      this.updateErrorList(plan, errorList);
-    }
     root.replaceChildren();
     const floors = FloorPlanModel.presentationStoreys(plan);
     const floorRows = FloorPlanModel.floorRows(
@@ -22406,6 +22563,15 @@ const FloorPlanLists = {
         section.append(item);
       });
       root.append(section);
+    }
+  },
+
+  updateErrorSection(plan) {
+    const errorSection = document.querySelector("#plan-errors");
+    const errorList = document.querySelector("#plan-error-list");
+    if (errorSection && errorList) {
+      errorSection.hidden = !plan.errors.length;
+      this.updateErrorList(plan, errorList);
     }
   },
 
@@ -29427,7 +29593,7 @@ const FloorPlanSession = {
     return plan.renderView({
       activeFloor: Math.max(0, index),
       showAllFloors: all,
-      skipFacadeRender: true,
+      visibilityOnly: true,
     });
   },
 
@@ -29439,7 +29605,7 @@ const FloorPlanSession = {
     return plan.renderView({
       activeFloor: index,
       selectedFloorIds: selected.map((floor) => floor.id),
-      skipFacadeRender: true,
+      visibilityOnly: true,
     });
   },
 
@@ -29456,7 +29622,7 @@ const FloorPlanSession = {
       activeFloor: index,
       selectedFloorIds: selected,
       showAllFloors: selected.size !== 1,
-      skipFacadeRender: true,
+      visibilityOnly: true,
     });
     this.saveVisibility(plan);
     return result;
@@ -29554,7 +29720,7 @@ const FloorPlanSession = {
       this.renderFloorContents(plan, config, floorConfig);
       plan.updateRoofVisibility();
       plan.observeFacade3D();
-      plan.updateSummary();
+      plan.updateVisibilitySummary();
       return plan;
     });
   },
@@ -29569,7 +29735,7 @@ const FloorPlanSession = {
         ? plan.selectedFloorIds
         : null,
       preservePresentation = true,
-      skipFacadeRender = false,
+      visibilityOnly = false,
     } = {},
   ) {
     if (!plan.preparedProject)
@@ -29632,14 +29798,15 @@ const FloorPlanSession = {
       throw new Error("floor.z0 precisa ser numérico");
     }
     this.measure("controles e metadados", () => {
-      plan.renderVisibilityOptions();
+      plan.renderVisibilityOptions({ force: !visibilityOnly });
       const title = config.title || "Estudo da planta";
       if (plan.titleElement) plan.titleElement.textContent = title;
       if (typeof document !== "undefined") document.title = title;
       document.querySelector("#project-overview")?.removeAttribute("hidden");
     });
     this.measure("limpeza e restauração", () => {
-      plan.clearView();
+      if (visibilityOnly) plan.clearFloorView();
+      else plan.clearView();
       FloorPlanProject.restoreReferences(plan);
       plan.errors = [
         ...plan.preparedProject.errors,
@@ -29658,8 +29825,10 @@ const FloorPlanSession = {
       "terreno e planta baixa (cômodos, paredes, itens e aberturas)",
       () => {
         try {
-          plan.renderTerrain(config.terrain);
-          FloorPlanVisibilityControls.updateTerrainVisibility(plan);
+          if (!visibilityOnly) {
+            plan.renderTerrain(config.terrain);
+            FloorPlanVisibilityControls.updateTerrainVisibility(plan);
+          }
         } catch (error) {
           plan.errors.push({
             category: "presentation",
@@ -29671,13 +29840,13 @@ const FloorPlanSession = {
     );
     this.measure("caminhos, telhados, pé-direito, guias e fachadas 2D", () => {
       try {
-        plan.applyBuildingPlacement(config.building);
+        if (!visibilityOnly) plan.applyBuildingPlacement(config.building);
       } catch (error) {
         plan.errors.push({ category: "presentation", message: error.message });
       }
-      FloorPlanPathView.render(plan);
-      const visibleRoofs = plan.allRoofs;
-      plan.renderRoofs(visibleRoofs);
+      if (visibilityOnly) FloorPlanPathView.updateVisibility(plan);
+      else FloorPlanPathView.render(plan);
+      plan.renderRoofs(plan.allRoofs);
       plan.updateRoofVisibility();
       plan.renderGuides(
         plan.showAllFloors && config.floors
@@ -29693,14 +29862,15 @@ const FloorPlanSession = {
         { id: "left", label: "Fachada lateral esquerda", direction: "left" },
         { id: "right", label: "Fachada lateral direita", direction: "right" },
       ];
-      if (!skipFacadeRender) {
+      if (!visibilityOnly) {
         const facades = config.facades ?? defaultFacades;
         plan.renderFacades(facades);
       }
       plan.observeFacade3D();
     });
     this.measure("resumo e quadro técnico", () => {
-      plan.updateSummary();
+      if (visibilityOnly) plan.updateVisibilitySummary();
+      else plan.updateSummary();
       FloorPlanExportControls.setVisible(plan, true);
     });
     if (
@@ -30519,8 +30689,8 @@ class FloorPlan {
     return FloorPlanSession.renderStairVisibility(this);
   }
 
-  renderVisibilityOptions() {
-    return FloorPlanVisibilityControls.renderVisibilityOptions(this);
+  renderVisibilityOptions(options) {
+    return FloorPlanVisibilityControls.renderVisibilityOptions(this, options);
   }
 
   toggleFloor(id, checked) {
@@ -30556,7 +30726,7 @@ class FloorPlan {
   renderView({
     activeFloor = null,
     showAllFloors = this.showAllFloors,
-    skipFacadeRender = false,
+    visibilityOnly = false,
     selectedFloorIds = activeFloor === null &&
     showAllFloors === this.showAllFloors
       ? this.selectedFloorIds
@@ -30568,7 +30738,7 @@ class FloorPlan {
       showAllFloors,
       selectedFloorIds,
       preservePresentation,
-      skipFacadeRender,
+      visibilityOnly,
     });
   }
 
@@ -30614,6 +30784,10 @@ class FloorPlan {
 
   updateSummary() {
     return FloorPlanLists.updateSummary(this);
+  }
+
+  updateVisibilitySummary() {
+    return FloorPlanLists.updateVisibilitySummary(this);
   }
 
   findNaturalCommunications() {
