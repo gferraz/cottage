@@ -103,6 +103,7 @@ const FloorPlanFloorFeatures = {
           label: room.label || id,
           floorId: floor?.id,
           floorLabel: floor?.label,
+          visible: room.visible,
           reference,
         };
       });

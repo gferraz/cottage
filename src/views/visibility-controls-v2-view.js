@@ -39,10 +39,19 @@ const FloorPlanVisibilityControlsV2View = {
 
   createTree(plan) {
     const model = plan.model ?? {};
-    const floors = (model.floors ?? []).map((floor, index) => ({
-      ...floor,
-      id: floor.id ?? `floor-${index + 1}`,
-    }));
+    const floors = (model.floors ?? []).map((floor, index) => {
+      const id = String(floor.id ?? `floor-${index + 1}`);
+      return {
+        ...floor,
+        id,
+        visible:
+          floor.visible !== false &&
+          (!plan.selectedFloorIds || plan.selectedFloorIds.has(id)),
+      };
+    });
+    const visibleFloors = new Set(
+      floors.filter((floor) => floor.visible).map((floor) => String(floor.id)),
+    );
     const terrain = model.config?.terrain;
     const tree = FloorPlanVisibilityControlsV2.create({
       floors,
@@ -50,12 +59,22 @@ const FloorPlanVisibilityControlsV2View = {
         ...slab,
         key: slab.key ?? slab.id ?? `slab-${index + 1}`,
       })),
-      rooms: plan.allRooms ?? [],
+      rooms: (plan.allRooms ?? []).map((room) => ({
+        ...room,
+        visible:
+          room.visible !== false && visibleFloors.has(String(room.floorId)),
+      })),
       items: (plan.allItems ?? []).filter(
         (item) =>
           !item.isSubordinateItem &&
           (item.sourceFloorId ?? item.floorId) === item.floorId,
-      ),
+      ).map((item) => ({
+        ...item,
+        visible:
+          item.visible !== false &&
+          visibleFloors.has(String(item.floorId)) &&
+          !plan.hiddenItemFloorIds?.has(String(item.floorId)),
+      })),
       terrain: Boolean(terrain),
       paths: (terrain?.paths ?? []).map((path, index) => ({
         ...path,
@@ -75,6 +94,64 @@ const FloorPlanVisibilityControlsV2View = {
       })),
     });
     return FloorPlanVisibilityControlsV2.freezeTree(this.sortTree(tree));
+  },
+
+  restoreTreeState(tree, plan) {
+    const saved = plan.visibilityTreeState;
+    if (!saved || typeof saved !== "object") return tree;
+    const update = (node) => {
+      if (node.type === "element") {
+        if (typeof saved[node.id] !== "boolean") return node;
+        return { ...node, checked: saved[node.id] };
+      }
+      return { ...node, children: node.children.map(update) };
+    };
+    return FloorPlanVisibilityControlsV2.freezeTree(update(tree));
+  },
+
+  captureTreeState(tree) {
+    return Object.fromEntries(
+      FloorPlanVisibilityControlsV2.descendants(tree).map((node) => [
+        node.id,
+        FloorPlanVisibilityControlsV2.status(node).checked,
+      ]),
+    );
+  },
+
+  applyPlanVisibility(plan, tree) {
+    const leaves = FloorPlanVisibilityControlsV2.descendants(tree);
+    const roomVisibility = new Map(
+      leaves
+        .filter((node) => node.kind === "room")
+        .map((node) => [node.roomId, node.checked]),
+    );
+    const itemVisibility = new Map(
+      leaves
+        .filter((node) => node.kind === "item")
+        .map((node) => [node.id, node.checked]),
+    );
+    (plan.roomElements ?? []).forEach((element) => {
+      if (element.dataset?.kind === "stair") return;
+      const visible = roomVisibility.get(element.dataset?.id);
+      if (visible !== undefined) element.classList.toggle("plan-hidden", !visible);
+    });
+    if (plan.root) {
+      plan.root.querySelectorAll(".plan-wall[data-source-room-ids]").forEach((wall) => {
+        const roomIds = wall.dataset.sourceRoomIds.split(" ").filter(Boolean);
+        const hidden =
+          roomIds.length > 0 &&
+          roomIds.every((id) => roomVisibility.get(id) === false);
+        wall.classList.toggle("plan-hidden", hidden);
+      });
+    }
+    (plan.itemElements ?? []).forEach((element) => {
+      const key = `item:${element.dataset?.floorId}:${element.dataset?.id}`;
+      const visible = itemVisibility.get(key);
+      if (visible !== undefined) element.classList.toggle("item-hidden", !visible);
+    });
+    plan.updateLayerVisibility?.();
+    if (plan.root) window.FloorPlanStairProjectionView?.update(plan);
+    plan.updateVisibilitySummary?.();
   },
 
   treeSections(tree) {
@@ -128,6 +205,7 @@ const FloorPlanVisibilityControlsV2View = {
     input.type = "checkbox";
     input.checked = FloorPlanVisibilityControlsV2.status(node).checked;
     input.indeterminate = FloorPlanVisibilityControlsV2.status(node).indeterminate;
+    input.disabled = node.type === "element" && node.view === "3d";
     input.setAttribute("aria-label", this.nodeLabel(node, includeType));
     input.addEventListener("click", (event) => event.stopPropagation());
     input.addEventListener("change", () => onChange(node.id, input.checked));
@@ -304,7 +382,7 @@ const FloorPlanVisibilityControlsV2View = {
     const panel = document.querySelector("#visibility-v2-panel");
     const container = document.querySelector("#visibility-v2-tree");
     if (!panel || !container || !plan.preparedProject) return;
-    let tree = this.createTree(plan);
+    let tree = this.restoreTreeState(this.createTree(plan), plan);
     const collapsed = this.collapsedByDefault(tree);
     const renderTree = () => {
       container
@@ -316,6 +394,9 @@ const FloorPlanVisibilityControlsV2View = {
       container.replaceChildren();
       const onChange = (id, checked) => {
         tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, checked);
+        plan.visibilityTreeState = this.captureTreeState(tree);
+        this.applyPlanVisibility(plan, tree);
+        window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };
       const onRoomItemsChange = (roomId, checked) => {
@@ -324,6 +405,9 @@ const FloorPlanVisibilityControlsV2View = {
           roomId,
           checked,
         );
+        plan.visibilityTreeState = this.captureTreeState(tree);
+        this.applyPlanVisibility(plan, tree);
+        window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };
       const master = document.createElement("label");
@@ -365,6 +449,7 @@ const FloorPlanVisibilityControlsV2View = {
         .forEach((section) => container.append(section));
     };
     renderTree();
+    this.applyPlanVisibility(plan, tree);
     panel.hidden = false;
   },
 };

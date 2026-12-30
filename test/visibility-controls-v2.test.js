@@ -437,3 +437,68 @@ test("slabs and rooms remain distinct under Items and All updates both", () => {
   assert.equal(FloorPlanVisibilityControlsV2.find(allHidden, "room:living").checked, false);
   assert.equal(FloorPlanVisibilityControlsV2.find(allHidden, "slab:ground-front:slab").checked, false);
 });
+
+test("plan visibility applies room and item leaves independently", () => {
+  const classes = () => {
+    const values = new Set();
+    return {
+      values,
+      toggle(name, force) {
+        if (force) values.add(name);
+        else values.delete(name);
+      },
+    };
+  };
+  const roomA = { dataset: { id: "living" }, classList: classes() };
+  const roomB = { dataset: { id: "bedroom" }, classList: classes() };
+  const itemA = {
+    dataset: { id: "table", floorId: "ground" },
+    classList: classes(),
+  };
+  const itemB = {
+    dataset: { id: "lamp", floorId: "ground" },
+    classList: classes(),
+  };
+  const plan = {
+    model: { floors: [{ id: "ground" }] },
+    allRooms: [
+      { id: "living", floorId: "ground" },
+      { id: "bedroom", floorId: "ground" },
+    ],
+    allItems: [
+      { id: "table", floorId: "ground", sourceRoomId: "living" },
+      { id: "lamp", floorId: "ground", sourceRoomId: "bedroom" },
+    ],
+    roomElements: [roomA, roomB],
+    itemElements: [itemA, itemB],
+  };
+  let tree = FloorPlanVisibilityControlsV2View.createTree(plan);
+  tree = FloorPlanVisibilityControlsV2.setChecked(tree, "room:living", false);
+  tree = FloorPlanVisibilityControlsV2.setChecked(tree, "item:ground:table", false);
+
+  FloorPlanVisibilityControlsV2View.applyPlanVisibility(plan, tree);
+
+  assert.equal(roomA.classList.values.has("plan-hidden"), true);
+  assert.equal(roomB.classList.values.has("plan-hidden"), false);
+  assert.equal(itemA.classList.values.has("item-hidden"), true);
+  assert.equal(itemB.classList.values.has("item-hidden"), false);
+});
+
+test("tree state restoration keeps saved choices over JSON defaults", () => {
+  const plan = {
+    model: { floors: [{ id: "ground" }] },
+    allRooms: [{ id: "living", floorId: "ground" }],
+    allItems: [{ id: "table", floorId: "ground" }],
+    visibilityTreeState: {
+      "room:living": false,
+      "item:ground:table": false,
+    },
+  };
+  const tree = FloorPlanVisibilityControlsV2View.restoreTreeState(
+    FloorPlanVisibilityControlsV2View.createTree(plan),
+    plan,
+  );
+
+  assert.equal(FloorPlanVisibilityControlsV2.find(tree, "room:living").checked, false);
+  assert.equal(FloorPlanVisibilityControlsV2.find(tree, "item:ground:table").checked, false);
+});

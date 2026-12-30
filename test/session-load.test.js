@@ -159,6 +159,10 @@ test("visibility selections are saved and restored per project", (t) => {
     hiddenItemFloorIds: new Set(["ground"]),
     hiddenPaths: new Set(["fence"]),
     hiddenSlabs: new Set(["ground:slab"]),
+    visibilityTreeState: {
+      "room:living": false,
+      "item:ground:table": false,
+    },
     collapsedVisibilityGroups: new Set(["items", "roofs"]),
     showRoofs: false,
   };
@@ -170,6 +174,7 @@ test("visibility selections are saved and restored per project", (t) => {
   plan.hiddenPaths.clear();
   plan.hiddenSlabs.clear();
   plan.collapsedVisibilityGroups.clear();
+  plan.visibilityTreeState = undefined;
   plan.showRoofs = true;
 
   assert.equal(FloorPlanSession.readVisibility(plan), true);
@@ -180,6 +185,10 @@ test("visibility selections are saved and restored per project", (t) => {
   assert.deepEqual([...plan.hiddenPaths], ["fence"]);
   assert.deepEqual([...plan.hiddenSlabs], ["ground:slab"]);
   assert.deepEqual([...plan.collapsedVisibilityGroups], ["items", "roofs"]);
+  assert.deepEqual(plan.visibilityTreeState, {
+    "room:living": false,
+    "item:ground:table": false,
+  });
   assert.equal(plan.showRoofs, false);
 });
 
