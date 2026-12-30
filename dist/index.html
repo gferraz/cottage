@@ -29403,6 +29403,8 @@ const FloorPlanVisibilityControlsV2View = {
       slabs: (plan.allSlabs ?? []).map((slab, index) => ({
         ...slab,
         key: slab.key ?? slab.id ?? `slab-${index + 1}`,
+        visible:
+          slab.visible !== false && !plan.hiddenSlabs?.has(slab.key),
       })),
       rooms: (plan.allRooms ?? []).map((room) => ({
         ...room,
@@ -29420,22 +29422,37 @@ const FloorPlanVisibilityControlsV2View = {
           visibleFloors.has(String(item.floorId)) &&
           !plan.hiddenItemFloorIds?.has(String(item.floorId)),
       })),
-      terrain: Boolean(terrain),
+      terrain: plan.showTerrain ?? Boolean(terrain),
       paths: (terrain?.paths ?? []).map((path, index) => ({
         ...path,
         id: path.id ?? `path-${index + 1}`,
+        visible: path.visible !== false && !plan.hiddenPaths?.has(path.id),
       })),
       walls: (terrain?.walls ?? []).map((wall, index) => ({
         ...wall,
         id: wall.id ?? `wall-${index + 1}`,
+        visible:
+          wall.visible !== false &&
+          !plan.hiddenTerrainWallIds?.has(wall.id) &&
+          !(wall.type === "fence" && plan.hiddenPaths?.has(wall.id)),
       })),
       stairs: (plan.allStairs ?? []).map((entry, index) => ({
         ...entry,
         id: entry.id ?? `stair-${index + 1}`,
+        stair: {
+          ...(entry.stair ?? entry),
+          visible:
+            (entry.stair ?? entry).visible !== false &&
+            !plan.hiddenStairs?.has(entry.id),
+        },
       })),
       roofs: (plan.allRoofs ?? []).map((roof, index) => ({
         ...roof,
         id: roof.id ?? `roof-${index + 1}`,
+        visible:
+          roof.visible !== false &&
+          !plan.hiddenRoofs?.has(roof.id) &&
+          plan.showRoofs !== false,
       })),
     });
     return FloorPlanVisibilityControlsV2.freezeTree(this.sortTree(tree));
@@ -29465,6 +29482,7 @@ const FloorPlanVisibilityControlsV2View = {
 
   applyPlanVisibility(plan, tree) {
     const leaves = FloorPlanVisibilityControlsV2.descendants(tree);
+    const leavesOf = (kind) => leaves.filter((node) => node.kind === kind);
     const roomVisibility = new Map(
       leaves
         .filter((node) => node.kind === "room")
@@ -29494,9 +29512,51 @@ const FloorPlanVisibilityControlsV2View = {
       const visible = itemVisibility.get(key);
       if (visible !== undefined) element.classList.toggle("item-hidden", !visible);
     });
+    const paths = leavesOf("path");
+    plan.hiddenPaths ??= new Set();
+    paths.forEach((node) => {
+      const id = node.id.slice("path:".length);
+      if (node.checked) plan.hiddenPaths.delete(id);
+      else plan.hiddenPaths.add(id);
+    });
+    const terrainWalls = leavesOf("wall");
+    plan.hiddenTerrainWallIds ??= new Set();
+    terrainWalls.forEach((node) => {
+      const id = node.id.slice("wall:".length);
+      if (node.checked) plan.hiddenTerrainWallIds.delete(id);
+      else plan.hiddenTerrainWallIds.add(id);
+    });
+    const roofs = leavesOf("roof");
+    plan.hiddenRoofs ??= new Set();
+    roofs.forEach((node) => {
+      const id = node.id.slice("roof:".length);
+      if (node.checked) plan.hiddenRoofs.delete(id);
+      else plan.hiddenRoofs.add(id);
+    });
+    if (roofs.length) plan.showRoofs = roofs.some((roof) => roof.checked);
+    const stairs = leavesOf("stair");
+    plan.hiddenStairs ??= new Set();
+    const changedStairs = [];
+    stairs.forEach((node) => {
+      const id = node.id.slice("stair:".length);
+      const wasHidden = plan.hiddenStairs.has(id);
+      if (node.checked) plan.hiddenStairs.delete(id);
+      else plan.hiddenStairs.add(id);
+      if (wasHidden === node.checked) changedStairs.push(id);
+    });
+    const surface = leaves.find((node) => node.kind === "surface");
+    if (surface) plan.showTerrain = surface.checked;
+    if (plan.terrainLayer) {
+      window.FloorPlanVisibilityControls?.updateTerrainVisibility(plan);
+      window.FloorPlanVisibilityControls?.updateTerrainWallVisibility(plan);
+      window.FloorPlanPathView?.updateVisibility(plan);
+    }
+    if (roofs.length) plan.updateRoofVisibility?.();
     plan.updateLayerVisibility?.();
     if (plan.root) window.FloorPlanStairProjectionView?.update(plan);
     plan.updateVisibilitySummary?.();
+    if (changedStairs.length && plan.currentConfig)
+      plan.renderStairVisibility?.(changedStairs);
   },
 
   treeSections(tree) {

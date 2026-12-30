@@ -502,3 +502,76 @@ test("tree state restoration keeps saved choices over JSON defaults", () => {
   assert.equal(FloorPlanVisibilityControlsV2.find(tree, "room:living").checked, false);
   assert.equal(FloorPlanVisibilityControlsV2.find(tree, "item:ground:table").checked, false);
 });
+
+test("2D terrain, roof, and stair controls update their visibility state", () => {
+  const originalTerrainVisibility =
+    FloorPlanVisibilityControls.updateTerrainVisibility;
+  const originalTerrainWallVisibility =
+    FloorPlanVisibilityControls.updateTerrainWallVisibility;
+  const originalPathVisibility = FloorPlanPathView.updateVisibility;
+  let terrainUpdates = 0;
+  let wallUpdates = 0;
+  let pathUpdates = 0;
+  FloorPlanVisibilityControls.updateTerrainVisibility = () => {
+    terrainUpdates += 1;
+  };
+  FloorPlanVisibilityControls.updateTerrainWallVisibility = () => {
+    wallUpdates += 1;
+  };
+  FloorPlanPathView.updateVisibility = () => {
+    pathUpdates += 1;
+  };
+  const plan = {
+    model: {
+      floors: [{ id: "ground" }],
+      config: {
+        terrain: {
+          paths: [{ id: "walk" }],
+          walls: [{ id: "retaining-wall" }],
+        },
+      },
+    },
+    allRooms: [],
+    allItems: [],
+    allStairs: [{ id: "stair", stair: {} }],
+    allRoofs: [{ id: "roof" }],
+    allSlabs: [],
+    hiddenPaths: new Set(),
+    hiddenTerrainWallIds: new Set(),
+    hiddenStairs: new Set(),
+    hiddenRoofs: new Set(),
+    hiddenSlabs: new Set(),
+    showTerrain: true,
+    showRoofs: true,
+    terrainLayer: {},
+    updateRoofVisibility() {},
+  };
+  try {
+    let tree = FloorPlanVisibilityControlsV2View.createTree(plan);
+    for (const id of [
+      "terrain:surface",
+      "path:walk",
+      "wall:retaining-wall",
+      "stair:stair",
+      "roof:roof",
+    ]) {
+      tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, false);
+    }
+
+    FloorPlanVisibilityControlsV2View.applyPlanVisibility(plan, tree);
+
+    assert.equal(plan.showTerrain, false);
+    assert.deepEqual([...plan.hiddenPaths], ["walk"]);
+    assert.deepEqual([...plan.hiddenTerrainWallIds], ["retaining-wall"]);
+    assert.deepEqual([...plan.hiddenStairs], ["stair"]);
+    assert.deepEqual([...plan.hiddenRoofs], ["roof"]);
+    assert.equal(plan.showRoofs, false);
+    assert.deepEqual([terrainUpdates, wallUpdates, pathUpdates], [1, 1, 1]);
+  } finally {
+    FloorPlanVisibilityControls.updateTerrainVisibility =
+      originalTerrainVisibility;
+    FloorPlanVisibilityControls.updateTerrainWallVisibility =
+      originalTerrainWallVisibility;
+    FloorPlanPathView.updateVisibility = originalPathVisibility;
+  }
+});
