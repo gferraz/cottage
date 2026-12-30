@@ -36,6 +36,8 @@ test("square nightstands keep the bed footprint and inherit its elevation and he
   assert.deepEqual(right.size, left.size);
   assert.equal(left.id, "bed-nightstand-left");
   assert.equal(right.id, "bed-nightstand-right");
+  assert.equal(left.label, "Nightstand");
+  assert.match(left.title, /^Nightstand — /);
   assert.deepEqual(plan.resolveItemType(bed).size, [1.6, 2, 0.55]);
   assert.deepEqual(bed, original);
   assert.equal(plan.currentFloorHeight, 0);

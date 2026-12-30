@@ -213,7 +213,7 @@ const FloorPlanItems = {
       [FloorPlanGeometry.itemDefinition]: true,
       ...(id ? { id } : {}),
       [FloorPlanGeometry.nominalPosition]: true,
-      label: "Cadeira",
+      label: "Chair",
       type: "chair",
       classes: "furniture chair",
       color: "furniture",
@@ -253,8 +253,8 @@ const FloorPlanItems = {
       ...(id ? { id } : {}),
       [FloorPlanGeometry.nominalPosition]: true,
       type: "nightstand",
-      label: "Criado-mudo",
-      title: `Criado-mudo — ${definition.title || definition.label || "Cama"}`,
+      label: "Nightstand",
+      title: `Nightstand — ${definition.title || definition.label || "Bed"}`,
       classes: "furniture storage nightstand",
       color: "furniture",
       pos: [
@@ -287,7 +287,7 @@ const FloorPlanItems = {
       [FloorPlanGeometry.nominalPosition]: true,
       type: "storage-chest",
       label: "Recamier",
-      title: `Recamier — ${definition.title || definition.label || "Cama Queen"}`,
+      title: `Recamier — ${definition.title || definition.label || "Queen Bed"}`,
       classes: "furniture storage storage-chest",
       color: "furniture",
       pos: [

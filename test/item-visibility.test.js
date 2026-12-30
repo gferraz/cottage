@@ -404,3 +404,30 @@ test("roof visibility updates the roof controls without redrawing elevations", (
   assert.deepEqual(master, { checked: true, indeterminate: false });
   assert.equal(elevations, 0);
 });
+
+test("items without labels still have a useful hover title", () => {
+  let added;
+  const element = {
+    dataset: {},
+    classList: { add() {} },
+  };
+  const plan = {
+    resolveItemType: (item) => item,
+    normalizeOverlapTargets: () => [],
+    itemElements: [],
+    references: new Map(),
+    add(item) {
+      added = item;
+      return element;
+    },
+  };
+
+  FloorPlanElements.addItem(plan, {
+    type: "queen-bed",
+    pos: [1, 2],
+    size: [1.6, 2, 0.55],
+  });
+
+  assert.equal(added.title, "queen bed");
+  assert.equal(added.showLabel, true);
+});

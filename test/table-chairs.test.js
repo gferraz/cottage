@@ -44,6 +44,7 @@ test("rectangular tables calculate chairs on all four sides with 5 cm clearance"
     chairs.forEach((chair, index) => {
       assert.equal(chair.id, `table-chair-${index + 1}`);
       assert.deepEqual(chair.size, [0.45, 0.45, 0.85]);
+      assert.equal(chair.label, "Chair");
     });
   }
 });

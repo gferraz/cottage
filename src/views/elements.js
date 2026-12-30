@@ -1,7 +1,16 @@
 const FloorPlanElements = {
   addItem(plan, item) {
     const resolvedItem = plan.resolveItemType(item);
-    const element = plan.add({ ...resolvedItem, showLabel: true });
+    const itemName =
+      resolvedItem.label ||
+      resolvedItem.id ||
+      resolvedItem.type?.replaceAll("-", " ") ||
+      "Item";
+    const element = plan.add({
+      ...resolvedItem,
+      title: resolvedItem.title || itemName,
+      showLabel: true,
+    });
     element.classList.add("plan-furniture");
     FloorPlanStairProjectionView.register(element);
     const parent =
