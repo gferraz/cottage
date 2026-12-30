@@ -3,6 +3,7 @@ const FloorPlanItems = {
   chairSource: Symbol("chair-source"),
   nightstandSource: Symbol("nightstand-source"),
   recamierSource: Symbol("recamier-source"),
+  projectedSourceFloor: Symbol("projected-source-floor"),
 
   projectionBounds(plan, item, sourceFloor) {
     const cache = plan.projectedItemGeometryCache;
@@ -33,17 +34,22 @@ const FloorPlanItems = {
       ? (plan.currentConfig?.floors ?? [])
       .filter((sourceFloor) => sourceFloor !== floor)
       .flatMap((sourceFloor) =>
-        (sourceFloor.items ?? []).filter((item) => {
-          try {
-            const geometry = this.projectionBounds(plan, item, sourceFloor);
-            const targetZ = plan.resolve(floor.z0 ?? 0);
-            return (
-              targetZ >= geometry.z0 - 1e-9 && targetZ <= geometry.z1 + 1e-9
-            );
-          } catch {
-            return false;
-          }
-        }),
+        (sourceFloor.items ?? [])
+          .filter((item) => {
+            try {
+              const geometry = this.projectionBounds(plan, item, sourceFloor);
+              const targetZ = plan.resolve(floor.z0 ?? 0);
+              return (
+                targetZ >= geometry.z0 - 1e-9 && targetZ <= geometry.z1 + 1e-9
+              );
+            } catch {
+              return false;
+            }
+          })
+          .map((item) => ({
+            ...item,
+            [this.projectedSourceFloor]: sourceFloor,
+          })),
       )
       : [];
     const expandedItems = [...(floor.items ?? []), ...projectedItems].flatMap((item) => {

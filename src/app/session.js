@@ -304,6 +304,7 @@ const FloorPlanSession = {
           error.source !== "facade-3d",
       );
       plan.renderVisibilityOptions();
+      window.FloorPlanVisibilityControlsV2View?.render(plan);
       plan.clearFloorView();
       FloorPlanProject.restoreReferences(plan);
       this.renderFloorContents(plan, config, floorConfig);
@@ -417,6 +418,7 @@ const FloorPlanSession = {
     if (plan.heightAnalysisReady)
       FloorPlanStairHeadroomView.renderOutlines(plan);
     plan.renderVisibilityOptions();
+    window.FloorPlanVisibilityControlsV2View?.render(plan);
     plan.updateRoofVisibility();
     plan.observeFacade3D();
     plan.updateVisibilitySummary();
@@ -497,6 +499,7 @@ const FloorPlanSession = {
     }
     this.measure("controles e metadados", () => {
       plan.renderVisibilityOptions({ force: !visibilityOnly });
+      window.FloorPlanVisibilityControlsV2View?.render(plan);
       const title = config.title || "Estudo da planta";
       if (plan.titleElement) plan.titleElement.textContent = title;
       if (typeof document !== "undefined") document.title = title;

@@ -312,6 +312,14 @@
     "nodeSafe": true
   },
   {
+    "src": "app/visibility-controls-v2.js",
+    "nodeSafe": true
+  },
+  {
+    "src": "views/visibility-controls-v2-view.js",
+    "nodeSafe": true
+  },
+  {
     "src": "models/reference-geometry.js",
     "nodeSafe": true
   },

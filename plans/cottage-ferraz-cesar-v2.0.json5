@@ -508,11 +508,11 @@
           ],
           items: [
             // Geladeira deslocada à esquerda para liberar o balcão até o canto frontal.
-            { id: "kitchen-fridge", type: "fridge", label: "Geladeira", pos: ["x0 + 1.2", "y1 - 0.75"], rotation: 180, size: [0.95, 0.75, 1.8], color: "appliance" },
-            { id: "kitchen-sink-left", type: "sink", label: "Pia dupla — cuba esquerda", pos: ["x0 + 3.55", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] },
-            { id: "kitchen-sink-right", type: "sink", label: "Pia dupla — cuba direita", pos: ["x0 + 4.1", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] },
+            { id: "kitchen-fridge", type: "fridge", pos: ["x0 + 1.2", "y1 - 0.75"], rotation: 180, size: [0.95, 0.75, 1.8], color: "appliance" },
+            { id: "kitchen-sink-left", type: "sink", pos: ["x0 + 3.55", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] },
+            { id: "kitchen-sink-right", type: "sink", pos: ["x0 + 4.1", "y1 - 0.57", "kitchen.z0 + 0.9"], size: [0.5, 0.49, 0.02], color: "sanitary", overlays: ["kitchen-rear-counter"] },
             { id: "kitchen-range", type: "range", burners: 6, pos: ["x1 - 0.7", "y0 + 1.1"], rotation: 0 },
-            { id: "kitchen-rear-counter", label: "Balcão dos fundos", pos: ["x0 + 1.2", "y1 - 0.65"], size: ["kitchen.w - 1.2", 0.65, 0.9], color: "furniture" },
+            { id: "kitchen-rear-counter", pos: ["x0 + 1.2", "y1 - 0.65"], size: ["kitchen.w - 1.2", 0.65, 0.9], color: "furniture" },
             { id: "kitchen-range-right-counter", pos: ["kitchen.x1", "y0"], size: [0.6, 0.65, 0.9], color: "furniture" }
             // Duas cubas sobre o balcão, centralizadas no trecho dos fundos.
           ]
@@ -536,11 +536,11 @@
           windows: [{ sashes: ["casement"], wall: "left", to: "exterior", w: 0.8 }],
           items: [
             // Equipamentos na parede dos fundos, preservando a circulação pela frente.
-            { type: "washing-machine", label: "Máquina de lavar", pos: ["x0 + 0.1", "y0"], size: [0.6, 0.65, 0.85] },
-            { type: "washing-machine", label: "Secadora", pos: ["x0 + 0.75", "y0"], size: [0.6, 0.65, 0.85] },
-            { type: "sink", label: "Tanque", pos: ["x0 + 1.45", "y0"], size: [0.65, 0.6, 0.85], color: "sanitary" },
+            { type: "washing-machine", pos: ["x0 + 0.1", "y0"], size: [0.6, 0.65, 0.85] },
+            { type: "washing-machine", pos: ["x0 + 0.75", "y0"], size: [0.6, 0.65, 0.85] },
+            { type: "sink", pos: ["x0 + 1.45", "y0"], size: [0.65, 0.6, 0.85], color: "sanitary" },
             { label: "Armário", pos: ["x0 + 2.2", "y0"], size: [1.2, 0.6, 2.1], color: "furniture" },
-            { type: "laundry-chute", label: "Duto de roupa suja", pos: ["laundry-chute.x0 + 0.1", "laundry-chute.y0 + 0.1", "laundry.z0 + 1.4"], size: [0.4, 0.4, 3] }
+            { type: "laundry-chute", pos: ["laundry-chute.x0 + 0.1", "laundry-chute.y0 + 0.1", "laundry.z0 + 1.4"], size: [0.4, 0.4, 3] }
           ]
         },
         {

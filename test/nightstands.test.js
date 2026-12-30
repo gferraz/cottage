@@ -119,12 +119,13 @@ test("invalid widths and unsupported options produce actionable errors", () => {
   );
 });
 
-test("generated nightstands have lazy references and appear in global 3D lists", () => {
+test("generated bed accessories have lazy references and appear in global 3D lists", () => {
   const bed = {
     id: "bed",
     type: "queen-bed",
     pos: [2, 3],
     nightstand: { w: 0.5 },
+    recamier: true,
   };
   const { plan } = setup(bed);
   const config = { floors: [{ id: "upper", z0: 3, items: [bed] }] };
@@ -137,14 +138,18 @@ test("generated nightstands have lazy references and appear in global 3D lists",
   close(plan.references.get("bed-nightstand-left").x0(), 1.45);
   close(plan.references.get("bed-nightstand-right").z1(), 3.55);
   FloorPlanFloorFeatures.prepareGlobalLists(plan, config);
-  assert.equal(plan.allItems.length, 3);
+  assert.equal(plan.allItems.length, 4);
   assert.deepEqual(
     plan.allItems.map((item) => item.z0),
-    [3, 3, 3],
+    [3, 3, 3, 3],
   );
   assert.deepEqual(
     plan.allItems.map((item) => item.floorId),
-    ["upper", "upper", "upper"],
+    ["upper", "upper", "upper", "upper"],
+  );
+  assert.deepEqual(
+    plan.allItems.map((item) => item.isSubordinateItem ?? false),
+    [false, true, true, true],
   );
   assert.equal(plan.currentFloorHeight, 0);
 });

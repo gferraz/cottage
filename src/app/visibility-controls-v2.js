@@ -1,0 +1,224 @@
+// Experimental control-state tree for plant elements. It does not render.
+const FloorPlanVisibilityControlsV2 = {
+  leaf(id, kind, checked, view = "plan", label = null) {
+    return {
+      id: String(id),
+      kind,
+      type: "element",
+      checked,
+      view,
+      ...(label ? { label } : {}),
+    };
+  },
+
+  group(id, kind, children, aggregate = "children") {
+    return { id, kind, type: "group", aggregate, children };
+  },
+
+  freezeTree(node) {
+    if (node.type === "group") {
+      node.children.forEach((child) => this.freezeTree(child));
+      Object.freeze(node.children);
+    }
+    return Object.freeze(node);
+  },
+
+  create({
+    floors = [],
+    slabs = [],
+    rooms = [],
+    items = [],
+    terrain = false,
+    paths = [],
+    walls = [],
+    stairs = [],
+    roofs = [],
+  } = {}) {
+    const storeys = new Map();
+    for (const floor of floors) {
+      const key = floor.storey
+        ? `storey:${floor.storey}`
+        : `floor:${floor.id}`;
+      if (!storeys.has(key)) storeys.set(key, []);
+      storeys.get(key).push(floor);
+    }
+
+    const storeyNodes = [...storeys].map(([key, entries]) => {
+      const floorIds = new Set(entries.map((floor) => String(floor.id)));
+      const groupId = `storey-group:${key}`;
+      const floorNodes = entries.map((floor) => {
+        const floorId = String(floor.id);
+        const floorVisible = floor.visible !== false;
+        const roomNodes = rooms
+          .filter((room) => String(room.floorId) === floorId)
+          .map((room) =>
+            this.leaf(
+              `room:${room.id}`,
+              "room",
+              floorVisible && room.visible !== false,
+              "plan",
+              room.label || room.id,
+            ),
+          );
+        const itemTypeCounts = new Map();
+        const floorItems = [
+          ...items
+            .filter((item) => String(item.floorId) === floorId)
+            .map((item, index) => {
+              const type = item.type || "Item";
+              const typeIndex = (itemTypeCounts.get(type) ?? 0) + 1;
+              itemTypeCounts.set(type, typeIndex);
+              return this.leaf(
+                `item:${floorId}:${item.id ?? index}`,
+                "item",
+                floorVisible && item.visible !== false,
+                "plan",
+                item.label || item.id || `${type}-${typeIndex}`,
+              );
+            }),
+          ...slabs
+            .filter((slab) => String(slab.floorId) === floorId)
+            .map((slab) =>
+              this.leaf(
+                `slab:${slab.key}`,
+                "slab",
+                floorVisible && slab.visible !== false,
+                "3d",
+                slab.label || slab.key,
+              ),
+            ),
+        ];
+        const floorChildren = [
+          ...(roomNodes.length
+            ? [this.group(`rooms:${floorId}`, "rooms", roomNodes)]
+            : []),
+          ...(floorItems.length
+            ? [this.group(`items:${floorId}`, "items", floorItems)]
+            : []),
+        ];
+        return {
+          ...this.group(`floor-group:${floorId}`, "floor", floorChildren),
+          floorId,
+          label: floor.label || floorId,
+        };
+      });
+      const storeyNode = this.group(groupId, "storey", [
+        this.group(`floors:${key}`, "floors", floorNodes),
+      ]);
+      return { ...storeyNode, storeyName: entries[0].storey || entries[0].id };
+    });
+
+    const terrainNode = this.group("terrain", "terrain", [
+      this.leaf("terrain:surface", "surface", Boolean(terrain)),
+      this.group("terrain:items", "terrain-items", [
+        this.group(
+          "terrain:paths",
+          "paths",
+          paths.map((path) =>
+            this.leaf(`path:${path.id}`, "path", path.visible !== false),
+          ),
+        ),
+        this.group(
+          "terrain:walls",
+          "walls",
+          walls.map((wall) =>
+            this.leaf(`wall:${wall.id}`, "wall", wall.visible !== false),
+          ),
+        ),
+      ]),
+    ]);
+    const stairsNode = this.group(
+      "stairs",
+      "stairs",
+      stairs.map((entry) => {
+        const stair = entry.stair ?? entry;
+        return this.leaf(`stair:${entry.id}`, "stair", stair.visible !== false);
+      }),
+    );
+    const roofsNode = this.group(
+      "roofs",
+      "roofs",
+      roofs.map((roof) =>
+        this.leaf(`roof:${roof.id}`, "roof", roof.visible !== false),
+      ),
+    );
+
+    return this.freezeTree(this.group("all", "all", [
+      this.group("storeys", "storeys", storeyNodes),
+      terrainNode,
+      stairsNode,
+      roofsNode,
+    ]));
+  },
+
+  descendants(node) {
+    return node.type === "element"
+      ? [node]
+      : node.children.flatMap((child) => this.descendants(child));
+  },
+
+  aggregateElements(node) {
+    const elements = this.descendants(node);
+    if (node.aggregate === "floors")
+      return elements.filter((element) => element.kind === "floor");
+    if (node.aggregate === "plan")
+      return elements.filter((element) => element.view === "plan");
+    return elements;
+  },
+
+  status(node) {
+    const elements =
+      node.type === "element" ? [node] : this.aggregateElements(node);
+    const visible = elements.filter((element) => element.checked).length;
+    return {
+      checked: elements.length > 0 && visible === elements.length,
+      indeterminate: visible > 0 && visible < elements.length,
+    };
+  },
+
+  updateNode(node, id, checked) {
+    if (node.id === id) {
+      if (node.type === "element") return { ...node, checked };
+      const targets = new Set(
+        (node.kind === "storeys" || node.kind === "storey"
+          ? this.descendants(node)
+          : this.aggregateElements(node)
+        ).map((entry) => entry.id),
+      );
+      return {
+        ...node,
+        children: node.children.map((child) => this.updateTargets(child, targets, checked)),
+      };
+    }
+    if (node.type === "element") return node;
+    const children = node.children.map((child) => this.updateNode(child, id, checked));
+    return children.some((child, index) => child !== node.children[index])
+      ? { ...node, children }
+      : node;
+  },
+
+  updateTargets(node, targets, checked) {
+    if (node.type === "element")
+      return targets.has(node.id) ? { ...node, checked } : node;
+    const children = node.children.map((child) => this.updateTargets(child, targets, checked));
+    return children.some((child, index) => child !== node.children[index])
+      ? { ...node, children }
+      : node;
+  },
+
+  setChecked(tree, id, checked) {
+    return this.freezeTree(this.updateNode(tree, id, Boolean(checked)));
+  },
+
+  find(node, id) {
+    if (node.id === id) return node;
+    if (node.type === "element") return null;
+    for (const child of node.children) {
+      const found = this.find(child, id);
+      if (found) return found;
+    }
+    return null;
+  },
+};
+
+window.FloorPlanVisibilityControlsV2 = FloorPlanVisibilityControlsV2;

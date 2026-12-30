@@ -25,7 +25,23 @@ const FloorPlanFloorFeatures = {
       try {
         const resolvedItem = scoped.resolveItemType(item);
         const geometry = scoped.normalizeGeometry(resolvedItem);
-        items.push({ ...resolvedItem, ...geometry });
+        const subordinate =
+          item[FloorPlanItems.chairSource] ||
+          item[FloorPlanItems.nightstandSource] ||
+          item[FloorPlanItems.recamierSource];
+        const parentItem =
+          item[FloorPlanItems.chairSource]?.table ??
+          item[FloorPlanItems.nightstandSource]?.bed ??
+          item[FloorPlanItems.recamierSource]?.bed;
+        const sourceFloor =
+          item[FloorPlanItems.projectedSourceFloor] ??
+          parentItem?.[FloorPlanItems.projectedSourceFloor];
+        items.push({
+          ...resolvedItem,
+          ...geometry,
+          ...(sourceFloor ? { sourceFloorId: sourceFloor.id } : {}),
+          ...(subordinate ? { isSubordinateItem: true } : {}),
+        });
       } catch (error) {
         errors.push({
           index,
@@ -60,6 +76,10 @@ const FloorPlanFloorFeatures = {
 
   prepareGlobalLists(plan, config, floorFeatures = null) {
     const floors = config.floors ?? [{ id: null, label: null, ...config }];
+    const itemSourceFloors = new Map();
+    floors.forEach((floor) =>
+      (floor.items ?? []).forEach((item) => itemSourceFloors.set(item, floor)),
+    );
     plan.allStairs = (plan.model?.stairs ?? [])
       .filter(({ stair }) => plan.stairDefinitions?.get(stair.id) === stair)
       .map(({ stair, floor, floorId, floorLabel }) => ({
@@ -123,9 +143,11 @@ const FloorPlanFloorFeatures = {
         (config.floors ? undefined : floorFeatures?.get(config)) ??
         this.prepareFloorFeatures(plan, floorConfig);
       features.items.forEach((item) => {
+        const sourceFloor = itemSourceFloors.get(item);
         plan.allItems.push({
           ...item,
           floorId: floorConfig.id,
+          sourceFloorId: item.sourceFloorId ?? sourceFloor?.id ?? floorConfig.id,
           floorLabel: floorConfig.label,
         });
       });

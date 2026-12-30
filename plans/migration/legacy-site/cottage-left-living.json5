@@ -398,9 +398,9 @@
           walls: ["left", "right"],
           items: [
             // Equipamentos na parede dos fundos, preservando a circulação pela frente.
-            { type: "washing-machine", label: "Máquina de lavar", pos: ["x0 + 0.1", "y0"], size: [0.6, 0.65, 0.85] },
-            { type: "washing-machine", label: "Secadora", pos: ["x0 + 0.75", "y0"], size: [0.6, 0.65, 0.85] },
-            { type: "sink", label: "Tanque", pos: ["x0 + 1.45", "y0"], size: [0.65, 0.6, 0.85], color: "sanitary" },
+            { type: "washing-machine", pos: ["x0 + 0.1", "y0"], size: [0.6, 0.65, 0.85] },
+            { type: "washing-machine", pos: ["x0 + 0.75", "y0"], size: [0.6, 0.65, 0.85] },
+            { type: "sink", pos: ["x0 + 1.45", "y0"], size: [0.65, 0.6, 0.85], color: "sanitary" },
             { label: "Armário", pos: ["x0 + 2.2", "y0"], size: [1.2, 0.6, 2.1], color: "furniture" }
           ]
         },

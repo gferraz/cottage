@@ -141,6 +141,16 @@ test("static references and global lists include chairs even when the table refe
     plan.allItems.filter((item) => item.classes?.includes("chair")).length,
     8,
   );
+  assert.equal(
+    plan.allItems
+      .filter((item) => item.classes?.includes("chair"))
+      .every((item) => item.isSubordinateItem === true),
+    true,
+  );
+  assert.equal(
+    plan.allItems.find((item) => item.id === "table").isSubordinateItem,
+    undefined,
+  );
 });
 
 test("pos anchors the rotated table footprint, including oblique and reflected coordinates", () => {

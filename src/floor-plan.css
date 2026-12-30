@@ -33,6 +33,68 @@ body {
 .plan-controls [hidden] {
   display: none;
 }
+
+.visibility-v2-panel {
+  width: 248px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--theme-border, #d6d0c4);
+  border-radius: 8px;
+  background: var(--theme-panel, #fffefa);
+  color: var(--theme-text);
+  font-size: 12px;
+}
+
+.visibility-v2-panel h2 {
+  margin: 0 0 5px;
+  font-size: 13px;
+}
+
+.visibility-v2-panel p {
+  margin: 0 0 8px;
+  color: var(--theme-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.visibility-v2-list,
+.visibility-v2-list ul {
+  margin: 0;
+  padding-left: 16px;
+  list-style: none;
+}
+
+.visibility-v2-list {
+  padding-left: 0;
+}
+
+.visibility-v2-node label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 23px;
+  cursor: pointer;
+}
+
+.visibility-v2-node input {
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--theme-accent);
+}
+
+.visibility-v2-disclosure > summary {
+  min-height: 23px;
+  cursor: pointer;
+}
+
+.visibility-v2-disclosure > summary > label {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.visibility-v2-disclosure > summary > label > span {
+  font-weight: 650;
+}
 .site .plan-item.item-hidden {
   display: none;
 }
@@ -2194,7 +2256,7 @@ p {
 
   .plan-workspace {
     display: grid;
-    grid-template-columns: 140px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
     align-items: start;
     column-gap: clamp(20px, 3vw, 44px);
     row-gap: 0;
@@ -2305,7 +2367,7 @@ p {
     grid-column: 1;
     grid-row: 2 / span 4;
     align-self: start;
-    width: 140px;
+    width: 260px;
     max-height: calc(100vh - 86px);
     overflow-y: auto;
     margin: 0;
