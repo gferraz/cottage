@@ -1339,6 +1339,7 @@ p {
   background: #fff !important;
 }
 .plan-item.layer-hidden,
+.plan-item.room-visibility-hidden,
 .plan-item.plan-hidden {
   display: none;
 }
@@ -1773,7 +1774,9 @@ p {
   padding: 0;
 }
 
-.stair-occluded {
+.stair-occluded,
+.compound-label-occluded > .room-label,
+.compound-label-occluded > small {
   visibility: hidden;
 }
 .compound-room > .room-label,
@@ -19748,6 +19751,7 @@ const FloorPlanWallView = {
         element.style.transform = `rotate(${angle}rad)`;
         element.style.transformOrigin = "center";
         element.dataset.wallId = wall.id;
+        FloorPlanStairProjectionView.register(element);
         plan.wallElements.push(element);
       });
     });
@@ -20222,6 +20226,13 @@ const FloorPlanElements = {
     const resolvedItem = plan.resolveItemType(item);
     const element = plan.add({ ...resolvedItem, showLabel: true });
     element.classList.add("plan-furniture");
+    FloorPlanStairProjectionView.register(element);
+    const parent =
+      item[FloorPlanItems.chairSource]?.table ??
+      item[FloorPlanItems.nightstandSource]?.bed ??
+      item[FloorPlanItems.recamierSource]?.bed;
+    const roomId = item.sourceRoomId ?? parent?.sourceRoomId;
+    if (roomId != null) element.dataset.sourceRoomId = roomId;
     element.allowedOverlaps = plan.normalizeOverlapTargets(
       resolvedItem.overlaps,
     );
@@ -21700,7 +21711,6 @@ const FloorPlanVisibilityControls = {
       });
     }
     if (plan.floorOptions) {
-      this.hideControl(plan.floorOptions, ".floor-selector");
       plan.floorOptions.addEventListener("change", (event) => {
         const input = event.target;
         if (input.name === "floor-selection")
@@ -26173,6 +26183,7 @@ const FloorPlanOpeningView = {
       classes: "plan-opening floor-opening vertical-opening",
       title: `Abertura vertical: ${passage.id}`,
     });
+    FloorPlanStairProjectionView.register(element, { roomFloor: true, occludes: false });
     element.dataset.from = fromId;
     element.dataset.to = toId;
     if ((floorConfig?.id ?? plan.currentFloorId) === fromId) {
@@ -26346,6 +26357,8 @@ const FloorPlanOpeningView = {
           if (!plan.isVerticalOpening(opening)) return;
           const sourceFloorId = String(opening.from ?? "").trim();
           const targetFloorId = String(opening.to ?? "").trim();
+          if (plan.selectedFloorIds && !plan.selectedFloorIds.has(sourceFloorId))
+            return;
           // In combined views draw the opening once, on its source floor.
           // Single-floor views also retain the lower-floor projection.
           if (plan.showAllFloors && currentFloorId !== sourceFloorId) return;
@@ -26394,6 +26407,24 @@ const FloorPlanOpeningView = {
       element.style.transform = `rotate(${Math.atan2(feature.uy, feature.ux)}rad)`;
     }
     element.dataset.openingRoomId = feature.roomId;
+    FloorPlanStairProjectionView.register(element, {
+      roomFloor: true,
+      occludes: false,
+      floorOnly: true,
+      elevation: Number(plan.roomFloorConfigs?.get(feature.roomId)?.z0
+        ?? plan.currentFloorHeight ?? element.projectionGeometry?.z0 ?? 0),
+      margin: feature.type === "door" ? feature.w + 0.05 : 0,
+    });
+    if (feature.diagonal) {
+      element.projectionGeometry = {
+        ...element.projectionGeometry,
+        x: feature.x,
+        y: feature.y - wallThickness / 2,
+        w: feature.w,
+        l: wallThickness,
+        rotation: Math.atan2(feature.uy, feature.ux) * 180 / Math.PI,
+      };
+    }
     if (feature.type === "door") {
       const { origin, start, finish, sweep } =
         FloorPlanOpenings.doorSymbol(feature);
@@ -27555,11 +27586,14 @@ const FloorPlanStairProjectionView = {
     const selected = new Set(
       (plan.visibleFloors?.() ?? []).map((floor) => floor.id ?? null),
     );
+    const hiddenRooms = new Set((plan.roomElements ?? [])
+      .filter((room) => room.classList?.contains?.("room-visibility-hidden"))
+      .map((room) => room.dataset.id));
     const rooms = (plan.allRooms ?? [])
       .filter(
         (room) =>
           selected.has(room.floorId ?? null) &&
-          !plan.invalidRoomIds?.has(room.id),
+          !plan.invalidRoomIds?.has(room.id) && !hiddenRooms.has(room.id),
       )
       .map((room) => ({
         id: room.id,
@@ -27569,9 +27603,37 @@ const FloorPlanStairProjectionView = {
     return FloorPlanStairProjection.floorRegions(rooms, plan.allSlabs ?? []);
   },
 
+  footprint(target, piece) {
+    if (
+      !target.classList.contains("water-tank") &&
+      target.dataset.itemType !== "round-table"
+    ) return FloorPlanGeometryOperations.rectangle(piece);
+
+    const radiusX = piece.w / 2;
+    const radiusY = piece.l / 2;
+    return Array.from({ length: 48 }, (_, index) => {
+      const angle = index * Math.PI / 24;
+      return [
+        piece.x + radiusX * (1 + Math.cos(angle)),
+        piece.y + radiusY * (1 + Math.sin(angle)),
+        0,
+      ];
+    });
+  },
+
+  register(element, policy = {}) {
+    element.dataset.planProjection = "";
+    element.planProjection = policy;
+  },
+
   update(plan) {
     const entries = [];
-    const add = (target, part, roomFloor = false) => {
+    const add = (target, part, {
+      roomFloor = false,
+      occludes = true,
+      margin = 0,
+      floorOnly = false,
+    } = {}) => {
       const angle = (part.rotation ?? 0) * Math.PI / 180;
       const cx = part.x + part.w / 2;
       const cy = part.y + part.l / 2;
@@ -27583,44 +27645,79 @@ const FloorPlanStairProjectionView = {
       const pieces = FloorPlanGeometry.hasClass(part.classes, "stair-flight")
         ? FloorPlanGeometry.stairBoxes(part)
         : [part];
+      const subject = (piece) => ({
+        x: piece.x - margin,
+        y: piece.y - margin,
+        w: piece.w + 2 * margin,
+        l: piece.l + 2 * margin,
+      });
       const surfaces = pieces.map((piece) => ({
         owner: target,
         plane: piece.topPlane ?? [0, 0, roomFloor ? piece.z0 : piece.z1],
-        polygon: FloorPlanGeometryOperations.rectangle(piece).map((point) => rotate(point, angle)),
+        polygon: FloorPlanGeometryOperations.rectangle(subject(piece)).map((point) => rotate(point, angle)),
       }));
-      entries.push({ target, part, surfaces, local: (point) => rotate(point, -angle) });
+      const footprints = occludes ? pieces.map((piece, index) => ({
+        ...surfaces[index],
+        polygon: this.footprint(target, piece).map((point) => rotate(point, angle)),
+      })) : [];
+      entries.push({ target, part, surfaces, footprints, roomFloor, margin, floorOnly, local: (point) => rotate(point, -angle) });
     };
     const visible = (element) =>
-      !["plan-hidden", "layer-hidden", "item-hidden"].some(
+      !["plan-hidden", "layer-hidden", "item-hidden", "room-visibility-hidden"].some(
         (name) => element.classList.contains(name),
       );
     for (const element of [...(plan.roomElements ?? []), ...(plan.stairElements ?? [])]) {
       for (const part of element.normalizedParts ?? []) {
         const target = element.geometryParts.find((entry) => entry.id === part.id)?.element ?? element;
         if (visible(element) && visible(target))
-          add(target, part, element.dataset.kind !== "stair");
+          add(target, part, { roomFloor: element.dataset.kind !== "stair" });
       }
     }
-    for (const element of plan.root.querySelectorAll(
-      ".plan-furniture, .plan-wall:not(.plan-wall-virtual)",
-    )) {
-      if (visible(element) && element.projectionGeometry)
-        add(element, element.projectionGeometry);
+    for (const element of plan.root.querySelectorAll("[data-plan-projection]")) {
+      const { elevation, updateWhenHidden, ...policy } = element.planProjection;
+      const geometry = element.projectionGeometry;
+      if (geometry && (updateWhenHidden || visible(element)))
+        add(element, elevation === undefined ? geometry : {
+          ...geometry, z0: elevation, topPlane: undefined,
+        }, policy);
     }
-    const scene = entries.flatMap(({ surfaces }) => surfaces);
+    const scene = entries.flatMap(({ footprints }) => footprints);
+    const floorScene = entries.filter((entry) => entry.roomFloor)
+      .flatMap(({ footprints }) => footprints);
     for (const floor of this.floors(plan)) {
-      scene.push({
+      const surface = {
         owner: floor,
         plane: [0, 0, floor.z0],
         polygon: FloorPlanGeometryOperations.rectangle(floor),
-      });
+      };
+      scene.push(surface);
+      floorScene.push(surface);
     }
-    for (const [index, { target, part, surfaces, local }] of entries.entries()) {
-      const polygons = FloorPlanStairProjection.exposedSurfaces(surfaces, scene);
+    for (const [index, { target, part, surfaces, local, margin, floorOnly }] of entries.entries()) {
+      const polygons = FloorPlanStairProjection.exposedSurfaces(surfaces, floorOnly ? floorScene : scene);
       const localPolygons = polygons.map((polygon) => polygon.map(local));
-      this.applyClip(target, part, localPolygons, index);
+      this.applyClip(target, part, localPolygons, index, margin
+        ? FloorPlanGeometryOperations.area(surfaces[0].polygon)
+        : part.w * part.l);
       if (target.dataset.kind === "stair")
         target.classList.toggle("stair-occluded", !polygons.length);
+    }
+    // Compound labels are siblings of the clipped parts.
+    for (const element of plan.root.querySelectorAll(".compound-room")) {
+      const box = element.nominalGeometry;
+      if (!box) continue;
+      const anchor = {
+        x: box.x + box.w / 2 - 0.005,
+        y: box.y + box.l / 2 - 0.005,
+        w: 0.01,
+        l: 0.01,
+      };
+      const covered = !FloorPlanStairProjection.exposedSurfaces([{
+        owner: element,
+        plane: [0, 0, box.z0],
+        polygon: FloorPlanGeometryOperations.rectangle(anchor),
+      }], floorScene).length;
+      element.classList.toggle("compound-label-occluded", covered);
     }
     for (const outline of plan.root.querySelectorAll(".stair-step-outline-overlay")) {
       outline.style.clipPath =
@@ -27628,7 +27725,7 @@ const FloorPlanStairProjectionView = {
     }
   },
 
-  applyClip(target, part, polygons, index) {
+  applyClip(target, part, polygons, index, fullArea = part.w * part.l) {
     target.querySelector(":scope > .stair-projection-clip")?.remove();
     if (!polygons.length) {
       target.style.clipPath = "polygon(0 0, 0 0, 0 0)";
@@ -27638,7 +27735,7 @@ const FloorPlanStairProjectionView = {
       (total, polygon) => total + FloorPlanGeometryOperations.area(polygon),
       0,
     );
-    if (Math.abs(area - part.w * part.l) < 1e-8) {
+    if (Math.abs(area - fullArea) < 1e-8) {
       target.style.clipPath = "";
       return;
     }
@@ -28242,6 +28339,12 @@ const FloorPlanStairAccessView = {
         showLabel: false,
       });
       element.dataset.stairAccessOwner = zone.ownerId;
+      FloorPlanStairProjectionView.register(element, {
+        roomFloor: true,
+        occludes: false,
+        floorOnly: true,
+        updateWhenHidden: true,
+      });
       element.dataset.floorId = zone.floorId ?? "";
       element.setAttribute("aria-label", "Acesso requerido da escada");
       element.title =
@@ -28945,7 +29048,10 @@ const FloorPlanViewRendering = {
           color: wall.color,
         });
         element.dataset.id = wall.id;
-        element.dataset.sourceRoomIds = wall.sourceRoomIds.join(" ");
+        element.sourceRoomIds = wall.sourceRoomIds;
+        FloorPlanStairProjectionView.register(element, {
+          roomFloor: true, elevation: Number(floorConfig.z0 ?? 0),
+        });
         element.style.transformOrigin = `0 calc(${wall.thickness / 2} * var(--m))`;
         element.style.transform = `rotate(${Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0])}rad)`;
         return;
@@ -28969,7 +29075,11 @@ const FloorPlanViewRendering = {
           });
           if (element) {
             element.dataset.id = wall.id;
-            element.dataset.sourceRoomIds = wall.sourceRoomIds.join(" ");
+            element.sourceRoomIds = wall.sourceRoomIds;
+            if (wall.state !== "virtual")
+              FloorPlanStairProjectionView.register(element, {
+                roomFloor: true, elevation: Number(floorConfig.z0 ?? 0),
+              });
             const sourceLayers = [
               ...this.roomElements,
               ...(this.stairElements ?? []),
@@ -29390,8 +29500,7 @@ const FloorPlanVisibilityControlsV2View = {
         ...floor,
         id,
         visible:
-          floor.visible !== false &&
-          (!plan.selectedFloorIds || plan.selectedFloorIds.has(id)),
+          plan.selectedFloorIds?.has(id) ?? (floor.visible !== false),
       };
     });
     const visibleFloors = new Set(
@@ -29471,92 +29580,42 @@ const FloorPlanVisibilityControlsV2View = {
     return FloorPlanVisibilityControlsV2.freezeTree(update(tree));
   },
 
-  captureTreeState(tree) {
-    return Object.fromEntries(
-      FloorPlanVisibilityControlsV2.descendants(tree).map((node) => [
-        node.id,
-        FloorPlanVisibilityControlsV2.status(node).checked,
-      ]),
+  captureTreeChanges(previous, next, saved) {
+    const before = new Map(
+      FloorPlanVisibilityControlsV2.descendants(previous).map((node) => [node.id, node]),
     );
+    const changes = FloorPlanVisibilityControlsV2.descendants(next)
+      .filter((node) => node !== before.get(node.id))
+      .map((node) => [node.id, node.checked]);
+    return { ...saved, ...Object.fromEntries(changes) };
   },
 
-  applyPlanVisibility(plan, tree) {
-    const leaves = FloorPlanVisibilityControlsV2.descendants(tree);
-    const leavesOf = (kind) => leaves.filter((node) => node.kind === kind);
-    const roomVisibility = new Map(
-      leaves
+  applyRoomVisibility(plan, tree = this.restoreTreeState(this.createTree(plan), plan)) {
+    const rooms = new Map(
+      FloorPlanVisibilityControlsV2.descendants(tree)
         .filter((node) => node.kind === "room")
         .map((node) => [node.roomId, node.checked]),
     );
-    const itemVisibility = new Map(
-      leaves
-        .filter((node) => node.kind === "item")
-        .map((node) => [node.id, node.checked]),
+    const applyOwners = (element, owners) => {
+      const hidden = owners.length > 0 &&
+        owners.every((id) => rooms.get(id) === false);
+      element.classList.toggle("room-visibility-hidden", hidden);
+    };
+    for (const room of plan.roomElements ?? [])
+      applyOwners(room, [room.dataset.id]);
+    for (const item of plan.itemElements ?? [])
+      applyOwners(item, [item.dataset.sourceRoomId]);
+    for (const opening of plan.root?.querySelectorAll("[data-opening-room-id]") ?? [])
+      applyOwners(opening, [opening.dataset.openingRoomId]);
+    for (const wall of plan.root?.querySelectorAll(".plan-wall[data-id]") ?? [])
+      applyOwners(wall, wall.sourceRoomIds ?? []);
+    const roomsByFloor = new Map(
+      tree.children.filter((node) => node.kind === "floor")
+        .map((node) => [String(node.floorId), node.children.map((room) => room.roomId)]),
     );
-    (plan.roomElements ?? []).forEach((element) => {
-      if (element.dataset?.kind === "stair") return;
-      const visible = roomVisibility.get(element.dataset?.id);
-      if (visible !== undefined) element.classList.toggle("plan-hidden", !visible);
-    });
-    if (plan.root) {
-      plan.root.querySelectorAll(".plan-wall[data-source-room-ids]").forEach((wall) => {
-        const roomIds = wall.dataset.sourceRoomIds.split(" ").filter(Boolean);
-        const hidden =
-          roomIds.length > 0 &&
-          roomIds.every((id) => roomVisibility.get(id) === false);
-        wall.classList.toggle("plan-hidden", hidden);
-      });
-    }
-    (plan.itemElements ?? []).forEach((element) => {
-      const key = `item:${element.dataset?.floorId}:${element.dataset?.id}`;
-      const visible = itemVisibility.get(key);
-      if (visible !== undefined) element.classList.toggle("item-hidden", !visible);
-    });
-    const paths = leavesOf("path");
-    plan.hiddenPaths ??= new Set();
-    paths.forEach((node) => {
-      const id = node.id.slice("path:".length);
-      if (node.checked) plan.hiddenPaths.delete(id);
-      else plan.hiddenPaths.add(id);
-    });
-    const terrainWalls = leavesOf("wall");
-    plan.hiddenTerrainWallIds ??= new Set();
-    terrainWalls.forEach((node) => {
-      const id = node.id.slice("wall:".length);
-      if (node.checked) plan.hiddenTerrainWallIds.delete(id);
-      else plan.hiddenTerrainWallIds.add(id);
-    });
-    const roofs = leavesOf("roof");
-    plan.hiddenRoofs ??= new Set();
-    roofs.forEach((node) => {
-      const id = node.id.slice("roof:".length);
-      if (node.checked) plan.hiddenRoofs.delete(id);
-      else plan.hiddenRoofs.add(id);
-    });
-    if (roofs.length) plan.showRoofs = roofs.some((roof) => roof.checked);
-    const stairs = leavesOf("stair");
-    plan.hiddenStairs ??= new Set();
-    const changedStairs = [];
-    stairs.forEach((node) => {
-      const id = node.id.slice("stair:".length);
-      const wasHidden = plan.hiddenStairs.has(id);
-      if (node.checked) plan.hiddenStairs.delete(id);
-      else plan.hiddenStairs.add(id);
-      if (wasHidden === node.checked) changedStairs.push(id);
-    });
-    const surface = leaves.find((node) => node.kind === "surface");
-    if (surface) plan.showTerrain = surface.checked;
-    if (plan.terrainLayer) {
-      window.FloorPlanVisibilityControls?.updateTerrainVisibility(plan);
-      window.FloorPlanVisibilityControls?.updateTerrainWallVisibility(plan);
-      window.FloorPlanPathView?.updateVisibility(plan);
-    }
-    if (roofs.length) plan.updateRoofVisibility?.();
-    plan.updateLayerVisibility?.();
-    if (plan.root) window.FloorPlanStairProjectionView?.update(plan);
-    plan.updateVisibilitySummary?.();
-    if (changedStairs.length && plan.currentConfig)
-      plan.renderStairVisibility?.(changedStairs);
+    for (const opening of plan.root?.querySelectorAll(".vertical-opening[data-from]") ?? [])
+      applyOwners(opening, roomsByFloor.get(opening.dataset.from) ?? []);
+
   },
 
   treeSections(tree) {
@@ -29798,20 +29857,26 @@ const FloorPlanVisibilityControlsV2View = {
         });
       container.replaceChildren();
       const onChange = (id, checked) => {
+        const previous = tree;
         tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, checked);
-        plan.visibilityTreeState = this.captureTreeState(tree);
-        this.applyPlanVisibility(plan, tree);
+        plan.visibilityTreeState = this.captureTreeChanges(
+          previous, tree, plan.visibilityTreeState,
+        );
+        this.applyRoomVisibility(plan, tree);
+        plan.updateLayerVisibility();
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };
       const onRoomItemsChange = (roomId, checked) => {
+        const previous = tree;
         tree = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
           tree,
           roomId,
           checked,
         );
-        plan.visibilityTreeState = this.captureTreeState(tree);
-        this.applyPlanVisibility(plan, tree);
+        plan.visibilityTreeState = this.captureTreeChanges(
+          previous, tree, plan.visibilityTreeState,
+        );
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };
@@ -29854,7 +29919,6 @@ const FloorPlanVisibilityControlsV2View = {
         .forEach((section) => container.append(section));
     };
     renderTree();
-    this.applyPlanVisibility(plan, tree);
     panel.hidden = false;
   },
 };
@@ -30681,6 +30745,8 @@ const FloorPlanSession = {
   renderFloorContents(plan, config, floorConfig) {
     const previousErrors = new Set(plan.errors);
     plan.renderPlanFloors(config, floorConfig);
+    if (plan.roomElements?.length)
+      window.FloorPlanVisibilityControlsV2View?.applyRoomVisibility(plan);
     if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
     FloorPlanStairAccessView.render(plan);
     plan.updateLayerVisibility();
@@ -30830,6 +30896,8 @@ const FloorPlanSession = {
         element.dataset.layer = String(layer);
         element.style.setProperty("--layer", layer);
       });
+      if (plan.roomElements?.length)
+        window.FloorPlanVisibilityControlsV2View?.applyRoomVisibility(plan);
       plan.updateLayerVisibility();
     }
     if (plan.heightAnalysisReady)

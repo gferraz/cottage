@@ -3,6 +3,13 @@ const FloorPlanElements = {
     const resolvedItem = plan.resolveItemType(item);
     const element = plan.add({ ...resolvedItem, showLabel: true });
     element.classList.add("plan-furniture");
+    FloorPlanStairProjectionView.register(element);
+    const parent =
+      item[FloorPlanItems.chairSource]?.table ??
+      item[FloorPlanItems.nightstandSource]?.bed ??
+      item[FloorPlanItems.recamierSource]?.bed;
+    const roomId = item.sourceRoomId ?? parent?.sourceRoomId;
+    if (roomId != null) element.dataset.sourceRoomId = roomId;
     element.allowedOverlaps = plan.normalizeOverlapTargets(
       resolvedItem.overlaps,
     );

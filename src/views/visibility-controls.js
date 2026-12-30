@@ -87,7 +87,6 @@ const FloorPlanVisibilityControls = {
       });
     }
     if (plan.floorOptions) {
-      this.hideControl(plan.floorOptions, ".floor-selector");
       plan.floorOptions.addEventListener("change", (event) => {
         const input = event.target;
         if (input.name === "floor-selection")

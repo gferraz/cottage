@@ -72,6 +72,7 @@ const FloorPlanOpeningView = {
       classes: "plan-opening floor-opening vertical-opening",
       title: `Abertura vertical: ${passage.id}`,
     });
+    FloorPlanStairProjectionView.register(element, { roomFloor: true, occludes: false });
     element.dataset.from = fromId;
     element.dataset.to = toId;
     if ((floorConfig?.id ?? plan.currentFloorId) === fromId) {
@@ -245,6 +246,8 @@ const FloorPlanOpeningView = {
           if (!plan.isVerticalOpening(opening)) return;
           const sourceFloorId = String(opening.from ?? "").trim();
           const targetFloorId = String(opening.to ?? "").trim();
+          if (plan.selectedFloorIds && !plan.selectedFloorIds.has(sourceFloorId))
+            return;
           // In combined views draw the opening once, on its source floor.
           // Single-floor views also retain the lower-floor projection.
           if (plan.showAllFloors && currentFloorId !== sourceFloorId) return;
@@ -293,6 +296,24 @@ const FloorPlanOpeningView = {
       element.style.transform = `rotate(${Math.atan2(feature.uy, feature.ux)}rad)`;
     }
     element.dataset.openingRoomId = feature.roomId;
+    FloorPlanStairProjectionView.register(element, {
+      roomFloor: true,
+      occludes: false,
+      floorOnly: true,
+      elevation: Number(plan.roomFloorConfigs?.get(feature.roomId)?.z0
+        ?? plan.currentFloorHeight ?? element.projectionGeometry?.z0 ?? 0),
+      margin: feature.type === "door" ? feature.w + 0.05 : 0,
+    });
+    if (feature.diagonal) {
+      element.projectionGeometry = {
+        ...element.projectionGeometry,
+        x: feature.x,
+        y: feature.y - wallThickness / 2,
+        w: feature.w,
+        l: wallThickness,
+        rotation: Math.atan2(feature.uy, feature.ux) * 180 / Math.PI,
+      };
+    }
     if (feature.type === "door") {
       const { origin, start, finish, sweep } =
         FloorPlanOpenings.doorSymbol(feature);

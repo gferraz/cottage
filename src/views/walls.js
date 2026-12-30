@@ -63,6 +63,7 @@ const FloorPlanWallView = {
         element.style.transform = `rotate(${angle}rad)`;
         element.style.transformOrigin = "center";
         element.dataset.wallId = wall.id;
+        FloorPlanStairProjectionView.register(element);
         plan.wallElements.push(element);
       });
     });

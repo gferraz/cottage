@@ -1203,6 +1203,7 @@ p {
   background: #fff !important;
 }
 .plan-item.layer-hidden,
+.plan-item.room-visibility-hidden,
 .plan-item.plan-hidden {
   display: none;
 }
@@ -1637,7 +1638,9 @@ p {
   padding: 0;
 }
 
-.stair-occluded {
+.stair-occluded,
+.compound-label-occluded > .room-label,
+.compound-label-occluded > small {
   visibility: hidden;
 }
 .compound-room > .room-label,

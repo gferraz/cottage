@@ -20,6 +20,12 @@ const FloorPlanStairAccessView = {
         showLabel: false,
       });
       element.dataset.stairAccessOwner = zone.ownerId;
+      FloorPlanStairProjectionView.register(element, {
+        roomFloor: true,
+        occludes: false,
+        floorOnly: true,
+        updateWhenHidden: true,
+      });
       element.dataset.floorId = zone.floorId ?? "";
       element.setAttribute("aria-label", "Acesso requerido da escada");
       element.title =

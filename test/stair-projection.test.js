@@ -156,3 +156,292 @@ test("a selected upper floor also hides clearance annotations from the floor ben
   );
   close(partial[0].covered.area, result.covered.area / 2);
 });
+
+test("unchecking the attic room reveals a surface underneath its slab", () => {
+  const floorId = "attic";
+  const atticPart = { x: 0, y: 0, w: 1, l: 4, z0: 3 };
+  const classes = new Set();
+  const plan = {
+    model: { floors: [{ id: floorId }] },
+    allRooms: [{ id: "attic-room", floorId }],
+    allSlabs: [{ key: "attic-slab", floorId, parts: [atticPart] }],
+    roomElements: [{
+      dataset: { id: "attic-room" },
+      classList: {
+        contains: (name) => classes.has(name),
+        toggle(name, hidden) {
+          if (hidden) classes.add(name);
+          else classes.delete(name);
+        },
+      },
+    }],
+    visibleFloors: () => [{ id: floorId }],
+    getRoomGeometry: () => ({ normalizedParts: [atticPart] }),
+  };
+  const itemClasses = new Set(["item-hidden"]);
+  plan.itemElements = [{
+    dataset: { sourceRoomId: "attic-room" },
+    classList: {
+      toggle(name, hidden) {
+        if (hidden) itemClasses.add(name);
+        else itemClasses.delete(name);
+      },
+    },
+  }];
+  const view = FloorPlanVisibilityControlsV2View;
+  const tree = view.createTree(plan);
+  const exposedArea = () => area(FloorPlanStairProjection.visiblePolygons(
+    flight(),
+    FloorPlanStairProjectionView.floors(plan),
+  ));
+
+  view.applyRoomVisibility(plan, tree);
+  close(exposedArea(), 0);
+
+  const unchecked = FloorPlanVisibilityControlsV2.setChecked(
+    tree, "room:attic-room", false,
+  );
+  view.applyRoomVisibility(plan, unchecked);
+  close(exposedArea(), 4);
+  assert.ok(itemClasses.has("room-visibility-hidden"));
+
+  view.applyRoomVisibility(plan, tree);
+  close(exposedArea(), 0);
+  assert.deepEqual([...itemClasses], ["item-hidden"]);
+});
+
+test("a water tank leaves the floor visible in the corners of its bounding box", () => {
+  const box = { x: 0, y: 0, w: 2, l: 2 };
+  const target = {
+    dataset: {},
+    classList: new Set(["water-tank"]),
+  };
+  target.classList.contains = (name) => target.classList.has(name);
+  const polygon = FloorPlanStairProjectionView.footprint(target, box);
+  const floor = {
+    owner: "attic",
+    plane: [0, 0, 0],
+    polygon: FloorPlanGeometryOperations.rectangle(box),
+  };
+  const exposed = FloorPlanStairProjection.exposedSurfaces([floor], [{
+    owner: "tank",
+    plane: [0, 0, 1],
+    polygon,
+  }]);
+  assert.ok(Math.abs(area(exposed) - (4 - Math.PI)) < 0.01);
+});
+
+test("a vertical opening is clipped by the visible attic above its source floor", (t) => {
+  const base = { x: 0, y: 0, w: 2, l: 2, z0: 2, z1: 2 };
+  const upper = { ...base, w: 1, z0: 3, z1: 3, id: "attic" };
+  const room = {
+    dataset: { id: "attic" },
+    classList: { contains: () => false },
+    normalizedParts: [upper],
+    geometryParts: [],
+  };
+  const opening = {
+    dataset: {},
+    planProjection: { roomFloor: true, occludes: false, floorOnly: true },
+    projectionGeometry: base,
+    classList: { contains: () => false },
+  };
+  const plan = {
+    roomElements: [room],
+    root: {
+      querySelectorAll: (selector) => selector === "[data-plan-projection]" ? [opening] : [],
+    },
+  };
+  const view = FloorPlanStairProjectionView;
+  let openingArea;
+  t.mock.method(view, "applyClip", (element, _part, polygons) => {
+    if (element === opening) openingArea = area(polygons);
+  });
+  view.update(plan);
+  close(openingArea, 2);
+  room.classList.contains = (name) => name === "room-visibility-hidden";
+  view.update(plan);
+  close(openingArea, 4);
+});
+
+test("a lower door and its swing are clipped by the visible attic", (t) => {
+  const base = { x: 0, y: 0, w: 2, l: 2, z0: 2, z1: 2 };
+  const upper = { ...base, x: -5, y: -5, w: 6, l: 12, z0: 3, z1: 3, id: "attic" };
+  const room = {
+    dataset: { id: "attic" },
+    classList: { contains: () => false },
+    normalizedParts: [upper],
+    geometryParts: [],
+  };
+  const opening = {
+    dataset: {},
+    planProjection: { roomFloor: true, occludes: false, floorOnly: true, margin: 2.05 },
+    projectionGeometry: base,
+    classList: { contains: () => false },
+  };
+  const plan = {
+    roomElements: [room],
+    root: {
+      querySelectorAll: (selector) => selector === "[data-plan-projection]" ? [opening] : [],
+    },
+  };
+  const view = FloorPlanStairProjectionView;
+  let openingArea;
+  t.mock.method(view, "applyClip", (element, _part, polygons) => {
+    if (element === opening) openingArea = area(polygons);
+  });
+  view.update(plan);
+  close(openingArea, 6.1 * 3.05);
+  room.classList.contains = (name) => name === "room-visibility-hidden";
+  view.update(plan);
+  close(openingArea, 6.1 ** 2);
+});
+
+test("a lower window is clipped by the visible attic", (t) => {
+  const base = { x: 0, y: 0, w: 2, l: 2, z0: 2, z1: 2 };
+  const upper = { ...base, x: -5, y: -5, w: 6, l: 12, z0: 3, z1: 3, id: "attic" };
+  const room = {
+    dataset: { id: "attic" },
+    classList: { contains: () => false },
+    normalizedParts: [upper],
+    geometryParts: [],
+  };
+  const opening = {
+    dataset: {},
+    planProjection: { roomFloor: true, occludes: false, floorOnly: true },
+    projectionGeometry: base,
+    classList: { contains: () => false },
+  };
+  const plan = {
+    roomElements: [room],
+    root: {
+      querySelectorAll: (selector) => selector === "[data-plan-projection]" ? [opening] : [],
+    },
+  };
+  const view = FloorPlanStairProjectionView;
+  let openingArea;
+  t.mock.method(view, "applyClip", (element, _part, polygons) => {
+    if (element === opening) openingArea = area(polygons);
+  });
+  view.update(plan);
+  close(openingArea, 2);
+  room.classList.contains = (name) => name === "room-visibility-hidden";
+  view.update(plan);
+  close(openingArea, 4);
+});
+
+test("a higher floor covers the stair label and access marking until hidden", (t) => {
+  const box = { id: "attic", x: 0, y: 0, w: 2, l: 2, z0: 3 };
+  const room = {
+    dataset: { id: "attic" },
+    classList: { contains: () => false },
+    normalizedParts: [box],
+    geometryParts: [],
+  };
+  const access = {
+    dataset: {},
+    planProjection: { roomFloor: true, occludes: false, floorOnly: true, updateWhenHidden: true },
+    projectionGeometry: { ...box, z0: 2 },
+  };
+  let labelHidden;
+  const stair = {
+    nominalGeometry: { ...box, z0: 2 },
+    classList: { toggle: (_name, hidden) => { labelHidden = hidden; } },
+  };
+  const plan = {
+    roomElements: [room],
+    root: {
+      querySelectorAll(selector) {
+        if (selector === "[data-plan-projection]") return [access];
+        if (selector === ".compound-room") return [stair];
+        return [];
+      },
+    },
+  };
+  let accessArea;
+  const view = FloorPlanStairProjectionView;
+  t.mock.method(view, "applyClip", (element, _part, polygons) => {
+    if (element === access) accessArea = area(polygons);
+  });
+
+  view.update(plan);
+  close(accessArea, 0);
+  assert.equal(labelHidden, true);
+
+  room.classList.contains = (name) => name === "room-visibility-hidden";
+  view.update(plan);
+  close(accessArea, 4);
+  assert.equal(labelHidden, false);
+});
+
+test("a lower passage is clipped by the visible attic", (t) => {
+  const base = { x: 0, y: 0, w: 2, l: 2, z0: 2, z1: 2 };
+  const upper = { ...base, x: -5, y: -5, w: 6, l: 12, z0: 3, z1: 3, id: "attic" };
+  const room = {
+    dataset: { id: "attic" },
+    classList: { contains: () => false },
+    normalizedParts: [upper],
+    geometryParts: [],
+  };
+  const opening = {
+    dataset: {},
+    projectionGeometry: base,
+    classList: { contains: () => false },
+  };
+  const plan = {
+    roomElements: [room],
+    root: {
+      querySelectorAll: (selector) => selector === "[data-plan-projection]" ? [opening] : [],
+    },
+  };
+  FloorPlanOpeningView.renderWallFeature({
+    add: () => opening,
+    rooms: new Map(),
+    currentFloorHeight: base.z0,
+  }, { type: "opening", roomId: "lower", x: 0, y: 0, w: base.w, horizontal: true },
+  "plan-opening");
+  assert.equal(opening.dataset.planProjection, "");
+  const view = FloorPlanStairProjectionView;
+  let openingArea;
+  t.mock.method(view, "applyClip", (element, _part, polygons) => {
+    if (element === opening) openingArea = area(polygons);
+  });
+  view.update(plan);
+  close(openingArea, 2);
+  room.classList.contains = (name) => name === "room-visibility-hidden";
+  view.update(plan);
+  close(openingArea, 4);
+});
+
+test("a middle-floor wall is covered by the attic and covers the lower floor", (t) => {
+  const box = { id: "part", x: 0, y: 0, w: 2, l: 2 };
+  const room = (id, z0, w) => ({
+    dataset: { id },
+    normalizedParts: [{ ...box, z0, w }],
+    geometryParts: [],
+    classList: { contains: () => false },
+  });
+  const ground = room("ground", 0, 2);
+  const attic = room("attic", 6, 1);
+  const wall = {
+    dataset: {},
+    projectionGeometry: { ...box, z0: 3, z1: 8, topPlane: [0, 0, 8] },
+    planProjection: { roomFloor: true, elevation: 3 },
+    classList: { contains: () => false },
+  };
+  const plan = {
+    roomElements: [ground, attic],
+    root: {
+      querySelectorAll: (selector) => selector === "[data-plan-projection]" ? [wall] : [],
+    },
+  };
+  const areas = new Map();
+  const view = FloorPlanStairProjectionView;
+  t.mock.method(view, "applyClip", (element, _part, polygons) => {
+    areas.set(element, area(polygons));
+  });
+  view.update(plan);
+  close(areas.get(attic), 2);
+  close(areas.get(wall), 2);
+  close(areas.get(ground), 0);
+});

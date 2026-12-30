@@ -269,6 +269,8 @@ const FloorPlanSession = {
   renderFloorContents(plan, config, floorConfig) {
     const previousErrors = new Set(plan.errors);
     plan.renderPlanFloors(config, floorConfig);
+    if (plan.roomElements?.length)
+      window.FloorPlanVisibilityControlsV2View?.applyRoomVisibility(plan);
     if (plan.heightAnalysisReady) FloorPlanStairHeadroomView.render(plan);
     FloorPlanStairAccessView.render(plan);
     plan.updateLayerVisibility();
@@ -418,6 +420,8 @@ const FloorPlanSession = {
         element.dataset.layer = String(layer);
         element.style.setProperty("--layer", layer);
       });
+      if (plan.roomElements?.length)
+        window.FloorPlanVisibilityControlsV2View?.applyRoomVisibility(plan);
       plan.updateLayerVisibility();
     }
     if (plan.heightAnalysisReady)

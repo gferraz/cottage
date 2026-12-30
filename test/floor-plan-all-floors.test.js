@@ -372,3 +372,25 @@ test("configured visibility initializes selections and resets session overrides"
   assert.equal(plan.hiddenSlabs.size, 1);
   assert.equal(plan.hiddenRoofs.size, 1);
 });
+
+test("selecting only the lower floor does not draw a slab opening from above", () => {
+  const lower = { id: "ground", z0: 0 };
+  const upper = {
+    id: "upper", z0: 3,
+    slab: { openings: [{ id: "laundry-chute-opening", rectangle: [0, 0, 1, 1] }] },
+  };
+  const config = { floors: [lower, upper] };
+  const rendered = [];
+  const plan = {
+    currentConfig: config,
+    selectedFloorIds: new Set(["ground"]),
+    isVerticalOpening: () => true,
+    addVerticalOpening: (value) => rendered.push(value.id),
+  };
+
+  FloorPlanOpeningView.addVisibleVerticalOpenings(plan, config, lower);
+  assert.deepEqual(rendered, []);
+  plan.selectedFloorIds.add("upper");
+  FloorPlanOpeningView.addVisibleVerticalOpenings(plan, config, upper);
+  assert.deepEqual(rendered, ["laundry-chute-opening"]);
+});

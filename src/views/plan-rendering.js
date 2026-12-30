@@ -278,7 +278,10 @@ const FloorPlanViewRendering = {
           color: wall.color,
         });
         element.dataset.id = wall.id;
-        element.dataset.sourceRoomIds = wall.sourceRoomIds.join(" ");
+        element.sourceRoomIds = wall.sourceRoomIds;
+        FloorPlanStairProjectionView.register(element, {
+          roomFloor: true, elevation: Number(floorConfig.z0 ?? 0),
+        });
         element.style.transformOrigin = `0 calc(${wall.thickness / 2} * var(--m))`;
         element.style.transform = `rotate(${Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0])}rad)`;
         return;
@@ -302,7 +305,11 @@ const FloorPlanViewRendering = {
           });
           if (element) {
             element.dataset.id = wall.id;
-            element.dataset.sourceRoomIds = wall.sourceRoomIds.join(" ");
+            element.sourceRoomIds = wall.sourceRoomIds;
+            if (wall.state !== "virtual")
+              FloorPlanStairProjectionView.register(element, {
+                roomFloor: true, elevation: Number(floorConfig.z0 ?? 0),
+              });
             const sourceLayers = [
               ...this.roomElements,
               ...(this.stairElements ?? []),

@@ -438,52 +438,6 @@ test("slabs and rooms remain distinct under Items and All updates both", () => {
   assert.equal(FloorPlanVisibilityControlsV2.find(allHidden, "slab:ground-front:slab").checked, false);
 });
 
-test("plan visibility applies room and item leaves independently", () => {
-  const classes = () => {
-    const values = new Set();
-    return {
-      values,
-      toggle(name, force) {
-        if (force) values.add(name);
-        else values.delete(name);
-      },
-    };
-  };
-  const roomA = { dataset: { id: "living" }, classList: classes() };
-  const roomB = { dataset: { id: "bedroom" }, classList: classes() };
-  const itemA = {
-    dataset: { id: "table", floorId: "ground" },
-    classList: classes(),
-  };
-  const itemB = {
-    dataset: { id: "lamp", floorId: "ground" },
-    classList: classes(),
-  };
-  const plan = {
-    model: { floors: [{ id: "ground" }] },
-    allRooms: [
-      { id: "living", floorId: "ground" },
-      { id: "bedroom", floorId: "ground" },
-    ],
-    allItems: [
-      { id: "table", floorId: "ground", sourceRoomId: "living" },
-      { id: "lamp", floorId: "ground", sourceRoomId: "bedroom" },
-    ],
-    roomElements: [roomA, roomB],
-    itemElements: [itemA, itemB],
-  };
-  let tree = FloorPlanVisibilityControlsV2View.createTree(plan);
-  tree = FloorPlanVisibilityControlsV2.setChecked(tree, "room:living", false);
-  tree = FloorPlanVisibilityControlsV2.setChecked(tree, "item:ground:table", false);
-
-  FloorPlanVisibilityControlsV2View.applyPlanVisibility(plan, tree);
-
-  assert.equal(roomA.classList.values.has("plan-hidden"), true);
-  assert.equal(roomB.classList.values.has("plan-hidden"), false);
-  assert.equal(itemA.classList.values.has("item-hidden"), true);
-  assert.equal(itemB.classList.values.has("item-hidden"), false);
-});
-
 test("tree state restoration keeps saved choices over JSON defaults", () => {
   const plan = {
     model: { floors: [{ id: "ground" }] },
@@ -503,75 +457,67 @@ test("tree state restoration keeps saved choices over JSON defaults", () => {
   assert.equal(FloorPlanVisibilityControlsV2.find(tree, "item:ground:table").checked, false);
 });
 
-test("2D terrain, roof, and stair controls update their visibility state", () => {
-  const originalTerrainVisibility =
-    FloorPlanVisibilityControls.updateTerrainVisibility;
-  const originalTerrainWallVisibility =
-    FloorPlanVisibilityControls.updateTerrainWallVisibility;
-  const originalPathVisibility = FloorPlanPathView.updateVisibility;
-  let terrainUpdates = 0;
-  let wallUpdates = 0;
-  let pathUpdates = 0;
-  FloorPlanVisibilityControls.updateTerrainVisibility = () => {
-    terrainUpdates += 1;
-  };
-  FloorPlanVisibilityControls.updateTerrainWallVisibility = () => {
-    wallUpdates += 1;
-  };
-  FloorPlanPathView.updateVisibility = () => {
-    pathUpdates += 1;
-  };
-  const plan = {
-    model: {
-      floors: [{ id: "ground" }],
-      config: {
-        terrain: {
-          paths: [{ id: "walk" }],
-          walls: [{ id: "retaining-wall" }],
-        },
-      },
+test("room visibility hides exclusive walls and preserves shared walls", () => {
+  const wall = (...sourceRoomIds) => ({
+    sourceRoomIds,
+    classList: {
+      toggle(_name, hidden) { this.hidden = hidden; },
     },
-    allRooms: [],
-    allItems: [],
-    allStairs: [{ id: "stair", stair: {} }],
-    allRoofs: [{ id: "roof" }],
-    allSlabs: [],
-    hiddenPaths: new Set(),
-    hiddenTerrainWallIds: new Set(),
-    hiddenStairs: new Set(),
-    hiddenRoofs: new Set(),
-    hiddenSlabs: new Set(),
-    showTerrain: true,
-    showRoofs: true,
-    terrainLayer: {},
-    updateRoofVisibility() {},
+  });
+  const exclusive = wall("attic-room");
+  const shared = wall("attic-room", "hall");
+  const independent = wall();
+  const door = { ...wall(), dataset: { openingRoomId: "attic-room" } };
+  const window = { ...wall(), dataset: { openingRoomId: "hall" } };
+  const plan = {
+    model: { floors: [{ id: "attic" }] },
+    allRooms: ["attic-room", "hall"].map((id) => ({ id, floorId: "attic" })),
+    root: {
+      querySelectorAll: (selector) => selector === "[data-opening-room-id]"
+        ? [door, window]
+        : selector === ".plan-wall[data-id]" ? [exclusive, shared, independent] : [],
+    },
   };
-  try {
-    let tree = FloorPlanVisibilityControlsV2View.createTree(plan);
-    for (const id of [
-      "terrain:surface",
-      "path:walk",
-      "wall:retaining-wall",
-      "stair:stair",
-      "roof:roof",
-    ]) {
-      tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, false);
-    }
+  const view = FloorPlanVisibilityControlsV2View;
+  const controls = FloorPlanVisibilityControlsV2;
+  const initial = view.createTree(plan);
+  const hidden = controls.setChecked(initial, "room:attic-room", false);
+  view.applyRoomVisibility(plan, hidden);
+  assert.equal(exclusive.classList.hidden, true);
+  assert.equal(shared.classList.hidden, false);
+  assert.equal(independent.classList.hidden, false);
+  assert.equal(door.classList.hidden, true);
+  assert.equal(window.classList.hidden, false);
 
-    FloorPlanVisibilityControlsV2View.applyPlanVisibility(plan, tree);
+  view.applyRoomVisibility(plan, controls.setChecked(hidden, "room:hall", false));
+  assert.equal(shared.classList.hidden, true);
+  assert.equal(window.classList.hidden, true);
 
-    assert.equal(plan.showTerrain, false);
-    assert.deepEqual([...plan.hiddenPaths], ["walk"]);
-    assert.deepEqual([...plan.hiddenTerrainWallIds], ["retaining-wall"]);
-    assert.deepEqual([...plan.hiddenStairs], ["stair"]);
-    assert.deepEqual([...plan.hiddenRoofs], ["roof"]);
-    assert.equal(plan.showRoofs, false);
-    assert.deepEqual([terrainUpdates, wallUpdates, pathUpdates], [1, 1, 1]);
-  } finally {
-    FloorPlanVisibilityControls.updateTerrainVisibility =
-      originalTerrainVisibility;
-    FloorPlanVisibilityControls.updateTerrainWallVisibility =
-      originalTerrainWallVisibility;
-    FloorPlanPathView.updateVisibility = originalPathVisibility;
-  }
+  view.applyRoomVisibility(plan, initial);
+  assert.equal(exclusive.classList.hidden, false);
+  assert.equal(door.classList.hidden, false);
+  assert.equal(window.classList.hidden, false);
+  assert.equal(shared.classList.hidden, false);
+});
+
+test("changing a room does not save the temporary visibility of another floor", () => {
+  const view = FloorPlanVisibilityControlsV2View;
+  const controls = FloorPlanVisibilityControlsV2;
+  const plan = {
+    model: { floors: [{ id: "upper" }, { id: "attic", visible: false }] },
+    selectedFloorIds: new Set(["upper"]),
+    allRooms: [
+      { id: "bedroom", floorId: "upper" },
+      { id: "attic-room", floorId: "attic" },
+    ],
+  };
+  const initial = view.createTree(plan);
+  const changed = controls.setChecked(initial, "room:bedroom", false);
+  plan.visibilityTreeState = view.captureTreeChanges(initial, changed);
+  assert.deepEqual(plan.visibilityTreeState, { "room:bedroom": false });
+
+  plan.selectedFloorIds.add("attic");
+  const restored = view.restoreTreeState(view.createTree(plan), plan);
+  assert.equal(controls.find(restored, "room:attic-room").checked, true);
+  assert.equal(controls.find(restored, "room:bedroom").checked, false);
 });
