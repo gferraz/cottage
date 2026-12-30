@@ -193,6 +193,31 @@ body {
   line-height: 1.35;
 }
 
+.visibility-v2-master {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 25px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--theme-border, #d6d0c4);
+  font-weight: 700;
+}
+
+.visibility-v2-tree-section {
+  margin-top: 8px;
+}
+
+.visibility-v2-tree-section + .visibility-v2-tree-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--theme-border, #d6d0c4);
+}
+
+.visibility-v2-tree-section > h3 {
+  margin: 0 0 3px;
+  font-size: 11px;
+}
+
 .visibility-v2-list,
 .visibility-v2-list ul {
   margin: 0;
@@ -29093,88 +29118,89 @@ const FloorPlanVisibilityControlsV2 = {
     stairs = [],
     roofs = [],
   } = {}) {
-    const storeys = new Map();
-    for (const floor of floors) {
-      const key = floor.storey
-        ? `storey:${floor.storey}`
-        : `floor:${floor.id}`;
-      if (!storeys.has(key)) storeys.set(key, []);
-      storeys.get(key).push(floor);
-    }
-
-    const storeyNodes = [...storeys].map(([key, entries]) => {
-      const floorIds = new Set(entries.map((floor) => String(floor.id)));
-      const groupId = `storey-group:${key}`;
-      const floorNodes = entries.map((floor) => {
-        const floorId = String(floor.id);
-        const floorVisible = floor.visible !== false;
-        const floorItemDefinitions = items
-          .filter((item) => String(item.floorId) === floorId)
-          .map((item, index) => ({
-            item,
-            id: `item:${floorId}:${item.id ?? index}`,
-          }));
-        const roomNodes = rooms
-          .filter((room) => String(room.floorId) === floorId)
-          .map((room) => {
-            const node = this.leaf(
-              `room:${room.id}`,
-              "room",
-              floorVisible && room.visible !== false,
-              "plan",
-              room.label || room.id,
-            );
-            node.roomId = String(room.id);
-            node.itemIds = floorItemDefinitions
-              .filter(({ item }) => String(item.sourceRoomId) === String(room.id))
-              .map(({ id }) => id);
-            return node;
-          });
-        const itemTypeCounts = new Map();
-        const floorItems = [
-          ...floorItemDefinitions.map(({ item, id }, index) => {
-            const type = item.type || "Item";
-            const typeIndex = (itemTypeCounts.get(type) ?? 0) + 1;
-            itemTypeCounts.set(type, typeIndex);
-            return this.leaf(
-              id,
-              "item",
-              floorVisible && item.visible !== false,
-              "plan",
-              item.label || item.id || `${type}-${typeIndex}`,
-            );
-          }),
-          ...slabs
-            .filter((slab) => String(slab.floorId) === floorId)
-            .map((slab) =>
-              this.leaf(
-                `slab:${slab.key}`,
-                "slab",
-                floorVisible && slab.visible !== false,
-                "3d",
-                slab.label || slab.key,
-              ),
+    const floorEntries = floors.map((floor) => {
+      const floorId = String(floor.id);
+      const floorVisible = floor.visible !== false;
+      const floorItemDefinitions = items
+        .filter((item) => String(item.floorId) === floorId)
+        .map((item, index) => ({
+          item,
+          id: `item:${floorId}:${item.id ?? index}`,
+        }));
+      const roomNodes = rooms
+        .filter((room) => String(room.floorId) === floorId)
+        .map((room) => {
+          const node = this.leaf(
+            `room:${room.id}`,
+            "room",
+            floorVisible && room.visible !== false,
+            "plan",
+            room.label || room.id,
+          );
+          node.roomId = String(room.id);
+          node.itemIds = floorItemDefinitions
+            .filter(({ item }) => String(item.sourceRoomId) === String(room.id))
+            .map(({ id }) => id);
+          return node;
+        });
+      const itemTypeCounts = new Map();
+      const floorItemNodes = [
+        ...floorItemDefinitions.map(({ item, id }) => {
+          const type = item.type || "Item";
+          const typeIndex = (itemTypeCounts.get(type) ?? 0) + 1;
+          itemTypeCounts.set(type, typeIndex);
+          return this.leaf(
+            id,
+            "item",
+            floorVisible && item.visible !== false,
+            "plan",
+            item.label || item.id || `${type}-${typeIndex}`,
+          );
+        }),
+      ];
+      floorItemNodes.push(
+        ...slabs
+          .filter((slab) => String(slab.floorId) === floorId)
+          .map((slab) =>
+            this.leaf(
+              `slab:${slab.key}`,
+              "slab",
+              floorVisible && slab.visible !== false,
+              "3d",
+              slab.label || slab.key,
             ),
-        ];
-        const floorChildren = [
-          ...(roomNodes.length
-            ? [this.group(`rooms:${floorId}`, "rooms", roomNodes)]
-            : []),
-          ...(floorItems.length
-            ? [this.group(`items:${floorId}`, "items", floorItems)]
-            : []),
-        ];
-        return {
-          ...this.group(`floor-group:${floorId}`, "floor", floorChildren),
-          floorId,
-          label: floor.label || floorId,
-        };
-      });
-      const storeyNode = this.group(groupId, "storey", [
-        this.group(`floors:${key}`, "floors", floorNodes),
-      ]);
-      return { ...storeyNode, storeyName: entries[0].storey || entries[0].id };
+          ),
+      );
+      const floorLabel = floor.label || floorId;
+      const floorSortLabel = floor.storey
+        ? `${floor.storey} - ${floorLabel}`
+        : floorLabel;
+      const floorItems = floorItemNodes.length
+        ? {
+            ...this.group(
+              `items:${floorId}`,
+              "floor-items",
+              floorItemNodes,
+            ),
+            floorId,
+            label: floorLabel,
+          }
+        : null;
+      const floorNode = {
+        ...this.group(`floor-group:${floorId}`, "floor", roomNodes),
+        floorId,
+        label: floorLabel,
+        sortLabel: floorSortLabel,
+      };
+      return { floorNode, floorItems };
     });
+    const floorNodes = floorEntries.map(({ floorNode }) => floorNode);
+    const floorItemGroups = floorEntries
+      .map(({ floorItems }) => floorItems)
+      .filter(Boolean);
+    const itemsNode = floorItemGroups.length
+      ? this.group("items-root", "items", floorItemGroups)
+      : null;
 
     const terrainNode = this.group("terrain", "terrain", [
       this.leaf("terrain:surface", "surface", Boolean(terrain)),
@@ -29212,7 +29238,8 @@ const FloorPlanVisibilityControlsV2 = {
     );
 
     return this.freezeTree(this.group("all", "all", [
-      this.group("storeys", "storeys", storeyNodes),
+      ...floorNodes,
+      ...(itemsNode ? [itemsNode] : []),
       terrainNode,
       stairsNode,
       roofsNode,
@@ -29319,6 +29346,7 @@ const FloorPlanVisibilityControlsV2View = {
     storeys: "Storeys",
     storey: "Storey",
     floors: "Floors",
+    "floor-items": "Items",
     floor: "Floor",
     rooms: "Rooms",
     room: "Room",
@@ -29391,14 +29419,28 @@ const FloorPlanVisibilityControlsV2View = {
     return FloorPlanVisibilityControlsV2.freezeTree(this.sortTree(tree));
   },
 
+  treeSections(tree) {
+    return {
+      rooms: tree.children.filter((node) => node.kind === "floor"),
+      itemsRoofsStairs: tree.children.filter((node) =>
+        ["items", "roofs", "stairs"].includes(node.kind),
+      ),
+      terrain: tree.children.filter((node) => node.kind === "terrain"),
+    };
+  },
+
   sortTree(node) {
     if (node.type === "element") return node;
     const children = node.children
       .map((child) => this.sortTree(child))
       .sort((left, right) =>
-        this.nodeLabel(left).localeCompare(this.nodeLabel(right), "en", {
+        (left.sortLabel ?? this.nodeLabel(left)).localeCompare(
+          right.sortLabel ?? this.nodeLabel(right),
+          "en",
+          {
           sensitivity: "base",
-        }),
+          },
+        ),
       );
     return { ...node, children };
   },
@@ -29408,6 +29450,7 @@ const FloorPlanVisibilityControlsV2View = {
     let name;
     if (node.kind === "storey") name = node.storeyName;
     else if (node.kind === "floor") name = node.label ?? node.floorId;
+    else if (node.kind === "floor-items") name = node.label ?? node.floorId;
     else if (node.kind === "room" || node.kind === "item")
       name = node.label ?? node.id.slice(`${node.kind}:`.length);
     else if (node.kind === "slab") name = node.id.slice("slab:".length);
@@ -29482,6 +29525,29 @@ const FloorPlanVisibilityControlsV2View = {
     return header;
   },
 
+  renderSection(title, nodes, tree, onChange, onRoomItemsChange, collapsed) {
+    if (!nodes.length) return null;
+    const section = document.createElement("section");
+    section.className = "visibility-v2-tree-section";
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+    const list = document.createElement("ul");
+    list.className = "visibility-v2-list";
+    nodes.forEach((node) =>
+      list.append(
+        this.renderNode(
+          node,
+          tree,
+          onChange,
+          onRoomItemsChange,
+          collapsed,
+        ),
+      ),
+    );
+    section.append(heading, list);
+    return section;
+  },
+
   collapsedByDefault(tree) {
     const collapsed = new Set();
     const visit = (node) => {
@@ -29495,7 +29561,12 @@ const FloorPlanVisibilityControlsV2View = {
 
   singleLeafPath(node) {
     if (node.type === "element") return node;
-    if (node.kind === "rooms") return null;
+    if (node.kind === "floor-items") return null;
+    if (
+      node.kind === "floor" &&
+      node.children.some((child) => child.kind === "room")
+    )
+      return null;
     if (
       node.kind === "items" &&
       FloorPlanVisibilityControlsV2.descendants(node).some(
@@ -29544,8 +29615,16 @@ const FloorPlanVisibilityControlsV2View = {
       const summary = document.createElement("summary");
       summary.append(label);
       const children = document.createElement("ul");
-      if (node.kind === "rooms") children.append(this.renderRoomHeader());
-      node.children.forEach((child) =>
+      let roomHeaderAdded = false;
+      node.children.forEach((child) => {
+        if (
+          node.kind === "floor" &&
+          child.kind === "room" &&
+          !roomHeaderAdded
+        ) {
+          children.append(this.renderRoomHeader());
+          roomHeaderAdded = true;
+        }
         children.append(
           this.renderNode(
             child,
@@ -29554,8 +29633,8 @@ const FloorPlanVisibilityControlsV2View = {
             onRoomItemsChange,
             collapsed,
           ),
-        ),
-      );
+        );
+      });
       details.append(summary, children);
       item.append(details);
     } else item.append(label);
@@ -29577,28 +29656,55 @@ const FloorPlanVisibilityControlsV2View = {
           else collapsed.add(details.dataset.visibilityNodeId);
         });
       container.replaceChildren();
-      const list = document.createElement("ul");
-      list.className = "visibility-v2-list";
-      list.append(
-        this.renderNode(
+      const onChange = (id, checked) => {
+        tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, checked);
+        renderTree();
+      };
+      const onRoomItemsChange = (roomId, checked) => {
+        tree = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
           tree,
+          roomId,
+          checked,
+        );
+        renderTree();
+      };
+      const master = document.createElement("label");
+      master.className = "visibility-v2-master";
+      master.append(this.input(tree, tree, onChange));
+      const masterText = document.createElement("span");
+      masterText.textContent = this.nodeLabel(tree);
+      master.append(masterText);
+      container.append(master);
+
+      const sections = this.treeSections(tree);
+      [
+        this.renderSection(
+          "Rooms",
+          sections.rooms,
           tree,
-          (id, checked) => {
-            tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, checked);
-            renderTree();
-          },
-          (roomId, checked) => {
-            tree = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
-              tree,
-              roomId,
-              checked,
-            );
-            renderTree();
-          },
+          onChange,
+          onRoomItemsChange,
           collapsed,
         ),
-      );
-      container.append(list);
+        this.renderSection(
+          "Terrain",
+          sections.terrain,
+          tree,
+          onChange,
+          onRoomItemsChange,
+          collapsed,
+        ),
+        this.renderSection(
+          "Items, Roofs and Stairs",
+          sections.itemsRoofsStairs,
+          tree,
+          onChange,
+          onRoomItemsChange,
+          collapsed,
+        ),
+      ]
+        .filter(Boolean)
+        .forEach((section) => container.append(section));
     };
     renderTree();
     panel.hidden = false;

@@ -4,6 +4,7 @@ const FloorPlanVisibilityControlsV2View = {
     storeys: "Storeys",
     storey: "Storey",
     floors: "Floors",
+    "floor-items": "Items",
     floor: "Floor",
     rooms: "Rooms",
     room: "Room",
@@ -76,14 +77,28 @@ const FloorPlanVisibilityControlsV2View = {
     return FloorPlanVisibilityControlsV2.freezeTree(this.sortTree(tree));
   },
 
+  treeSections(tree) {
+    return {
+      rooms: tree.children.filter((node) => node.kind === "floor"),
+      itemsRoofsStairs: tree.children.filter((node) =>
+        ["items", "roofs", "stairs"].includes(node.kind),
+      ),
+      terrain: tree.children.filter((node) => node.kind === "terrain"),
+    };
+  },
+
   sortTree(node) {
     if (node.type === "element") return node;
     const children = node.children
       .map((child) => this.sortTree(child))
       .sort((left, right) =>
-        this.nodeLabel(left).localeCompare(this.nodeLabel(right), "en", {
+        (left.sortLabel ?? this.nodeLabel(left)).localeCompare(
+          right.sortLabel ?? this.nodeLabel(right),
+          "en",
+          {
           sensitivity: "base",
-        }),
+          },
+        ),
       );
     return { ...node, children };
   },
@@ -93,6 +108,7 @@ const FloorPlanVisibilityControlsV2View = {
     let name;
     if (node.kind === "storey") name = node.storeyName;
     else if (node.kind === "floor") name = node.label ?? node.floorId;
+    else if (node.kind === "floor-items") name = node.label ?? node.floorId;
     else if (node.kind === "room" || node.kind === "item")
       name = node.label ?? node.id.slice(`${node.kind}:`.length);
     else if (node.kind === "slab") name = node.id.slice("slab:".length);
@@ -167,6 +183,29 @@ const FloorPlanVisibilityControlsV2View = {
     return header;
   },
 
+  renderSection(title, nodes, tree, onChange, onRoomItemsChange, collapsed) {
+    if (!nodes.length) return null;
+    const section = document.createElement("section");
+    section.className = "visibility-v2-tree-section";
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+    const list = document.createElement("ul");
+    list.className = "visibility-v2-list";
+    nodes.forEach((node) =>
+      list.append(
+        this.renderNode(
+          node,
+          tree,
+          onChange,
+          onRoomItemsChange,
+          collapsed,
+        ),
+      ),
+    );
+    section.append(heading, list);
+    return section;
+  },
+
   collapsedByDefault(tree) {
     const collapsed = new Set();
     const visit = (node) => {
@@ -180,7 +219,12 @@ const FloorPlanVisibilityControlsV2View = {
 
   singleLeafPath(node) {
     if (node.type === "element") return node;
-    if (node.kind === "rooms") return null;
+    if (node.kind === "floor-items") return null;
+    if (
+      node.kind === "floor" &&
+      node.children.some((child) => child.kind === "room")
+    )
+      return null;
     if (
       node.kind === "items" &&
       FloorPlanVisibilityControlsV2.descendants(node).some(
@@ -229,8 +273,16 @@ const FloorPlanVisibilityControlsV2View = {
       const summary = document.createElement("summary");
       summary.append(label);
       const children = document.createElement("ul");
-      if (node.kind === "rooms") children.append(this.renderRoomHeader());
-      node.children.forEach((child) =>
+      let roomHeaderAdded = false;
+      node.children.forEach((child) => {
+        if (
+          node.kind === "floor" &&
+          child.kind === "room" &&
+          !roomHeaderAdded
+        ) {
+          children.append(this.renderRoomHeader());
+          roomHeaderAdded = true;
+        }
         children.append(
           this.renderNode(
             child,
@@ -239,8 +291,8 @@ const FloorPlanVisibilityControlsV2View = {
             onRoomItemsChange,
             collapsed,
           ),
-        ),
-      );
+        );
+      });
       details.append(summary, children);
       item.append(details);
     } else item.append(label);
@@ -262,28 +314,55 @@ const FloorPlanVisibilityControlsV2View = {
           else collapsed.add(details.dataset.visibilityNodeId);
         });
       container.replaceChildren();
-      const list = document.createElement("ul");
-      list.className = "visibility-v2-list";
-      list.append(
-        this.renderNode(
+      const onChange = (id, checked) => {
+        tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, checked);
+        renderTree();
+      };
+      const onRoomItemsChange = (roomId, checked) => {
+        tree = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
           tree,
+          roomId,
+          checked,
+        );
+        renderTree();
+      };
+      const master = document.createElement("label");
+      master.className = "visibility-v2-master";
+      master.append(this.input(tree, tree, onChange));
+      const masterText = document.createElement("span");
+      masterText.textContent = this.nodeLabel(tree);
+      master.append(masterText);
+      container.append(master);
+
+      const sections = this.treeSections(tree);
+      [
+        this.renderSection(
+          "Rooms",
+          sections.rooms,
           tree,
-          (id, checked) => {
-            tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, checked);
-            renderTree();
-          },
-          (roomId, checked) => {
-            tree = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
-              tree,
-              roomId,
-              checked,
-            );
-            renderTree();
-          },
+          onChange,
+          onRoomItemsChange,
           collapsed,
         ),
-      );
-      container.append(list);
+        this.renderSection(
+          "Terrain",
+          sections.terrain,
+          tree,
+          onChange,
+          onRoomItemsChange,
+          collapsed,
+        ),
+        this.renderSection(
+          "Items, Roofs and Stairs",
+          sections.itemsRoofsStairs,
+          tree,
+          onChange,
+          onRoomItemsChange,
+          collapsed,
+        ),
+      ]
+        .filter(Boolean)
+        .forEach((section) => container.append(section));
     };
     renderTree();
     panel.hidden = false;

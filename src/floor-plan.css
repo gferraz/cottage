@@ -57,6 +57,31 @@ body {
   line-height: 1.35;
 }
 
+.visibility-v2-master {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 25px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--theme-border, #d6d0c4);
+  font-weight: 700;
+}
+
+.visibility-v2-tree-section {
+  margin-top: 8px;
+}
+
+.visibility-v2-tree-section + .visibility-v2-tree-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--theme-border, #d6d0c4);
+}
+
+.visibility-v2-tree-section > h3 {
+  margin: 0 0 3px;
+  font-size: 11px;
+}
+
 .visibility-v2-list,
 .visibility-v2-list ul {
   margin: 0;

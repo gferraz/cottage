@@ -6,9 +6,9 @@ function fixture() {
   return FloorPlanVisibilityControlsV2View.createTree({
     model: {
       floors: [
-        { id: "ground-front", storey: "ground" },
-        { id: "ground-rear", storey: "ground", visible: false },
-        { id: "upper", storey: "upper" },
+        { id: "ground-front", storey: "ground", label: "Front Floor" },
+        { id: "ground-rear", storey: "ground", label: "Rear Floor", visible: false },
+        { id: "upper", storey: "upper", label: "Upper Floor" },
       ],
       config: {
         terrain: {
@@ -43,36 +43,29 @@ function allNodes(tree) {
   ];
 }
 
-test("visibility tree groups rooms under floor and keeps slabs in Items", () => {
+test("room tree keeps room rows under combined storey and floor nodes", () => {
   const tree = fixture();
-  const groundStorey = FloorPlanVisibilityControlsV2.find(
-    tree,
-    "storey-group:storey:ground",
-  );
-  const floors = FloorPlanVisibilityControlsV2.find(
-    groundStorey,
-    "floors:storey:ground",
-  );
   const groundFloor = FloorPlanVisibilityControlsV2.find(
-    floors,
+    tree,
     "floor-group:ground-front",
   );
 
-  assert.deepEqual(groundStorey.children.map(({ kind }) => kind), ["floors"]);
   assert.equal(groundFloor.kind, "floor");
-  assert.deepEqual(groundFloor.children.map(({ kind }) => kind), ["items", "rooms"]);
+  assert.equal(groundFloor.label, "Front Floor");
+  assert.equal(groundFloor.sortLabel, "ground - Front Floor");
+  assert.deepEqual(groundFloor.children.map(({ kind }) => kind), ["room"]);
   assert.equal(FloorPlanVisibilityControlsV2.find(groundFloor, "room:living").label, "Living");
-  assert.equal(FloorPlanVisibilityControlsV2.find(groundFloor, "slab:ground-front:slab").view, "3d");
-  assert.equal(FloorPlanVisibilityControlsV2.find(groundFloor, "items:ground-front").kind, "items");
+  assert.equal(FloorPlanVisibilityControlsV2.find(tree, "slab:ground-front:slab").view, "3d");
+  assert.equal(FloorPlanVisibilityControlsV2.find(tree, "items:ground-front").kind, "floor-items");
 });
 
-test("every group sorts its children alphabetically by displayed label", () => {
+test("groups sort labels while preserving combined storey and floor order", () => {
   const tree = fixture();
   const groups = allNodes(tree).filter((node) => node.type === "group");
 
   for (const group of groups) {
-    const labels = group.children.map((node) =>
-      FloorPlanVisibilityControlsV2View.nodeLabel(node),
+    const labels = group.children.map(
+      (node) => node.sortLabel ?? FloorPlanVisibilityControlsV2View.nodeLabel(node),
     );
     const sortedLabels = [...labels].sort((left, right) =>
       left.localeCompare(right, "en", { sensitivity: "base" }),
@@ -85,10 +78,23 @@ test("Items groups start collapsed while other groups start open", () => {
   const tree = fixture();
   const collapsed = FloorPlanVisibilityControlsV2View.collapsedByDefault(tree);
 
-  assert.ok(collapsed.has("items:ground-front"));
-  assert.ok(collapsed.has("items:upper"));
-  assert.equal(collapsed.has("rooms:ground-front"), false);
-  assert.equal(collapsed.has("storey-group:storey:ground"), false);
+  assert.ok(collapsed.has("items-root"));
+  assert.equal(collapsed.has("items:ground-front"), false);
+  assert.equal(collapsed.has("floor-group:ground-front"), false);
+});
+
+test("Items, Roofs and Stairs are separated from the room tree", () => {
+  const sections = FloorPlanVisibilityControlsV2View.treeSections(fixture());
+
+  assert.deepEqual(
+    sections.rooms.map(({ kind }) => kind),
+    ["floor", "floor", "floor"],
+  );
+  assert.deepEqual(
+    sections.itemsRoofsStairs.map(({ kind }) => kind),
+    ["items", "roofs", "stairs"],
+  );
+  assert.deepEqual(sections.terrain.map(({ kind }) => kind), ["terrain"]);
 });
 
 test("visibility tree lists an item only under its authored floor", () => {
@@ -336,7 +342,7 @@ test("subordinate furniture items do not get visibility leaves", () => {
   );
 });
 
-test("every group has a label, including storeys derived from floors without a storey field", () => {
+test("every group has a label, including floors without a storey field", () => {
   const tree = FloorPlanVisibilityControlsV2.create({
     floors: [{ id: "a" }],
     rooms: [{ id: "room-a", floorId: "a" }],
@@ -347,7 +353,12 @@ test("every group has a label, including storeys derived from floors without a s
     const label = FloorPlanVisibilityControlsV2View.nodeLabel(group);
     assert.ok(typeof label === "string" && label.trim(), `${group.id} should have a visible label`);
   }
-  assert.equal(FloorPlanVisibilityControlsV2View.nodeLabel(FloorPlanVisibilityControlsV2.find(tree, "storey-group:floor:a")), "a");
+  assert.equal(
+    FloorPlanVisibilityControlsV2View.nodeLabel(
+      FloorPlanVisibilityControlsV2.find(tree, "floor-group:a"),
+    ),
+    "a",
+  );
 });
 
 test("all tree IDs are unique and a floor ID resolves only to its aggregate group", () => {
@@ -369,11 +380,10 @@ test("room rows retain the column header even when a floor has one room", () => 
     floors: [{ id: "upper", storey: "upper" }],
     rooms: [{ id: "upper-room", label: "upper", floorId: "upper" }],
   });
-  const floors = FloorPlanVisibilityControlsV2.find(tree, "floors:storey:upper");
-  const rooms = FloorPlanVisibilityControlsV2.find(tree, "rooms:upper");
+  const floor = FloorPlanVisibilityControlsV2.find(tree, "floor-group:upper");
   const room = FloorPlanVisibilityControlsV2.find(tree, "room:upper-room");
 
-  assert.equal(FloorPlanVisibilityControlsV2View.singleLeafPath(floors), null);
+  assert.equal(FloorPlanVisibilityControlsV2View.singleLeafPath(floor), null);
   assert.equal(FloorPlanVisibilityControlsV2View.nodeLabel(room, true), "upper room");
 
   const treeWithSlab = FloorPlanVisibilityControlsV2.create({
@@ -384,7 +394,7 @@ test("room rows retain the column header even when a floor has one room", () => 
   assert.equal(FloorPlanVisibilityControlsV2View.singleLeafPath(floorItems), null);
 });
 
-test("floor and storey aggregate controls propagate to their room descendants", () => {
+test("floor and All controls propagate to their room descendants", () => {
   const tree = fixture();
   const floorHidden = FloorPlanVisibilityControlsV2.setChecked(
     tree,
@@ -392,17 +402,14 @@ test("floor and storey aggregate controls propagate to their room descendants", 
     false,
   );
   assert.equal(FloorPlanVisibilityControlsV2.find(floorHidden, "room:living").checked, false);
-  assert.equal(FloorPlanVisibilityControlsV2.find(floorHidden, "slab:ground-front:slab").checked, false);
+  assert.equal(FloorPlanVisibilityControlsV2.find(floorHidden, "slab:ground-front:slab").checked, true);
+  assert.equal(FloorPlanVisibilityControlsV2.find(floorHidden, "item:ground-front:table").checked, true);
   assert.equal(FloorPlanVisibilityControlsV2.find(floorHidden, "room:upper-room").checked, true);
 
-  const storeyHidden = FloorPlanVisibilityControlsV2.setChecked(
-    tree,
-    "storey-group:storey:ground",
-    false,
-  );
+  const allHidden = FloorPlanVisibilityControlsV2.setChecked(tree, "all", false);
   assert.ok(
     FloorPlanVisibilityControlsV2.descendants(
-      FloorPlanVisibilityControlsV2.find(storeyHidden, "storey-group:storey:ground"),
+      allHidden,
     ).every(({ checked }) => !checked),
   );
   assert.equal(Object.isFrozen(tree), true);
@@ -414,7 +421,7 @@ test("changing a room updates its floor aggregate status", () => {
   const next = FloorPlanVisibilityControlsV2.setChecked(tree, "room:living", false);
   assert.deepEqual(
     FloorPlanVisibilityControlsV2.status(FloorPlanVisibilityControlsV2.find(next, "floor-group:ground-front")),
-    { checked: false, indeterminate: true },
+    { checked: false, indeterminate: false },
   );
 });
 

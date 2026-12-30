@@ -732,7 +732,7 @@
     {
       id: "attic",
       storey: "attic",
-      label: "Attic",
+      label: "Ático",
       z0: "upper.z0 + 3.06",
       slab: {},
       rooms: [
