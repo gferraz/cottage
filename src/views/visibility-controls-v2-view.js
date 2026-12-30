@@ -43,7 +43,7 @@ const FloorPlanVisibilityControlsV2View = {
       id: floor.id ?? `floor-${index + 1}`,
     }));
     const terrain = model.config?.terrain;
-    return FloorPlanVisibilityControlsV2.create({
+    const tree = FloorPlanVisibilityControlsV2.create({
       floors,
       slabs: (plan.allSlabs ?? []).map((slab, index) => ({
         ...slab,
@@ -73,6 +73,19 @@ const FloorPlanVisibilityControlsV2View = {
         id: roof.id ?? `roof-${index + 1}`,
       })),
     });
+    return FloorPlanVisibilityControlsV2.freezeTree(this.sortTree(tree));
+  },
+
+  sortTree(node) {
+    if (node.type === "element") return node;
+    const children = node.children
+      .map((child) => this.sortTree(child))
+      .sort((left, right) =>
+        this.nodeLabel(left).localeCompare(this.nodeLabel(right), "en", {
+          sensitivity: "base",
+        }),
+      );
+    return { ...node, children };
   },
 
   nodeLabel(node, includeType = false) {
@@ -105,8 +118,69 @@ const FloorPlanVisibilityControlsV2View = {
     return input;
   },
 
+  renderRoomRow(node, tree, onChange, onRoomItemsChange) {
+    const row = document.createElement("li");
+    row.className = "visibility-v2-room-row";
+
+    const roomLabel = document.createElement("span");
+    roomLabel.className = "visibility-v2-room-name";
+    const name = document.createElement("span");
+    name.textContent = this.nodeLabel(node);
+    roomLabel.append(name);
+
+    const roomControl = document.createElement("span");
+    roomControl.className = "visibility-v2-room-control";
+    roomControl.append(this.input(node, tree, onChange));
+
+    const itemsControl = document.createElement("input");
+    const status = FloorPlanVisibilityControlsV2.roomItemsStatus(tree, node.roomId);
+    itemsControl.type = "checkbox";
+    itemsControl.checked = status.checked;
+    itemsControl.indeterminate = status.indeterminate;
+    itemsControl.disabled = status.disabled;
+    itemsControl.setAttribute(
+      "aria-label",
+      `${this.nodeLabel(node)} items visibility`,
+    );
+    itemsControl.addEventListener("change", () =>
+      onRoomItemsChange(node.roomId, itemsControl.checked),
+    );
+
+    const itemsControlCell = document.createElement("span");
+    itemsControlCell.className = "visibility-v2-room-control";
+    itemsControlCell.append(itemsControl);
+    row.append(roomLabel, roomControl, itemsControlCell);
+    return row;
+  },
+
+  renderRoomHeader() {
+    const header = document.createElement("li");
+    header.className = "visibility-v2-room-header";
+    const room = document.createElement("span");
+    room.textContent = "Room";
+    const eye = document.createElement("span");
+    eye.textContent = "◉";
+    eye.setAttribute("aria-label", "Room visibility");
+    const items = document.createElement("span");
+    items.textContent = "Items";
+    header.append(room, eye, items);
+    return header;
+  },
+
+  collapsedByDefault(tree) {
+    const collapsed = new Set();
+    const visit = (node) => {
+      if (node.type !== "group") return;
+      if (node.kind === "items") collapsed.add(node.id);
+      node.children.forEach(visit);
+    };
+    visit(tree);
+    return collapsed;
+  },
+
   singleLeafPath(node) {
     if (node.type === "element") return node;
+    if (node.kind === "rooms") return null;
     if (
       node.kind === "items" &&
       FloorPlanVisibilityControlsV2.descendants(node).some(
@@ -118,10 +192,27 @@ const FloorPlanVisibilityControlsV2View = {
     return this.singleLeafPath(node.children[0]);
   },
 
-  renderNode(node, tree, onChange, collapsed, includeType = false) {
+  renderNode(
+    node,
+    tree,
+    onChange,
+    onRoomItemsChange,
+    collapsed,
+    includeType = false,
+  ) {
+    if (node.kind === "room" && node.type === "element")
+      return this.renderRoomRow(node, tree, onChange, onRoomItemsChange);
     if (node.type === "group") {
       const leaf = this.singleLeafPath(node);
-      if (leaf) return this.renderNode(leaf, tree, onChange, collapsed, true);
+      if (leaf)
+        return this.renderNode(
+          leaf,
+          tree,
+          onChange,
+          onRoomItemsChange,
+          collapsed,
+          true,
+        );
     }
     const item = document.createElement("li");
     item.className = `visibility-v2-node visibility-v2-${node.type}`;
@@ -138,8 +229,17 @@ const FloorPlanVisibilityControlsV2View = {
       const summary = document.createElement("summary");
       summary.append(label);
       const children = document.createElement("ul");
+      if (node.kind === "rooms") children.append(this.renderRoomHeader());
       node.children.forEach((child) =>
-        children.append(this.renderNode(child, tree, onChange, collapsed)),
+        children.append(
+          this.renderNode(
+            child,
+            tree,
+            onChange,
+            onRoomItemsChange,
+            collapsed,
+          ),
+        ),
       );
       details.append(summary, children);
       item.append(details);
@@ -153,7 +253,7 @@ const FloorPlanVisibilityControlsV2View = {
     const container = document.querySelector("#visibility-v2-tree");
     if (!panel || !container || !plan.preparedProject) return;
     let tree = this.createTree(plan);
-    const collapsed = new Set();
+    const collapsed = this.collapsedByDefault(tree);
     const renderTree = () => {
       container
         .querySelectorAll("details[data-visibility-node-id]")
@@ -165,10 +265,23 @@ const FloorPlanVisibilityControlsV2View = {
       const list = document.createElement("ul");
       list.className = "visibility-v2-list";
       list.append(
-        this.renderNode(tree, tree, (id, checked) => {
-          tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, checked);
-          renderTree();
-        }, collapsed),
+        this.renderNode(
+          tree,
+          tree,
+          (id, checked) => {
+            tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, checked);
+            renderTree();
+          },
+          (roomId, checked) => {
+            tree = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
+              tree,
+              roomId,
+              checked,
+            );
+            renderTree();
+          },
+          collapsed,
+        ),
       );
       container.append(list);
     };

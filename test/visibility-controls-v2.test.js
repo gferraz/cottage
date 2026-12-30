@@ -3,30 +3,36 @@ const assert = require("node:assert/strict");
 require("./helpers/load-modules");
 
 function fixture() {
-  return FloorPlanVisibilityControlsV2.create({
-    floors: [
-      { id: "ground-front", storey: "ground" },
-      { id: "ground-rear", storey: "ground", visible: false },
-      { id: "upper", storey: "upper" },
-    ],
-    rooms: [
+  return FloorPlanVisibilityControlsV2View.createTree({
+    model: {
+      floors: [
+        { id: "ground-front", storey: "ground" },
+        { id: "ground-rear", storey: "ground", visible: false },
+        { id: "upper", storey: "upper" },
+      ],
+      config: {
+        terrain: {
+          paths: [{ id: "walk" }, { id: "fence", visible: false }],
+          walls: [{ id: "plinth" }],
+        },
+      },
+    },
+    allRooms: [
       { id: "living", label: "Living", floorId: "ground-front" },
       { id: "bedroom", label: "Bedroom", floorId: "ground-rear" },
       { id: "upper-room", label: "Upper room", floorId: "upper" },
     ],
-    slabs: [
+    allSlabs: [
       { key: "ground-front:slab", floorId: "ground-front" },
       { key: "upper:slab", floorId: "upper", visible: false },
     ],
-    items: [
-      { id: "table", label: "Table", floorId: "ground-front" },
-      { id: "desk", label: "Desk", floorId: "upper" },
+    allItems: [
+      { id: "table", label: "Table", floorId: "ground-front", sourceRoomId: "living" },
+      { id: "lamp", label: "Lamp", floorId: "ground-front", sourceRoomId: "living" },
+      { id: "desk", label: "Desk", floorId: "upper", sourceRoomId: "upper-room" },
     ],
-    terrain: true,
-    paths: [{ id: "walk" }, { id: "fence", visible: false }],
-    walls: [{ id: "plinth" }],
-    stairs: [{ id: "stair", stair: {} }],
-    roofs: [{ id: "roof" }],
+    allStairs: [{ id: "stair", stair: {} }],
+    allRoofs: [{ id: "roof" }],
   });
 }
 
@@ -54,10 +60,35 @@ test("visibility tree groups rooms under floor and keeps slabs in Items", () => 
 
   assert.deepEqual(groundStorey.children.map(({ kind }) => kind), ["floors"]);
   assert.equal(groundFloor.kind, "floor");
-  assert.deepEqual(groundFloor.children.map(({ kind }) => kind), ["rooms", "items"]);
+  assert.deepEqual(groundFloor.children.map(({ kind }) => kind), ["items", "rooms"]);
   assert.equal(FloorPlanVisibilityControlsV2.find(groundFloor, "room:living").label, "Living");
   assert.equal(FloorPlanVisibilityControlsV2.find(groundFloor, "slab:ground-front:slab").view, "3d");
   assert.equal(FloorPlanVisibilityControlsV2.find(groundFloor, "items:ground-front").kind, "items");
+});
+
+test("every group sorts its children alphabetically by displayed label", () => {
+  const tree = fixture();
+  const groups = allNodes(tree).filter((node) => node.type === "group");
+
+  for (const group of groups) {
+    const labels = group.children.map((node) =>
+      FloorPlanVisibilityControlsV2View.nodeLabel(node),
+    );
+    const sortedLabels = [...labels].sort((left, right) =>
+      left.localeCompare(right, "en", { sensitivity: "base" }),
+    );
+    assert.deepEqual(labels, sortedLabels, `${group.id} children should be sorted`);
+  }
+});
+
+test("Items groups start collapsed while other groups start open", () => {
+  const tree = fixture();
+  const collapsed = FloorPlanVisibilityControlsV2View.collapsedByDefault(tree);
+
+  assert.ok(collapsed.has("items:ground-front"));
+  assert.ok(collapsed.has("items:upper"));
+  assert.equal(collapsed.has("rooms:ground-front"), false);
+  assert.equal(collapsed.has("storey-group:storey:ground"), false);
 });
 
 test("visibility tree lists an item only under its authored floor", () => {
@@ -134,6 +165,85 @@ test("projected items keep their source floor and create one visibility leaf", (
     FloorPlanVisibilityControlsV2.find(tree, "item:target:tall-item"),
     null,
   );
+});
+
+test("room item controls update only items associated with that room", () => {
+  const tree = fixture();
+  const living = FloorPlanVisibilityControlsV2.find(tree, "room:living");
+
+  assert.deepEqual(living.itemIds, [
+    "item:ground-front:table",
+    "item:ground-front:lamp",
+  ]);
+  assert.deepEqual(FloorPlanVisibilityControlsV2.roomItemsStatus(tree, "living"), {
+    checked: true,
+    indeterminate: false,
+    disabled: false,
+  });
+
+  const hidden = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
+    tree,
+    "living",
+    false,
+  );
+  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "room:living").checked, true);
+  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:ground-front:table").checked, false);
+  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:ground-front:lamp").checked, false);
+  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:upper:desk").checked, true);
+  assert.deepEqual(FloorPlanVisibilityControlsV2.roomItemsStatus(hidden, "living"), {
+    checked: false,
+    indeterminate: false,
+    disabled: false,
+  });
+
+  const oneVisible = FloorPlanVisibilityControlsV2.setChecked(
+    hidden,
+    "item:ground-front:lamp",
+    true,
+  );
+  assert.deepEqual(FloorPlanVisibilityControlsV2.roomItemsStatus(oneVisible, "living"), {
+    checked: false,
+    indeterminate: true,
+    disabled: false,
+  });
+  assert.deepEqual(FloorPlanVisibilityControlsV2.roomItemsStatus(tree, "bedroom"), {
+    checked: false,
+    indeterminate: false,
+    disabled: true,
+  });
+});
+
+test("room-defined items retain their room association through preparation", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    floors: [
+      {
+        id: "ground",
+        z0: 0,
+        z1: 3,
+        rooms: [
+          {
+            id: "living",
+            pos: [0, 0],
+            size: [4, 4],
+            walls: [],
+            items: [{ id: "table", pos: [1, 1], size: [1, 1, 0.75] }],
+          },
+        ],
+      },
+    ],
+  });
+  const tree = FloorPlanVisibilityControlsV2View.createTree(plan);
+  const room = FloorPlanVisibilityControlsV2.find(tree, "room:living");
+
+  assert.ok(
+    plan.allItems.some(
+      (item) => item.id === "table" && item.sourceRoomId === "living",
+    ),
+  );
+  assert.deepEqual(room.itemIds, ["item:ground:table"]);
 });
 
 test("items with the same ID on different floors have independent controls", () => {
@@ -254,7 +364,7 @@ test("all tree IDs are unique and a floor ID resolves only to its aggregate grou
   assert.equal(FloorPlanVisibilityControlsV2.find(tree, "floor-group:a").kind, "floor");
 });
 
-test("single paths can render their room leaf directly, with its type in the label", () => {
+test("room rows retain the column header even when a floor has one room", () => {
   const tree = FloorPlanVisibilityControlsV2.create({
     floors: [{ id: "upper", storey: "upper" }],
     rooms: [{ id: "upper-room", label: "upper", floorId: "upper" }],
@@ -263,7 +373,7 @@ test("single paths can render their room leaf directly, with its type in the lab
   const rooms = FloorPlanVisibilityControlsV2.find(tree, "rooms:upper");
   const room = FloorPlanVisibilityControlsV2.find(tree, "room:upper-room");
 
-  assert.equal(FloorPlanVisibilityControlsV2View.singleLeafPath(floors), room);
+  assert.equal(FloorPlanVisibilityControlsV2View.singleLeafPath(floors), null);
   assert.equal(FloorPlanVisibilityControlsV2View.nodeLabel(room, true), "upper room");
 
   const treeWithSlab = FloorPlanVisibilityControlsV2.create({

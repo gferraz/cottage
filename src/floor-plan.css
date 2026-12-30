@@ -95,6 +95,37 @@ body {
 .visibility-v2-disclosure > summary > label > span {
   font-weight: 650;
 }
+
+.visibility-v2-room-header,
+.visibility-v2-room-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px 48px;
+  align-items: center;
+  column-gap: 4px;
+  min-height: 25px;
+}
+
+.visibility-v2-room-header {
+  color: var(--theme-muted);
+  font-size: 10px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.visibility-v2-room-header > :first-child {
+  text-align: left;
+}
+
+.visibility-v2-room-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visibility-v2-room-control {
+  display: flex;
+  justify-content: center;
+}
 .site .plan-item.item-hidden {
   display: none;
 }

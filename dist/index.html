@@ -231,6 +231,37 @@ body {
 .visibility-v2-disclosure > summary > label > span {
   font-weight: 650;
 }
+
+.visibility-v2-room-header,
+.visibility-v2-room-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px 48px;
+  align-items: center;
+  column-gap: 4px;
+  min-height: 25px;
+}
+
+.visibility-v2-room-header {
+  color: var(--theme-muted);
+  font-size: 10px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.visibility-v2-room-header > :first-child {
+  text-align: left;
+}
+
+.visibility-v2-room-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visibility-v2-room-control {
+  display: flex;
+  justify-content: center;
+}
 .site .plan-item.item-hidden {
   display: none;
 }
@@ -6872,6 +6903,7 @@ const FloorPlanModel = {
             if (item[key] !== undefined) item[key] = roomReference(item[key]);
           }
           const result = { ...item };
+          result.sourceRoomId = room.id;
           if (item.pos) result.pos = point(item.pos);
           if (item.rectangle)
             result.rectangle = item.rectangle.map((value, index) =>
@@ -29041,6 +29073,8 @@ const FloorPlanVisibilityControlsV2 = {
   },
 
   freezeTree(node) {
+    if (node.itemIds && !Object.isFrozen(node.itemIds))
+      Object.freeze(node.itemIds);
     if (node.type === "group") {
       node.children.forEach((child) => this.freezeTree(child));
       Object.freeze(node.children);
@@ -29074,33 +29108,42 @@ const FloorPlanVisibilityControlsV2 = {
       const floorNodes = entries.map((floor) => {
         const floorId = String(floor.id);
         const floorVisible = floor.visible !== false;
+        const floorItemDefinitions = items
+          .filter((item) => String(item.floorId) === floorId)
+          .map((item, index) => ({
+            item,
+            id: `item:${floorId}:${item.id ?? index}`,
+          }));
         const roomNodes = rooms
           .filter((room) => String(room.floorId) === floorId)
-          .map((room) =>
-            this.leaf(
+          .map((room) => {
+            const node = this.leaf(
               `room:${room.id}`,
               "room",
               floorVisible && room.visible !== false,
               "plan",
               room.label || room.id,
-            ),
-          );
+            );
+            node.roomId = String(room.id);
+            node.itemIds = floorItemDefinitions
+              .filter(({ item }) => String(item.sourceRoomId) === String(room.id))
+              .map(({ id }) => id);
+            return node;
+          });
         const itemTypeCounts = new Map();
         const floorItems = [
-          ...items
-            .filter((item) => String(item.floorId) === floorId)
-            .map((item, index) => {
-              const type = item.type || "Item";
-              const typeIndex = (itemTypeCounts.get(type) ?? 0) + 1;
-              itemTypeCounts.set(type, typeIndex);
-              return this.leaf(
-                `item:${floorId}:${item.id ?? index}`,
-                "item",
-                floorVisible && item.visible !== false,
-                "plan",
-                item.label || item.id || `${type}-${typeIndex}`,
-              );
-            }),
+          ...floorItemDefinitions.map(({ item, id }, index) => {
+            const type = item.type || "Item";
+            const typeIndex = (itemTypeCounts.get(type) ?? 0) + 1;
+            itemTypeCounts.set(type, typeIndex);
+            return this.leaf(
+              id,
+              "item",
+              floorVisible && item.visible !== false,
+              "plan",
+              item.label || item.id || `${type}-${typeIndex}`,
+            );
+          }),
           ...slabs
             .filter((slab) => String(slab.floorId) === floorId)
             .map((slab) =>
@@ -29201,6 +29244,27 @@ const FloorPlanVisibilityControlsV2 = {
     };
   },
 
+  roomItemsStatus(tree, roomId) {
+    const room = this.find(tree, `room:${roomId}`);
+    const items = (room?.itemIds ?? [])
+      .map((id) => this.find(tree, id))
+      .filter(Boolean);
+    const visible = items.filter((item) => item.checked).length;
+    return {
+      checked: items.length > 0 && visible === items.length,
+      indeterminate: visible > 0 && visible < items.length,
+      disabled: items.length === 0,
+    };
+  },
+
+  setRoomItemsChecked(tree, roomId, checked) {
+    const room = this.find(tree, `room:${roomId}`);
+    if (!room?.itemIds?.length) return tree;
+    return this.freezeTree(
+      this.updateTargets(tree, new Set(room.itemIds), Boolean(checked)),
+    );
+  },
+
   updateNode(node, id, checked) {
     if (node.id === id) {
       if (node.type === "element") return { ...node, checked };
@@ -29294,7 +29358,7 @@ const FloorPlanVisibilityControlsV2View = {
       id: floor.id ?? `floor-${index + 1}`,
     }));
     const terrain = model.config?.terrain;
-    return FloorPlanVisibilityControlsV2.create({
+    const tree = FloorPlanVisibilityControlsV2.create({
       floors,
       slabs: (plan.allSlabs ?? []).map((slab, index) => ({
         ...slab,
@@ -29324,6 +29388,19 @@ const FloorPlanVisibilityControlsV2View = {
         id: roof.id ?? `roof-${index + 1}`,
       })),
     });
+    return FloorPlanVisibilityControlsV2.freezeTree(this.sortTree(tree));
+  },
+
+  sortTree(node) {
+    if (node.type === "element") return node;
+    const children = node.children
+      .map((child) => this.sortTree(child))
+      .sort((left, right) =>
+        this.nodeLabel(left).localeCompare(this.nodeLabel(right), "en", {
+          sensitivity: "base",
+        }),
+      );
+    return { ...node, children };
   },
 
   nodeLabel(node, includeType = false) {
@@ -29356,8 +29433,69 @@ const FloorPlanVisibilityControlsV2View = {
     return input;
   },
 
+  renderRoomRow(node, tree, onChange, onRoomItemsChange) {
+    const row = document.createElement("li");
+    row.className = "visibility-v2-room-row";
+
+    const roomLabel = document.createElement("span");
+    roomLabel.className = "visibility-v2-room-name";
+    const name = document.createElement("span");
+    name.textContent = this.nodeLabel(node);
+    roomLabel.append(name);
+
+    const roomControl = document.createElement("span");
+    roomControl.className = "visibility-v2-room-control";
+    roomControl.append(this.input(node, tree, onChange));
+
+    const itemsControl = document.createElement("input");
+    const status = FloorPlanVisibilityControlsV2.roomItemsStatus(tree, node.roomId);
+    itemsControl.type = "checkbox";
+    itemsControl.checked = status.checked;
+    itemsControl.indeterminate = status.indeterminate;
+    itemsControl.disabled = status.disabled;
+    itemsControl.setAttribute(
+      "aria-label",
+      `${this.nodeLabel(node)} items visibility`,
+    );
+    itemsControl.addEventListener("change", () =>
+      onRoomItemsChange(node.roomId, itemsControl.checked),
+    );
+
+    const itemsControlCell = document.createElement("span");
+    itemsControlCell.className = "visibility-v2-room-control";
+    itemsControlCell.append(itemsControl);
+    row.append(roomLabel, roomControl, itemsControlCell);
+    return row;
+  },
+
+  renderRoomHeader() {
+    const header = document.createElement("li");
+    header.className = "visibility-v2-room-header";
+    const room = document.createElement("span");
+    room.textContent = "Room";
+    const eye = document.createElement("span");
+    eye.textContent = "◉";
+    eye.setAttribute("aria-label", "Room visibility");
+    const items = document.createElement("span");
+    items.textContent = "Items";
+    header.append(room, eye, items);
+    return header;
+  },
+
+  collapsedByDefault(tree) {
+    const collapsed = new Set();
+    const visit = (node) => {
+      if (node.type !== "group") return;
+      if (node.kind === "items") collapsed.add(node.id);
+      node.children.forEach(visit);
+    };
+    visit(tree);
+    return collapsed;
+  },
+
   singleLeafPath(node) {
     if (node.type === "element") return node;
+    if (node.kind === "rooms") return null;
     if (
       node.kind === "items" &&
       FloorPlanVisibilityControlsV2.descendants(node).some(
@@ -29369,10 +29507,27 @@ const FloorPlanVisibilityControlsV2View = {
     return this.singleLeafPath(node.children[0]);
   },
 
-  renderNode(node, tree, onChange, collapsed, includeType = false) {
+  renderNode(
+    node,
+    tree,
+    onChange,
+    onRoomItemsChange,
+    collapsed,
+    includeType = false,
+  ) {
+    if (node.kind === "room" && node.type === "element")
+      return this.renderRoomRow(node, tree, onChange, onRoomItemsChange);
     if (node.type === "group") {
       const leaf = this.singleLeafPath(node);
-      if (leaf) return this.renderNode(leaf, tree, onChange, collapsed, true);
+      if (leaf)
+        return this.renderNode(
+          leaf,
+          tree,
+          onChange,
+          onRoomItemsChange,
+          collapsed,
+          true,
+        );
     }
     const item = document.createElement("li");
     item.className = `visibility-v2-node visibility-v2-${node.type}`;
@@ -29389,8 +29544,17 @@ const FloorPlanVisibilityControlsV2View = {
       const summary = document.createElement("summary");
       summary.append(label);
       const children = document.createElement("ul");
+      if (node.kind === "rooms") children.append(this.renderRoomHeader());
       node.children.forEach((child) =>
-        children.append(this.renderNode(child, tree, onChange, collapsed)),
+        children.append(
+          this.renderNode(
+            child,
+            tree,
+            onChange,
+            onRoomItemsChange,
+            collapsed,
+          ),
+        ),
       );
       details.append(summary, children);
       item.append(details);
@@ -29404,7 +29568,7 @@ const FloorPlanVisibilityControlsV2View = {
     const container = document.querySelector("#visibility-v2-tree");
     if (!panel || !container || !plan.preparedProject) return;
     let tree = this.createTree(plan);
-    const collapsed = new Set();
+    const collapsed = this.collapsedByDefault(tree);
     const renderTree = () => {
       container
         .querySelectorAll("details[data-visibility-node-id]")
@@ -29416,10 +29580,23 @@ const FloorPlanVisibilityControlsV2View = {
       const list = document.createElement("ul");
       list.className = "visibility-v2-list";
       list.append(
-        this.renderNode(tree, tree, (id, checked) => {
-          tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, checked);
-          renderTree();
-        }, collapsed),
+        this.renderNode(
+          tree,
+          tree,
+          (id, checked) => {
+            tree = FloorPlanVisibilityControlsV2.setChecked(tree, id, checked);
+            renderTree();
+          },
+          (roomId, checked) => {
+            tree = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
+              tree,
+              roomId,
+              checked,
+            );
+            renderTree();
+          },
+          collapsed,
+        ),
       );
       container.append(list);
     };

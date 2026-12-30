@@ -821,6 +821,7 @@ const FloorPlanModel = {
             if (item[key] !== undefined) item[key] = roomReference(item[key]);
           }
           const result = { ...item };
+          result.sourceRoomId = room.id;
           if (item.pos) result.pos = point(item.pos);
           if (item.rectangle)
             result.rectangle = item.rectangle.map((value, index) =>
