@@ -15,7 +15,7 @@ const FloorPlanVisibilityControlsV2View = {
     items: "Items",
     terrain: "Terrain",
     surface: "Surface",
-    paths: "Paths",
+    paths: "Paths & Driveways",
     path: "Path",
     walls: "Walls",
     wall: "Wall",
@@ -357,9 +357,9 @@ const FloorPlanVisibilityControlsV2View = {
     });
     return {
       rooms: roomGroup ? [{ ...roomGroup, children: floors }] : [],
-      itemsRoofsStairs: tree.children.filter((node) =>
-        ["items", "roofs", "stairs"].includes(node.kind),
-      ),
+      itemsRoofsStairs: ["roofs", "stairs", "items"]
+        .map((kind) => tree.children.find((node) => node.kind === kind))
+        .filter(Boolean),
       terrain: tree.children.filter((node) => node.kind === "terrain"),
     };
   },
@@ -707,13 +707,15 @@ const FloorPlanVisibilityControlsV2View = {
           onRoomItemsChange,
           collapsed,
         ),
-        this.renderSection(
-          "Items, Roofs and Stairs",
-          sections.itemsRoofsStairs,
-          tree,
-          onChange,
-          onRoomItemsChange,
-          collapsed,
+        ...sections.itemsRoofsStairs.map((node) =>
+          this.renderSection(
+            "",
+            [node],
+            tree,
+            onChange,
+            onRoomItemsChange,
+            collapsed,
+          ),
         ),
       ]
         .filter(Boolean)

@@ -110,7 +110,7 @@ test("saved tree disclosures override the defaults for collapsed groups", () => 
   assert.equal(collapsed.has("floor-group:ground-front"), true);
 });
 
-test("Items, Roofs and Stairs are separated from the room tree", () => {
+test("Items, Roofs and Stairs are separate trees after Terrain", () => {
   const sections = FloorPlanVisibilityControlsV2View.treeSections(fixture());
 
   assert.deepEqual(
@@ -123,7 +123,7 @@ test("Items, Roofs and Stairs are separated from the room tree", () => {
   );
   assert.deepEqual(
     sections.itemsRoofsStairs.map(({ kind }) => kind),
-    ["items", "roofs", "stairs"],
+    ["roofs", "stairs", "items"],
   );
   assert.deepEqual(sections.terrain.map(({ kind }) => kind), ["terrain"]);
 });
@@ -252,6 +252,7 @@ test("Terrain puts Surface, Paths and Walls directly under its group", () => {
     "surface",
     "walls",
   ]);
+  assert.equal(FloorPlanVisibilityControlsV2View.nodeLabel(terrain.children[0]), "Paths & Driveways");
   assert.equal(FloorPlanVisibilityControlsV2.find(tree, "terrain:items"), null);
 });
 
