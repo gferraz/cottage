@@ -160,12 +160,39 @@ const FloorPlanVisibilityControlsV2View = {
     plan.observeFacade3D?.();
   },
 
+  applyRoofVisibility(plan, tree) {
+    const visibility = new Map(
+      FloorPlanVisibilityControlsV2.descendants(tree)
+        .filter((node) => node.kind === "roof")
+        .map((node) => [node.id.slice("roof:".length), node.checked]),
+    );
+    plan.hiddenRoofs = new Set(
+      (plan.allRoofs ?? [])
+        .filter((roof) => visibility.get(roof.id) === false)
+        .map((roof) => roof.id),
+    );
+    plan.showRoofs = (plan.allRoofs ?? []).some(
+      (roof) => !plan.hiddenRoofs.has(roof.id),
+    );
+    plan.updateRoofVisibility?.();
+    plan.observeFacade3D?.();
+  },
+
   containsTerrainNodes(node) {
     if (!node) return false;
     return ["terrain", "terrain-items", "surface", "paths", "path", "walls", "wall"].includes(node.kind) ||
       (node.type === "group" &&
         FloorPlanVisibilityControlsV2.descendants(node).some((entry) =>
           ["surface", "path", "wall"].includes(entry.kind),
+        ));
+  },
+
+  containsRoofNodes(node) {
+    if (!node) return false;
+    return node.kind === "roof" ||
+      (node.type === "group" &&
+        FloorPlanVisibilityControlsV2.descendants(node).some(
+          (entry) => entry.kind === "roof",
         ));
   },
 
@@ -510,6 +537,7 @@ const FloorPlanVisibilityControlsV2View = {
     if (!panel || !container || !plan.preparedProject) return;
     let tree = this.restoreTreeState(this.createTree(plan), plan);
     this.applyTerrainVisibility(plan, tree);
+    this.applyRoofVisibility(plan, tree);
     const collapsed = this.collapsedByDefault(
       tree,
       plan.visibilityTreeDisclosureState,
@@ -530,9 +558,11 @@ const FloorPlanVisibilityControlsV2View = {
         );
         this.applyRoomVisibility(plan, tree);
         plan.updateLayerVisibility();
-        if (this.containsTerrainNodes(
-          FloorPlanVisibilityControlsV2.find(tree, id),
-        )) this.applyTerrainVisibility(plan, tree);
+        const changedNode = FloorPlanVisibilityControlsV2.find(tree, id);
+        if (this.containsTerrainNodes(changedNode))
+          this.applyTerrainVisibility(plan, tree);
+        if (this.containsRoofNodes(changedNode))
+          this.applyRoofVisibility(plan, tree);
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };

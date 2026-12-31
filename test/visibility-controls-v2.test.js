@@ -160,6 +160,41 @@ test("terrain tree controls treat fences as walls and apply terrain visibility",
   );
 });
 
+test("roof tree markers apply visibility to plan and perspective state", () => {
+  const plan = {
+    model: { floors: [{ id: "ground" }] },
+    allRooms: [],
+    allRoofs: [{ id: "main-roof" }, { id: "porch-roof" }],
+    hiddenRoofs: new Set(),
+    showRoofs: true,
+    updateRoofVisibilityCalls: 0,
+    observeFacade3DCalls: 0,
+    updateRoofVisibility() { this.updateRoofVisibilityCalls += 1; },
+    observeFacade3D() { this.observeFacade3DCalls += 1; },
+  };
+  const controls = FloorPlanVisibilityControlsV2;
+  const view = FloorPlanVisibilityControlsV2View;
+  let tree = view.createTree(plan);
+
+  assert.ok(view.containsRoofNodes(controls.find(tree, "roofs")));
+  tree = controls.setChecked(tree, "roof:main-roof", false);
+  view.applyRoofVisibility(plan, tree);
+  assert.deepEqual([...plan.hiddenRoofs], ["main-roof"]);
+  assert.equal(plan.showRoofs, true);
+
+  tree = controls.setChecked(tree, "roof:porch-roof", false);
+  view.applyRoofVisibility(plan, tree);
+  assert.deepEqual([...plan.hiddenRoofs].sort(), ["main-roof", "porch-roof"]);
+  assert.equal(plan.showRoofs, false);
+
+  tree = controls.setChecked(tree, "roof:main-roof", true);
+  view.applyRoofVisibility(plan, tree);
+  assert.deepEqual([...plan.hiddenRoofs], ["porch-roof"]);
+  assert.equal(plan.showRoofs, true);
+  assert.equal(plan.updateRoofVisibilityCalls, 3);
+  assert.equal(plan.observeFacade3DCalls, 3);
+});
+
 test("unchecking a fence in the new tree hides its rendered terrain polygon", () => {
   const classes = new Set();
   const polygon = {
