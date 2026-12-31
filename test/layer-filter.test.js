@@ -34,6 +34,20 @@ test("plan 2D paint levels use named semantic values where they leave the overla
   assert.deepEqual(fixedPaintLevels, []);
 });
 
+test("legacy visibility controls stay functional but hidden while the new tree remains available", () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, "../src/floor-plan.css"),
+    "utf8",
+  );
+  const html = fs.readFileSync(
+    path.join(__dirname, "../src/floor-plan.html"),
+    "utf8",
+  );
+  assert.match(css, /\.legacy-visibility-tree\s*\{\s*display:\s*none;/);
+  assert.match(html, /class="[^"]*legacy-visibility-tree[^"]*" id="floor-selector"/);
+  assert.match(html, /id="visibility-v2-tree"/);
+});
+
 test("room annotations cap their text width to the represented room geometry", () => {
   const css = fs.readFileSync(
     path.join(__dirname, "../src/floor-plan.css"),

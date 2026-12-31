@@ -340,6 +340,11 @@ body {
   font-weight: 650;
 }
 
+/* Keep the legacy controls active while the replacement tree is being tested. */
+.legacy-visibility-tree {
+  display: none;
+}
+
 .floor-option {
   display: flex;
   align-items: center;
@@ -3300,7 +3305,7 @@ body:has(.hide-headroom) #comfort-legend {
       </fieldset>
     </nav>
     <div class="plan-controls">
-      <fieldset class="floor-selector" id="floor-selector" hidden>
+      <fieldset class="floor-selector legacy-visibility-tree" id="floor-selector" hidden>
         <legend>Visibilidade:</legend>
         <div id="floor-options"></div>
       </fieldset>

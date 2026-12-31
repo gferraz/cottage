@@ -204,6 +204,11 @@ body {
   font-weight: 650;
 }
 
+/* Keep the legacy controls active while the replacement tree is being tested. */
+.legacy-visibility-tree {
+  display: none;
+}
+
 .floor-option {
   display: flex;
   align-items: center;
