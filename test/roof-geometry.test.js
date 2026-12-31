@@ -18,6 +18,16 @@ test("pitch accepts rise-to-run proportions and converts them to degrees", () =>
   assert.ok(Number.isNaN(geometry.pitchDegrees("steep")));
 });
 
+test("roof labels format pitch as rise per twelve", () => {
+  assert.equal(
+    FloorPlanRoofs.pitchRatio(
+      { formatMeters: FloorPlanMetrics.formatMeters },
+      35,
+    ),
+    "8,4/12",
+  );
+});
+
 const close = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
 const base = FloorPlanGeometryBox.fromValues({

@@ -16518,6 +16518,11 @@ const FloorPlanRoofs = {
     return `Caimento: ${direction} · borda alta: ${plan.formatMeters(length)} m`;
   },
 
+  pitchRatio(plan, degrees) {
+    const risePerTwelve = Math.tan((degrees * Math.PI) / 180) * 12;
+    return `${plan.formatMeters(risePerTwelve)}/12`;
+  },
+
   // z0 é a cota da borda baixa na base, antes do avanço dos beirais.
   shedGeometry(plan, roof, includeEaves = true) {
     return FloorPlanRoofGeometry.shedGeometry(plan, roof, includeEaves);
@@ -16790,7 +16795,7 @@ const FloorPlanRoofs = {
         }
         if (hip) {
           const title = create("title");
-          title.textContent = `${roof.label || roof.id} — três águas — ${plan.formatMeters(pitch)}°`;
+          title.textContent = `${roof.label || roof.id} — três águas — ${this.pitchRatio(plan, pitch)}`;
           group.append(title);
         }
         if (roof.label && !hip) {
@@ -16810,10 +16815,16 @@ const FloorPlanRoofs = {
             dy: "1.25em",
             class: "roof-label-details",
           });
-          details.textContent = `${hip ? "Encontro alto" : shed ? "Borda alta" : "Cumeeira"}: ${plan.formatMeters(ridgeLength)} m — Altura: ${plan.formatMeters(rise)} m — Inclinação: ${plan.formatMeters(pitch)}°`;
+          details.textContent = `${shed ? "Borda alta" : "Cumeeira"}: ${plan.formatMeters(ridgeLength)} m — Altura: ${plan.formatMeters(rise)} m`;
+          const slope = create("tspan", {
+            x: (pridgex + pridgex2) / 2,
+            dy: "1.25em",
+            class: "roof-label-details",
+          });
+          slope.textContent = `Inclinação: ${this.pitchRatio(plan, pitch)}`;
           if (roof.eaves?.pitch !== undefined)
-            details.textContent += ` — Beiral: ${plan.formatMeters(this.eavePitch(roof))}°`;
-          label.append(title, details);
+            slope.textContent += ` — Beiral: ${this.pitchRatio(plan, this.eavePitch(roof))}`;
+          label.append(title, details, slope);
           group.append(label);
         }
         plan.roofLayer.append(group);
