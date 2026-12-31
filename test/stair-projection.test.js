@@ -421,12 +421,18 @@ test("a higher floor covers the stair label and access marking until hidden", (t
   };
   let labelHidden;
   const stair = {
-    dataset: { roomId: "attic" },
+    dataset: { roomId: "main-stair" },
     annotationGeometry: { ...box, z0: 2 },
     classList: { toggle: (_name, hidden) => { labelHidden = hidden; } },
   };
   const plan = {
     roomElements: [room],
+    stairElements: [{
+      dataset: { id: "main-stair", kind: "stair" },
+      classList: { contains: () => false, toggle() {} },
+      normalizedParts: [{ x: 0, y: 0, w: 2, l: 2, z0: 2, z1: 2 }],
+      geometryParts: [],
+    }],
     root: {
       querySelectorAll(selector) {
         if (selector === "[data-plan-projection]") return [access];
@@ -449,6 +455,84 @@ test("a higher floor covers the stair label and access marking until hidden", (t
   view.update(plan);
   close(accessArea, 4);
   assert.equal(labelHidden, false);
+});
+
+test("higher physical walls clip detached room annotations", (t) => {
+  const annotation = {
+    dataset: { roomId: "lower-room" },
+    annotationGeometry: { x: 0, y: 0, w: 2, l: 2, z0: 0 },
+    offsetWidth: 100,
+    offsetHeight: 20,
+    classList: { toggle(_name, hidden) { this.hidden = hidden; } },
+  };
+  const wall = {
+    dataset: {},
+    classList: { contains: () => false },
+    planProjection: { role: "wall", occludes: true },
+    projectionGeometry: { x: 0.5, y: 0.9, w: 1, l: 0.2, z0: 3, z1: 3 },
+  };
+  const plan = {
+    viewportScale: 100,
+    roomElements: [],
+    stairElements: [],
+    visibleFloors: () => [],
+    allRooms: [],
+    allRoofs: [],
+    annotationLayer: { querySelectorAll: () => [annotation] },
+    root: {
+      querySelectorAll: (selector) =>
+        selector === "[data-plan-projection]" ? [wall] : [],
+    },
+  };
+  let clippedLabelArea;
+  t.mock.method(FloorPlanStairProjectionView, "applyClip", (target, _part, polygons) => {
+    if (target === annotation) clippedLabelArea = area(polygons);
+  });
+
+  FloorPlanStairProjectionView.update(plan);
+
+  close(clippedLabelArea, 0);
+  assert.equal(annotation.classList.hidden, true);
+});
+
+test("a compound stair label is not clipped by its own raised treads", (t) => {
+  const stairPart = flight({ id: "main-stair.flight", w: 2, l: 2, risers: 2 });
+  const stairPartElement = {
+    dataset: {},
+    classList: { contains: () => false },
+    style: {},
+  };
+  const stair = {
+    dataset: { id: "main-stair", kind: "stair" },
+    classList: { contains: () => false, toggle() {} },
+    normalizedParts: [stairPart],
+    geometryParts: [{ id: stairPart.id, element: stairPartElement }],
+  };
+  const annotation = {
+    dataset: { roomId: "main-stair" },
+    annotationGeometry: { x: 0, y: 0, w: 2, l: 2, z0: 0 },
+    offsetWidth: 100,
+    offsetHeight: 20,
+    classList: { toggle(_name, hidden) { this.hidden = hidden; } },
+  };
+  const plan = {
+    viewportScale: 100,
+    stairElements: [stair],
+    roomElements: [],
+    allRoofs: [],
+    visibleFloors: () => [],
+    annotationLayer: { querySelectorAll: () => [annotation] },
+    root: { querySelectorAll: () => [] },
+  };
+  let labelArea;
+  t.mock.method(FloorPlanStairProjectionView, "applyClip", (target, _part, polygons) => {
+    if (target === annotation) labelArea = area(polygons);
+  });
+
+  FloorPlanStairProjectionView.update(plan);
+
+  close(labelArea, 0.2);
+  assert.equal(annotation.classList.hidden, false);
 });
 
 test("a lower passage is clipped by the visible attic", (t) => {

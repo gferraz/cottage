@@ -141,13 +141,21 @@ const FloorPlanVisibilityControlsV2View = {
         .filter((node) => node.kind === "room")
         .map((node) => [node.roomId, node.checked]),
     );
+    const stairs = new Map(
+      FloorPlanVisibilityControlsV2.descendants(tree)
+        .filter((node) => node.kind === "stair")
+        .map((node) => [node.id.slice("stair:".length), node.checked]),
+    );
+    const ownerHidden = (id) => rooms.get(id) === false || stairs.get(id) === false;
     const applyOwners = (element, owners) => {
       const hidden = owners.length > 0 &&
-        owners.every((id) => rooms.get(id) === false);
+        owners.every(ownerHidden);
       element.classList.toggle("room-visibility-hidden", hidden);
     };
     for (const room of plan.roomElements ?? [])
       applyOwners(room, [room.dataset.id]);
+    for (const stair of plan.stairElements ?? [])
+      applyOwners(stair, [stair.dataset.id]);
     for (const annotation of plan.root?.querySelectorAll(
       ".room-annotation[data-room-id]",
     ) ?? [])

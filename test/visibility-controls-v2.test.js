@@ -500,6 +500,41 @@ test("room visibility hides exclusive walls and preserves shared walls", () => {
   assert.equal(shared.classList.hidden, false);
 });
 
+test("stair visibility hides both the stair and its detached room annotation", () => {
+  const stair = {
+    dataset: { id: "main-stair" },
+    classList: { toggle(_name, hidden) { this.hidden = hidden; } },
+  };
+  const annotation = {
+    dataset: { roomId: "main-stair" },
+    classList: { toggle(_name, hidden) { this.hidden = hidden; } },
+  };
+  const plan = {
+    model: { floors: [{ id: "upper" }] },
+    allStairs: [{ id: "main-stair", floorId: "upper", stair: {} }],
+    stairElements: [stair],
+    root: {
+      querySelectorAll: (selector) =>
+        selector === ".room-annotation[data-room-id]" ? [annotation] : [],
+    },
+  };
+  const view = FloorPlanVisibilityControlsV2View;
+  const controls = FloorPlanVisibilityControlsV2;
+  const initial = view.createTree(plan);
+  view.applyRoomVisibility(plan, initial);
+  assert.equal(stair.classList.hidden, false);
+  assert.equal(annotation.classList.hidden, false);
+
+  const hidden = controls.setChecked(initial, "stair:main-stair", false);
+  view.applyRoomVisibility(plan, hidden);
+  assert.equal(stair.classList.hidden, true);
+  assert.equal(annotation.classList.hidden, true);
+
+  view.applyRoomVisibility(plan, initial);
+  assert.equal(stair.classList.hidden, false);
+  assert.equal(annotation.classList.hidden, false);
+});
+
 test("changing a room does not save the temporary visibility of another floor", () => {
   const view = FloorPlanVisibilityControlsV2View;
   const controls = FloorPlanVisibilityControlsV2;

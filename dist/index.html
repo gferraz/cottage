@@ -26468,10 +26468,14 @@ const FloorPlanDom = {
     area = null,
     part = false,
     projected = false,
+    visible = true,
+    dimensions = true,
   }) {
     if (!plan.annotationLayer) return null;
+    if (!label && !dimensions && area === null) return null;
     const annotation = document.createElement("div");
     annotation.className = "room-annotation";
+    if (!visible) annotation.classList.add("room-visibility-hidden");
     annotation.dataset.planAnnotation = "room";
     if (roomId != null) annotation.dataset.roomId = String(roomId);
     if (projected) annotation.dataset.floorProjection = "true";
@@ -26486,10 +26490,12 @@ const FloorPlanDom = {
       annotation.append(roomLabel);
     }
 
-    const dimensions = document.createElement("small");
-    if (part) dimensions.className = "part-dimensions";
-    dimensions.textContent = `${plan.formatMeters(w)}m × ${plan.formatMeters(l)}m`;
-    annotation.append(dimensions);
+    if (dimensions) {
+      const size = document.createElement("small");
+      if (part) size.className = "part-dimensions";
+      size.textContent = `${plan.formatMeters(w)}m × ${plan.formatMeters(l)}m`;
+      annotation.append(size);
+    }
     if (area !== null) {
       const areaLabel = document.createElement("small");
       areaLabel.className = "area";
@@ -26810,6 +26816,7 @@ const FloorPlanDom = {
           z0,
           area: element.l() >= 1.5 ? element.area() : null,
           projected: String(classes).includes("multi-floor-underlay"),
+          visible,
         });
       }
     }
@@ -26905,7 +26912,10 @@ const FloorPlanDom = {
         const partElement = document.createElement("div");
         const partClasses = part.classes || room.classes || "";
         partElement.className = `room-part${partClasses ? ` ${partClasses}` : ""}`;
-        if (plan.shouldRenderLabel(part.w, part.l))
+        if (
+          plan.shouldRenderLabel(part.w, part.l) &&
+          (parts.length > 1 || part.label)
+        )
           this.addRoomAnnotation(plan, {
             roomId: room.id,
             label: part.label,
@@ -26915,6 +26925,8 @@ const FloorPlanDom = {
             l: part.l,
             z0: part.z0,
             part: true,
+            visible: room.visible !== false,
+            dimensions: parts.length > 1,
           });
         partElement.style.left = `calc((${part.x} - var(--x)) * var(--m))`;
         partElement.style.top = `calc((${part.y} - var(--y)) * var(--m))`;
@@ -27647,6 +27659,7 @@ const FloorPlanStairProjectionView = {
     const entries = [];
     const add = (target, part, {
       role = "annotation",
+      owner = target,
       roomFloor = false,
       occludes = false,
       margin = 0,
@@ -27670,7 +27683,7 @@ const FloorPlanStairProjectionView = {
         l: piece.l + 2 * margin,
       });
       const surfaces = pieces.map((piece) => ({
-        owner: target,
+        owner,
         plane: piece.topPlane ?? [0, 0, roomFloor ? piece.z0 : piece.z1],
         polygon: FloorPlanGeometryOperations.rectangle(subject(piece)).map((point) => rotate(point, angle)),
       }));
@@ -27678,7 +27691,7 @@ const FloorPlanStairProjectionView = {
         ...surfaces[index],
         polygon: this.footprint(target, piece).map((point) => rotate(point, angle)),
       })) : [];
-      entries.push({ target, part, surfaces, footprints, role, occludes, roomFloor, margin, floorOnly, local: (point) => rotate(point, -angle) });
+      entries.push({ target, owner, part, surfaces, footprints, role, occludes, roomFloor, margin, floorOnly, local: (point) => rotate(point, -angle) });
     };
     const visible = (element) =>
       !["plan-hidden", "layer-hidden", "item-hidden", "room-visibility-hidden"].some(
@@ -27690,6 +27703,7 @@ const FloorPlanStairProjectionView = {
         if (visible(element) && visible(target))
           add(target, part, {
             role: element.dataset.kind === "stair" ? "stair" : "floor",
+            owner: element,
             roomFloor: element.dataset.kind !== "stair",
             occludes: true,
           });
@@ -27762,31 +27776,52 @@ const FloorPlanStairProjectionView = {
       if (target.dataset.kind === "stair")
         target.classList.toggle("stair-occluded", !polygons.length);
     }
-    for (const annotation of plan.annotationLayer?.querySelectorAll(
+    const annotations = plan.annotationLayer?.querySelectorAll(
       ".room-annotation[data-room-id]",
-    ) ?? []) {
+    ) ?? [];
+    for (const [annotationIndex, annotation] of [...annotations].entries()) {
       const geometry = annotation.annotationGeometry;
       if (!geometry || annotation.dataset.floorProjection === "true") continue;
       const owner = [
         ...(plan.roomElements ?? []),
         ...(plan.stairElements ?? []),
       ].find((element) => element.dataset.id === annotation.dataset.roomId);
-      const anchor = {
-        x: geometry.x + geometry.w / 2 - 0.005,
-        y: geometry.y + geometry.l / 2 - 0.005,
-        w: 0.01,
-        l: 0.01,
-      };
-      const covered = owner?.classList.contains("stair-occluded") ||
-        !FloorPlanPlanCompositor.exposedSurfaces(
-          [{
-            owner: annotation,
-            plane: [0, 0, geometry.z0],
-            polygon: FloorPlanGeometryOperations.rectangle(anchor),
-          }],
-          floorScene,
-        ).length;
-      annotation.classList.toggle("annotation-occluded", covered);
+      const scale = Number(plan.viewportScale);
+      const width = Number(annotation.offsetWidth) / scale;
+      const length = Number(annotation.offsetHeight) / scale;
+      const footprint = Number.isFinite(width) && width > 0 &&
+        Number.isFinite(length) && length > 0
+        ? {
+            x: geometry.x + geometry.w / 2 - width / 2,
+            y: geometry.y + geometry.l / 2 - length / 2,
+            w: width,
+            l: length,
+          }
+        : {
+            x: geometry.x + geometry.w / 2 - 0.005,
+            y: geometry.y + geometry.l / 2 - 0.005,
+            w: 0.01,
+            l: 0.01,
+          };
+      const polygons = FloorPlanPlanCompositor.exposedSurfaces(
+        [{
+          owner,
+          plane: [0, 0, geometry.z0],
+          polygon: FloorPlanGeometryOperations.rectangle(footprint),
+        }],
+        scene,
+      );
+      annotation.classList.toggle(
+        "annotation-occluded",
+        owner?.classList.contains("stair-occluded") || !polygons.length,
+      );
+      this.applyClip(
+        annotation,
+        footprint,
+        polygons,
+        entries.length + annotationIndex,
+        footprint.w * footprint.l,
+      );
     }
     for (const outline of plan.root.querySelectorAll(".stair-step-outline-overlay")) {
       outline.style.clipPath =
@@ -29753,13 +29788,21 @@ const FloorPlanVisibilityControlsV2View = {
         .filter((node) => node.kind === "room")
         .map((node) => [node.roomId, node.checked]),
     );
+    const stairs = new Map(
+      FloorPlanVisibilityControlsV2.descendants(tree)
+        .filter((node) => node.kind === "stair")
+        .map((node) => [node.id.slice("stair:".length), node.checked]),
+    );
+    const ownerHidden = (id) => rooms.get(id) === false || stairs.get(id) === false;
     const applyOwners = (element, owners) => {
       const hidden = owners.length > 0 &&
-        owners.every((id) => rooms.get(id) === false);
+        owners.every(ownerHidden);
       element.classList.toggle("room-visibility-hidden", hidden);
     };
     for (const room of plan.roomElements ?? [])
       applyOwners(room, [room.dataset.id]);
+    for (const stair of plan.stairElements ?? [])
+      applyOwners(stair, [stair.dataset.id]);
     for (const annotation of plan.root?.querySelectorAll(
       ".room-annotation[data-room-id]",
     ) ?? [])

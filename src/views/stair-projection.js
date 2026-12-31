@@ -53,6 +53,7 @@ const FloorPlanStairProjectionView = {
     const entries = [];
     const add = (target, part, {
       role = "annotation",
+      owner = target,
       roomFloor = false,
       occludes = false,
       margin = 0,
@@ -76,7 +77,7 @@ const FloorPlanStairProjectionView = {
         l: piece.l + 2 * margin,
       });
       const surfaces = pieces.map((piece) => ({
-        owner: target,
+        owner,
         plane: piece.topPlane ?? [0, 0, roomFloor ? piece.z0 : piece.z1],
         polygon: FloorPlanGeometryOperations.rectangle(subject(piece)).map((point) => rotate(point, angle)),
       }));
@@ -84,7 +85,7 @@ const FloorPlanStairProjectionView = {
         ...surfaces[index],
         polygon: this.footprint(target, piece).map((point) => rotate(point, angle)),
       })) : [];
-      entries.push({ target, part, surfaces, footprints, role, occludes, roomFloor, margin, floorOnly, local: (point) => rotate(point, -angle) });
+      entries.push({ target, owner, part, surfaces, footprints, role, occludes, roomFloor, margin, floorOnly, local: (point) => rotate(point, -angle) });
     };
     const visible = (element) =>
       !["plan-hidden", "layer-hidden", "item-hidden", "room-visibility-hidden"].some(
@@ -96,6 +97,7 @@ const FloorPlanStairProjectionView = {
         if (visible(element) && visible(target))
           add(target, part, {
             role: element.dataset.kind === "stair" ? "stair" : "floor",
+            owner: element,
             roomFloor: element.dataset.kind !== "stair",
             occludes: true,
           });
@@ -168,31 +170,52 @@ const FloorPlanStairProjectionView = {
       if (target.dataset.kind === "stair")
         target.classList.toggle("stair-occluded", !polygons.length);
     }
-    for (const annotation of plan.annotationLayer?.querySelectorAll(
+    const annotations = plan.annotationLayer?.querySelectorAll(
       ".room-annotation[data-room-id]",
-    ) ?? []) {
+    ) ?? [];
+    for (const [annotationIndex, annotation] of [...annotations].entries()) {
       const geometry = annotation.annotationGeometry;
       if (!geometry || annotation.dataset.floorProjection === "true") continue;
       const owner = [
         ...(plan.roomElements ?? []),
         ...(plan.stairElements ?? []),
       ].find((element) => element.dataset.id === annotation.dataset.roomId);
-      const anchor = {
-        x: geometry.x + geometry.w / 2 - 0.005,
-        y: geometry.y + geometry.l / 2 - 0.005,
-        w: 0.01,
-        l: 0.01,
-      };
-      const covered = owner?.classList.contains("stair-occluded") ||
-        !FloorPlanPlanCompositor.exposedSurfaces(
-          [{
-            owner: annotation,
-            plane: [0, 0, geometry.z0],
-            polygon: FloorPlanGeometryOperations.rectangle(anchor),
-          }],
-          floorScene,
-        ).length;
-      annotation.classList.toggle("annotation-occluded", covered);
+      const scale = Number(plan.viewportScale);
+      const width = Number(annotation.offsetWidth) / scale;
+      const length = Number(annotation.offsetHeight) / scale;
+      const footprint = Number.isFinite(width) && width > 0 &&
+        Number.isFinite(length) && length > 0
+        ? {
+            x: geometry.x + geometry.w / 2 - width / 2,
+            y: geometry.y + geometry.l / 2 - length / 2,
+            w: width,
+            l: length,
+          }
+        : {
+            x: geometry.x + geometry.w / 2 - 0.005,
+            y: geometry.y + geometry.l / 2 - 0.005,
+            w: 0.01,
+            l: 0.01,
+          };
+      const polygons = FloorPlanPlanCompositor.exposedSurfaces(
+        [{
+          owner,
+          plane: [0, 0, geometry.z0],
+          polygon: FloorPlanGeometryOperations.rectangle(footprint),
+        }],
+        scene,
+      );
+      annotation.classList.toggle(
+        "annotation-occluded",
+        owner?.classList.contains("stair-occluded") || !polygons.length,
+      );
+      this.applyClip(
+        annotation,
+        footprint,
+        polygons,
+        entries.length + annotationIndex,
+        footprint.w * footprint.l,
+      );
     }
     for (const outline of plan.root.querySelectorAll(".stair-step-outline-overlay")) {
       outline.style.clipPath =

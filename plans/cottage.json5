@@ -732,13 +732,12 @@
     {
       id: "attic",
       storey: "attic",
-      label: "Ático",
       z0: "upper.z0 + 3.06",
       slab: {},
       rooms: [
         {
           id: "attic-room",
-          label: "Attic",
+          label: "Ático",
           x0: "main.x0 + 5.29", y0: "main.y0", x1: "main.x1 - 3.29", y1: "main.y1",
           walls: ["front", "rear", "left", "right"],
           items: [

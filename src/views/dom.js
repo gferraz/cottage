@@ -10,10 +10,14 @@ const FloorPlanDom = {
     area = null,
     part = false,
     projected = false,
+    visible = true,
+    dimensions = true,
   }) {
     if (!plan.annotationLayer) return null;
+    if (!label && !dimensions && area === null) return null;
     const annotation = document.createElement("div");
     annotation.className = "room-annotation";
+    if (!visible) annotation.classList.add("room-visibility-hidden");
     annotation.dataset.planAnnotation = "room";
     if (roomId != null) annotation.dataset.roomId = String(roomId);
     if (projected) annotation.dataset.floorProjection = "true";
@@ -28,10 +32,12 @@ const FloorPlanDom = {
       annotation.append(roomLabel);
     }
 
-    const dimensions = document.createElement("small");
-    if (part) dimensions.className = "part-dimensions";
-    dimensions.textContent = `${plan.formatMeters(w)}m × ${plan.formatMeters(l)}m`;
-    annotation.append(dimensions);
+    if (dimensions) {
+      const size = document.createElement("small");
+      if (part) size.className = "part-dimensions";
+      size.textContent = `${plan.formatMeters(w)}m × ${plan.formatMeters(l)}m`;
+      annotation.append(size);
+    }
     if (area !== null) {
       const areaLabel = document.createElement("small");
       areaLabel.className = "area";
@@ -352,6 +358,7 @@ const FloorPlanDom = {
           z0,
           area: element.l() >= 1.5 ? element.area() : null,
           projected: String(classes).includes("multi-floor-underlay"),
+          visible,
         });
       }
     }
@@ -447,7 +454,10 @@ const FloorPlanDom = {
         const partElement = document.createElement("div");
         const partClasses = part.classes || room.classes || "";
         partElement.className = `room-part${partClasses ? ` ${partClasses}` : ""}`;
-        if (plan.shouldRenderLabel(part.w, part.l))
+        if (
+          plan.shouldRenderLabel(part.w, part.l) &&
+          (parts.length > 1 || part.label)
+        )
           this.addRoomAnnotation(plan, {
             roomId: room.id,
             label: part.label,
@@ -457,6 +467,8 @@ const FloorPlanDom = {
             l: part.l,
             z0: part.z0,
             part: true,
+            visible: room.visible !== false,
+            dimensions: parts.length > 1,
           });
         partElement.style.left = `calc((${part.x} - var(--x)) * var(--m))`;
         partElement.style.top = `calc((${part.y} - var(--y)) * var(--m))`;
