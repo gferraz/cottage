@@ -1,4 +1,48 @@
 const FloorPlanDom = {
+  addRoomAnnotation(plan, {
+    roomId,
+    label,
+    x,
+    y,
+    w,
+    l,
+    z0 = 0,
+    area = null,
+    part = false,
+    projected = false,
+  }) {
+    if (!plan.annotationLayer) return null;
+    const annotation = document.createElement("div");
+    annotation.className = "room-annotation";
+    annotation.dataset.planAnnotation = "room";
+    if (roomId != null) annotation.dataset.roomId = String(roomId);
+    if (projected) annotation.dataset.floorProjection = "true";
+    annotation.annotationGeometry = { x, y, w, l, z0 };
+    annotation.style.setProperty("--annotation-x", Number(x) + Number(w) / 2);
+    annotation.style.setProperty("--annotation-y", Number(y) + Number(l) / 2);
+
+    if (label) {
+      const roomLabel = document.createElement("span");
+      roomLabel.className = "room-label";
+      roomLabel.textContent = label;
+      annotation.append(roomLabel);
+    }
+
+    const dimensions = document.createElement("small");
+    if (part) dimensions.className = "part-dimensions";
+    dimensions.textContent = `${plan.formatMeters(w)}m × ${plan.formatMeters(l)}m`;
+    annotation.append(dimensions);
+    if (area !== null) {
+      const areaLabel = document.createElement("small");
+      areaLabel.className = "area";
+      areaLabel.textContent = `Área: ${plan.formatMeters(area)}m²`;
+      annotation.append(areaLabel);
+    }
+
+    plan.annotationLayer.append(annotation);
+    return annotation;
+  },
+
   configureWallTooltip(plan) {
     let tooltip;
     let activeWalls = [];
@@ -298,20 +342,17 @@ const FloorPlanDom = {
       if (data.id) element.dataset.id = data.id;
       element.dataset.label = label;
       if (plan.shouldRenderLabel(w, l)) {
-        const roomLabel = document.createElement("span");
-        roomLabel.className = "room-label";
-        roomLabel.textContent = label;
-        element.append(roomLabel);
-        const dimensions = document.createElement("small");
-        dimensions.textContent = `${plan.formatMeters(w)}m × ${plan.formatMeters(l)}m`;
-        element.append(dimensions);
-
-        if (element.l() >= 1.5) {
-          const area = document.createElement("small");
-          area.className = "area";
-          area.textContent = `Área: ${plan.formatMeters(element.area())}m²`;
-          element.append(area);
-        }
+        this.addRoomAnnotation(plan, {
+          roomId: data.annotationOwnerId ?? data.id,
+          label,
+          x,
+          y,
+          w,
+          l,
+          z0,
+          area: element.l() >= 1.5 ? element.area() : null,
+          projected: String(classes).includes("multi-floor-underlay"),
+        });
       }
     }
 
@@ -406,16 +447,17 @@ const FloorPlanDom = {
         const partElement = document.createElement("div");
         const partClasses = part.classes || room.classes || "";
         partElement.className = `room-part${partClasses ? ` ${partClasses}` : ""}`;
-        if (part.label && plan.shouldRenderLabel(part.w, part.l)) {
-          const partLabel = document.createElement("span");
-          partLabel.className = "room-label";
-          partLabel.textContent = part.label;
-          partElement.append(partLabel);
-          const partDimensions = document.createElement("small");
-          partDimensions.className = "part-dimensions";
-          partDimensions.textContent = `${plan.formatMeters(part.w)}m × ${plan.formatMeters(part.l)}m`;
-          partElement.append(partDimensions);
-        }
+        if (plan.shouldRenderLabel(part.w, part.l))
+          this.addRoomAnnotation(plan, {
+            roomId: room.id,
+            label: part.label,
+            x: part.x,
+            y: part.y,
+            w: part.w,
+            l: part.l,
+            z0: part.z0,
+            part: true,
+          });
         partElement.style.left = `calc((${part.x} - var(--x)) * var(--m))`;
         partElement.style.top = `calc((${part.y} - var(--y)) * var(--m))`;
         partElement.style.width = `calc(${part.w} * var(--m))`;
@@ -495,12 +537,21 @@ const FloorPlanDom = {
     const roomDimensions = `${plan.formatMeters(element.w())}m × ${plan.formatMeters(element.l())}m`;
     const roomArea = `Área: ${plan.formatMeters(element.area())}m²`;
     element.title = `${room.label || room.id || "Cômodo"} — ${roomDimensions} — ${roomArea}`;
-    const displayedArea = element.querySelector(":scope > .area");
-    if (displayedArea) displayedArea.textContent = roomArea;
+    const roomAnnotations = [
+      ...(plan.annotationLayer?.querySelectorAll(
+        ".room-annotation[data-room-id]",
+      ) ?? []),
+    ].filter((annotation) => annotation.dataset.roomId === String(room.id));
+    roomAnnotations.forEach((annotation) => {
+      const displayedArea = annotation.querySelector(":scope > .area");
+      if (displayedArea) displayedArea.textContent = roomArea;
+    });
     if (firstClassStair && container === plan.root) {
       element.dataset.kind = "stair";
-      element.querySelectorAll(":scope > .area").forEach((area) => {
-        area.remove();
+      roomAnnotations.forEach((annotation) => {
+        annotation.querySelectorAll(":scope > .area").forEach((area) => {
+          area.remove();
+        });
       });
       element.title = `${room.label || room.id || "Escada"} — ${roomDimensions}`;
       plan.stairElements.push(element);

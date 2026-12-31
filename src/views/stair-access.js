@@ -21,6 +21,7 @@ const FloorPlanStairAccessView = {
       });
       element.dataset.stairAccessOwner = zone.ownerId;
       FloorPlanStairProjectionView.register(element, {
+        role: "annotation",
         roomFloor: true,
         occludes: false,
         floorOnly: true,

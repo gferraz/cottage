@@ -168,12 +168,6 @@ const FloorPlanLayerView = {
     if (!plan.multiFloorLayer) return;
     plan.multiFloorLayer.replaceChildren();
     if (plan.showAllFloors) {
-      if (plan.multiFloorSwitch) {
-        plan.multiFloorSwitch.hidden = true;
-        plan.multiFloorSwitch
-          .closest(".visibility-switch")
-          ?.setAttribute("hidden", "");
-      }
       plan.updateVisibilityHeading();
       return;
     }
@@ -187,9 +181,11 @@ const FloorPlanLayerView = {
     const lowerFloors = floors
       .filter((floor) => floor && Number(floor.z0 ?? 0) < activeHeight)
       .sort((first, second) => Number(second.z0 ?? 0) - Number(first.z0 ?? 0));
-    const canShow = plan.multiFloorMode && lowerFloors.length > 0;
+    const canShow = lowerFloors.length > 0;
     if (canShow) {
-      let covered = plan.roomElements.flatMap((room) => room.geometryParts);
+      // Keep lower-floor geometry under active rooms so translucent item
+      // symbols reveal the plan below instead of only the viewport grid.
+      let covered = [];
       const stairAlreadyProjected = Boolean(
         plan.projectionLayer?.querySelector(".stair-flight"),
       );
@@ -284,7 +280,8 @@ const FloorPlanLayerView = {
                 const projected = plan.add({
                   ...fragmentDefinition,
                   id: undefined,
-                  label: "",
+                  annotationOwnerId: definition.id,
+                  label: geometry.label ?? definition.label ?? "",
                   room: true,
                   pos: [fragment.x, fragment.y, geometry.z0],
                   size: [fragment.w, fragment.l, geometry.h],
@@ -293,11 +290,6 @@ const FloorPlanLayerView = {
                     `${geometry.classes || definition.classes || ""} floor-projection multi-floor-underlay`.trim(),
                   container: plan.multiFloorLayer,
                 });
-                projected
-                  .querySelectorAll(":scope > .room-label, :scope > small")
-                  .forEach((label) => {
-                    label.remove();
-                  });
               });
             });
           });
@@ -340,14 +332,6 @@ const FloorPlanLayerView = {
           plan.currentFloorY = previousY;
         }
       });
-    }
-    if (plan.multiFloorSwitch) {
-      plan.multiFloorSwitch.hidden = !lowerFloors.length;
-      plan.multiFloorSwitch.checked =
-        plan.multiFloorMode && lowerFloors.length > 0;
-      plan.multiFloorSwitch
-        .closest(".visibility-switch")
-        ?.toggleAttribute("hidden", !lowerFloors.length);
     }
     plan.updateVisibilityHeading();
   },

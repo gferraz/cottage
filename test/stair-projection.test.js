@@ -223,12 +223,88 @@ test("a water tank leaves the floor visible in the corners of its bounding box",
     plane: [0, 0, 0],
     polygon: FloorPlanGeometryOperations.rectangle(box),
   };
-  const exposed = FloorPlanStairProjection.exposedSurfaces([floor], [{
+  const exposed = FloorPlanPlanCompositor.exposedSurfaces([floor], [{
     owner: "tank",
     plane: [0, 0, 1],
     polygon,
   }]);
   assert.ok(Math.abs(area(exposed) - (4 - Math.PI)) < 0.01);
+});
+
+test("translucent items stay out of the physical occluder scene", () => {
+  const lowerItem = {
+    owner: "lower-item",
+    plane: [0, 0, 0.8],
+    polygon: FloorPlanGeometryOperations.rectangle({
+      x: 0,
+      y: 0,
+      w: 1,
+      l: 1,
+    }),
+  };
+  const upperItem = {
+    owner: "upper-item",
+    plane: [0, 0, 1.2],
+    polygon: FloorPlanGeometryOperations.rectangle({
+      x: 0,
+      y: 0,
+      w: 1,
+      l: 1,
+    }),
+  };
+  const scene = FloorPlanPlanCompositor.occludingSurfaces([
+    { role: "item", occludes: false, footprints: [upperItem] },
+    { role: "annotation", footprints: [upperItem] },
+  ]);
+
+  assert.deepEqual(scene, []);
+  close(
+    area(FloorPlanPlanCompositor.exposedSurfaces([lowerItem], scene)),
+    1,
+  );
+});
+
+test("registered annotations cannot become physical occluders", () => {
+  const element = { dataset: {} };
+  FloorPlanStairProjectionView.register(element, { occludes: true });
+
+  assert.equal(element.planProjection.role, "annotation");
+  assert.equal(element.planProjection.occludes, false);
+  assert.deepEqual(
+    FloorPlanPlanCompositor.occludingSurfaces([
+      { ...element.planProjection, footprints: [{ owner: "label" }] },
+    ]),
+    [],
+  );
+});
+
+test("physical floor surfaces still occlude lower elements", () => {
+  const lowerItem = {
+    owner: "lower-item",
+    plane: [0, 0, 0.8],
+    polygon: FloorPlanGeometryOperations.rectangle({
+      x: 0,
+      y: 0,
+      w: 1,
+      l: 1,
+    }),
+  };
+  const upperFloor = {
+    owner: "upper-floor",
+    plane: [0, 0, 3],
+    polygon: FloorPlanGeometryOperations.rectangle({
+      x: 0,
+      y: 0,
+      w: 1,
+      l: 1,
+    }),
+  };
+  const scene = FloorPlanPlanCompositor.occludingSurfaces([], [upperFloor]);
+
+  close(
+    area(FloorPlanPlanCompositor.exposedSurfaces([lowerItem], scene)),
+    0,
+  );
 });
 
 test("a vertical opening is clipped by the visible attic above its source floor", (t) => {
@@ -345,7 +421,8 @@ test("a higher floor covers the stair label and access marking until hidden", (t
   };
   let labelHidden;
   const stair = {
-    nominalGeometry: { ...box, z0: 2 },
+    dataset: { roomId: "attic" },
+    annotationGeometry: { ...box, z0: 2 },
     classList: { toggle: (_name, hidden) => { labelHidden = hidden; } },
   };
   const plan = {
@@ -353,10 +430,10 @@ test("a higher floor covers the stair label and access marking until hidden", (t
     root: {
       querySelectorAll(selector) {
         if (selector === "[data-plan-projection]") return [access];
-        if (selector === ".compound-room") return [stair];
         return [];
       },
     },
+    annotationLayer: { querySelectorAll: () => [stair] },
   };
   let accessArea;
   const view = FloorPlanStairProjectionView;
@@ -426,7 +503,12 @@ test("a middle-floor wall is covered by the attic and covers the lower floor", (
   const wall = {
     dataset: {},
     projectionGeometry: { ...box, z0: 3, z1: 8, topPlane: [0, 0, 8] },
-    planProjection: { roomFloor: true, elevation: 3 },
+    planProjection: {
+      role: "wall",
+      occludes: true,
+      roomFloor: true,
+      elevation: 3,
+    },
     classList: { contains: () => false },
   };
   const plan = {

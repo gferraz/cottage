@@ -52,7 +52,6 @@ test("visibility defaults preserve JSON visible flags without changing definitio
     original,
   );
 });
-
 test("visibility predicates are independent of DOM and respect selected floor state", () => {
   const plan = {
     currentConfig: { floors: [{ id: "ground" }, { id: "upper" }] },

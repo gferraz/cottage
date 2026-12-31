@@ -12,7 +12,10 @@ const FloorPlanElements = {
       showLabel: true,
     });
     element.classList.add("plan-furniture");
-    FloorPlanStairProjectionView.register(element);
+    FloorPlanStairProjectionView.register(element, {
+      role: "item",
+      occludes: false,
+    });
     const parent =
       item[FloorPlanItems.chairSource]?.table ??
       item[FloorPlanItems.nightstandSource]?.bed ??

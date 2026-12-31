@@ -72,7 +72,11 @@ const FloorPlanOpeningView = {
       classes: "plan-opening floor-opening vertical-opening",
       title: `Abertura vertical: ${passage.id}`,
     });
-    FloorPlanStairProjectionView.register(element, { roomFloor: true, occludes: false });
+    FloorPlanStairProjectionView.register(element, {
+      role: "opening",
+      roomFloor: true,
+      occludes: false,
+    });
     element.dataset.from = fromId;
     element.dataset.to = toId;
     if ((floorConfig?.id ?? plan.currentFloorId) === fromId) {
@@ -297,6 +301,7 @@ const FloorPlanOpeningView = {
     }
     element.dataset.openingRoomId = feature.roomId;
     FloorPlanStairProjectionView.register(element, {
+      role: "opening",
       roomFloor: true,
       occludes: false,
       floorOnly: true,

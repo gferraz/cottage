@@ -21,7 +21,7 @@ test("stair steps, closet hanger and attic wall occlude by local elevation", () 
       [[hanger], 0, 1, 0.8],
       [[wall], 0, 2, 0.4],
     ]) {
-      const visible = FloorPlanStairProjection.exposedSurfaces(pieces, order);
+      const visible = FloorPlanPlanCompositor.exposedSurfaces(pieces, order);
       const ys = visible.flat().map(([, y]) => y);
       assert.equal(Math.min(...ys), expectedStart);
       assert.equal(Math.max(...ys), expectedEnd);
@@ -32,6 +32,32 @@ test("stair steps, closet hanger and attic wall occlude by local elevation", () 
       assert.ok(Math.abs(area - expectedArea) < 1e-8);
     }
   }
+});
+
+test("sloped roof polygons enter the shared physical occlusion scene", () => {
+  const roof = { id: "porch-roof" };
+  const roofSurface = FloorPlanPlanCompositor.surfaceFromVertices(
+    [[0, 0, 2], [2, 0, 4], [2, 1, 4], [0, 1, 2]],
+    roof,
+  );
+  assert.deepEqual(roofSurface.plane, [1, 0, 2]);
+  const scene = FloorPlanPlanCompositor.occludingSurfaces(
+    [],
+    [],
+    [roofSurface],
+  );
+  assert.equal(scene[0].owner, roof);
+  const lowerElement = {
+    owner: "lower-room",
+    plane: [0, 0, 3],
+    polygon: FloorPlanGeometryOperations.rectangle({ x: 0, y: 0, w: 2, l: 1 }),
+  };
+  const exposed = FloorPlanPlanCompositor.exposedSurfaces([lowerElement], scene);
+  const exposedArea = exposed.reduce(
+    (total, polygon) => total + FloorPlanGeometryOperations.area(polygon),
+    0,
+  );
+  assert.ok(exposedArea > 0 && exposedArea < 2);
 });
 
 test("Cottage preserves the exposed hanger sections and the attic wall's left edge", () => {
@@ -66,7 +92,7 @@ test("Cottage preserves the exposed hanger sections and the attic wall's left ed
   const wallSurface = surface(wallBox);
   const scene = [...steps.map(surface), ...hangerSurfaces, wallSurface];
   const exposed = (object) =>
-    FloorPlanStairProjection.exposedSurfaces([object], scene);
+    FloorPlanPlanCompositor.exposedSurfaces([object], scene);
   const area = (polygons) => polygons.reduce(
     (sum, polygon) => sum + FloorPlanGeometryOperations.area(polygon),
     0,

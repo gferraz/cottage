@@ -5,16 +5,6 @@ const FloorPlanVisibilityControls = {
   },
 
   bind(plan) {
-    if (plan.multiFloorSwitch) {
-      this.hideControl(plan.multiFloorSwitch, ".visibility-switch", {
-        hideInput: true,
-      });
-      plan.multiFloorSwitch.checked = false;
-      plan.multiFloorSwitch.addEventListener("change", () => {
-        plan.multiFloorMode = plan.multiFloorSwitch.checked;
-        plan.renderMultiFloorUnderlay();
-      });
-    }
     if (plan.headroomSwitch) {
       plan.headroomSwitch.checked = false;
       plan.root.classList.add("hide-headroom");

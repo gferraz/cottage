@@ -384,6 +384,7 @@ p {
 }
 .site .room-label,
 .site .room > small,
+.site .room-annotation > small,
 .site .part-dimensions,
 .site .direction,
 .site svg text:not(.guide-label) {
@@ -394,11 +395,6 @@ p {
 [data-item-type="storage-chest"]:hover::after {
   opacity: 1;
 }
-.site .room-part .part-dimensions {
-  top: auto;
-  bottom: calc(50% + 14px);
-}
-
 /* In Cartesian geometry only the screen's downward Y axis needs reversal. */
 .site[data-coordinate-frame="cartesian"] {
   rotate: none;
@@ -406,6 +402,7 @@ p {
 }
 .site[data-coordinate-frame="cartesian"] .room-label,
 .site[data-coordinate-frame="cartesian"] .room > small,
+.site[data-coordinate-frame="cartesian"] .room-annotation > small,
 .site[data-coordinate-frame="cartesian"] .part-dimensions,
 .site[data-coordinate-frame="cartesian"] .direction,
 .site[data-coordinate-frame="cartesian"] svg text:not(.guide-label) {
@@ -843,9 +840,38 @@ p {
 .multi-floor-layer {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 5;
   pointer-events: none;
   overflow: visible;
+}
+.plan-annotations-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+}
+.room-annotation {
+  position: absolute;
+  left: calc(
+    (var(--annotation-x) + var(--building-offset-x, 0) - var(--viewport-origin-x, 0)) *
+    var(--m)
+  );
+  top: calc(
+    (var(--annotation-y) + var(--building-offset-y, 0) - var(--viewport-origin-y, 0)) *
+    var(--m)
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-weight: 650;
+  font-size: 13px;
+  line-height: 1.15;
+}
+.room-annotation.room-visibility-hidden {
+  display: none;
 }
 .plan-item.multi-floor-underlay {
   opacity: 0.28;
@@ -1348,21 +1374,19 @@ p {
   opacity: 0.72;
 }
 
-.room.hidden .room-label,
-.room.hidden > small {
-  display: none;
-}
-
-.room small {
+.room small,
+.room-annotation > small {
   margin-top: 4px;
   font-weight: 500;
   color: var(--theme-muted);
 }
-.room .area {
+.room .area,
+.room-annotation .area {
   margin-top: 2px;
 }
 .room-label,
 .room > small,
+.room-annotation > small,
 .part-dimensions {
   background: rgba(255, 255, 255, 0.82);
   border: none;
@@ -1639,37 +1663,19 @@ p {
 }
 
 .stair-occluded,
-.compound-label-occluded > .room-label,
-.compound-label-occluded > small {
+.room-annotation.annotation-occluded {
   visibility: hidden;
-}
-.compound-room > .room-label,
-.compound-room > small {
-  position: relative;
-  z-index: 10;
-  pointer-events: none;
 }
 .room-part {
   position: absolute;
   border: 2px solid transparent;
 }
-.room-part .room-label {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.room-part .part-dimensions {
-  position: absolute;
-  top: calc(50% + 14px);
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
+.room-annotation .part-dimensions {
+  position: static;
+  inset: auto;
+  transform: none;
   font-size: 11px;
   font-weight: 500;
-  color: var(--theme-muted);
-  pointer-events: none;
 }
 .room-unused:not(.compound-room),
 .room-unused .room-part {
@@ -2564,11 +2570,13 @@ p {
     line-height: 1.05;
     border-width: 0.8px;
   }
-  .room small {
+  .room small,
+  .room-annotation > small {
     margin-top: 1px;
     font-size: 5.5px;
   }
-  .room .area {
+  .room .area,
+  .room-annotation .area {
     margin-top: 0;
   }
   .plan-opening,
@@ -2648,11 +2656,6 @@ code {
   clip-path: inset(0);
   z-index: 0;
   pointer-events: none;
-}
-.room:has(> .headroom-zone) .room-label,
-.room:has(> .headroom-zone) small {
-  position: relative;
-  z-index: 1;
 }
 .headroom-height-label {
   font-size: 0.14px;

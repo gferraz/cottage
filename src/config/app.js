@@ -20,7 +20,6 @@ const floor = new FloorPlan({
     markdownButton: document.querySelector("#download-markdown"),
     svgButton: document.querySelector("#download-svg"),
     dxfButton: document.querySelector("#download-dxf"),
-    multiFloorSwitch: document.querySelector("#show-multi-floor"),
     headroomSwitch: document.querySelector("#show-headroom"),
     jsonInput: document.querySelector("#json-file"),
     layerOptions: document.querySelector("#layer-options"),

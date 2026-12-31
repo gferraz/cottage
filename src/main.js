@@ -194,7 +194,10 @@ class FloorPlan {
     this.multiFloorLayer = document.createElement("div");
     this.multiFloorLayer.className = "multi-floor-layer";
     this.root.prepend(this.multiFloorLayer);
-    this.multiFloorMode = false;
+    this.annotationLayer = document.createElement("div");
+    this.annotationLayer.className = "plan-annotations-layer";
+    this.root.append(this.annotationLayer);
+    this.multiFloorMode = true;
     this.showRoofs = true;
 
     this.root.style.setProperty("--m", `${this.viewportScale}px`);
@@ -729,6 +732,7 @@ class FloorPlan {
     FloorPlanRenderer.clearGenerated(this.root);
     this.projectionLayer.replaceChildren();
     this.multiFloorLayer.replaceChildren();
+    this.annotationLayer.replaceChildren();
     this.stairElements = [];
     this.roomElements = [];
     this.itemElements = [];

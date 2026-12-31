@@ -18,6 +18,16 @@ const dom = vm.runInNewContext(
 );
 test("first-class stair plan elements keep references but do not add room count, area or area labels", () => {
   let removed = 0;
+  const areaLabel = {
+    remove() {
+      removed++;
+    },
+  };
+  const annotation = {
+    dataset: { roomId: "entry" },
+    querySelector: () => null,
+    querySelectorAll: () => [areaLabel],
+  };
   const element = {
     dataset: {},
     x0: () => 0,
@@ -26,17 +36,12 @@ test("first-class stair plan elements keep references but do not add room count,
     l: () => 0.68,
     area: () => 2.04,
     querySelector: () => null,
-    querySelectorAll: () => [
-      {
-        remove() {
-          removed++;
-        },
-      },
-    ],
+    querySelectorAll: () => [],
   };
   const root = {};
   const plan = {
     root,
+    annotationLayer: { querySelectorAll: () => [annotation] },
     roomElements: [],
     stairElements: [],
     roomCount: 4,

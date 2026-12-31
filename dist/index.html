@@ -520,6 +520,7 @@ p {
 }
 .site .room-label,
 .site .room > small,
+.site .room-annotation > small,
 .site .part-dimensions,
 .site .direction,
 .site svg text:not(.guide-label) {
@@ -530,11 +531,6 @@ p {
 [data-item-type="storage-chest"]:hover::after {
   opacity: 1;
 }
-.site .room-part .part-dimensions {
-  top: auto;
-  bottom: calc(50% + 14px);
-}
-
 /* In Cartesian geometry only the screen's downward Y axis needs reversal. */
 .site[data-coordinate-frame="cartesian"] {
   rotate: none;
@@ -542,6 +538,7 @@ p {
 }
 .site[data-coordinate-frame="cartesian"] .room-label,
 .site[data-coordinate-frame="cartesian"] .room > small,
+.site[data-coordinate-frame="cartesian"] .room-annotation > small,
 .site[data-coordinate-frame="cartesian"] .part-dimensions,
 .site[data-coordinate-frame="cartesian"] .direction,
 .site[data-coordinate-frame="cartesian"] svg text:not(.guide-label) {
@@ -979,9 +976,38 @@ p {
 .multi-floor-layer {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 5;
   pointer-events: none;
   overflow: visible;
+}
+.plan-annotations-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+}
+.room-annotation {
+  position: absolute;
+  left: calc(
+    (var(--annotation-x) + var(--building-offset-x, 0) - var(--viewport-origin-x, 0)) *
+    var(--m)
+  );
+  top: calc(
+    (var(--annotation-y) + var(--building-offset-y, 0) - var(--viewport-origin-y, 0)) *
+    var(--m)
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-weight: 650;
+  font-size: 13px;
+  line-height: 1.15;
+}
+.room-annotation.room-visibility-hidden {
+  display: none;
 }
 .plan-item.multi-floor-underlay {
   opacity: 0.28;
@@ -1484,21 +1510,19 @@ p {
   opacity: 0.72;
 }
 
-.room.hidden .room-label,
-.room.hidden > small {
-  display: none;
-}
-
-.room small {
+.room small,
+.room-annotation > small {
   margin-top: 4px;
   font-weight: 500;
   color: var(--theme-muted);
 }
-.room .area {
+.room .area,
+.room-annotation .area {
   margin-top: 2px;
 }
 .room-label,
 .room > small,
+.room-annotation > small,
 .part-dimensions {
   background: rgba(255, 255, 255, 0.82);
   border: none;
@@ -1775,37 +1799,19 @@ p {
 }
 
 .stair-occluded,
-.compound-label-occluded > .room-label,
-.compound-label-occluded > small {
+.room-annotation.annotation-occluded {
   visibility: hidden;
-}
-.compound-room > .room-label,
-.compound-room > small {
-  position: relative;
-  z-index: 10;
-  pointer-events: none;
 }
 .room-part {
   position: absolute;
   border: 2px solid transparent;
 }
-.room-part .room-label {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.room-part .part-dimensions {
-  position: absolute;
-  top: calc(50% + 14px);
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
+.room-annotation .part-dimensions {
+  position: static;
+  inset: auto;
+  transform: none;
   font-size: 11px;
   font-weight: 500;
-  color: var(--theme-muted);
-  pointer-events: none;
 }
 .room-unused:not(.compound-room),
 .room-unused .room-part {
@@ -2700,11 +2706,13 @@ p {
     line-height: 1.05;
     border-width: 0.8px;
   }
-  .room small {
+  .room small,
+  .room-annotation > small {
     margin-top: 1px;
     font-size: 5.5px;
   }
-  .room .area {
+  .room .area,
+  .room-annotation .area {
     margin-top: 0;
   }
   .plan-opening,
@@ -2784,11 +2792,6 @@ code {
   clip-path: inset(0);
   z-index: 0;
   pointer-events: none;
-}
-.room:has(> .headroom-zone) .room-label,
-.room:has(> .headroom-zone) small {
-  position: relative;
-  z-index: 1;
 }
 .headroom-height-label {
   font-size: 0.14px;
@@ -3243,10 +3246,6 @@ body:has(.hide-headroom) #comfort-legend {
         <p>Experimental controls. They do not affect the plan yet.</p>
         <div id="visibility-v2-tree"></div>
       </section>
-      <label class="visibility-switch" hidden>
-        <input id="show-multi-floor" type="checkbox" />
-        <span>Multi-pisos</span>
-      </label>
     </div>
 
     <details class="plan-layout" id="floor-plan-section" open aria-labelledby="floor-plan-title">
@@ -19751,7 +19750,10 @@ const FloorPlanWallView = {
         element.style.transform = `rotate(${angle}rad)`;
         element.style.transformOrigin = "center";
         element.dataset.wallId = wall.id;
-        FloorPlanStairProjectionView.register(element);
+        FloorPlanStairProjectionView.register(element, {
+          role: "wall",
+          occludes: true,
+        });
         plan.wallElements.push(element);
       });
     });
@@ -20235,7 +20237,10 @@ const FloorPlanElements = {
       showLabel: true,
     });
     element.classList.add("plan-furniture");
-    FloorPlanStairProjectionView.register(element);
+    FloorPlanStairProjectionView.register(element, {
+      role: "item",
+      occludes: false,
+    });
     const parent =
       item[FloorPlanItems.chairSource]?.table ??
       item[FloorPlanItems.nightstandSource]?.bed ??
@@ -21443,12 +21448,6 @@ const FloorPlanLayerView = {
     if (!plan.multiFloorLayer) return;
     plan.multiFloorLayer.replaceChildren();
     if (plan.showAllFloors) {
-      if (plan.multiFloorSwitch) {
-        plan.multiFloorSwitch.hidden = true;
-        plan.multiFloorSwitch
-          .closest(".visibility-switch")
-          ?.setAttribute("hidden", "");
-      }
       plan.updateVisibilityHeading();
       return;
     }
@@ -21462,9 +21461,11 @@ const FloorPlanLayerView = {
     const lowerFloors = floors
       .filter((floor) => floor && Number(floor.z0 ?? 0) < activeHeight)
       .sort((first, second) => Number(second.z0 ?? 0) - Number(first.z0 ?? 0));
-    const canShow = plan.multiFloorMode && lowerFloors.length > 0;
+    const canShow = lowerFloors.length > 0;
     if (canShow) {
-      let covered = plan.roomElements.flatMap((room) => room.geometryParts);
+      // Keep lower-floor geometry under active rooms so translucent item
+      // symbols reveal the plan below instead of only the viewport grid.
+      let covered = [];
       const stairAlreadyProjected = Boolean(
         plan.projectionLayer?.querySelector(".stair-flight"),
       );
@@ -21559,7 +21560,8 @@ const FloorPlanLayerView = {
                 const projected = plan.add({
                   ...fragmentDefinition,
                   id: undefined,
-                  label: "",
+                  annotationOwnerId: definition.id,
+                  label: geometry.label ?? definition.label ?? "",
                   room: true,
                   pos: [fragment.x, fragment.y, geometry.z0],
                   size: [fragment.w, fragment.l, geometry.h],
@@ -21568,11 +21570,6 @@ const FloorPlanLayerView = {
                     `${geometry.classes || definition.classes || ""} floor-projection multi-floor-underlay`.trim(),
                   container: plan.multiFloorLayer,
                 });
-                projected
-                  .querySelectorAll(":scope > .room-label, :scope > small")
-                  .forEach((label) => {
-                    label.remove();
-                  });
               });
             });
           });
@@ -21616,14 +21613,6 @@ const FloorPlanLayerView = {
         }
       });
     }
-    if (plan.multiFloorSwitch) {
-      plan.multiFloorSwitch.hidden = !lowerFloors.length;
-      plan.multiFloorSwitch.checked =
-        plan.multiFloorMode && lowerFloors.length > 0;
-      plan.multiFloorSwitch
-        .closest(".visibility-switch")
-        ?.toggleAttribute("hidden", !lowerFloors.length);
-    }
     plan.updateVisibilityHeading();
   },
 };
@@ -21638,16 +21627,6 @@ const FloorPlanVisibilityControls = {
   },
 
   bind(plan) {
-    if (plan.multiFloorSwitch) {
-      this.hideControl(plan.multiFloorSwitch, ".visibility-switch", {
-        hideInput: true,
-      });
-      plan.multiFloorSwitch.checked = false;
-      plan.multiFloorSwitch.addEventListener("change", () => {
-        plan.multiFloorMode = plan.multiFloorSwitch.checked;
-        plan.renderMultiFloorUnderlay();
-      });
-    }
     if (plan.headroomSwitch) {
       plan.headroomSwitch.checked = false;
       plan.root.classList.add("hide-headroom");
@@ -26192,7 +26171,11 @@ const FloorPlanOpeningView = {
       classes: "plan-opening floor-opening vertical-opening",
       title: `Abertura vertical: ${passage.id}`,
     });
-    FloorPlanStairProjectionView.register(element, { roomFloor: true, occludes: false });
+    FloorPlanStairProjectionView.register(element, {
+      role: "opening",
+      roomFloor: true,
+      occludes: false,
+    });
     element.dataset.from = fromId;
     element.dataset.to = toId;
     if ((floorConfig?.id ?? plan.currentFloorId) === fromId) {
@@ -26417,6 +26400,7 @@ const FloorPlanOpeningView = {
     }
     element.dataset.openingRoomId = feature.roomId;
     FloorPlanStairProjectionView.register(element, {
+      role: "opening",
       roomFloor: true,
       occludes: false,
       floorOnly: true,
@@ -26473,6 +26457,50 @@ window.FloorPlanOpeningView = FloorPlanOpeningView;
 
 
 const FloorPlanDom = {
+  addRoomAnnotation(plan, {
+    roomId,
+    label,
+    x,
+    y,
+    w,
+    l,
+    z0 = 0,
+    area = null,
+    part = false,
+    projected = false,
+  }) {
+    if (!plan.annotationLayer) return null;
+    const annotation = document.createElement("div");
+    annotation.className = "room-annotation";
+    annotation.dataset.planAnnotation = "room";
+    if (roomId != null) annotation.dataset.roomId = String(roomId);
+    if (projected) annotation.dataset.floorProjection = "true";
+    annotation.annotationGeometry = { x, y, w, l, z0 };
+    annotation.style.setProperty("--annotation-x", Number(x) + Number(w) / 2);
+    annotation.style.setProperty("--annotation-y", Number(y) + Number(l) / 2);
+
+    if (label) {
+      const roomLabel = document.createElement("span");
+      roomLabel.className = "room-label";
+      roomLabel.textContent = label;
+      annotation.append(roomLabel);
+    }
+
+    const dimensions = document.createElement("small");
+    if (part) dimensions.className = "part-dimensions";
+    dimensions.textContent = `${plan.formatMeters(w)}m × ${plan.formatMeters(l)}m`;
+    annotation.append(dimensions);
+    if (area !== null) {
+      const areaLabel = document.createElement("small");
+      areaLabel.className = "area";
+      areaLabel.textContent = `Área: ${plan.formatMeters(area)}m²`;
+      annotation.append(areaLabel);
+    }
+
+    plan.annotationLayer.append(annotation);
+    return annotation;
+  },
+
   configureWallTooltip(plan) {
     let tooltip;
     let activeWalls = [];
@@ -26772,20 +26800,17 @@ const FloorPlanDom = {
       if (data.id) element.dataset.id = data.id;
       element.dataset.label = label;
       if (plan.shouldRenderLabel(w, l)) {
-        const roomLabel = document.createElement("span");
-        roomLabel.className = "room-label";
-        roomLabel.textContent = label;
-        element.append(roomLabel);
-        const dimensions = document.createElement("small");
-        dimensions.textContent = `${plan.formatMeters(w)}m × ${plan.formatMeters(l)}m`;
-        element.append(dimensions);
-
-        if (element.l() >= 1.5) {
-          const area = document.createElement("small");
-          area.className = "area";
-          area.textContent = `Área: ${plan.formatMeters(element.area())}m²`;
-          element.append(area);
-        }
+        this.addRoomAnnotation(plan, {
+          roomId: data.annotationOwnerId ?? data.id,
+          label,
+          x,
+          y,
+          w,
+          l,
+          z0,
+          area: element.l() >= 1.5 ? element.area() : null,
+          projected: String(classes).includes("multi-floor-underlay"),
+        });
       }
     }
 
@@ -26880,16 +26905,17 @@ const FloorPlanDom = {
         const partElement = document.createElement("div");
         const partClasses = part.classes || room.classes || "";
         partElement.className = `room-part${partClasses ? ` ${partClasses}` : ""}`;
-        if (part.label && plan.shouldRenderLabel(part.w, part.l)) {
-          const partLabel = document.createElement("span");
-          partLabel.className = "room-label";
-          partLabel.textContent = part.label;
-          partElement.append(partLabel);
-          const partDimensions = document.createElement("small");
-          partDimensions.className = "part-dimensions";
-          partDimensions.textContent = `${plan.formatMeters(part.w)}m × ${plan.formatMeters(part.l)}m`;
-          partElement.append(partDimensions);
-        }
+        if (plan.shouldRenderLabel(part.w, part.l))
+          this.addRoomAnnotation(plan, {
+            roomId: room.id,
+            label: part.label,
+            x: part.x,
+            y: part.y,
+            w: part.w,
+            l: part.l,
+            z0: part.z0,
+            part: true,
+          });
         partElement.style.left = `calc((${part.x} - var(--x)) * var(--m))`;
         partElement.style.top = `calc((${part.y} - var(--y)) * var(--m))`;
         partElement.style.width = `calc(${part.w} * var(--m))`;
@@ -26969,12 +26995,21 @@ const FloorPlanDom = {
     const roomDimensions = `${plan.formatMeters(element.w())}m × ${plan.formatMeters(element.l())}m`;
     const roomArea = `Área: ${plan.formatMeters(element.area())}m²`;
     element.title = `${room.label || room.id || "Cômodo"} — ${roomDimensions} — ${roomArea}`;
-    const displayedArea = element.querySelector(":scope > .area");
-    if (displayedArea) displayedArea.textContent = roomArea;
+    const roomAnnotations = [
+      ...(plan.annotationLayer?.querySelectorAll(
+        ".room-annotation[data-room-id]",
+      ) ?? []),
+    ].filter((annotation) => annotation.dataset.roomId === String(room.id));
+    roomAnnotations.forEach((annotation) => {
+      const displayedArea = annotation.querySelector(":scope > .area");
+      if (displayedArea) displayedArea.textContent = roomArea;
+    });
     if (firstClassStair && container === plan.root) {
       element.dataset.kind = "stair";
-      element.querySelectorAll(":scope > .area").forEach((area) => {
-        area.remove();
+      roomAnnotations.forEach((annotation) => {
+        annotation.querySelectorAll(":scope > .area").forEach((area) => {
+          area.remove();
+        });
       });
       element.title = `${room.label || room.id || "Escada"} — ${roomDimensions}`;
       plan.stairElements.push(element);
@@ -27168,7 +27203,7 @@ const FloorPlanHtmlExport = {
 
     exportedDocument
       .querySelectorAll(
-        ".plan-controls, .solar-controls, .facade-3d-controls, #json-file, #load-json, #layer-button, #download-html, #download-markdown, #download-svg, #download-dxf, #show-multi-floor, #floor-select, .floor-selector, .visibility-switch, #terrain-compass-rose-data",
+        ".plan-controls, .solar-controls, .facade-3d-controls, #json-file, #load-json, #layer-button, #download-html, #download-markdown, #download-svg, #download-dxf, #floor-select, .floor-selector, .visibility-switch, #terrain-compass-rose-data",
       )
       .forEach((element) => {
         element.remove();
@@ -27521,39 +27556,6 @@ const FloorPlanStairProjection = {
     return layer;
   },
 
-  exposedSurfaces(surfaces, scene) {
-    const geometry = FloorPlanGeometryOperations;
-    const bounds = (polygon) => {
-      const xs = polygon.map(([x]) => x);
-      const ys = polygon.map(([, y]) => y);
-      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    };
-    const candidates = scene.map((surface) => ({
-      surface,
-      bounds: surface.bounds ?? bounds(surface.polygon),
-    }));
-    return surfaces.flatMap((surface) => {
-      const [left, front, right, rear] = surface.bounds ?? bounds(surface.polygon);
-      let polygons = [surface.polygon];
-      for (const { surface: other, bounds: box } of candidates) {
-        if (
-          surface.owner === other.owner ||
-          box[2] <= left || box[0] >= right ||
-          box[3] <= front || box[1] >= rear
-        ) continue;
-        const difference = other.plane.map((value, index) => value - surface.plane[index]);
-        const [a, b, c] = difference;
-        const tolerance = 1e-8;
-        if (other.polygon.every(([x, y]) => a * x + b * y + c <= tolerance))
-          continue;
-        const cutter = geometry.clipPolygon(other.polygon, [-a, -b, 0, tolerance - c]);
-        polygons = polygons.flatMap((polygon) => geometry.subtract(polygon, cutter));
-        if (!polygons.length) break;
-      }
-      return polygons;
-    });
-  },
-
   visiblePolygons(part, floors, stairParts = []) {
     if (part.rotation) return [FloorPlanGeometryOperations.rectangle(part)];
     const flight = FloorPlanGeometry.hasClass(part.classes, "stair-flight");
@@ -27590,6 +27592,7 @@ const FloorPlanStairProjection = {
 window.FloorPlanStairProjection = FloorPlanStairProjection;
 
 
+const floorPlanRoofOcclusionCache = new WeakMap();
 const FloorPlanStairProjectionView = {
   floors(plan) {
     const selected = new Set(
@@ -27632,14 +27635,20 @@ const FloorPlanStairProjectionView = {
 
   register(element, policy = {}) {
     element.dataset.planProjection = "";
-    element.planProjection = policy;
+    const role = policy.role ?? "annotation";
+    element.planProjection = {
+      ...policy,
+      role,
+      occludes: role !== "annotation" && policy.occludes === true,
+    };
   },
 
   update(plan) {
     const entries = [];
     const add = (target, part, {
+      role = "annotation",
       roomFloor = false,
-      occludes = true,
+      occludes = false,
       margin = 0,
       floorOnly = false,
     } = {}) => {
@@ -27669,7 +27678,7 @@ const FloorPlanStairProjectionView = {
         ...surfaces[index],
         polygon: this.footprint(target, piece).map((point) => rotate(point, angle)),
       })) : [];
-      entries.push({ target, part, surfaces, footprints, roomFloor, margin, floorOnly, local: (point) => rotate(point, -angle) });
+      entries.push({ target, part, surfaces, footprints, role, occludes, roomFloor, margin, floorOnly, local: (point) => rotate(point, -angle) });
     };
     const visible = (element) =>
       !["plan-hidden", "layer-hidden", "item-hidden", "room-visibility-hidden"].some(
@@ -27679,7 +27688,11 @@ const FloorPlanStairProjectionView = {
       for (const part of element.normalizedParts ?? []) {
         const target = element.geometryParts.find((entry) => entry.id === part.id)?.element ?? element;
         if (visible(element) && visible(target))
-          add(target, part, { roomFloor: element.dataset.kind !== "stair" });
+          add(target, part, {
+            role: element.dataset.kind === "stair" ? "stair" : "floor",
+            roomFloor: element.dataset.kind !== "stair",
+            occludes: true,
+          });
       }
     }
     for (const element of plan.root.querySelectorAll("[data-plan-projection]")) {
@@ -27690,20 +27703,58 @@ const FloorPlanStairProjectionView = {
           ...geometry, z0: elevation, topPlane: undefined,
         }, policy);
     }
-    const scene = entries.flatMap(({ footprints }) => footprints);
-    const floorScene = entries.filter((entry) => entry.roomFloor)
-      .flatMap(({ footprints }) => footprints);
-    for (const floor of this.floors(plan)) {
-      const surface = {
-        owner: floor,
-        plane: [0, 0, floor.z0],
-        polygon: FloorPlanGeometryOperations.rectangle(floor),
+    const floorSurfaces = this.floors(plan).map((floor) => ({
+      owner: floor,
+      plane: [0, 0, floor.z0],
+      polygon: FloorPlanGeometryOperations.rectangle(floor),
+    }));
+    const visibleRoofs = (plan.allRoofs ?? []).filter(
+      (roof) =>
+        plan.showRoofs !== false &&
+        roof.visible !== false &&
+        !plan.hiddenRoofs?.has(roof.id),
+    );
+    let roofCache = floorPlanRoofOcclusionCache.get(plan);
+    const roofCacheMatches =
+      Boolean(roofCache) &&
+      roofCache.roofs === plan.allRoofs &&
+      roofCache.config === plan.currentConfig &&
+      roofCache.visible.length === visibleRoofs.length &&
+      roofCache.visible.every((roof, index) => roof === visibleRoofs[index]);
+    if (!roofCacheMatches) {
+      roofCache = {
+        roofs: plan.allRoofs,
+        config: plan.currentConfig,
+        visible: visibleRoofs,
+        surfaces: FloorPlanRoofGeometry.intersectingSurfaces(
+          plan,
+          visibleRoofs,
+        ).flatMap(({ roof, polygons }) =>
+          polygons
+            .map((vertices) =>
+              FloorPlanPlanCompositor.surfaceFromVertices(vertices, roof),
+            )
+            .filter(Boolean),
+        ),
       };
-      scene.push(surface);
-      floorScene.push(surface);
+      floorPlanRoofOcclusionCache.set(plan, roofCache);
     }
+    const roofSurfaces = roofCache.surfaces;
+    const scene = FloorPlanPlanCompositor.occludingSurfaces(
+      entries,
+      floorSurfaces,
+      roofSurfaces,
+    );
+    const floorScene = entries.filter((entry) => entry.roomFloor)
+      .filter((entry) => entry.occludes)
+      .flatMap(({ footprints }) => footprints);
+    floorScene.push(...floorSurfaces);
+    floorScene.push(...roofSurfaces);
     for (const [index, { target, part, surfaces, local, margin, floorOnly }] of entries.entries()) {
-      const polygons = FloorPlanStairProjection.exposedSurfaces(surfaces, floorOnly ? floorScene : scene);
+      const polygons = FloorPlanPlanCompositor.exposedSurfaces(
+        surfaces,
+        floorOnly ? floorScene : scene,
+      );
       const localPolygons = polygons.map((polygon) => polygon.map(local));
       this.applyClip(target, part, localPolygons, index, margin
         ? FloorPlanGeometryOperations.area(surfaces[0].polygon)
@@ -27711,22 +27762,31 @@ const FloorPlanStairProjectionView = {
       if (target.dataset.kind === "stair")
         target.classList.toggle("stair-occluded", !polygons.length);
     }
-    // Compound labels are siblings of the clipped parts.
-    for (const element of plan.root.querySelectorAll(".compound-room")) {
-      const box = element.nominalGeometry;
-      if (!box) continue;
+    for (const annotation of plan.annotationLayer?.querySelectorAll(
+      ".room-annotation[data-room-id]",
+    ) ?? []) {
+      const geometry = annotation.annotationGeometry;
+      if (!geometry || annotation.dataset.floorProjection === "true") continue;
+      const owner = [
+        ...(plan.roomElements ?? []),
+        ...(plan.stairElements ?? []),
+      ].find((element) => element.dataset.id === annotation.dataset.roomId);
       const anchor = {
-        x: box.x + box.w / 2 - 0.005,
-        y: box.y + box.l / 2 - 0.005,
+        x: geometry.x + geometry.w / 2 - 0.005,
+        y: geometry.y + geometry.l / 2 - 0.005,
         w: 0.01,
         l: 0.01,
       };
-      const covered = !FloorPlanStairProjection.exposedSurfaces([{
-        owner: element,
-        plane: [0, 0, box.z0],
-        polygon: FloorPlanGeometryOperations.rectangle(anchor),
-      }], floorScene).length;
-      element.classList.toggle("compound-label-occluded", covered);
+      const covered = owner?.classList.contains("stair-occluded") ||
+        !FloorPlanPlanCompositor.exposedSurfaces(
+          [{
+            owner: annotation,
+            plane: [0, 0, geometry.z0],
+            polygon: FloorPlanGeometryOperations.rectangle(anchor),
+          }],
+          floorScene,
+        ).length;
+      annotation.classList.toggle("annotation-occluded", covered);
     }
     for (const outline of plan.root.querySelectorAll(".stair-step-outline-overlay")) {
       outline.style.clipPath =
@@ -28349,6 +28409,7 @@ const FloorPlanStairAccessView = {
       });
       element.dataset.stairAccessOwner = zone.ownerId;
       FloorPlanStairProjectionView.register(element, {
+        role: "annotation",
         roomFloor: true,
         occludes: false,
         floorOnly: true,
@@ -28530,6 +28591,87 @@ const FloorPlanSlabGeometry = {
 };
 
 window.FloorPlanSlabGeometry = FloorPlanSlabGeometry;
+
+
+// Pure scene composition for the 2D plan. Renderers provide surfaces and
+// explicit occlusion policies, while this module decides which surfaces may
+// physically hide another element.
+const FloorPlanPlanCompositor = {
+  surfaceFromVertices(vertices, owner) {
+    if (!Array.isArray(vertices) || vertices.length < 3) return null;
+    const first = vertices[0];
+    for (let secondIndex = 1; secondIndex < vertices.length - 1; secondIndex++) {
+      const second = vertices[secondIndex];
+      for (let thirdIndex = secondIndex + 1; thirdIndex < vertices.length; thirdIndex++) {
+        const third = vertices[thirdIndex];
+        const dx1 = second[0] - first[0];
+        const dy1 = second[1] - first[1];
+        const dx2 = third[0] - first[0];
+        const dy2 = third[1] - first[1];
+        const determinant = dx1 * dy2 - dx2 * dy1;
+        if (Math.abs(determinant) < 1e-10) continue;
+        const dz1 = second[2] - first[2];
+        const dz2 = third[2] - first[2];
+        const a = (dz1 * dy2 - dz2 * dy1) / determinant;
+        const b = (dx1 * dz2 - dx2 * dz1) / determinant;
+        const c = first[2] - a * first[0] - b * first[1];
+        return {
+          owner,
+          plane: [a, b, c],
+          polygon: vertices.map(([x, y]) => [x, y, 0]),
+        };
+      }
+    }
+    return null;
+  },
+
+  occludingSurfaces(entries, floorSurfaces = [], modelSurfaces = []) {
+    return [
+      ...floorSurfaces,
+      ...modelSurfaces,
+      ...entries
+        .filter(
+          (entry) => entry.role !== "annotation" && entry.occludes === true,
+        )
+        .flatMap((entry) => entry.footprints ?? []),
+    ];
+  },
+
+  exposedSurfaces(surfaces, scene) {
+    const geometry = FloorPlanGeometryOperations;
+    const bounds = (polygon) => {
+      const xs = polygon.map(([x]) => x);
+      const ys = polygon.map(([, y]) => y);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    };
+    const candidates = scene.map((surface) => ({
+      surface,
+      bounds: surface.bounds ?? bounds(surface.polygon),
+    }));
+    return surfaces.flatMap((surface) => {
+      const [left, front, right, rear] = surface.bounds ?? bounds(surface.polygon);
+      let polygons = [surface.polygon];
+      for (const { surface: other, bounds: box } of candidates) {
+        if (
+          surface.owner === other.owner ||
+          box[2] <= left || box[0] >= right ||
+          box[3] <= front || box[1] >= rear
+        ) continue;
+        const difference = other.plane.map((value, index) => value - surface.plane[index]);
+        const [a, b, c] = difference;
+        const tolerance = 1e-8;
+        if (other.polygon.every(([x, y]) => a * x + b * y + c <= tolerance))
+          continue;
+        const cutter = geometry.clipPolygon(other.polygon, [-a, -b, 0, tolerance - c]);
+        polygons = polygons.flatMap((polygon) => geometry.subtract(polygon, cutter));
+        if (!polygons.length) break;
+      }
+      return polygons;
+    });
+  },
+};
+
+window.FloorPlanPlanCompositor = FloorPlanPlanCompositor;
 
 
 // Prepare one project revision independently of any rendered view.
@@ -29059,7 +29201,10 @@ const FloorPlanViewRendering = {
         element.dataset.id = wall.id;
         element.sourceRoomIds = wall.sourceRoomIds;
         FloorPlanStairProjectionView.register(element, {
-          roomFloor: true, elevation: Number(floorConfig.z0 ?? 0),
+          role: "wall",
+          roomFloor: true,
+          occludes: true,
+          elevation: Number(floorConfig.z0 ?? 0),
         });
         element.style.transformOrigin = `0 calc(${wall.thickness / 2} * var(--m))`;
         element.style.transform = `rotate(${Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0])}rad)`;
@@ -29087,7 +29232,10 @@ const FloorPlanViewRendering = {
             element.sourceRoomIds = wall.sourceRoomIds;
             if (wall.state !== "virtual")
               FloorPlanStairProjectionView.register(element, {
-                roomFloor: true, elevation: Number(floorConfig.z0 ?? 0),
+                role: "wall",
+                roomFloor: true,
+                occludes: true,
+                elevation: Number(floorConfig.z0 ?? 0),
               });
             const sourceLayers = [
               ...this.roomElements,
@@ -29612,6 +29760,10 @@ const FloorPlanVisibilityControlsV2View = {
     };
     for (const room of plan.roomElements ?? [])
       applyOwners(room, [room.dataset.id]);
+    for (const annotation of plan.root?.querySelectorAll(
+      ".room-annotation[data-room-id]",
+    ) ?? [])
+      applyOwners(annotation, [annotation.dataset.roomId]);
     for (const item of plan.itemElements ?? [])
       applyOwners(item, [item.dataset.sourceRoomId]);
     for (const opening of plan.root?.querySelectorAll("[data-opening-room-id]") ?? [])
@@ -31295,7 +31447,10 @@ class FloorPlan {
     this.multiFloorLayer = document.createElement("div");
     this.multiFloorLayer.className = "multi-floor-layer";
     this.root.prepend(this.multiFloorLayer);
-    this.multiFloorMode = false;
+    this.annotationLayer = document.createElement("div");
+    this.annotationLayer.className = "plan-annotations-layer";
+    this.root.append(this.annotationLayer);
+    this.multiFloorMode = true;
     this.showRoofs = true;
 
     this.root.style.setProperty("--m", `${this.viewportScale}px`);
@@ -31830,6 +31985,7 @@ class FloorPlan {
     FloorPlanRenderer.clearGenerated(this.root);
     this.projectionLayer.replaceChildren();
     this.multiFloorLayer.replaceChildren();
+    this.annotationLayer.replaceChildren();
     this.stairElements = [];
     this.roomElements = [];
     this.itemElements = [];
@@ -32049,7 +32205,6 @@ const floor = new FloorPlan({
     markdownButton: document.querySelector("#download-markdown"),
     svgButton: document.querySelector("#download-svg"),
     dxfButton: document.querySelector("#download-dxf"),
-    multiFloorSwitch: document.querySelector("#show-multi-floor"),
     headroomSwitch: document.querySelector("#show-headroom"),
     jsonInput: document.querySelector("#json-file"),
     layerOptions: document.querySelector("#layer-options"),

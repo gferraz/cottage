@@ -148,6 +148,10 @@ const FloorPlanVisibilityControlsV2View = {
     };
     for (const room of plan.roomElements ?? [])
       applyOwners(room, [room.dataset.id]);
+    for (const annotation of plan.root?.querySelectorAll(
+      ".room-annotation[data-room-id]",
+    ) ?? [])
+      applyOwners(annotation, [annotation.dataset.roomId]);
     for (const item of plan.itemElements ?? [])
       applyOwners(item, [item.dataset.sourceRoomId]);
     for (const opening of plan.root?.querySelectorAll("[data-opening-room-id]") ?? [])

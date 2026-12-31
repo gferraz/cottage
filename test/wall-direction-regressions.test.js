@@ -217,8 +217,6 @@ test("front and rear elevation render their rooms, windows, and doors", () => {
 test("multi-floor underlay fragments with canonical front and rear walls", () => {
   const plan = {
     multiFloorLayer: { replaceChildren() {}, querySelector: () => null },
-    multiFloorMode: true,
-    multiFloorSwitch: null,
     showAllFloors: false,
     currentFloorId: "upper",
     currentFloorHeight: 3,
@@ -231,6 +229,7 @@ test("multi-floor underlay fragments with canonical front and rear walls", () =>
           rooms: [
             {
               id: "lower",
+              label: "Lower Room",
               pos: [0, 0, 0],
               size: [4, 4, 3],
               walls: ["front", "rear"],
@@ -278,6 +277,8 @@ test("multi-floor underlay fragments with canonical front and rear walls", () =>
     "rear",
     "left",
   ]);
+  assert.equal(plan.projected.label, "Lower Room");
+  assert.equal(plan.projected.room, true);
 });
 
 test("portable bundle includes navigation binding from its bundled entry module", () => {
