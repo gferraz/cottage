@@ -1,6 +1,7 @@
 const FloorPlanSession = {
   measurements: [],
   visibilityStorageKey: "floor-plan-visibility-v1",
+  presentationStorageKey: "floor-plan-3d-presentation-v1",
   projectionDetails: [
     "floor-plan-section",
     "secondary-facade-section",
@@ -11,6 +12,40 @@ const FloorPlanSession = {
     const config = plan.currentConfig ?? {};
     const identity = config.id ?? config.title ?? config.name ?? "default";
     return `${window.location.pathname}:${identity}`;
+  },
+  read3dPresentation(plan) {
+    try {
+      const all = JSON.parse(
+        window.sessionStorage.getItem(this.presentationStorageKey) || "{}",
+      );
+      const state = all[this.visibilityKey(plan)];
+      if (!state || typeof state !== "object") return false;
+      if (state.camera && typeof state.camera === "object")
+        plan.facade3dCamera = { ...plan.facade3dCamera, ...state.camera };
+      if (typeof state.season === "string") plan.solarSeason = state.season;
+      if (typeof state.time === "string") plan.solarTime = state.time;
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  save3dPresentation(plan) {
+    try {
+      const all = JSON.parse(
+        window.sessionStorage.getItem(this.presentationStorageKey) || "{}",
+      );
+      all[this.visibilityKey(plan)] = {
+        camera: plan.facade3dCamera,
+        season: plan.solarSeason,
+        time: plan.solarTime,
+      };
+      window.sessionStorage.setItem(
+        this.presentationStorageKey,
+        JSON.stringify(all),
+      );
+    } catch {
+      // The view remains usable when session storage is unavailable.
+    }
   },
   readVisibility(plan) {
     try {
@@ -468,6 +503,7 @@ const FloorPlanSession = {
       plan.facade3dCamera = { azimuthStep: 0, elevation: 30, zoom: 1 };
       plan.solarSeason = config.solar?.season ?? "equinox";
       plan.solarTime = config.solar?.time ?? "12:00";
+      this.read3dPresentation(plan);
     }
     this.restoreProjectionDetails(plan);
     if (plan.solarSeasonSelect) {

@@ -5,6 +5,7 @@ const FloorPlanSolarCameraControls = {
         plan.solarSeason = plan.solarSeasonSelect.value;
         this.updateSolarTimeControls(plan);
         this.updateLighting(plan);
+        FloorPlanSession.save3dPresentation(plan);
       });
     }
     if (plan.facade3dCameraControls) {
@@ -115,6 +116,7 @@ const FloorPlanSolarCameraControls = {
     plan.solarTime = plan.formatSolarTime(hours[nextIndex]);
     this.updateSolarTimeControls(plan);
     this.updateLighting(plan);
+    FloorPlanSession.save3dPresentation(plan);
   },
 
   adjustFacade3DCamera(plan, action) {
@@ -133,6 +135,7 @@ const FloorPlanSolarCameraControls = {
     else if (action === "zoom-out")
       camera.zoom = Math.max(0.65, camera.zoom / 1.25);
     else return;
+    FloorPlanSession.save3dPresentation(plan);
     plan.facade3dLayer?._updateFacadeCamera?.();
   },
 };
