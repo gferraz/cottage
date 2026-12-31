@@ -88,6 +88,7 @@ const FloorPlanLayerView = {
         .filter((room) => !room.classList?.contains?.("plan-hidden"))
         .map((room) => Number(room.dataset.layer)),
     );
+    plan.roofLayer?.style.setProperty("--layer", plan.maxLayer);
     if (updateVisibility) plan.updateLayerVisibility();
     return analysis;
   },

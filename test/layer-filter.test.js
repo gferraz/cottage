@@ -16,6 +16,8 @@ test("plan paint order keeps floors below walls and stair markings above floors"
     return Number(match[1]);
   };
   assert.ok(variable("room") < variable("wall"));
+  assert.ok(variable("room") < variable("roof"));
+  assert.ok(variable("roof") < variable("wall"));
   assert.ok(variable("room") < variable("access"));
   assert.ok(variable("access") < variable("item"));
   assert.match(css, /\.stair-flight::after\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;/);

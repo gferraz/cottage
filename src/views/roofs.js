@@ -88,7 +88,7 @@ const FloorPlanRoofs = {
   },
 
   render(plan, roofs = []) {
-    if (!plan.guidesLayer) return;
+    if (!plan.roofLayer) return;
     if (roofs.length === 0) return;
     const style = FloorPlanViewStyle.read(plan);
     const create = FloorPlanSvg.create;
@@ -330,7 +330,7 @@ const FloorPlanRoofs = {
           label.append(title, details);
           group.append(label);
         }
-        plan.guidesLayer.append(group);
+        plan.roofLayer.append(group);
       } catch (error) {
         plan.errors.push({
           index,

@@ -151,6 +151,7 @@
   --plan-z-annotation: 10000;
   --plan-z-wall-under-stair: 20;
   --plan-z-room: 30;
+  --plan-z-roof: 35;
   --plan-z-wall: 40;
   --plan-z-access: 45;
   --plan-z-item: 50;
@@ -943,6 +944,18 @@ p {
   position: absolute;
   inset: 0;
   z-index: var(--plan-z-guide);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.roof-overlay-layer {
+  position: absolute;
+  inset: 0;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-roof)
+  );
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -9087,6 +9100,7 @@ const FloorPlanViewport = {
     const viewBox = `${originX} ${originY} ${width} ${height}`;
     plan.terrainLayer?.setAttribute("viewBox", viewBox);
     plan.guidesLayer?.setAttribute("viewBox", viewBox);
+    plan.roofLayer?.setAttribute("viewBox", viewBox);
   },
 
   preparePrint(plan) {
@@ -10249,6 +10263,7 @@ const FloorPlanTerrain = {
   clear(plan) {
     plan.terrainLayer?.replaceChildren();
     plan.guidesLayer?.replaceChildren();
+    plan.roofLayer?.replaceChildren();
     plan.root.style.removeProperty("--plan-offset-x");
     plan.root.style.removeProperty("--plan-offset-y");
     plan.root.style.removeProperty("--building-offset-x");
@@ -16554,7 +16569,7 @@ const FloorPlanRoofs = {
   },
 
   render(plan, roofs = []) {
-    if (!plan.guidesLayer) return;
+    if (!plan.roofLayer) return;
     if (roofs.length === 0) return;
     const style = FloorPlanViewStyle.read(plan);
     const create = FloorPlanSvg.create;
@@ -16796,7 +16811,7 @@ const FloorPlanRoofs = {
           label.append(title, details);
           group.append(label);
         }
-        plan.guidesLayer.append(group);
+        plan.roofLayer.append(group);
       } catch (error) {
         plan.errors.push({
           index,
@@ -21515,6 +21530,7 @@ const FloorPlanLayerView = {
         .filter((room) => !room.classList?.contains?.("plan-hidden"))
         .map((room) => Number(room.dataset.layer)),
     );
+    plan.roofLayer?.style.setProperty("--layer", plan.maxLayer);
     if (updateVisibility) plan.updateLayerVisibility();
     return analysis;
   },
@@ -31955,6 +31971,13 @@ class FloorPlan {
     this.multiFloorLayer = document.createElement("div");
     this.multiFloorLayer.className = "multi-floor-layer";
     this.root.prepend(this.multiFloorLayer);
+    this.roofLayer = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg",
+    );
+    this.roofLayer.classList.add("roof-overlay-layer");
+    this.roofLayer.setAttribute("aria-label", "Telhados");
+    this.root.append(this.roofLayer);
     this.annotationLayer = document.createElement("div");
     this.annotationLayer.className = "plan-annotations-layer";
     this.root.append(this.annotationLayer);
@@ -32497,6 +32520,7 @@ class FloorPlan {
     FloorPlanRenderer.clearGenerated(this.root);
     this.projectionLayer.replaceChildren();
     this.multiFloorLayer.replaceChildren();
+    this.roofLayer?.replaceChildren();
     this.annotationLayer.replaceChildren();
     this.stairElements = [];
     this.roomElements = [];

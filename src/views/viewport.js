@@ -158,6 +158,7 @@ const FloorPlanViewport = {
     const viewBox = `${originX} ${originY} ${width} ${height}`;
     plan.terrainLayer?.setAttribute("viewBox", viewBox);
     plan.guidesLayer?.setAttribute("viewBox", viewBox);
+    plan.roofLayer?.setAttribute("viewBox", viewBox);
   },
 
   preparePrint(plan) {

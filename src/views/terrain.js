@@ -26,6 +26,7 @@ const FloorPlanTerrain = {
   clear(plan) {
     plan.terrainLayer?.replaceChildren();
     plan.guidesLayer?.replaceChildren();
+    plan.roofLayer?.replaceChildren();
     plan.root.style.removeProperty("--plan-offset-x");
     plan.root.style.removeProperty("--plan-offset-y");
     plan.root.style.removeProperty("--building-offset-x");

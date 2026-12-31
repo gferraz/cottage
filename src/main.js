@@ -195,6 +195,13 @@ class FloorPlan {
     this.multiFloorLayer = document.createElement("div");
     this.multiFloorLayer.className = "multi-floor-layer";
     this.root.prepend(this.multiFloorLayer);
+    this.roofLayer = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg",
+    );
+    this.roofLayer.classList.add("roof-overlay-layer");
+    this.roofLayer.setAttribute("aria-label", "Telhados");
+    this.root.append(this.roofLayer);
     this.annotationLayer = document.createElement("div");
     this.annotationLayer.className = "plan-annotations-layer";
     this.root.append(this.annotationLayer);
@@ -737,6 +744,7 @@ class FloorPlan {
     FloorPlanRenderer.clearGenerated(this.root);
     this.projectionLayer.replaceChildren();
     this.multiFloorLayer.replaceChildren();
+    this.roofLayer?.replaceChildren();
     this.annotationLayer.replaceChildren();
     this.stairElements = [];
     this.roomElements = [];

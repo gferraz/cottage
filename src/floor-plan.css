@@ -15,6 +15,7 @@
   --plan-z-annotation: 10000;
   --plan-z-wall-under-stair: 20;
   --plan-z-room: 30;
+  --plan-z-roof: 35;
   --plan-z-wall: 40;
   --plan-z-access: 45;
   --plan-z-item: 50;
@@ -807,6 +808,18 @@ p {
   position: absolute;
   inset: 0;
   z-index: var(--plan-z-guide);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.roof-overlay-layer {
+  position: absolute;
+  inset: 0;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-roof)
+  );
   width: 100%;
   height: 100%;
   pointer-events: none;
