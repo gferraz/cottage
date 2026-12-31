@@ -127,6 +127,36 @@ test("3D stair walls remain complete with floors hidden and follow individual st
   assert.equal(source.wallRenderParts.length, 2);
 });
 
+test("3D room visibility removes room geometry, owned items and exclusive walls", () => {
+  const source = plan();
+  source.currentConfig = {};
+  source.allRooms = [
+    { id: "down", floorId: "ground" },
+    { id: "up", floorId: "upper" },
+  ];
+  source.allItems = [
+    { id: "table", floorId: "ground", sourceRoomId: "down" },
+    { id: "desk", floorId: "upper", sourceRoomId: "up" },
+  ];
+  source.allOpenings = [
+    { id: "door", floorId: "ground", roomId: "down" },
+    { id: "window", floorId: "upper", roomId: "up" },
+  ];
+  source.allWindows = source.allOpenings;
+  source.wallRenderParts = [
+    { id: "down-wall", sourceRoomIds: ["down"] },
+    { id: "shared-wall", sourceRoomIds: ["down", "up"] },
+  ];
+  source.hiddenRoomIds = new Set(["down"]);
+
+  const view = renderer.visibilityView(source);
+  assert.deepEqual(view.allRooms.map(({ id }) => id), ["up"]);
+  assert.deepEqual(view.allItems.map(({ id }) => id), ["desk"]);
+  assert.deepEqual(view.allOpenings.map(({ id }) => id), ["window"]);
+  assert.equal(view.wallRenderParts.map(({ id }) => id).join(","), "shared-wall");
+  assert.equal(source.allRooms.length, 2);
+});
+
 test("3D uses the only visible floor on load even when the active floor is hidden", () => {
   const source = plan();
   source.selectedFloorIds = new Set(["upper"]);

@@ -40,6 +40,12 @@ const FloorPlanFloorFeatures = {
           ...resolvedItem,
           ...geometry,
           ...(sourceFloor ? { sourceFloorId: sourceFloor.id } : {}),
+          ...(parentItem?.sourceRoomId != null
+            ? { sourceRoomId: parentItem.sourceRoomId }
+            : {}),
+          ...(parentItem?.id
+            ? { visibilityParentId: String(parentItem.id) }
+            : {}),
           ...(subordinate ? { isSubordinateItem: true } : {}),
         });
       } catch (error) {

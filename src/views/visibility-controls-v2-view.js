@@ -249,6 +249,12 @@ const FloorPlanVisibilityControlsV2View = {
         .map((node) => [node.id.slice("stair:".length), node.checked]),
     );
     const ownerHidden = (id) => rooms.get(id) === false || stairs.get(id) === false;
+    plan.hiddenRoomIds = new Set(
+      [...rooms].filter(([, visible]) => !visible).map(([id]) => id),
+    );
+    plan.hiddenStairs = new Set(
+      [...stairs].filter(([, visible]) => !visible).map(([id]) => id),
+    );
     const applyOwners = (element, owners) => {
       const hidden = owners.length > 0 &&
         owners.every(ownerHidden);
@@ -596,8 +602,9 @@ const FloorPlanVisibilityControlsV2View = {
           this.applyTerrainVisibility(plan, tree);
         if (this.containsRoofNodes(changedNode))
           this.applyRoofVisibility(plan, tree);
-        if (this.containsItemNodes(changedNode))
-          plan.updateFacadeObjectVisibility?.();
+        // Rebuild the 3D geometry so its occluders match the tree state.
+        // The incremental callback only updates items and slabs.
+        plan.updateFacadeObjectVisibility?.({ rebuild: true });
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };
@@ -616,7 +623,7 @@ const FloorPlanVisibilityControlsV2View = {
         window.FloorPlanStairProjectionView?.update(plan, {
           targetFilter: (element) => items.has(element),
         });
-        plan.updateFacadeObjectVisibility?.();
+        plan.updateFacadeObjectVisibility?.({ rebuild: true });
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };

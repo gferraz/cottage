@@ -490,7 +490,11 @@ class FloorPlan {
     return result;
   }
 
-  updateFacadeObjectVisibility() {
+  updateFacadeObjectVisibility({ rebuild = false } = {}) {
+    if (rebuild && this.facade3dActivated) {
+      this.renderFacade3D();
+      return;
+    }
     const update = this.facade3dLayer?._updateFacadeObjects;
     if (update) {
       if (FloorPlanSession.measure("visibilidade de lajes e itens 3D", update))

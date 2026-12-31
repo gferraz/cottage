@@ -189,17 +189,31 @@ const FloorPlanFacades3D = {
   visibilityView(source) {
     const plan = Object.create(this.floorView(source));
     const stairIds = new Set((source.allStairs ?? []).map((entry) => entry.id));
+    const hiddenRoom = (id) => source.hiddenRoomIds?.has(id);
     const stairWall = (wall) =>
       wall.sourceRoomIds?.length &&
       wall.sourceRoomIds.every((id) => stairIds.has(id));
     plan.wallRenderParts = [
-      ...(plan.wallRenderParts ?? []).filter((wall) => !stairWall(wall)),
+      ...(plan.wallRenderParts ?? []).filter(
+        (wall) => !stairWall(wall) &&
+          !(wall.sourceRoomIds?.length && wall.sourceRoomIds.every(hiddenRoom)),
+      ),
       ...(source.wallRenderParts ?? []).filter(
         (wall) =>
           stairWall(wall) &&
           wall.sourceRoomIds.some((id) => !source.hiddenStairs?.has(id)),
       ),
     ];
+    plan.allRooms = (plan.allRooms ?? []).filter((room) => !hiddenRoom(room.id));
+    plan.allItems = (plan.allItems ?? []).filter(
+      (item) => !hiddenRoom(item.sourceRoomId),
+    );
+    plan.allOpenings = (plan.allOpenings ?? []).filter(
+      (opening) => !hiddenRoom(opening.roomId ?? opening.sourceRoomId),
+    );
+    plan.allWindows = (plan.allWindows ?? []).filter(
+      (opening) => !hiddenRoom(opening.roomId ?? opening.sourceRoomId),
+    );
     return plan;
   },
 

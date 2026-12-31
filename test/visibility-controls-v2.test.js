@@ -653,6 +653,7 @@ test("room visibility hides exclusive walls and preserves shared walls", () => {
   const initial = view.createTree(plan);
   const hidden = controls.setChecked(initial, "room:attic-room", false);
   view.applyRoomVisibility(plan, hidden);
+  assert.deepEqual([...plan.hiddenRoomIds], ["attic-room"]);
   assert.equal(exclusive.classList.hidden, true);
   assert.equal(shared.classList.hidden, false);
   assert.equal(independent.classList.hidden, false);
@@ -664,6 +665,7 @@ test("room visibility hides exclusive walls and preserves shared walls", () => {
   assert.equal(window.classList.hidden, true);
 
   view.applyRoomVisibility(plan, initial);
+  assert.deepEqual([...plan.hiddenRoomIds], []);
   assert.equal(exclusive.classList.hidden, false);
   assert.equal(door.classList.hidden, false);
   assert.equal(window.classList.hidden, false);

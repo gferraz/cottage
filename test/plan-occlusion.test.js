@@ -69,6 +69,17 @@ test("Cottage preserves the exposed hanger sections and the attic wall's left ed
   });
   plan.prepareProject(read("test/fixtures/cottage-plan-occlusion.json5"));
 
+  const derivedItems = plan.allItems.filter((item) => item.isSubordinateItem);
+  assert.ok(derivedItems.length > 0);
+  assert.ok(derivedItems.every((item) => item.sourceRoomId));
+  assert.ok(derivedItems.every((item) => item.sourceFloorId));
+  assert.ok(derivedItems.every((item) => item.visibilityParentId));
+  assert.ok(derivedItems.every((item) => item.id !== item.visibilityParentId));
+  assert.ok(derivedItems.every((item) =>
+    FloorPlanVisibilityState.itemVisibilityId(item) ===
+      `item:${item.visibilityParentId}`,
+  ));
+
   const floor = plan.currentConfig.floors.find(({ id }) => id === "ground-center");
   const hangers = floor.items
     .filter(({ type }) => type === "closet-hangers")
