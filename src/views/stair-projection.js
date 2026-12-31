@@ -154,12 +154,16 @@ const FloorPlanStairProjectionView = {
       floorSurfaces,
       roofSurfaces,
     );
+    const planScene = FloorPlanPlanCompositor.occludingSurfaces(
+      entries,
+      floorSurfaces,
+      [],
+    );
     const floorScene = entries.filter((entry) => entry.roomFloor)
       .filter((entry) => entry.occludes)
       .flatMap(({ footprints }) => footprints);
     floorScene.push(...floorSurfaces);
-    floorScene.push(...roofSurfaces);
-    for (const [index, { target, part, surfaces, local, margin, floorOnly, occlusionMode }] of entries.entries()) {
+    for (const [index, { target, part, surfaces, local, margin, floorOnly, roomFloor, role, occlusionMode }] of entries.entries()) {
       if (targetFilter && !targetFilter(target)) continue;
       if (occlusionMode === "overlay") {
         target.querySelector(":scope > .stair-projection-clip")?.remove();
@@ -168,7 +172,11 @@ const FloorPlanStairProjectionView = {
       }
       const polygons = FloorPlanPlanCompositor.exposedSurfaces(
         surfaces,
-        floorOnly ? floorScene : scene,
+        roomFloor || role === "item"
+          ? planScene
+          : floorOnly
+            ? floorScene
+            : scene,
       );
       const localPolygons = polygons.map((polygon) => polygon.map(local));
       this.applyClip(target, part, localPolygons, index, margin
@@ -211,7 +219,7 @@ const FloorPlanStairProjectionView = {
           plane: [0, 0, geometry.z0],
           polygon: FloorPlanGeometryOperations.rectangle(footprint),
         }],
-        scene,
+        planScene,
       );
       annotation.classList.toggle(
         "annotation-occluded",

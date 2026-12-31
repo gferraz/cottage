@@ -211,6 +211,35 @@ test("roof tree markers apply visibility to plan and perspective state", () => {
   assert.equal(plan.observeFacade3DCalls, 3);
 });
 
+test("roof visibility is applied before refreshing room projection occlusion", () => {
+  const plan = {
+    model: { floors: [{ id: "ground" }] },
+    allRooms: [],
+    allItems: [],
+    allStairs: [],
+    allSlabs: [],
+    allRoofs: [{ id: "transverse-roof" }],
+    hiddenRoofs: new Set(),
+    updateRoofVisibility() {},
+    observeFacade3D() {},
+    updateLayerVisibility() {
+      this.hiddenRoofsSeenDuringProjection = [...this.hiddenRoofs];
+    },
+  };
+  const controls = FloorPlanVisibilityControlsV2;
+  const view = FloorPlanVisibilityControlsV2View;
+  const initial = view.createTree(plan);
+  const changed = controls.setChecked(initial, "roof:transverse-roof", false);
+
+  view.applyVisibilityChange(
+    plan,
+    changed,
+    controls.find(changed, "roof:transverse-roof"),
+  );
+
+  assert.deepEqual(plan.hiddenRoofsSeenDuringProjection, ["transverse-roof"]);
+});
+
 test("unchecking a fence in the new tree hides its rendered terrain polygon", () => {
   const classes = new Set();
   const polygon = {

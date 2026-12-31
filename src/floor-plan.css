@@ -15,6 +15,7 @@
   --plan-z-annotation: 10000;
   --plan-z-wall-under-stair: 20;
   --plan-z-room: 30;
+  --plan-z-room-annotation: 34;
   --plan-z-roof: 35;
   --plan-z-wall: 40;
   --plan-z-access: 45;
@@ -883,7 +884,9 @@ p {
 .plan-annotations-layer {
   position: absolute;
   inset: 0;
-  z-index: var(--plan-z-annotation);
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-room-annotation)
+  );
   pointer-events: none;
 }
 .room-annotation {

@@ -151,6 +151,7 @@
   --plan-z-annotation: 10000;
   --plan-z-wall-under-stair: 20;
   --plan-z-room: 30;
+  --plan-z-room-annotation: 34;
   --plan-z-roof: 35;
   --plan-z-wall: 40;
   --plan-z-access: 45;
@@ -1019,7 +1020,9 @@ p {
 .plan-annotations-layer {
   position: absolute;
   inset: 0;
-  z-index: var(--plan-z-annotation);
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-room-annotation)
+  );
   pointer-events: none;
 }
 .room-annotation {
@@ -21543,6 +21546,7 @@ const FloorPlanLayerView = {
         .map((room) => Number(room.dataset.layer)),
     );
     plan.roofLayer?.style.setProperty("--layer", plan.maxLayer);
+    plan.annotationLayer?.style.setProperty("--layer", plan.maxLayer);
     if (updateVisibility) plan.updateLayerVisibility();
     return analysis;
   },
@@ -27945,12 +27949,16 @@ const FloorPlanStairProjectionView = {
       floorSurfaces,
       roofSurfaces,
     );
+    const planScene = FloorPlanPlanCompositor.occludingSurfaces(
+      entries,
+      floorSurfaces,
+      [],
+    );
     const floorScene = entries.filter((entry) => entry.roomFloor)
       .filter((entry) => entry.occludes)
       .flatMap(({ footprints }) => footprints);
     floorScene.push(...floorSurfaces);
-    floorScene.push(...roofSurfaces);
-    for (const [index, { target, part, surfaces, local, margin, floorOnly, occlusionMode }] of entries.entries()) {
+    for (const [index, { target, part, surfaces, local, margin, floorOnly, roomFloor, role, occlusionMode }] of entries.entries()) {
       if (targetFilter && !targetFilter(target)) continue;
       if (occlusionMode === "overlay") {
         target.querySelector(":scope > .stair-projection-clip")?.remove();
@@ -27959,7 +27967,11 @@ const FloorPlanStairProjectionView = {
       }
       const polygons = FloorPlanPlanCompositor.exposedSurfaces(
         surfaces,
-        floorOnly ? floorScene : scene,
+        roomFloor || role === "item"
+          ? planScene
+          : floorOnly
+            ? floorScene
+            : scene,
       );
       const localPolygons = polygons.map((polygon) => polygon.map(local));
       this.applyClip(target, part, localPolygons, index, margin
@@ -28002,7 +28014,7 @@ const FloorPlanStairProjectionView = {
           plane: [0, 0, geometry.z0],
           polygon: FloorPlanGeometryOperations.rectangle(footprint),
         }],
-        scene,
+        planScene,
       );
       annotation.classList.toggle(
         "annotation-occluded",
@@ -30085,6 +30097,17 @@ const FloorPlanVisibilityControlsV2View = {
         ));
   },
 
+  applyVisibilityChange(plan, tree, changedNode) {
+    this.applyRoomVisibility(plan, tree);
+    if (this.containsTerrainNodes(changedNode))
+      this.applyTerrainVisibility(plan, tree);
+    if (this.containsRoofNodes(changedNode))
+      this.applyRoofVisibility(plan, tree);
+    // Roof and terrain visibility feed the projection occlusion pass.
+    // Recompute it only after the changed visibility has been applied.
+    plan.updateLayerVisibility();
+  },
+
   containsItemNodes(node) {
     if (!node) return false;
     return node.kind === "item" ||
@@ -30484,13 +30507,8 @@ const FloorPlanVisibilityControlsV2View = {
         plan.visibilityTreeState = this.captureTreeChanges(
           previous, tree, plan.visibilityTreeState,
         );
-        this.applyRoomVisibility(plan, tree);
-        plan.updateLayerVisibility();
         const changedNode = FloorPlanVisibilityControlsV2.find(tree, id);
-        if (this.containsTerrainNodes(changedNode))
-          this.applyTerrainVisibility(plan, tree);
-        if (this.containsRoofNodes(changedNode))
-          this.applyRoofVisibility(plan, tree);
+        this.applyVisibilityChange(plan, tree, changedNode);
         // Rebuild the 3D geometry so its occluders match the tree state.
         // The incremental callback only updates items and slabs.
         plan.updateFacadeObjectVisibility?.({ rebuild: true });

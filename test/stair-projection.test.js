@@ -690,3 +690,68 @@ test("a middle-floor wall is covered by the attic and covers the lower floor", (
   close(areas.get(wall), 2);
   close(areas.get(ground), 0);
 });
+
+test("visible roofs do not erase room floors, items or room annotations", (t) => {
+  const room = {
+    dataset: { id: "upper-room" },
+    normalizedParts: [{ x: 0, y: 0, w: 2, l: 2, z0: 0, z1: 3 }],
+    geometryParts: [],
+    classList: { contains: () => false },
+  };
+  const item = {
+    dataset: {},
+    planProjection: { role: "item", occludes: true },
+    projectionGeometry: { x: 0, y: 0, w: 1, l: 1, z0: 0, z1: 1 },
+    classList: { contains: () => false },
+  };
+  const annotation = {
+    dataset: { roomId: "upper-room" },
+    annotationGeometry: { x: 0, y: 0, w: 2, l: 2, z0: 0 },
+    classList: { toggle() {} },
+  };
+  const roof = { id: "transverse-roof" };
+  const plan = {
+    roomElements: [room],
+    stairElements: [],
+    allRooms: [],
+    allSlabs: [],
+    allRoofs: [roof],
+    hiddenRoofs: new Set(),
+    currentConfig: {},
+    visibleFloors: () => [],
+    annotationLayer: {
+      querySelectorAll: () => [annotation],
+    },
+    root: {
+      querySelectorAll: (selector) =>
+        selector === "[data-plan-projection]"
+          ? [item]
+          : selector === ".room-annotation[data-room-id]"
+            ? [annotation]
+            : [],
+    },
+  };
+  const roofCountsByOwner = new Map();
+  t.mock.method(FloorPlanRoofGeometry, "intersectingSurfaces", () => [
+    { roof, polygons: [[[0, 0, 2], [2, 0, 2], [2, 2, 2], [0, 2, 2]]] },
+  ]);
+  t.mock.method(FloorPlanPlanCompositor, "surfaceFromVertices", () => ({ roof }));
+  t.mock.method(
+    FloorPlanPlanCompositor,
+    "occludingSurfaces",
+    (_entries, _floors, roofs) => ({ roofCount: roofs.length }),
+  );
+  t.mock.method(FloorPlanPlanCompositor, "exposedSurfaces", (surfaces, scene) => {
+    const owner = surfaces[0]?.owner;
+    const counts = roofCountsByOwner.get(owner) ?? [];
+    counts.push(scene.roofCount);
+    roofCountsByOwner.set(owner, counts);
+    return surfaces.map(({ polygon }) => polygon);
+  });
+  t.mock.method(FloorPlanStairProjectionView, "applyClip", () => {});
+
+  FloorPlanStairProjectionView.update(plan);
+
+  assert.deepEqual(roofCountsByOwner.get(room), [0, 0]);
+  assert.deepEqual(roofCountsByOwner.get(item), [0]);
+});

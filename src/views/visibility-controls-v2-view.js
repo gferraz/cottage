@@ -196,6 +196,17 @@ const FloorPlanVisibilityControlsV2View = {
         ));
   },
 
+  applyVisibilityChange(plan, tree, changedNode) {
+    this.applyRoomVisibility(plan, tree);
+    if (this.containsTerrainNodes(changedNode))
+      this.applyTerrainVisibility(plan, tree);
+    if (this.containsRoofNodes(changedNode))
+      this.applyRoofVisibility(plan, tree);
+    // Roof and terrain visibility feed the projection occlusion pass.
+    // Recompute it only after the changed visibility has been applied.
+    plan.updateLayerVisibility();
+  },
+
   containsItemNodes(node) {
     if (!node) return false;
     return node.kind === "item" ||
@@ -595,13 +606,8 @@ const FloorPlanVisibilityControlsV2View = {
         plan.visibilityTreeState = this.captureTreeChanges(
           previous, tree, plan.visibilityTreeState,
         );
-        this.applyRoomVisibility(plan, tree);
-        plan.updateLayerVisibility();
         const changedNode = FloorPlanVisibilityControlsV2.find(tree, id);
-        if (this.containsTerrainNodes(changedNode))
-          this.applyTerrainVisibility(plan, tree);
-        if (this.containsRoofNodes(changedNode))
-          this.applyRoofVisibility(plan, tree);
+        this.applyVisibilityChange(plan, tree, changedNode);
         // Rebuild the 3D geometry so its occluders match the tree state.
         // The incremental callback only updates items and slabs.
         plan.updateFacadeObjectVisibility?.({ rebuild: true });
