@@ -90,11 +90,13 @@ test("accesses track rendered stair visibility while clearance tracks hidden sta
   room.classList = classes(["layer-hidden"]);
   FloorPlanStairAccessView.updateVisibility(plan);
   assert.equal(FloorPlanStairHeadroomView.isVisible(0, [1]), true);
+  room.classList = classes(["room-visibility-hidden"]);
+  FloorPlanStairAccessView.updateVisibility(plan);
   room.classList = classes([]);
   room.geometryParts[0].element.classList = classes(["layer-hidden"]);
   FloorPlanStairAccessView.updateVisibility(plan);
   plan.roomElements = [];
   FloorPlanStairAccessView.updateVisibility(plan);
-  assert.deepEqual(hidden, [false, true, true, true]);
+  assert.deepEqual(hidden, [false, true, true, true, true]);
   assert.equal(plan.derivedZones, results);
 });

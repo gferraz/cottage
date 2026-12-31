@@ -748,22 +748,55 @@ test("attic room items without authored IDs get deterministic model IDs used by 
   assert.deepEqual(itemElements.map((item) => item.classList.hidden), [true, true]);
 });
 
-test("stair visibility hides both the stair and its detached room annotation", () => {
+test("stair visibility hides the stair, its annotation and access hatching", () => {
+  const stairHidden = new Set();
   const stair = {
     dataset: { id: "main-stair" },
-    classList: { toggle(_name, hidden) { this.hidden = hidden; } },
+    geometryParts: [{ element: { classList: { contains: () => false } } }],
+    classList: {
+      toggle(name, hidden) {
+        if (hidden) stairHidden.add(name);
+        else stairHidden.delete(name);
+        if (name === "room-visibility-hidden") this.hidden = hidden;
+      },
+      contains: (name) => stairHidden.has(name),
+    },
   };
   const annotation = {
     dataset: { roomId: "main-stair" },
     classList: { toggle(_name, hidden) { this.hidden = hidden; } },
   };
+  const accessZone = {
+    dataset: { stairAccessOwner: "main-stair", floorId: "upper" },
+    style: { setProperty() {} },
+    classList: {
+      hidden: false,
+      toggle(name, hidden) {
+        if (name === "room-visibility-hidden") this.roomHidden = hidden;
+        if (name === "layer-hidden") this.layerHidden = hidden;
+      },
+      contains(name) {
+        return name === "room-visibility-hidden"
+          ? Boolean(this.roomHidden)
+          : name === "layer-hidden"
+            ? Boolean(this.layerHidden)
+            : false;
+      },
+    },
+  };
   const plan = {
     model: { floors: [{ id: "upper" }] },
     allStairs: [{ id: "main-stair", floorId: "upper", stair: {} }],
+    roomElements: [],
     stairElements: [stair],
     root: {
       querySelectorAll: (selector) =>
-        selector === ".room-annotation[data-room-id]" ? [annotation] : [],
+        selector === ".room-annotation[data-room-id]"
+          ? [annotation]
+          : selector === ".stair-access-zone[data-stair-access-owner]" ||
+              selector === ".stair-access-zone"
+            ? [accessZone]
+            : [],
     },
   };
   const view = FloorPlanVisibilityControlsV2View;
@@ -772,15 +805,22 @@ test("stair visibility hides both the stair and its detached room annotation", (
   view.applyRoomVisibility(plan, initial);
   assert.equal(stair.classList.hidden, false);
   assert.equal(annotation.classList.hidden, false);
+  assert.equal(accessZone.classList.roomHidden, false);
 
   const hidden = controls.setChecked(initial, "stair:main-stair", false);
   view.applyRoomVisibility(plan, hidden);
+  FloorPlanStairAccessView.updateVisibility(plan);
   assert.equal(stair.classList.hidden, true);
   assert.equal(annotation.classList.hidden, true);
+  assert.equal(accessZone.classList.roomHidden, true);
+  assert.equal(accessZone.classList.layerHidden, true);
 
   view.applyRoomVisibility(plan, initial);
+  FloorPlanStairAccessView.updateVisibility(plan);
   assert.equal(stair.classList.hidden, false);
   assert.equal(annotation.classList.hidden, false);
+  assert.equal(accessZone.classList.roomHidden, false);
+  assert.equal(accessZone.classList.layerHidden, false);
 });
 
 test("changing a room does not save the temporary visibility of another floor", () => {

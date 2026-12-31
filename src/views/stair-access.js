@@ -42,6 +42,7 @@ const FloorPlanStairAccessView = {
       ].filter((room) => room.dataset.id === ownerId);
       const visible = rooms.some(
         (room) =>
+          !room.classList.contains("room-visibility-hidden") &&
           !room.classList.contains("layer-hidden") &&
           !room.classList.contains("plan-hidden") &&
           !room.classList.contains("stair-occluded") &&
