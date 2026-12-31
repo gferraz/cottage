@@ -83,6 +83,17 @@ test("Items groups start collapsed while other groups start open", () => {
   assert.equal(collapsed.has("floor-group:ground-front"), false);
 });
 
+test("saved tree disclosures override the defaults for collapsed groups", () => {
+  const tree = fixture();
+  const collapsed = FloorPlanVisibilityControlsV2View.collapsedByDefault(tree, {
+    "items-root": true,
+    "floor-group:ground-front": false,
+  });
+
+  assert.equal(collapsed.has("items-root"), false);
+  assert.equal(collapsed.has("floor-group:ground-front"), true);
+});
+
 test("Items, Roofs and Stairs are separated from the room tree", () => {
   const sections = FloorPlanVisibilityControlsV2View.treeSections(fixture());
 
@@ -95,6 +106,110 @@ test("Items, Roofs and Stairs are separated from the room tree", () => {
     ["items", "roofs", "stairs"],
   );
   assert.deepEqual(sections.terrain.map(({ kind }) => kind), ["terrain"]);
+});
+
+test("terrain tree controls treat fences as walls and apply terrain visibility", () => {
+  const plan = {
+    model: {
+      floors: [{ id: "ground" }],
+      config: {
+        terrain: {
+          paths: [{ id: "walk", type: "path" }],
+          walls: [
+            { id: "fence", type: "fence" },
+            { id: "perimeter", type: "retaining-wall" },
+          ],
+        },
+      },
+    },
+    allRooms: [],
+    allPaths: [
+      { id: "walk", type: "path" },
+      { id: "fence", type: "fence" },
+    ],
+    independentWalls: new Map([
+      ["retaining", { id: "retaining", terrainOwned: true }],
+    ]),
+    hiddenPaths: new Set(),
+    hiddenTerrainWallIds: new Set(),
+    wallElements: [],
+  };
+  const controls = FloorPlanVisibilityControlsV2;
+  const view = FloorPlanVisibilityControlsV2View;
+  let tree = view.createTree(plan);
+  assert.ok(controls.find(tree, "wall:perimeter"));
+  assert.equal(controls.find(tree, "path:fence"), null);
+  assert.equal(controls.find(tree, "wall:fence")?.kind, "wall");
+  tree = controls.setChecked(tree, "terrain:surface", false);
+  tree = controls.setChecked(tree, "path:walk", false);
+  tree = controls.setChecked(tree, "wall:fence", false);
+  tree = controls.setChecked(tree, "wall:retaining", false);
+  tree = controls.setChecked(tree, "wall:perimeter", false);
+
+  view.applyTerrainVisibility(plan, tree);
+
+  assert.equal(plan.showTerrain, false);
+  assert.deepEqual([...plan.hiddenPaths].sort(), ["walk"]);
+  assert.deepEqual(
+    [...plan.hiddenTerrainWallIds].sort(),
+    ["fence", "perimeter", "retaining"],
+  );
+  assert.equal(
+    FloorPlanVisibilityState.pathVisible(plan, { id: "fence", type: "fence" }),
+    false,
+  );
+});
+
+test("unchecking a fence in the new tree hides its rendered terrain polygon", () => {
+  const classes = new Set();
+  const polygon = {
+    dataset: { path: "fence", pathType: "fence" },
+    classList: {
+      toggle(name, hidden) {
+        if (hidden) classes.add(name);
+        else classes.delete(name);
+      },
+      contains(name) { return classes.has(name); },
+    },
+  };
+  const plan = {
+    model: {
+      floors: [{ id: "ground" }],
+      config: { terrain: { walls: [{ id: "fence", type: "fence" }] } },
+    },
+    allRooms: [],
+    allPaths: [{ id: "fence", type: "fence" }],
+    independentWalls: new Map(),
+    hiddenPaths: new Set(),
+    hiddenTerrainWallIds: new Set(),
+    terrainLayer: {
+      querySelectorAll(selector) {
+        return selector === ".terrain-paths [data-path]" ? [polygon] : [];
+      },
+    },
+    wallElements: [],
+  };
+  const controls = window.FloorPlanVisibilityControls;
+  const originalUpdateTerrain = controls.updateTerrainVisibility;
+  const originalUpdateWalls = controls.updateTerrainWallVisibility;
+  controls.updateTerrainVisibility = () => {};
+  controls.updateTerrainWallVisibility = () => {};
+
+  try {
+    let tree = FloorPlanVisibilityControlsV2View.createTree(plan);
+    tree = FloorPlanVisibilityControlsV2.setChecked(tree, "wall:fence", false);
+    FloorPlanVisibilityControlsV2View.applyTerrainVisibility(plan, tree);
+    assert.equal(plan.hiddenTerrainWallIds.has("fence"), true);
+    assert.equal(polygon.classList.contains("path-hidden"), true);
+
+    tree = FloorPlanVisibilityControlsV2.setChecked(tree, "wall:fence", true);
+    FloorPlanVisibilityControlsV2View.applyTerrainVisibility(plan, tree);
+    assert.equal(plan.hiddenTerrainWallIds.has("fence"), false);
+    assert.equal(polygon.classList.contains("path-hidden"), false);
+  } finally {
+    controls.updateTerrainVisibility = originalUpdateTerrain;
+    controls.updateTerrainWallVisibility = originalUpdateWalls;
+  }
 });
 
 test("visibility tree lists an item only under its authored floor", () => {

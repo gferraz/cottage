@@ -163,6 +163,10 @@ test("visibility selections are saved and restored per project", (t) => {
       "room:living": false,
       "item:ground:table": false,
     },
+    visibilityTreeDisclosureState: {
+      "items-root": true,
+      "floor-group:upper": false,
+    },
     collapsedVisibilityGroups: new Set(["items", "roofs"]),
     showRoofs: false,
   };
@@ -175,6 +179,7 @@ test("visibility selections are saved and restored per project", (t) => {
   plan.hiddenSlabs.clear();
   plan.collapsedVisibilityGroups.clear();
   plan.visibilityTreeState = undefined;
+  plan.visibilityTreeDisclosureState = {};
   plan.showRoofs = true;
 
   assert.equal(FloorPlanSession.readVisibility(plan), true);
@@ -188,6 +193,10 @@ test("visibility selections are saved and restored per project", (t) => {
   assert.deepEqual(plan.visibilityTreeState, {
     "room:living": false,
     "item:ground:table": false,
+  });
+  assert.deepEqual(plan.visibilityTreeDisclosureState, {
+    "items-root": true,
+    "floor-group:upper": false,
   });
   assert.equal(plan.showRoofs, false);
 });
@@ -296,6 +305,7 @@ test("initializing a project without saved visibility clears collapsed state", (
     allSlabs: [],
     collapsedVisibilityGroups: new Set(["roofs"]),
     collapsedProjectionDetails: new Set(["technical-section"]),
+    visibilityTreeDisclosureState: { "items-root": true },
   };
   plan.resetVisibility = () =>
     FloorPlanVisibilityControls.resetVisibility(plan);
@@ -304,6 +314,7 @@ test("initializing a project without saved visibility clears collapsed state", (
 
   assert.deepEqual([...plan.collapsedVisibilityGroups], []);
   assert.deepEqual([...plan.collapsedProjectionDetails], []);
+  assert.deepEqual(plan.visibilityTreeDisclosureState, {});
 });
 
 test("legacy visibility state keeps configured defaults for missing fields", (t) => {

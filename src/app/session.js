@@ -79,6 +79,11 @@ const FloorPlanSession = {
         state.visibilityTreeState && typeof state.visibilityTreeState === "object"
           ? { ...state.visibilityTreeState }
           : undefined;
+      plan.visibilityTreeDisclosureState =
+        state.visibilityTreeDisclosureState &&
+        typeof state.visibilityTreeDisclosureState === "object"
+          ? { ...state.visibilityTreeDisclosureState }
+          : {};
       plan.expandedVisibilityGroups = new Set(
         state.expandedVisibilityGroups ?? [],
       );
@@ -101,6 +106,8 @@ const FloorPlanSession = {
         hiddenStairs: [...(plan.hiddenStairs ?? [])],
         hiddenItems: [...(plan.hiddenItemFloorIds ?? [])],
         visibilityTreeState: plan.visibilityTreeState,
+        visibilityTreeDisclosureState:
+          plan.visibilityTreeDisclosureState ?? {},
         hiddenPaths: [...(plan.hiddenPaths ?? [])],
         hiddenTerrainWalls: [...(plan.hiddenTerrainWallIds ?? [])],
         showTerrain: plan.showTerrain,

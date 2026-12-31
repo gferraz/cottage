@@ -17,6 +17,7 @@ const FloorPlanPathView = {
     for (const path of plan.allPaths ?? []) {
       const polygon = create("polygon");
       polygon.dataset.path = path.id;
+      if (path.type) polygon.dataset.pathType = path.type;
       polygon.classList.toggle(
         "path-hidden",
         !FloorPlanVisibilityControls.pathVisible(plan, path),
@@ -45,6 +46,7 @@ const FloorPlanPathView = {
           "path-hidden",
           !FloorPlanVisibilityControls.pathVisible(plan, {
             id: element.dataset.path,
+            type: element.dataset.pathType,
           }),
         );
       });

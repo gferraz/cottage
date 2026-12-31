@@ -277,18 +277,27 @@ test("terrain path visibility updates reuse pre-rendered polygons", () => {
       allPaths: [
         { id: "walk", points: [[0, 0], [1, 0]], label: "Walk" },
         { id: "drive", points: [[0, 1], [1, 1]], label: "Drive" },
+        {
+          id: "fence",
+          type: "fence",
+          points: [[0, 2], [1, 2]],
+          label: "Fence",
+        },
       ],
       hiddenPaths: new Set(["walk"]),
+      hiddenTerrainWallIds: new Set(),
       themeColor: (color) => color,
     };
     FloorPlanPathView.render(plan);
     const originalLayer = layer;
     const polygons = layer.children.filter((element) => element.dataset.path);
-    assert.equal(polygons.length, 2);
+    assert.equal(polygons.length, 3);
     assert.equal(polygons[0].classList.contains("path-hidden"), true);
     assert.equal(polygons[1].classList.contains("path-hidden"), false);
+    assert.equal(polygons[2].classList.contains("path-hidden"), false);
 
     plan.hiddenPaths = new Set(["drive"]);
+    plan.hiddenTerrainWallIds = new Set(["fence"]);
     const createdBeforeUpdate = created.length;
     FloorPlanPathView.updateVisibility(plan);
 
@@ -296,6 +305,11 @@ test("terrain path visibility updates reuse pre-rendered polygons", () => {
     assert.equal(created.length, createdBeforeUpdate);
     assert.equal(polygons[0].classList.contains("path-hidden"), false);
     assert.equal(polygons[1].classList.contains("path-hidden"), true);
+    assert.equal(polygons[2].classList.contains("path-hidden"), true);
+
+    plan.hiddenTerrainWallIds.clear();
+    FloorPlanPathView.updateVisibility(plan);
+    assert.equal(polygons[2].classList.contains("path-hidden"), false);
   } finally {
     FloorPlanSvg.create = originalCreate;
     FloorPlanViewStyle.read = originalStyleRead;

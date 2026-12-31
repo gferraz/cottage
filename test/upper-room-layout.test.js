@@ -146,7 +146,7 @@ test("garage walls inherit the default color while the terrain plinth stays gree
   assert.equal(plinth.topZ, 0);
 });
 
-test("plan view excludes the green plinth below the floor without changing its 3D parts", () => {
+test("plan view includes the terrain plinth at floor level without changing its 3D parts", () => {
   const plan = prepare(
     "test/fixtures/archive/cottage-ferraz-cesar-garage-transverse.json5",
   );
@@ -161,7 +161,7 @@ test("plan view excludes the green plinth below the floor without changing its 3
     plan.showAllFloors = showAllFloors;
     FloorPlanWallView.renderIndependentWalls(plan);
     assert.ok(drawn.length > 0);
-    assert.ok(drawn.every((wall) => !wall.id.startsWith("perimeter-plinth-")));
+    assert.ok(drawn.some((wall) => wall.id.startsWith("perimeter-plinth-")));
   }
   const plinthParts = plan.wallRenderParts.filter(
     (wall) => wall.sourceWallId === "perimeter-plinth",

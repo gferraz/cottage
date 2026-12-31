@@ -77,12 +77,14 @@ const FloorPlanVisibilityControlsV2View = {
           !plan.hiddenItemFloorIds?.has(String(item.floorId)),
       })),
       terrain: plan.showTerrain ?? Boolean(terrain),
-      paths: (terrain?.paths ?? []).map((path, index) => ({
-        ...path,
-        id: path.id ?? `path-${index + 1}`,
-        visible: path.visible !== false && !plan.hiddenPaths?.has(path.id),
-      })),
-      walls: (terrain?.walls ?? []).map((wall, index) => ({
+      paths: (plan.allPaths ?? terrain?.paths ?? [])
+        .filter((path) => path.type !== "fence")
+        .map((path, index) => ({
+          ...path,
+          id: path.id ?? `path-${index + 1}`,
+          visible: path.visible !== false && !plan.hiddenPaths?.has(path.id),
+        })),
+      walls: this.terrainWallEntries(plan).map((wall, index) => ({
         ...wall,
         id: wall.id ?? `wall-${index + 1}`,
         visible:
@@ -110,6 +112,61 @@ const FloorPlanVisibilityControlsV2View = {
       })),
     });
     return FloorPlanVisibilityControlsV2.freezeTree(this.sortTree(tree));
+  },
+
+  terrainWallEntries(plan) {
+    const definitions = plan.model?.config?.terrain?.walls ?? [];
+    const normalized =
+      window.FloorPlanVisibilityControls?.terrainWalls(plan) ?? [];
+    const walls = new Map();
+    [...definitions, ...normalized].forEach((wall, index) => {
+      const id = String(wall.id ?? `wall-${index + 1}`);
+      walls.set(id, { ...(walls.get(id) ?? {}), ...wall, id });
+    });
+    return [...walls.values()];
+  },
+
+  applyTerrainVisibility(plan, tree) {
+    const leaves = FloorPlanVisibilityControlsV2.descendants(tree);
+    const surface = leaves.find((node) => node.kind === "surface");
+    if (surface) plan.showTerrain = surface.checked;
+    const paths = new Map(
+      leaves
+        .filter((node) => node.kind === "path")
+        .map((node) => [node.id.slice("path:".length), node.checked]),
+    );
+    const walls = new Map(
+      leaves
+        .filter((node) => node.kind === "wall")
+        .map((node) => [node.id.slice("wall:".length), node.checked]),
+    );
+    const terrainWalls = this.terrainWallEntries(plan);
+    plan.hiddenPaths = new Set(
+      (plan.allPaths ?? [])
+        .filter(
+          (path) =>
+            path.type !== "fence" && paths.get(path.id) === false,
+        )
+        .map((path) => path.id),
+    );
+    plan.hiddenTerrainWallIds = new Set(
+      terrainWalls
+        .filter((wall) => walls.get(wall.id) === false)
+        .map((wall) => wall.id),
+    );
+    window.FloorPlanVisibilityControls?.updateTerrainVisibility(plan);
+    window.FloorPlanVisibilityControls?.updateTerrainWallVisibility(plan);
+    window.FloorPlanPathView?.updateVisibility(plan);
+    plan.observeFacade3D?.();
+  },
+
+  containsTerrainNodes(node) {
+    if (!node) return false;
+    return ["terrain", "terrain-items", "surface", "paths", "path", "walls", "wall"].includes(node.kind) ||
+      (node.type === "group" &&
+        FloorPlanVisibilityControlsV2.descendants(node).some((entry) =>
+          ["surface", "path", "wall"].includes(entry.kind),
+        ));
   },
 
   restoreTreeState(tree, plan) {
@@ -345,7 +402,7 @@ const FloorPlanVisibilityControlsV2View = {
     return section;
   },
 
-  collapsedByDefault(tree) {
+  collapsedByDefault(tree, saved = {}) {
     const collapsed = new Set();
     const visit = (node) => {
       if (node.type !== "group") return;
@@ -353,6 +410,10 @@ const FloorPlanVisibilityControlsV2View = {
       node.children.forEach(visit);
     };
     visit(tree);
+    Object.entries(saved).forEach(([id, open]) => {
+      if (open) collapsed.delete(id);
+      else collapsed.add(id);
+    });
     return collapsed;
   },
 
@@ -444,7 +505,11 @@ const FloorPlanVisibilityControlsV2View = {
     const container = document.querySelector("#visibility-v2-tree");
     if (!panel || !container || !plan.preparedProject) return;
     let tree = this.restoreTreeState(this.createTree(plan), plan);
-    const collapsed = this.collapsedByDefault(tree);
+    this.applyTerrainVisibility(plan, tree);
+    const collapsed = this.collapsedByDefault(
+      tree,
+      plan.visibilityTreeDisclosureState,
+    );
     const renderTree = () => {
       container
         .querySelectorAll("details[data-visibility-node-id]")
@@ -461,6 +526,9 @@ const FloorPlanVisibilityControlsV2View = {
         );
         this.applyRoomVisibility(plan, tree);
         plan.updateLayerVisibility();
+        if (this.containsTerrainNodes(
+          FloorPlanVisibilityControlsV2.find(tree, id),
+        )) this.applyTerrainVisibility(plan, tree);
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };
@@ -520,6 +588,17 @@ const FloorPlanVisibilityControlsV2View = {
       ]
         .filter(Boolean)
         .forEach((section) => container.append(section));
+      container
+        .querySelectorAll("details[data-visibility-node-id]")
+        .forEach((details) => {
+          details.addEventListener("toggle", () => {
+            plan.visibilityTreeDisclosureState ??= {};
+            plan.visibilityTreeDisclosureState[
+              details.dataset.visibilityNodeId
+            ] = details.open;
+            window.FloorPlanSession?.saveVisibility(plan);
+          });
+        });
     };
     renderTree();
     panel.hidden = false;

@@ -184,6 +184,75 @@ test("project plinth closes the ground outline at floor level and follows the cu
   );
 });
 
+test("hidden terrain walls remain in the plan DOM so visibility can be restored", () => {
+  const wall = {
+    id: "retaining-wall",
+    terrainOwned: true,
+    scopeFloorId: "ground",
+    path: { points: [[0, 0], [2, 0]] },
+    thickness: 0.12,
+    z0: -1,
+    z1: 1,
+    h: 2,
+    color: "stone",
+  };
+  const element = {
+    style: {},
+    dataset: {},
+    toggleAttribute(_name, hidden) { this.hidden = hidden; },
+  };
+  const plan = {
+    selectedFloorIds: new Set(["ground"]),
+    currentFloorId: "ground",
+    currentConfig: { floors: [{ id: "ground", z0: 0 }] },
+    independentWalls: new Map([[wall.id, wall]]),
+    hiddenTerrainWallIds: new Set([wall.id]),
+    wallElements: [],
+    resolve: (value) => value,
+    add: () => element,
+  };
+
+  FloorPlanWallView.renderIndependentWalls(plan);
+  assert.equal(plan.wallElements.length, 1);
+  assert.equal(element.hidden, true);
+
+  plan.hiddenTerrainWallIds.clear();
+  FloorPlanVisibilityControls.updateTerrainWallVisibility(plan);
+  assert.equal(element.hidden, false);
+});
+
+test("terrain plinths ending at floor level are rendered in the plan", () => {
+  const wall = {
+    id: "perimeter-plinth",
+    terrainOwned: true,
+    scopeFloorId: "ground",
+    path: { points: [[0, 0], [2, 0]] },
+    thickness: 0.12,
+    z0: -1,
+    z1: 0,
+    h: 1,
+    color: "stone",
+  };
+  const plan = {
+    selectedFloorIds: new Set(["ground"]),
+    currentFloorId: "ground",
+    currentConfig: { floors: [{ id: "ground", z0: 0 }] },
+    independentWalls: new Map([[wall.id, wall]]),
+    hiddenTerrainWallIds: new Set(),
+    wallElements: [],
+    resolve: Number,
+    add: (definition) => ({
+      style: {},
+      dataset: {},
+      id: definition.id,
+    }),
+  };
+
+  FloorPlanWallView.renderIndependentWalls(plan);
+  assert.equal(plan.wallElements.length, 1);
+  assert.equal(plan.wallElements[0].dataset.wallId, wall.id);
+});
+
 test("terrain walls follow both lateral profiles", () => {
   const site = {
     frontStart: { x: 0, y: 0 },

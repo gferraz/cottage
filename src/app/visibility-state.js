@@ -26,7 +26,8 @@ const FloorPlanVisibilityState = {
   },
 
   pathVisible(plan, path) {
-    return !plan.hiddenPaths?.has(path.id);
+    return !plan.hiddenPaths?.has(path.id) &&
+      !(path.type === "fence" && plan.hiddenTerrainWallIds?.has(path.id));
   },
 
   terrainWalls(plan) {
@@ -45,6 +46,7 @@ const FloorPlanVisibilityState = {
   reset(plan) {
     plan.collapsedVisibilityGroups = new Set();
     plan.expandedVisibilityGroups = new Set();
+    plan.visibilityTreeDisclosureState = {};
     plan.collapsedProjectionDetails = new Set();
     const floors = plan.currentConfig.floors ?? [plan.currentConfig];
     plan.selectedFloorIds = new Set(

@@ -4,11 +4,6 @@ const FloorPlanWallView = {
     if (plan.selectedFloorIds?.size === 0) return;
     plan.independentWalls.forEach((wall) => {
       if (
-        wall.terrainOwned &&
-        plan.hiddenTerrainWallIds?.has(wall.id)
-      )
-        return;
-      if (
         wall.scopeFloorId &&
         (plan.selectedFloorIds
           ? !plan.selectedFloorIds.has(String(wall.scopeFloorId))
@@ -25,12 +20,12 @@ const FloorPlanWallView = {
             ? plan.selectedFloorIds.has(String(floor.id))
             : plan.showAllFloors || floor.id === plan.currentFloorId,
       );
-      // Walls ending at the floor (such as the terrain plinth) are below
-      // the plan cut and must not paint over the walls above that floor.
+      // Walls entirely below the floor cut are omitted. Terrain plinths that
+      // end exactly at floor level still need to be visible in the plan.
       if (
         visibleFloors.length &&
         visibleFloors.every(
-          (floor) => wall.z1 <= plan.resolve(floor.z0 ?? 0) + 1e-9,
+          (floor) => wall.z1 < plan.resolve(floor.z0 ?? 0) - 1e-9,
         )
       )
         return;
@@ -63,6 +58,11 @@ const FloorPlanWallView = {
         element.style.transform = `rotate(${angle}rad)`;
         element.style.transformOrigin = "center";
         element.dataset.wallId = wall.id;
+        if (wall.terrainOwned)
+          element.toggleAttribute?.(
+            "hidden",
+            plan.hiddenTerrainWallIds?.has(wall.id) ?? false,
+          );
         FloorPlanStairProjectionView.register(element, {
           role: "wall",
           occludes: true,
