@@ -152,14 +152,18 @@ test("all tree disclosure controls expand and collapse every group", () => {
   }
 });
 
-test("Rooms disclosure controls expand and collapse only its descendants", () => {
+test("Rooms disclosure controls expand and collapse the group and its descendants", () => {
   const details = [
     { dataset: { visibilityNodeId: "floor-one" }, open: false },
     { dataset: { visibilityNodeId: "floor-two" }, open: true },
   ];
   let saves = 0;
   const plan = {};
-  const roomsDetails = { querySelectorAll: () => details };
+  const roomsDetails = {
+    dataset: { visibilityNodeId: "rooms-root" },
+    open: false,
+    querySelectorAll: () => details,
+  };
   const collapsed = new Set(["floor-one"]);
   const previousSession = global.window.FloorPlanSession;
   global.window.FloorPlanSession = { saveVisibility: () => saves++ };
@@ -170,13 +174,24 @@ test("Rooms disclosure controls expand and collapse only its descendants", () =>
       collapsed,
       false,
     );
+    assert.equal(roomsDetails.open, false);
     assert.deepEqual(details.map((entry) => entry.open), [false, false]);
-    assert.deepEqual([...collapsed].sort(), ["floor-one", "floor-two"]);
+    assert.deepEqual([...collapsed].sort(), ["floor-one", "floor-two", "rooms-root"]);
     assert.deepEqual(plan.visibilityTreeDisclosureState, {
+      "rooms-root": false,
       "floor-one": false,
       "floor-two": false,
     });
-    assert.equal(saves, 1);
+    FloorPlanVisibilityControlsV2View.setGroupDisclosures(
+      roomsDetails,
+      plan,
+      collapsed,
+      true,
+    );
+    assert.equal(roomsDetails.open, true);
+    assert.deepEqual(details.map((entry) => entry.open), [true, true]);
+    assert.deepEqual([...collapsed], []);
+    assert.equal(saves, 2);
   } finally {
     global.window.FloorPlanSession = previousSession;
   }

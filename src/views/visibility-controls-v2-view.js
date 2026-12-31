@@ -544,7 +544,10 @@ const FloorPlanVisibilityControlsV2View = {
 
   setGroupDisclosures(details, plan, collapsed, open) {
     this.setDisclosureCollection(
-      details.querySelectorAll("details[data-visibility-node-id]"),
+      [
+        details,
+        ...details.querySelectorAll("details[data-visibility-node-id]"),
+      ],
       plan,
       collapsed,
       open,
@@ -632,7 +635,8 @@ const FloorPlanVisibilityControlsV2View = {
     const item = document.createElement("li");
     item.className = `visibility-v2-node visibility-v2-${node.type}`;
     const label = document.createElement("label");
-    label.append(this.input(node, tree, onChange, includeType));
+    const nodeInput = this.input(node, tree, onChange, includeType);
+    label.append(nodeInput);
     const text = document.createElement("span");
     text.textContent = this.nodeLabel(node, includeType);
     label.append(text);
@@ -642,16 +646,27 @@ const FloorPlanVisibilityControlsV2View = {
       details.dataset.visibilityNodeId = node.id;
       details.open = !collapsed.has(node.id);
       const summary = document.createElement("summary");
-      summary.append(label);
       if (node.kind === "rooms") {
-        summary.className = "visibility-v2-disclosure-summary-with-actions";
-        summary.append(
+        item.classList.add("visibility-v2-rooms-group");
+        label.className = "visibility-v2-rooms-master";
+        nodeInput.setAttribute("aria-label", "Visibilidade de Rooms");
+        summary.setAttribute("aria-label", "Expandir ou recolher Rooms");
+        const summaryName = document.createElement("span");
+        summaryName.className = "visibility-v2-visually-hidden";
+        summaryName.textContent = "Expandir ou recolher Rooms";
+        summary.append(summaryName);
+        item.append(
+          details,
+          label,
           this.renderDisclosureActions(
             (open) => this.setGroupDisclosures(details, plan, collapsed, open),
             "Expandir Rooms",
             "Recolher Rooms",
           ),
         );
+      } else {
+        summary.append(label);
+        item.append(details);
       }
       const children = document.createElement("ul");
       if (node.kind === "rooms")
@@ -686,7 +701,6 @@ const FloorPlanVisibilityControlsV2View = {
         );
       });
       details.append(summary, children);
-      item.append(details);
     } else item.append(label);
     return item;
   },

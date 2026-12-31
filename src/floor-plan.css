@@ -169,6 +169,43 @@ body {
   cursor: pointer;
 }
 
+.visibility-v2-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.visibility-v2-rooms-group {
+  position: relative;
+  padding-right: 58px;
+}
+
+.visibility-v2-rooms-group > details > summary {
+  box-sizing: border-box;
+  width: 14px;
+  min-height: 23px;
+}
+
+.visibility-v2-rooms-master {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  min-height: 23px;
+  font-weight: 650;
+}
+
+.visibility-v2-rooms-group > .visibility-v2-disclosure-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
 .visibility-v2-disclosure-summary-with-actions {
   display: flex;
   align-items: center;
