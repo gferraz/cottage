@@ -82,16 +82,27 @@ const FloorPlanLayerView = {
       item.dataset.layer = String(layer);
       item.style.setProperty("--layer", layer);
     });
+    plan.maxLayer = analysis.maxLayer;
+    this.syncOverlayLayers(plan);
+    if (updateVisibility) plan.updateLayerVisibility();
+    return analysis;
+  },
+
+  syncOverlayLayers(plan) {
+    const elements = [
+      ...(plan.roomElements ?? []),
+      ...(plan.stairElements ?? []),
+      ...(plan.itemElements ?? []),
+    ];
     plan.maxLayer = Math.max(
-      analysis.maxLayer,
-      ...rooms
-        .filter((room) => !room.classList?.contains?.("plan-hidden"))
-        .map((room) => Number(room.dataset.layer)),
+      plan.maxLayer ?? 0,
+      ...elements
+        .filter((element) => !element.classList?.contains?.("plan-hidden"))
+        .map((element) => Number(element.dataset.layer ?? 0)),
     );
     plan.roofLayer?.style.setProperty("--layer", plan.maxLayer);
     plan.annotationLayer?.style.setProperty("--layer", plan.maxLayer);
-    if (updateVisibility) plan.updateLayerVisibility();
-    return analysis;
+    return plan.maxLayer;
   },
 
   cycleLayer(plan) {

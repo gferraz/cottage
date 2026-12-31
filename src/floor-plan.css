@@ -21,10 +21,10 @@
   --plan-z-access: 45;
   --plan-z-item: 50;
   --plan-z-item-detail: 55;
-  --plan-z-stair-headroom: 60;
+  --plan-z-stair-headroom: 32;
   --plan-z-opening: 70;
   --plan-z-floor-opening: 80;
-  --plan-z-stair-outline: 90;
+  --plan-z-stair-outline: 33;
 }
 
 * {

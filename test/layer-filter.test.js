@@ -17,6 +17,9 @@ test("plan paint order keeps floors below walls and stair markings above floors"
   };
   assert.ok(variable("room") < variable("wall"));
   assert.ok(variable("room") < variable("room-annotation"));
+  assert.ok(variable("room") < variable("stair-headroom"));
+  assert.ok(variable("stair-headroom") < variable("stair-outline"));
+  assert.ok(variable("stair-outline") < variable("room-annotation"));
   assert.ok(variable("room-annotation") < variable("roof"));
   assert.ok(variable("room") < variable("roof"));
   assert.ok(variable("roof") < variable("wall"));
@@ -194,12 +197,22 @@ test("projected stairs keep source layers without validating source dependencies
   });
   const stair = element("stairs", true);
   const room = element("stair-arrival");
+  const layerVars = new Map();
+  const layer = (name) => ({
+    style: {
+      setProperty(property, value) {
+        layerVars.set(`${name}:${property}`, value);
+      },
+    },
+  });
   const plan = {
     roomElements: [room],
     stairElements: [stair],
     itemElements: [],
     errors: [],
     stairSourceLayers: new Map([["stairs.lower-flight", 2]]),
+    roofLayer: layer("roof"),
+    annotationLayer: layer("annotation"),
     updateLayerVisibility() {},
   };
   FloorPlanLayerView.updateOverlaps(plan);
@@ -207,6 +220,8 @@ test("projected stairs keep source layers without validating source dependencies
   assert.equal(stair.dataset.layer, "2");
   assert.equal(styles.get("stairs:--layer"), "2");
   assert.equal(plan.maxLayer, 2);
+  assert.equal(layerVars.get("roof:--layer"), 2);
+  assert.equal(layerVars.get("annotation:--layer"), 2);
   plan.roomElements.push(element("other-room"));
   FloorPlanLayerView.updateOverlaps(plan);
   assert.equal(plan.errors.length, 1);

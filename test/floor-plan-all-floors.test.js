@@ -90,6 +90,10 @@ function fixture(showAllFloors) {
       );
       this.errors.push({ category: "collision", id: this.currentFloorId });
     },
+    syncOverlayLayers() {
+      this.finalLayerSyncs = (this.finalLayerSyncs ?? 0) + 1;
+      this.finalLayerSyncRoomIds = this.roomElements.map((room) => room.id);
+    },
     renderWallsForFloor(floor) {
       calls.push(floor.id);
     },
@@ -142,6 +146,8 @@ test("all floors render rooms, furniture and openings while validating each floo
     ["upper", 0],
     ["upper", 1],
   ]);
+  assert.equal(plan.finalLayerSyncs, 1);
+  assert.equal(plan.finalLayerSyncRoomIds.join(","), "office,bedroom");
   assert.equal(plan.currentFloorId, "upper");
   assert.equal(plan.currentFloorHeight, 3);
   assert.equal(plan.independentRendered, true);

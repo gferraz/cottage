@@ -691,7 +691,7 @@ test("a middle-floor wall is covered by the attic and covers the lower floor", (
   close(areas.get(ground), 0);
 });
 
-test("visible roofs do not erase room floors, items or room annotations", (t) => {
+test("visible roofs do not erase room floors, stairs, items or room annotations", (t) => {
   const room = {
     dataset: { id: "upper-room" },
     normalizedParts: [{ x: 0, y: 0, w: 2, l: 2, z0: 0, z1: 3 }],
@@ -704,6 +704,12 @@ test("visible roofs do not erase room floors, items or room annotations", (t) =>
     projectionGeometry: { x: 0, y: 0, w: 1, l: 1, z0: 0, z1: 1 },
     classList: { contains: () => false },
   };
+  const stair = {
+    dataset: { id: "stair", kind: "stair" },
+    normalizedParts: [{ x: 0, y: 0, w: 1, l: 2, z0: 0, z1: 3 }],
+    geometryParts: [],
+    classList: { contains: () => false, toggle() {} },
+  };
   const annotation = {
     dataset: { roomId: "upper-room" },
     annotationGeometry: { x: 0, y: 0, w: 2, l: 2, z0: 0 },
@@ -712,7 +718,7 @@ test("visible roofs do not erase room floors, items or room annotations", (t) =>
   const roof = { id: "transverse-roof" };
   const plan = {
     roomElements: [room],
-    stairElements: [],
+    stairElements: [stair],
     allRooms: [],
     allSlabs: [],
     allRoofs: [roof],
@@ -753,5 +759,6 @@ test("visible roofs do not erase room floors, items or room annotations", (t) =>
   FloorPlanStairProjectionView.update(plan);
 
   assert.deepEqual(roofCountsByOwner.get(room), [0, 0]);
+  assert.deepEqual(roofCountsByOwner.get(stair), [0]);
   assert.deepEqual(roofCountsByOwner.get(item), [0]);
 });

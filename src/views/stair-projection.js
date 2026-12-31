@@ -172,7 +172,7 @@ const FloorPlanStairProjectionView = {
       }
       const polygons = FloorPlanPlanCompositor.exposedSurfaces(
         surfaces,
-        roomFloor || role === "item"
+        roomFloor || role === "item" || role === "stair"
           ? planScene
           : floorOnly
             ? floorScene

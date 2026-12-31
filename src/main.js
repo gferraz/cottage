@@ -721,6 +721,10 @@ class FloorPlan {
     return FloorPlanLayerView.updateOverlaps(this, options);
   }
 
+  syncOverlayLayers() {
+    return FloorPlanLayerView.syncOverlayLayers(this);
+  }
+
   cycleLayer() {
     return FloorPlanLayerView.cycleLayer(this);
   }

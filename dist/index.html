@@ -157,10 +157,10 @@
   --plan-z-access: 45;
   --plan-z-item: 50;
   --plan-z-item-detail: 55;
-  --plan-z-stair-headroom: 60;
+  --plan-z-stair-headroom: 32;
   --plan-z-opening: 70;
   --plan-z-floor-opening: 80;
-  --plan-z-stair-outline: 90;
+  --plan-z-stair-outline: 33;
 }
 
 * {
@@ -21539,16 +21539,27 @@ const FloorPlanLayerView = {
       item.dataset.layer = String(layer);
       item.style.setProperty("--layer", layer);
     });
+    plan.maxLayer = analysis.maxLayer;
+    this.syncOverlayLayers(plan);
+    if (updateVisibility) plan.updateLayerVisibility();
+    return analysis;
+  },
+
+  syncOverlayLayers(plan) {
+    const elements = [
+      ...(plan.roomElements ?? []),
+      ...(plan.stairElements ?? []),
+      ...(plan.itemElements ?? []),
+    ];
     plan.maxLayer = Math.max(
-      analysis.maxLayer,
-      ...rooms
-        .filter((room) => !room.classList?.contains?.("plan-hidden"))
-        .map((room) => Number(room.dataset.layer)),
+      plan.maxLayer ?? 0,
+      ...elements
+        .filter((element) => !element.classList?.contains?.("plan-hidden"))
+        .map((element) => Number(element.dataset.layer ?? 0)),
     );
     plan.roofLayer?.style.setProperty("--layer", plan.maxLayer);
     plan.annotationLayer?.style.setProperty("--layer", plan.maxLayer);
-    if (updateVisibility) plan.updateLayerVisibility();
-    return analysis;
+    return plan.maxLayer;
   },
 
   cycleLayer(plan) {
@@ -27967,7 +27978,7 @@ const FloorPlanStairProjectionView = {
       }
       const polygons = FloorPlanPlanCompositor.exposedSurfaces(
         surfaces,
-        roomFloor || role === "item"
+        roomFloor || role === "item" || role === "stair"
           ? planScene
           : floorOnly
             ? floorScene
@@ -29370,6 +29381,9 @@ const FloorPlanViewRendering = {
           ),
         );
       }
+      // Per-floor passes happen before their elements are merged. Reconcile
+      // roof and annotation layers with the final set of projected stairs.
+      this.syncOverlayLayers();
     } finally {
       this.currentFloorId = originalFloorId;
       this.currentFloorHeight = originalHeight;
@@ -32530,6 +32544,10 @@ class FloorPlan {
 
   updateOverlaps(options) {
     return FloorPlanLayerView.updateOverlaps(this, options);
+  }
+
+  syncOverlayLayers() {
+    return FloorPlanLayerView.syncOverlayLayers(this);
   }
 
   cycleLayer() {

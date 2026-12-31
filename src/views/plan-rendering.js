@@ -199,6 +199,9 @@ const FloorPlanViewRendering = {
           ),
         );
       }
+      // Per-floor passes happen before their elements are merged. Reconcile
+      // roof and annotation layers with the final set of projected stairs.
+      this.syncOverlayLayers();
     } finally {
       this.currentFloorId = originalFloorId;
       this.currentFloorHeight = originalHeight;
