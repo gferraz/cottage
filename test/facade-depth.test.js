@@ -47,9 +47,9 @@ test("2D elevations use all floors and ignore plan visibility filters", () => {
 
   const elevationPlan = FloorPlanFacades.elevationView(source);
 
-  assert.equal(elevationPlan.showRoofs, true);
+  assert.equal(elevationPlan.showRoofs, false);
   assert.deepEqual([...elevationPlan.selectedFloorIds], ["ground", "upper"]);
-  assert.deepEqual([...elevationPlan.hiddenRoofs], []);
+  assert.deepEqual([...elevationPlan.hiddenRoofs], ["main-roof"]);
   assert.deepEqual([...elevationPlan.hiddenStairs], []);
   assert.deepEqual([...elevationPlan.hiddenTerrainWallIds], []);
   assert.deepEqual([...elevationPlan.hiddenItemFloorIds], []);
@@ -59,6 +59,49 @@ test("2D elevations use all floors and ignore plan visibility filters", () => {
   );
   assert.equal(source.showRoofs, false);
   assert.deepEqual([...source.selectedFloorIds], ["upper"]);
+});
+
+test("elevation view preserves individual roof visibility from the plan", () => {
+  const hiddenRoofs = new Set(["main-roof"]);
+  const source = {
+    currentConfig: { floors: [{ id: "ground" }] },
+    showRoofs: true,
+    hiddenRoofs,
+  };
+
+  const elevationPlan = FloorPlanFacades.elevationView(source);
+
+  assert.deepEqual([...elevationPlan.hiddenRoofs], ["main-roof"]);
+  assert.notEqual(elevationPlan.hiddenRoofs, hiddenRoofs);
+  assert.equal(elevationPlan.showRoofs, true);
+});
+
+test("updating facade roof visibility preserves each roof's tree state", () => {
+  const states = new Map();
+  const makeElement = (id) => ({
+    dataset: { id },
+    classList: {
+      toggle(name, hidden) {
+        states.set(`${id}:${name}`, hidden);
+      },
+    },
+  });
+  const elements = [
+    makeElement("main-roof"),
+    makeElement("porch-roof"),
+  ];
+  const plan = {
+    showRoofs: true,
+    hiddenRoofs: new Set(["main-roof"]),
+    facadeLayer: {
+      querySelectorAll() { return elements; },
+    },
+  };
+
+  FloorPlanFacades.updateRoofVisibility(plan);
+
+  assert.equal(states.get("main-roof:roof-hidden"), true);
+  assert.equal(states.get("porch-roof:roof-hidden"), false);
 });
 
 test("slab at foundation top remains visible over the foundation at either depth", () => {

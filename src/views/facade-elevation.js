@@ -168,11 +168,14 @@ const FloorPlanFacadeElevation = {
             .join(" ")} Z`,
         );
         edge.classList.add("facade-roof-thickness");
+        edge.dataset.id = roof.id;
         edge.style.fill = plan.themeFillColor("casca-de-pinus");
         const depth =
           face.reduce((sum, vertex) => sum + vertex[side ? 0 : 1], 0) /
           face.length;
-        addFace(depth, [edge], true).classList.add("facade-roof-face");
+        const edgeFace = addFace(depth, [edge], true);
+        edgeFace.classList.add("facade-roof-face");
+        edgeFace.dataset.id = roof.id;
       }
       const surface = document.createElementNS(svgNamespace, "path");
       surface.setAttribute(
@@ -196,6 +199,7 @@ const FloorPlanFacadeElevation = {
           .join(" "),
       );
       surface.classList.add("facade-roof");
+      surface.dataset.id = roof.id;
       surface.style.stroke = "none";
       const inFront = String(roofIsInFrontAtBase(geometry));
       surface.dataset.roofInFront = inFront;
@@ -209,6 +213,7 @@ const FloorPlanFacadeElevation = {
           .join(" "),
       );
       outline.classList.add("facade-roof-eave");
+      outline.dataset.id = roof.id;
       outline.dataset.roofInFront = inFront;
       svg.append(outline);
       const roofDepth = side
@@ -220,6 +225,7 @@ const FloorPlanFacadeElevation = {
           : geometry.y1;
       const roofFace = addFace(roofDepth, [surface, outline], true);
       roofFace.classList.add("facade-roof-face");
+      roofFace.dataset.id = roof.id;
       if (roof.label || roof.id) {
         const vertices = topPolygons.flat();
         const peak = vertices.reduce((highest, vertex) =>
@@ -234,6 +240,7 @@ const FloorPlanFacadeElevation = {
         );
         label.setAttribute("text-anchor", "middle");
         label.classList.add("facade-roof-label");
+        label.dataset.id = roof.id;
         label.dataset.roofInFront = inFront;
         const title = document.createElementNS(svgNamespace, "tspan");
         title.textContent = roof.label || roof.id;

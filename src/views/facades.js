@@ -2,8 +2,8 @@ const FloorPlanFacades = {
   elevationView(plan) {
     const floors = plan.currentConfig?.floors ?? [plan.currentConfig];
     return Object.assign(Object.create(plan), {
-      showRoofs: true,
-      hiddenRoofs: new Set(),
+      showRoofs: plan.showRoofs,
+      hiddenRoofs: new Set(plan.hiddenRoofs ?? []),
       hiddenStairs: new Set(),
       hiddenTerrainWallIds: new Set(),
       hiddenItemFloorIds: new Set(),
@@ -20,7 +20,10 @@ const FloorPlanFacades = {
           ".facade-roof-occlusion, .facade-roof-face, .facade-roof, .facade-roof-eave, .facade-roof-ridge, .facade-roof-label",
         )
         .forEach((element) => {
-          element.classList.remove("roof-hidden");
+          element.classList.toggle(
+            "roof-hidden",
+            !plan.showRoofs || plan.hiddenRoofs?.has(element.dataset.id),
+          );
         });
     });
   },
