@@ -2,6 +2,49 @@ require("./helpers/load-modules");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 globalThis.window = globalThis;
+const fs = require("node:fs");
+const path = require("node:path");
+
+test("plan paint order keeps floors below walls and stair markings above floors", () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, "../src/floor-plan.css"),
+    "utf8",
+  );
+  const variable = (name) => {
+    const match = css.match(new RegExp(`--plan-z-${name}:\\s*(\\d+)`));
+    assert.ok(match, `missing semantic paint level ${name}`);
+    return Number(match[1]);
+  };
+  assert.ok(variable("room") < variable("wall"));
+  assert.ok(variable("room") < variable("access"));
+  assert.ok(variable("access") < variable("item"));
+  assert.match(css, /\.stair-flight::after\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;/);
+  assert.match(css, /\.stair-flight::after\s*\{[\s\S]*?pointer-events:\s*none;/);
+});
+
+test("plan 2D paint levels use named semantic values where they leave the overlap stack", () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, "../src/floor-plan.css"),
+    "utf8",
+  );
+  const fixedPaintLevels = [...css.matchAll(/z-index:\s*(\d+)\s*;/g)]
+    .map((match) => Number(match[1]));
+  assert.deepEqual(fixedPaintLevels, []);
+});
+
+test("room annotations cap their text width to the represented room geometry", () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, "../src/floor-plan.css"),
+    "utf8",
+  );
+  const dom = fs.readFileSync(
+    path.join(__dirname, "../src/views/dom.js"),
+    "utf8",
+  );
+  assert.match(dom, /setProperty\("--annotation-w",\s*Number\(w\)\)/);
+  assert.match(css, /\.room-annotation\s*\{[\s\S]*?max-width:\s*calc\(var\(--annotation-w,\s*1000\)\s*\*\s*var\(--m\)\)/);
+  assert.match(css, /\.room-annotation \.part-dimensions\s*\{[\s\S]*?overflow-wrap:\s*anywhere;/);
+});
 
 test("above-zero hides the base while keeping all upper layers", () => {
   const layers = [0, 1, 2, 3];

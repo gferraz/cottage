@@ -24,6 +24,7 @@ const FloorPlanDom = {
     annotation.annotationGeometry = { x, y, w, l, z0 };
     annotation.style.setProperty("--annotation-x", Number(x) + Number(w) / 2);
     annotation.style.setProperty("--annotation-y", Number(y) + Number(l) / 2);
+    annotation.style.setProperty("--annotation-w", Number(w));
 
     if (label) {
       const roomLabel = document.createElement("span");

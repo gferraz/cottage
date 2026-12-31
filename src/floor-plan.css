@@ -4,6 +4,15 @@
   --grid: var(--theme-grid);
   /* Reserve one semantic z-index range for each overlap layer. */
   --plan-layer-unit: 1000;
+  --plan-z-terrain: 0;
+  --plan-z-guide: 16;
+  --plan-z-underlay: 1;
+  --plan-z-floor-projection: 6;
+  --plan-z-multi-floor: 5;
+  --plan-z-interface: 30;
+  --plan-z-interface-raised: 40;
+  --plan-z-tooltip: 1000;
+  --plan-z-annotation: 10000;
   --plan-z-wall-under-stair: 20;
   --plan-z-room: 30;
   --plan-z-wall: 40;
@@ -35,7 +44,7 @@ body {
   position: fixed;
   top: 20px;
   left: 16px;
-  z-index: 30;
+  z-index: var(--plan-z-interface);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -791,7 +800,7 @@ p {
 .terrain-layer {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: var(--plan-z-terrain);
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -800,7 +809,7 @@ p {
 .guides-layer {
   position: absolute;
   inset: 0;
-  z-index: 16;
+  z-index: var(--plan-z-guide);
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -844,7 +853,7 @@ p {
 .floor-projection-layer {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: var(--plan-z-floor-projection);
   pointer-events: none;
   overflow: hidden;
 }
@@ -852,14 +861,14 @@ p {
 .multi-floor-layer {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: var(--plan-z-multi-floor);
   pointer-events: none;
   overflow: visible;
 }
 .plan-annotations-layer {
   position: absolute;
   inset: 0;
-  z-index: 10000;
+  z-index: var(--plan-z-annotation);
   pointer-events: none;
 }
 .room-annotation {
@@ -876,6 +885,7 @@ p {
   flex-direction: column;
   align-items: center;
   width: max-content;
+  max-width: calc(var(--annotation-w, 1000) * var(--m));
   transform: translate(-50%, -50%);
   text-align: center;
   font-weight: 650;
@@ -952,7 +962,7 @@ p {
 
 .plan-errors {
   position: fixed;
-  z-index: 20;
+  z-index: var(--plan-z-interface);
   right: 18px;
   bottom: 18px;
   width: min(420px, calc(100vw - 36px));
@@ -1139,7 +1149,7 @@ p {
   transform: translateX(-50%);
   font-weight: 700;
   font-size: 14px;
-  z-index: 20;
+  z-index: var(--plan-z-interface);
 }
 
 .front {
@@ -1200,7 +1210,7 @@ p {
 }
 .wall-tooltip {
   position: fixed;
-  z-index: 1000;
+  z-index: var(--plan-z-tooltip);
   max-width: calc(100vw - 8px);
   padding: 5px 8px;
   border: 1px solid var(--theme-border-light);
@@ -1230,7 +1240,7 @@ p {
 }
 [data-item-type="post"]::after {
   position: absolute;
-  z-index: 1;
+  z-index: var(--plan-z-item-detail);
   left: 50%;
   top: 50%;
   width: calc(var(--post-plinth-width) * 100%);
@@ -1256,7 +1266,7 @@ p {
   display: none;
 }
 .reference-zone {
-  z-index: 1;
+  z-index: var(--plan-z-item-detail);
   background: rgba(90, 120, 160, 0.08);
   border: 1px dashed var(--zone-line-color, rgba(90, 120, 160, 0.65));
   border-style: dashed;
@@ -1464,7 +1474,7 @@ p {
 }
 .stair-arrow {
   position: absolute;
-  z-index: 2;
+  z-index: var(--plan-z-item-detail);
   display: block;
   color: rgba(35, 48, 62, 0.72);
   font-size: calc(var(--m) * 0.45);
@@ -1504,7 +1514,7 @@ p {
 }
 .stair-flight > *:not(.stair-arrow) {
   position: relative;
-  z-index: 1;
+  z-index: var(--plan-z-item-detail);
 }
 [data-item-type="fireplace"] {
   background: #555;
@@ -1715,10 +1725,13 @@ p {
 }
 .room-annotation .part-dimensions {
   position: static;
+  max-width: 100%;
   inset: auto;
   transform: none;
   font-size: 11px;
   font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .room-unused:not(.compound-room),
 .room-unused .room-part {
@@ -2405,7 +2418,7 @@ p {
     top: 0;
     left: 0;
     right: 0;
-    z-index: 40;
+    z-index: var(--plan-z-interface-raised);
     grid-column: 1 / -1;
     grid-row: 3;
     display: flex;
@@ -2697,7 +2710,7 @@ code {
   height: 100%;
   overflow: hidden;
   clip-path: inset(0);
-  z-index: 0;
+  z-index: var(--plan-z-underlay);
   pointer-events: none;
 }
 .headroom-height-label {
@@ -2797,7 +2810,7 @@ code {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 20;
+  z-index: var(--plan-z-interface);
   width: min(360px, 75vw);
   max-height: min(320px, 55vh);
   overflow: auto;
@@ -2919,7 +2932,7 @@ body:has(.hide-headroom) #comfort-legend {
 
 .application-notice {
   position: sticky;
-  z-index: 10000;
+  z-index: var(--plan-z-annotation);
   top: 0;
   display: flex;
   align-items: center;
