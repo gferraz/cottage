@@ -216,14 +216,48 @@ body {
   line-height: 1.35;
 }
 
-.visibility-v2-master {
+.visibility-v2-master-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
   min-height: 25px;
   padding-bottom: 5px;
   border-bottom: 1px solid var(--theme-border, #d6d0c4);
+}
+
+.visibility-v2-master {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 25px;
   font-weight: 700;
+}
+
+.visibility-v2-disclosure-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 3px;
+}
+
+.visibility-v2-disclosure-action {
+  min-width: 25px;
+  min-height: 23px;
+  padding: 1px 4px;
+  border: 1px solid var(--theme-border-light, #d6d0c4);
+  border-radius: 3px;
+  background: var(--theme-site, #fff);
+  color: var(--theme-muted, #666);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.visibility-v2-disclosure-action:hover {
+  color: var(--theme-text, #222);
+  border-color: var(--theme-border, #aaa);
 }
 
 .visibility-v2-tree-section {
@@ -30481,6 +30515,20 @@ const FloorPlanVisibilityControlsV2View = {
     return collapsed;
   },
 
+  setAllDisclosures(container, plan, collapsed, open) {
+    plan.visibilityTreeDisclosureState ??= {};
+    container
+      .querySelectorAll("details[data-visibility-node-id]")
+      .forEach((details) => {
+        const id = details.dataset.visibilityNodeId;
+        details.open = open;
+        plan.visibilityTreeDisclosureState[id] = open;
+        if (open) collapsed.delete(id);
+        else collapsed.add(id);
+      });
+    window.FloorPlanSession?.saveVisibility(plan);
+  },
+
   singleLeafPath(node) {
     if (node.type === "element") return node;
     if (node.kind === "floor-items") return null;
@@ -30631,13 +30679,33 @@ const FloorPlanVisibilityControlsV2View = {
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };
+      const masterRow = document.createElement("div");
+      masterRow.className = "visibility-v2-master-row";
       const master = document.createElement("label");
       master.className = "visibility-v2-master";
       master.append(this.input(tree, tree, onChange));
       const masterText = document.createElement("span");
       masterText.textContent = this.nodeLabel(tree);
       master.append(masterText);
-      container.append(master);
+      const disclosureActions = document.createElement("span");
+      disclosureActions.className = "visibility-v2-disclosure-actions";
+      [
+        { icon: "+", open: true, label: "Expandir tudo" },
+        { icon: "−", open: false, label: "Recolher tudo" },
+      ].forEach(({ icon, open, label }) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "visibility-v2-disclosure-action";
+        button.textContent = icon;
+        button.setAttribute("aria-label", label);
+        button.title = label;
+        button.addEventListener("click", () =>
+          this.setAllDisclosures(container, plan, collapsed, open),
+        );
+        disclosureActions.append(button);
+      });
+      masterRow.append(master, disclosureActions);
+      container.append(masterRow);
 
       const sections = this.treeSections(tree);
       [

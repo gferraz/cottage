@@ -110,6 +110,48 @@ test("saved tree disclosures override the defaults for collapsed groups", () => 
   assert.equal(collapsed.has("floor-group:ground-front"), true);
 });
 
+test("all tree disclosure controls expand and collapse every group", () => {
+  const details = [
+    { dataset: { visibilityNodeId: "rooms-root" }, open: false },
+    { dataset: { visibilityNodeId: "items-root" }, open: true },
+  ];
+  let saves = 0;
+  const plan = {
+    visibilityTreeDisclosureState: {},
+  };
+  const container = {
+    querySelectorAll: () => details,
+  };
+  const collapsed = new Set(["rooms-root"]);
+  const previousSession = global.window.FloorPlanSession;
+  global.window.FloorPlanSession = { saveVisibility: () => saves++ };
+  try {
+    FloorPlanVisibilityControlsV2View.setAllDisclosures(
+      container,
+      plan,
+      collapsed,
+      true,
+    );
+    assert.deepEqual(details.map((entry) => entry.open), [true, true]);
+    assert.deepEqual([...collapsed], []);
+    assert.deepEqual(plan.visibilityTreeDisclosureState, {
+      "rooms-root": true,
+      "items-root": true,
+    });
+    FloorPlanVisibilityControlsV2View.setAllDisclosures(
+      container,
+      plan,
+      collapsed,
+      false,
+    );
+    assert.deepEqual(details.map((entry) => entry.open), [false, false]);
+    assert.deepEqual([...collapsed].sort(), ["items-root", "rooms-root"]);
+    assert.equal(saves, 2);
+  } finally {
+    global.window.FloorPlanSession = previousSession;
+  }
+});
+
 test("Items, Roofs and Stairs are separate trees after Terrain", () => {
   const sections = FloorPlanVisibilityControlsV2View.treeSections(fixture());
 

@@ -531,6 +531,20 @@ const FloorPlanVisibilityControlsV2View = {
     return collapsed;
   },
 
+  setAllDisclosures(container, plan, collapsed, open) {
+    plan.visibilityTreeDisclosureState ??= {};
+    container
+      .querySelectorAll("details[data-visibility-node-id]")
+      .forEach((details) => {
+        const id = details.dataset.visibilityNodeId;
+        details.open = open;
+        plan.visibilityTreeDisclosureState[id] = open;
+        if (open) collapsed.delete(id);
+        else collapsed.add(id);
+      });
+    window.FloorPlanSession?.saveVisibility(plan);
+  },
+
   singleLeafPath(node) {
     if (node.type === "element") return node;
     if (node.kind === "floor-items") return null;
@@ -681,13 +695,33 @@ const FloorPlanVisibilityControlsV2View = {
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };
+      const masterRow = document.createElement("div");
+      masterRow.className = "visibility-v2-master-row";
       const master = document.createElement("label");
       master.className = "visibility-v2-master";
       master.append(this.input(tree, tree, onChange));
       const masterText = document.createElement("span");
       masterText.textContent = this.nodeLabel(tree);
       master.append(masterText);
-      container.append(master);
+      const disclosureActions = document.createElement("span");
+      disclosureActions.className = "visibility-v2-disclosure-actions";
+      [
+        { icon: "+", open: true, label: "Expandir tudo" },
+        { icon: "−", open: false, label: "Recolher tudo" },
+      ].forEach(({ icon, open, label }) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "visibility-v2-disclosure-action";
+        button.textContent = icon;
+        button.setAttribute("aria-label", label);
+        button.title = label;
+        button.addEventListener("click", () =>
+          this.setAllDisclosures(container, plan, collapsed, open),
+        );
+        disclosureActions.append(button);
+      });
+      masterRow.append(master, disclosureActions);
+      container.append(masterRow);
 
       const sections = this.treeSections(tree);
       [
