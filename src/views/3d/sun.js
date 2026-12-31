@@ -149,7 +149,7 @@ const FloorPlan3DSun = {
   },
 
   addToScene({ THREE, scene, position, enabled = true, bounds }) {
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 3));
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 5));
     const target = new THREE.Object3D();
     target.position.set(
       (bounds.x0 + bounds.x1) / 2,

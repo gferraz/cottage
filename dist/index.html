@@ -13790,8 +13790,10 @@ const FloorPlan3DWalls = {
               ))
           )
             continue;
-          if (!slabVertices.has(slab.key)) slabVertices.set(slab.key, []);
-          const positions = slabVertices.get(slab.key);
+          if (!slabVertices.has(slab.key)) slabVertices.set(slab.key, new Map());
+          const materials = slabVertices.get(slab.key);
+          if (!materials.has(material)) materials.set(material, []);
+          const positions = materials.get(material);
           extensions.forEach((solid) => {
             solid.forEach((face) => {
               for (let j = 1; j < face.length - 1; j += 1)
@@ -13822,26 +13824,20 @@ const FloorPlan3DWalls = {
       mesh.userData.pathSegment = wall.pathSegment;
     mesh.renderOrder = 1;
     scene.add(mesh);
-    for (const [key, positions] of slabVertices) {
-      const concreteGeometry = new THREE.BufferGeometry();
-      concreteGeometry.setAttribute(
-        "position",
-        new THREE.Float32BufferAttribute(positions, 3),
-      );
-      concreteGeometry.computeVertexNormals();
-      const concrete = new THREE.Mesh(
-        concreteGeometry,
-        colorTools.createMaterial(
-          THREE.MeshLambertMaterial,
-          "#c9c5ba",
-          { side: THREE.DoubleSide },
-          { themed: false },
-        ),
-      );
-      concrete.userData.domainId = key;
-      concrete.castShadow = true;
-      concrete.receiveShadow = true;
-      scene.add(concrete);
+    for (const [key, materials] of slabVertices) {
+      for (const [wallMaterial, positions] of materials) {
+        const concreteGeometry = new THREE.BufferGeometry();
+        concreteGeometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(positions, 3),
+        );
+        concreteGeometry.computeVertexNormals();
+        const concrete = new THREE.Mesh(concreteGeometry, wallMaterial);
+        concrete.userData.domainId = key;
+        concrete.castShadow = true;
+        concrete.receiveShadow = true;
+        scene.add(concrete);
+      }
     }
     const outlineGeometry = new THREE.BufferGeometry();
     outlineGeometry.setAttribute(
@@ -14872,7 +14868,7 @@ const FloorPlan3DSun = {
   },
 
   addToScene({ THREE, scene, position, enabled = true, bounds }) {
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 3));
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 5));
     const target = new THREE.Object3D();
     target.position.set(
       (bounds.x0 + bounds.x1) / 2,

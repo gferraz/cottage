@@ -14,7 +14,11 @@ test("projects without geographic coordinates still receive ambient and directio
       },
     };
   }
-  class HemisphereLight {}
+  class HemisphereLight {
+    constructor(skyColor, groundColor, intensity) {
+      Object.assign(this, { skyColor, groundColor, intensity });
+    }
+  }
   class DirectionalLight extends Object3D {
     shadow = { mapSize: { set() {} }, camera: { updateProjectionMatrix() {} } };
   }
@@ -28,7 +32,9 @@ test("projects without geographic coordinates still receive ambient and directio
     position: sun.position({}),
     bounds: { x0: 0, x1: 12, y0: 0, y1: 24, z0: 0, z1: 5 },
   });
-  assert.ok(lights.some((light) => light instanceof HemisphereLight));
+  const hemisphere = lights.find((light) => light instanceof HemisphereLight);
+  assert.ok(hemisphere);
+  assert.equal(hemisphere.intensity, 5);
   const daylight = lights.find((light) => light instanceof DirectionalLight);
   assert.ok(daylight);
   assert.ok(daylight.position.z > daylight.target.position.z);
