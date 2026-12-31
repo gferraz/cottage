@@ -144,22 +144,20 @@ const FloorPlanVisibilityControlsV2 = {
 
     const terrainNode = this.group("terrain", "terrain", [
       this.leaf("terrain:surface", "surface", Boolean(terrain)),
-      this.group("terrain:items", "terrain-items", [
-        this.group(
-          "terrain:paths",
-          "paths",
-          paths.map((path) =>
-            this.leaf(`path:${path.id}`, "path", path.visible !== false),
-          ),
+      this.group(
+        "terrain:paths",
+        "paths",
+        paths.map((path) =>
+          this.leaf(`path:${path.id}`, "path", path.visible !== false),
         ),
-        this.group(
-          "terrain:walls",
-          "walls",
-          walls.map((wall) =>
-            this.leaf(`wall:${wall.id}`, "wall", wall.visible !== false),
-          ),
+      ),
+      this.group(
+        "terrain:walls",
+        "walls",
+        walls.map((wall) =>
+          this.leaf(`wall:${wall.id}`, "wall", wall.visible !== false),
         ),
-      ]),
+      ),
     ]);
     const stairsNode = this.group(
       "stairs",

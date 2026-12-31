@@ -15,7 +15,6 @@ const FloorPlanVisibilityControlsV2View = {
     items: "Items",
     terrain: "Terrain",
     surface: "Surface",
-    "terrain-items": "Items",
     paths: "Paths",
     path: "Path",
     walls: "Walls",
@@ -181,7 +180,7 @@ const FloorPlanVisibilityControlsV2View = {
 
   containsTerrainNodes(node) {
     if (!node) return false;
-    return ["terrain", "terrain-items", "surface", "paths", "path", "walls", "wall"].includes(node.kind) ||
+    return ["terrain", "surface", "paths", "path", "walls", "wall"].includes(node.kind) ||
       (node.type === "group" &&
         FloorPlanVisibilityControlsV2.descendants(node).some((entry) =>
           ["surface", "path", "wall"].includes(entry.kind),

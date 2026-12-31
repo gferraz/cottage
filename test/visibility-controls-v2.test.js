@@ -244,6 +244,17 @@ test("terrain section omits its duplicate heading while keeping its tree row", (
   assert.equal(section.children[0].children[0].tagName, "li");
 });
 
+test("Terrain puts Surface, Paths and Walls directly under its group", () => {
+  const tree = fixture();
+  const terrain = FloorPlanVisibilityControlsV2.find(tree, "terrain");
+  assert.deepEqual(terrain.children.map((node) => node.kind), [
+    "paths",
+    "surface",
+    "walls",
+  ]);
+  assert.equal(FloorPlanVisibilityControlsV2.find(tree, "terrain:items"), null);
+});
+
 test("terrain tree controls treat fences as walls and apply terrain visibility", () => {
   const plan = {
     model: {

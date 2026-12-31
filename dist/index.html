@@ -29784,22 +29784,20 @@ const FloorPlanVisibilityControlsV2 = {
 
     const terrainNode = this.group("terrain", "terrain", [
       this.leaf("terrain:surface", "surface", Boolean(terrain)),
-      this.group("terrain:items", "terrain-items", [
-        this.group(
-          "terrain:paths",
-          "paths",
-          paths.map((path) =>
-            this.leaf(`path:${path.id}`, "path", path.visible !== false),
-          ),
+      this.group(
+        "terrain:paths",
+        "paths",
+        paths.map((path) =>
+          this.leaf(`path:${path.id}`, "path", path.visible !== false),
         ),
-        this.group(
-          "terrain:walls",
-          "walls",
-          walls.map((wall) =>
-            this.leaf(`wall:${wall.id}`, "wall", wall.visible !== false),
-          ),
+      ),
+      this.group(
+        "terrain:walls",
+        "walls",
+        walls.map((wall) =>
+          this.leaf(`wall:${wall.id}`, "wall", wall.visible !== false),
         ),
-      ]),
+      ),
     ]);
     const stairsNode = this.group(
       "stairs",
@@ -29967,7 +29965,6 @@ const FloorPlanVisibilityControlsV2View = {
     items: "Items",
     terrain: "Terrain",
     surface: "Surface",
-    "terrain-items": "Items",
     paths: "Paths",
     path: "Path",
     walls: "Walls",
@@ -30133,7 +30130,7 @@ const FloorPlanVisibilityControlsV2View = {
 
   containsTerrainNodes(node) {
     if (!node) return false;
-    return ["terrain", "terrain-items", "surface", "paths", "path", "walls", "wall"].includes(node.kind) ||
+    return ["terrain", "surface", "paths", "path", "walls", "wall"].includes(node.kind) ||
       (node.type === "group" &&
         FloorPlanVisibilityControlsV2.descendants(node).some((entry) =>
           ["surface", "path", "wall"].includes(entry.kind),
