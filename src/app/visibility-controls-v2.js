@@ -58,7 +58,7 @@ const FloorPlanVisibilityControlsV2 = {
         .filter((item) => String(item.floorId) === floorId)
         .map((item, index) => ({
           item,
-          id: item.visibilityItemId ?? `item:${floorId}:${item.id ?? index}`,
+          id: FloorPlanVisibilityState.itemVisibilityId(item, index),
         }));
       const roomNodes = rooms
         .filter((room) => String(room.floorId) === floorId)
@@ -82,13 +82,16 @@ const FloorPlanVisibilityControlsV2 = {
           const type = item.type || "Item";
           const typeIndex = (itemTypeCounts.get(type) ?? 0) + 1;
           itemTypeCounts.set(type, typeIndex);
-          return this.leaf(
+          const node = this.leaf(
             id,
             "item",
             floorVisible && item.visible !== false,
             "plan",
             item.label || item.id || `${type}-${typeIndex}`,
           );
+          node.floorId = floorId;
+          node.domainId = item.id;
+          return node;
         }),
       ];
       floorItemNodes.push(

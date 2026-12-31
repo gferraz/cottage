@@ -110,6 +110,8 @@ const FloorPlan3DElements = {
       group.rotation.z = (rotation * Math.PI) / 180;
       group.userData.domainId = item.id || "";
       group.userData.itemFloorId = String(item.floorId ?? "");
+      group.userData.itemVisibilityId =
+        FloorPlanVisibilityState.itemVisibilityId(item);
       group.userData.itemType = item.type || kind || "generic";
       group.name = item.label || item.title || item.id || "Item";
       // Fractions of the configured envelope keep every detail within its size.
@@ -631,6 +633,8 @@ const FloorPlan3DElements = {
           fence.rotation.z = (Number(item.rotation ?? 0) * Math.PI) / 180;
           fence.userData.domainId = item.id || "";
           fence.userData.itemFloorId = String(item.floorId ?? "");
+          fence.userData.itemVisibilityId =
+            FloorPlanVisibilityState.itemVisibilityId(item);
           const railThickness = Math.min(0.055, height * 0.08);
           const makePart = (partWidth, partLength, partHeight, px, py, pz) => {
             const board = new THREE.Mesh(

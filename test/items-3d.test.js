@@ -7,7 +7,7 @@ const path = require("node:path");
 const elements = vm.runInNewContext(
   fs.readFileSync(path.join(__dirname, "../src/views/3d/elements.js"), "utf8") +
     "\nFloorPlan3DElements;",
-  { FloorPlanColors },
+  { FloorPlanColors, FloorPlanVisibilityState },
 );
 
 const render = (items) => {
@@ -75,6 +75,7 @@ test("beds use the correct floor elevation, center and rotation", () => {
   const { groups, errors } = render([
     {
       id: "bed",
+      floorId: "attic",
       type: "twin-bed",
       x: 2,
       y: 4,
@@ -91,6 +92,7 @@ test("beds use the correct floor elevation, center and rotation", () => {
   assert.equal(groups[0].rotation.z, Math.PI / 2);
   assert.equal(groups[0].children.length, 4);
   assert.equal(groups[0].userData.domainId, "bed");
+  assert.equal(groups[0].userData.itemVisibilityId, "item:bed");
   groups[0].children.forEach((mesh) => {
     assert.ok(mesh.castShadow && mesh.receiveShadow);
   });

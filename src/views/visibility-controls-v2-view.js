@@ -196,13 +196,31 @@ const FloorPlanVisibilityControlsV2View = {
         ));
   },
 
+  containsItemNodes(node) {
+    if (!node) return false;
+    return node.kind === "item" ||
+      (node.type === "group" &&
+        FloorPlanVisibilityControlsV2.descendants(node).some(
+          (entry) => entry.kind === "item",
+        ));
+  },
+
   restoreTreeState(tree, plan) {
     const saved = plan.visibilityTreeState;
     if (!saved || typeof saved !== "object") return tree;
     const update = (node) => {
       if (node.type === "element") {
-        if (typeof saved[node.id] !== "boolean") return node;
-        return { ...node, checked: saved[node.id] };
+        let savedValue = saved[node.id];
+        if (typeof savedValue !== "boolean" && node.kind === "item") {
+          const legacySuffix = `:${node.domainId}`;
+          const legacyId = Object.keys(saved).find(
+            (id) => id.startsWith("item:") && id.endsWith(legacySuffix),
+          );
+          savedValue = legacyId ? saved[legacyId] : undefined;
+        }
+        return typeof savedValue === "boolean"
+          ? { ...node, checked: savedValue }
+          : node;
       }
       return { ...node, children: node.children.map(update) };
     };
@@ -285,7 +303,11 @@ const FloorPlanVisibilityControlsV2View = {
     for (const item of plan.itemElements ?? []) {
       const visibilityOwnerId = item.dataset.visibilityParentId ?? item.dataset.id;
       const itemId = visibilityOwnerId != null
-        ? `item:${item.dataset.sourceFloorId ?? item.dataset.floorId}:${visibilityOwnerId}`
+        ? FloorPlanVisibilityState.itemVisibilityId({
+            id: item.dataset.id,
+            visibilityParentId: item.dataset.visibilityParentId,
+            floorId: item.dataset.sourceFloorId ?? item.dataset.floorId,
+          })
         : null;
       const hiddenByRoom = item.dataset.sourceRoomId != null &&
         ownerHidden(item.dataset.sourceRoomId);
@@ -574,6 +596,8 @@ const FloorPlanVisibilityControlsV2View = {
           this.applyTerrainVisibility(plan, tree);
         if (this.containsRoofNodes(changedNode))
           this.applyRoofVisibility(plan, tree);
+        if (this.containsItemNodes(changedNode))
+          plan.updateFacadeObjectVisibility?.();
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };

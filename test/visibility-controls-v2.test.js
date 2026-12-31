@@ -290,7 +290,7 @@ test("visibility tree lists an item only under its authored floor", () => {
   });
 
   assert.ok(
-    FloorPlanVisibilityControlsV2.find(tree, "item:porch:porch-railing"),
+    FloorPlanVisibilityControlsV2.find(tree, "item:porch-railing"),
   );
   assert.deepEqual(
     plan.allItems.map(({ floorId, sourceFloorId }) => [floorId, sourceFloorId]),
@@ -330,12 +330,12 @@ test("projected items keep their source floor and create one visibility leaf", (
     ],
   );
   assert.equal(
-    allNodes(tree).filter((node) => node.id === "item:source:tall-item").length,
+    allNodes(tree).filter((node) => node.id === "item:tall-item").length,
     1,
   );
   assert.equal(
-    FloorPlanVisibilityControlsV2.find(tree, "item:target:tall-item"),
-    null,
+    FloorPlanVisibilityControlsV2.find(tree, "item:tall-item").floorId,
+    "source",
   );
 });
 
@@ -344,8 +344,8 @@ test("room item controls update only items associated with that room", () => {
   const living = FloorPlanVisibilityControlsV2.find(tree, "room:living");
 
   assert.deepEqual(living.itemIds, [
-    "item:ground-front:table",
-    "item:ground-front:lamp",
+    "item:table",
+    "item:lamp",
   ]);
   assert.deepEqual(FloorPlanVisibilityControlsV2.roomItemsStatus(tree, "living"), {
     checked: true,
@@ -359,9 +359,9 @@ test("room item controls update only items associated with that room", () => {
     false,
   );
   assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "room:living").checked, true);
-  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:ground-front:table").checked, false);
-  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:ground-front:lamp").checked, false);
-  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:upper:desk").checked, true);
+  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:table").checked, false);
+  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:lamp").checked, false);
+  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:desk").checked, true);
   assert.deepEqual(FloorPlanVisibilityControlsV2.roomItemsStatus(hidden, "living"), {
     checked: false,
     indeterminate: false,
@@ -370,7 +370,7 @@ test("room item controls update only items associated with that room", () => {
 
   const oneVisible = FloorPlanVisibilityControlsV2.setChecked(
     hidden,
-    "item:ground-front:lamp",
+    "item:lamp",
     true,
   );
   assert.deepEqual(FloorPlanVisibilityControlsV2.roomItemsStatus(oneVisible, "living"), {
@@ -415,35 +415,39 @@ test("room-defined items retain their room association through preparation", () 
       (item) => item.id === "table" && item.sourceRoomId === "living",
     ),
   );
-  assert.deepEqual(room.itemIds, ["item:ground:table"]);
+  assert.deepEqual(room.itemIds, ["item:table"]);
 });
 
-test("items with the same ID on different floors have independent controls", () => {
+test("item visibility IDs use the globally unique domain ID without a floor prefix", () => {
   const tree = FloorPlanVisibilityControlsV2.create({
     floors: [
       { id: "ground", storey: "ground" },
       { id: "upper", storey: "upper" },
     ],
     items: [
-      { id: "shared-item-id", floorId: "ground" },
-      { id: "shared-item-id", floorId: "upper" },
+      { id: "ground-item", floorId: "ground" },
+      { id: "upper-item", floorId: "upper" },
       { floorId: "ground" },
       { floorId: "upper" },
     ],
   });
   const next = FloorPlanVisibilityControlsV2.setChecked(
     tree,
-    "item:ground:shared-item-id",
+    "item:ground-item",
     false,
   );
 
   assert.equal(
-    FloorPlanVisibilityControlsV2.find(next, "item:ground:shared-item-id").checked,
+    FloorPlanVisibilityControlsV2.find(next, "item:ground-item").checked,
     false,
   );
   assert.equal(
-    FloorPlanVisibilityControlsV2.find(next, "item:upper:shared-item-id").checked,
+    FloorPlanVisibilityControlsV2.find(next, "item:upper-item").checked,
     true,
+  );
+  assert.equal(
+    FloorPlanVisibilityState.itemVisibilityId({ id: "same-domain-id", floorId: "ground" }),
+    FloorPlanVisibilityState.itemVisibilityId({ id: "same-domain-id", floorId: "upper" }),
   );
   const ids = allNodes(tree).map(({ id }) => id);
   assert.equal(new Set(ids).size, ids.length);
@@ -493,17 +497,17 @@ test("subordinate furniture items do not get visibility leaves", () => {
     ],
   });
 
-  assert.ok(FloorPlanVisibilityControlsV2.find(tree, "item:ground:dining-table"));
+  assert.ok(FloorPlanVisibilityControlsV2.find(tree, "item:dining-table"));
   assert.equal(
-    FloorPlanVisibilityControlsV2.find(tree, "item:ground:dining-table-chair-1"),
+    FloorPlanVisibilityControlsV2.find(tree, "item:dining-table-chair-1"),
     null,
   );
   assert.equal(
-    FloorPlanVisibilityControlsV2.find(tree, "item:ground:bed-nightstand-left"),
+    FloorPlanVisibilityControlsV2.find(tree, "item:bed-nightstand-left"),
     null,
   );
   assert.equal(
-    FloorPlanVisibilityControlsV2.find(tree, "item:ground:bed-recamier"),
+    FloorPlanVisibilityControlsV2.find(tree, "item:bed-recamier"),
     null,
   );
 });
@@ -569,7 +573,7 @@ test("floor and All controls propagate to their room descendants", () => {
   );
   assert.equal(FloorPlanVisibilityControlsV2.find(floorHidden, "room:living").checked, false);
   assert.equal(FloorPlanVisibilityControlsV2.find(floorHidden, "slab:ground-front:slab").checked, true);
-  assert.equal(FloorPlanVisibilityControlsV2.find(floorHidden, "item:ground-front:table").checked, true);
+  assert.equal(FloorPlanVisibilityControlsV2.find(floorHidden, "item:table").checked, true);
   assert.equal(FloorPlanVisibilityControlsV2.find(floorHidden, "room:upper-room").checked, true);
 
   const allHidden = FloorPlanVisibilityControlsV2.setChecked(tree, "all", false);
@@ -595,7 +599,7 @@ test("slabs and rooms remain distinct under Items and All updates both", () => {
   const tree = fixture();
   const itemsGroup = FloorPlanVisibilityControlsV2.find(tree, "items:ground-front");
   const itemsHidden = FloorPlanVisibilityControlsV2.setChecked(tree, itemsGroup.id, false);
-  assert.equal(FloorPlanVisibilityControlsV2.find(itemsHidden, "item:ground-front:table").checked, false);
+  assert.equal(FloorPlanVisibilityControlsV2.find(itemsHidden, "item:table").checked, false);
   assert.equal(FloorPlanVisibilityControlsV2.find(itemsHidden, "slab:ground-front:slab").checked, false);
   assert.equal(FloorPlanVisibilityControlsV2.find(itemsHidden, "room:living").checked, true);
 
@@ -620,7 +624,7 @@ test("tree state restoration keeps saved choices over JSON defaults", () => {
   );
 
   assert.equal(FloorPlanVisibilityControlsV2.find(tree, "room:living").checked, false);
-  assert.equal(FloorPlanVisibilityControlsV2.find(tree, "item:ground:table").checked, false);
+  assert.equal(FloorPlanVisibilityControlsV2.find(tree, "item:table").checked, false);
 });
 
 test("room visibility hides exclusive walls and preserves shared walls", () => {
@@ -718,6 +722,32 @@ test("room item markers apply, restore and persist visibility on rendered items"
   assert.equal(table.classList.hidden, false);
   assert.equal(lamp.classList.hidden, false);
   assert.equal(nightstand.classList.hidden, false);
+});
+
+test("3D item visibility uses the same semantic identity and floor gates as the tree", () => {
+  const bed = { id: "bed", floorId: "attic", sourceFloorId: "attic" };
+  const nightstand = {
+    id: "generated-bed-nightstand-left",
+    floorId: "attic",
+    [FloorPlanItems.nightstandSource]: { bed },
+  };
+  const bedId = FloorPlanVisibilityState.itemVisibilityId(bed);
+  const nightstandId = FloorPlanVisibilityState.itemVisibilityId(nightstand);
+  const plan = {
+    selectedFloorIds: new Set(["attic"]),
+    hiddenItemFloorIds: new Set(),
+    visibilityTreeState: { [bedId]: false },
+  };
+
+  assert.equal(bedId, "item:bed");
+  assert.equal(nightstandId, bedId);
+  assert.equal(FloorPlanVisibilityState.itemVisible(plan, bedId, "attic"), false);
+  assert.equal(
+    FloorPlanVisibilityState.itemVisible(plan, "item:other", "attic"),
+    true,
+  );
+  plan.selectedFloorIds.clear();
+  assert.equal(FloorPlanVisibilityState.itemVisible(plan, bedId, "attic"), false);
 });
 
 test("derived furniture elements inherit their parent's visibility identity", () => {

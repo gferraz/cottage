@@ -1,5 +1,23 @@
 // Visibility decisions and JSON defaults live outside DOM-facing controls.
 const FloorPlanVisibilityState = {
+  itemVisibilityId(item, index = 0) {
+    const parent =
+      item?.[FloorPlanItems.chairSource]?.table ??
+      item?.[FloorPlanItems.nightstandSource]?.bed ??
+      item?.[FloorPlanItems.recamierSource]?.bed;
+    const ownerId = parent?.id ?? item?.visibilityParentId ?? item?.id;
+    if (ownerId != null && String(ownerId).trim()) return `item:${ownerId}`;
+    const floorId = String(item?.sourceFloorId ?? item?.floorId ?? "");
+    return `item:${floorId}:generated-${index}`;
+  },
+
+  itemVisible(plan, itemId, floorId) {
+    return (
+      this.itemFloorVisible(plan, floorId) &&
+      plan.visibilityTreeState?.[itemId] !== false
+    );
+  },
+
   visibleFloors(plan, config = plan.currentConfig) {
     const floors = config?.floors ?? [config];
     return floors.filter((floor) =>

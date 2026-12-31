@@ -763,11 +763,15 @@ const FloorPlanFacades3D = {
     let visibleItemErrors = [];
     const applyObjectVisibility = () => {
       for (const object of visibilityObjects) {
-        const { slabKey, itemFloorId } = object.userData;
+        const { slabKey, itemFloorId, itemVisibilityId } = object.userData;
         object.visible =
           slabKey !== undefined
             ? !source.hiddenSlabs?.has(slabKey)
-            : FloorPlanVisibilityControls.itemFloorVisible(source, itemFloorId);
+            : FloorPlanVisibilityState.itemVisible(
+                source,
+                itemVisibilityId,
+                itemFloorId,
+              );
       }
       const errors = itemDiagnostics
         .filter(({ floorId }) =>

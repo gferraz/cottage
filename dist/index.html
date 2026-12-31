@@ -3299,7 +3299,7 @@ body:has(.hide-headroom) #comfort-legend {
       </fieldset>
       <section class="visibility-v2-panel" id="visibility-v2-panel" aria-labelledby="visibility-v2-title" hidden>
         <h2 id="visibility-v2-title">Element visibility</h2>
-        <p>Experimental controls. They do not affect the plan yet.</p>
+        <p>Controles experimentais de visibilidade dos elementos da planta.</p>
         <div id="visibility-v2-tree"></div>
       </section>
     </div>
@@ -14061,6 +14061,8 @@ const FloorPlan3DElements = {
       group.rotation.z = (rotation * Math.PI) / 180;
       group.userData.domainId = item.id || "";
       group.userData.itemFloorId = String(item.floorId ?? "");
+      group.userData.itemVisibilityId =
+        FloorPlanVisibilityState.itemVisibilityId(item);
       group.userData.itemType = item.type || kind || "generic";
       group.name = item.label || item.title || item.id || "Item";
       // Fractions of the configured envelope keep every detail within its size.
@@ -14582,6 +14584,8 @@ const FloorPlan3DElements = {
           fence.rotation.z = (Number(item.rotation ?? 0) * Math.PI) / 180;
           fence.userData.domainId = item.id || "";
           fence.userData.itemFloorId = String(item.floorId ?? "");
+          fence.userData.itemVisibilityId =
+            FloorPlanVisibilityState.itemVisibilityId(item);
           const railThickness = Math.min(0.055, height * 0.08);
           const makePart = (partWidth, partLength, partHeight, px, py, pz) => {
             const board = new THREE.Mesh(
@@ -15630,11 +15634,15 @@ const FloorPlanFacades3D = {
     let visibleItemErrors = [];
     const applyObjectVisibility = () => {
       for (const object of visibilityObjects) {
-        const { slabKey, itemFloorId } = object.userData;
+        const { slabKey, itemFloorId, itemVisibilityId } = object.userData;
         object.visible =
           slabKey !== undefined
             ? !source.hiddenSlabs?.has(slabKey)
-            : FloorPlanVisibilityControls.itemFloorVisible(source, itemFloorId);
+            : FloorPlanVisibilityState.itemVisible(
+                source,
+                itemVisibilityId,
+                itemFloorId,
+              );
       }
       const errors = itemDiagnostics
         .filter(({ floorId }) =>
@@ -29410,6 +29418,24 @@ window.FloorPlanViewRendering = FloorPlanViewRendering;
 
 // Visibility decisions and JSON defaults live outside DOM-facing controls.
 const FloorPlanVisibilityState = {
+  itemVisibilityId(item, index = 0) {
+    const parent =
+      item?.[FloorPlanItems.chairSource]?.table ??
+      item?.[FloorPlanItems.nightstandSource]?.bed ??
+      item?.[FloorPlanItems.recamierSource]?.bed;
+    const ownerId = parent?.id ?? item?.visibilityParentId ?? item?.id;
+    if (ownerId != null && String(ownerId).trim()) return `item:${ownerId}`;
+    const floorId = String(item?.sourceFloorId ?? item?.floorId ?? "");
+    return `item:${floorId}:generated-${index}`;
+  },
+
+  itemVisible(plan, itemId, floorId) {
+    return (
+      this.itemFloorVisible(plan, floorId) &&
+      plan.visibilityTreeState?.[itemId] !== false
+    );
+  },
+
   visibleFloors(plan, config = plan.currentConfig) {
     const floors = config?.floors ?? [config];
     return floors.filter((floor) =>
@@ -29561,7 +29587,7 @@ const FloorPlanVisibilityControlsV2 = {
         .filter((item) => String(item.floorId) === floorId)
         .map((item, index) => ({
           item,
-          id: item.visibilityItemId ?? `item:${floorId}:${item.id ?? index}`,
+          id: FloorPlanVisibilityState.itemVisibilityId(item, index),
         }));
       const roomNodes = rooms
         .filter((room) => String(room.floorId) === floorId)
@@ -29585,13 +29611,16 @@ const FloorPlanVisibilityControlsV2 = {
           const type = item.type || "Item";
           const typeIndex = (itemTypeCounts.get(type) ?? 0) + 1;
           itemTypeCounts.set(type, typeIndex);
-          return this.leaf(
+          const node = this.leaf(
             id,
             "item",
             floorVisible && item.visible !== false,
             "plan",
             item.label || item.id || `${type}-${typeIndex}`,
           );
+          node.floorId = floorId;
+          node.domainId = item.id;
+          return node;
         }),
       ];
       floorItemNodes.push(
@@ -29975,13 +30004,31 @@ const FloorPlanVisibilityControlsV2View = {
         ));
   },
 
+  containsItemNodes(node) {
+    if (!node) return false;
+    return node.kind === "item" ||
+      (node.type === "group" &&
+        FloorPlanVisibilityControlsV2.descendants(node).some(
+          (entry) => entry.kind === "item",
+        ));
+  },
+
   restoreTreeState(tree, plan) {
     const saved = plan.visibilityTreeState;
     if (!saved || typeof saved !== "object") return tree;
     const update = (node) => {
       if (node.type === "element") {
-        if (typeof saved[node.id] !== "boolean") return node;
-        return { ...node, checked: saved[node.id] };
+        let savedValue = saved[node.id];
+        if (typeof savedValue !== "boolean" && node.kind === "item") {
+          const legacySuffix = `:${node.domainId}`;
+          const legacyId = Object.keys(saved).find(
+            (id) => id.startsWith("item:") && id.endsWith(legacySuffix),
+          );
+          savedValue = legacyId ? saved[legacyId] : undefined;
+        }
+        return typeof savedValue === "boolean"
+          ? { ...node, checked: savedValue }
+          : node;
       }
       return { ...node, children: node.children.map(update) };
     };
@@ -30064,7 +30111,11 @@ const FloorPlanVisibilityControlsV2View = {
     for (const item of plan.itemElements ?? []) {
       const visibilityOwnerId = item.dataset.visibilityParentId ?? item.dataset.id;
       const itemId = visibilityOwnerId != null
-        ? `item:${item.dataset.sourceFloorId ?? item.dataset.floorId}:${visibilityOwnerId}`
+        ? FloorPlanVisibilityState.itemVisibilityId({
+            id: item.dataset.id,
+            visibilityParentId: item.dataset.visibilityParentId,
+            floorId: item.dataset.sourceFloorId ?? item.dataset.floorId,
+          })
         : null;
       const hiddenByRoom = item.dataset.sourceRoomId != null &&
         ownerHidden(item.dataset.sourceRoomId);
@@ -30353,6 +30404,8 @@ const FloorPlanVisibilityControlsV2View = {
           this.applyTerrainVisibility(plan, tree);
         if (this.containsRoofNodes(changedNode))
           this.applyRoofVisibility(plan, tree);
+        if (this.containsItemNodes(changedNode))
+          plan.updateFacadeObjectVisibility?.();
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();
       };
