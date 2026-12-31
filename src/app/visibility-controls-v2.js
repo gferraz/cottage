@@ -224,6 +224,36 @@ const FloorPlanVisibilityControlsV2 = {
     };
   },
 
+  roomGroupItemIds(tree, groupId) {
+    const group = this.find(tree, groupId);
+    if (!group) return [];
+    return [...new Set(
+      this.descendants(group)
+        .filter((node) => node.kind === "room")
+        .flatMap((room) => room.itemIds ?? []),
+    )];
+  },
+
+  roomGroupItemsStatus(tree, groupId) {
+    const items = this.roomGroupItemIds(tree, groupId)
+      .map((id) => this.find(tree, id))
+      .filter(Boolean);
+    const visible = items.filter((item) => item.checked).length;
+    return {
+      checked: items.length > 0 && visible === items.length,
+      indeterminate: visible > 0 && visible < items.length,
+      disabled: items.length === 0,
+    };
+  },
+
+  setRoomGroupItemsChecked(tree, groupId, checked) {
+    const itemIds = this.roomGroupItemIds(tree, groupId);
+    if (!itemIds.length) return tree;
+    return this.freezeTree(
+      this.updateTargets(tree, new Set(itemIds), Boolean(checked)),
+    );
+  },
+
   setRoomItemsChecked(tree, roomId, checked) {
     const room = this.find(tree, `room:${roomId}`);
     if (!room?.itemIds?.length) return tree;

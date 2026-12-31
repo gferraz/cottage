@@ -462,6 +462,38 @@ const FloorPlanVisibilityControlsV2View = {
     return header;
   },
 
+  renderRoomGroupHeader(node, tree, onChange, onRoomItemsChange) {
+    const row = document.createElement("li");
+    row.className = "visibility-v2-room-header visibility-v2-room-group-header";
+    const name = document.createElement("span");
+    name.textContent = "All floors";
+    const roomsControl = document.createElement("span");
+    roomsControl.className = "visibility-v2-room-control";
+    const roomsInput = this.input(node, tree, onChange);
+    roomsInput.setAttribute("aria-label", "All rooms visibility");
+    roomsControl.append(roomsInput);
+
+    const itemsControl = document.createElement("span");
+    itemsControl.className = "visibility-v2-room-control";
+    const itemsInput = document.createElement("input");
+    const status = FloorPlanVisibilityControlsV2.roomGroupItemsStatus(
+      tree,
+      node.id,
+    );
+    itemsInput.type = "checkbox";
+    itemsInput.checked = status.checked;
+    itemsInput.indeterminate = status.indeterminate;
+    itemsInput.disabled = status.disabled;
+    itemsInput.setAttribute("aria-label", "All dependent items visibility");
+    itemsInput.addEventListener("click", (event) => event.stopPropagation());
+    itemsInput.addEventListener("change", () =>
+      onRoomItemsChange(node.id, itemsInput.checked),
+    );
+    itemsControl.append(itemsInput);
+    row.append(name, roomsControl, itemsControl);
+    return row;
+  },
+
   renderSection(title, nodes, tree, onChange, onRoomItemsChange, collapsed) {
     if (!nodes.length) return null;
     const section = document.createElement("section");
@@ -556,6 +588,15 @@ const FloorPlanVisibilityControlsV2View = {
       const summary = document.createElement("summary");
       summary.append(label);
       const children = document.createElement("ul");
+      if (node.kind === "rooms")
+        children.append(
+          this.renderRoomGroupHeader(
+            node,
+            tree,
+            onChange,
+            onRoomItemsChange,
+          ),
+        );
       let roomHeaderAdded = false;
       node.children.forEach((child) => {
         if (
@@ -618,11 +659,17 @@ const FloorPlanVisibilityControlsV2View = {
       };
       const onRoomItemsChange = (roomId, checked) => {
         const previous = tree;
-        tree = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
-          tree,
-          roomId,
-          checked,
-        );
+        tree = roomId === "rooms-root"
+          ? FloorPlanVisibilityControlsV2.setRoomGroupItemsChecked(
+              tree,
+              roomId,
+              checked,
+            )
+          : FloorPlanVisibilityControlsV2.setRoomItemsChecked(
+              tree,
+              roomId,
+              checked,
+            );
         plan.visibilityTreeState = this.captureTreeChanges(
           previous, tree, plan.visibilityTreeState,
         );

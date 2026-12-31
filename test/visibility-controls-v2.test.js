@@ -143,6 +143,75 @@ test("Rooms group controls every floor and room beneath it", () => {
     assert.equal(FloorPlanVisibilityControlsV2.find(hidden, id).checked, false);
 });
 
+test("Rooms group item control covers dependent items across every floor", () => {
+  const tree = FloorPlanVisibilityControlsV2.create({
+    floors: [{ id: "ground" }, { id: "upper" }],
+    rooms: [
+      { id: "living", floorId: "ground" },
+      { id: "bedroom", floorId: "upper" },
+    ],
+    items: [
+      { id: "table", floorId: "ground", sourceRoomId: "living" },
+      { id: "bed", floorId: "upper", sourceRoomId: "bedroom" },
+      { id: "free-item", floorId: "upper" },
+    ],
+  });
+  const status = FloorPlanVisibilityControlsV2.roomGroupItemsStatus(
+    tree,
+    "rooms-root",
+  );
+  assert.equal(status.checked, true);
+  assert.equal(status.disabled, false);
+
+  const hidden = FloorPlanVisibilityControlsV2.setRoomGroupItemsChecked(
+    tree,
+    "rooms-root",
+    false,
+  );
+  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:table").checked, false);
+  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:bed").checked, false);
+  assert.equal(FloorPlanVisibilityControlsV2.find(hidden, "item:free-item").checked, true);
+  assert.equal(
+    FloorPlanVisibilityControlsV2.roomGroupItemsStatus(hidden, "rooms-root")
+      .checked,
+    false,
+  );
+});
+
+test("Rooms group header renders bulk room and dependent item controls", (t) => {
+  const originalDocument = global.document;
+  global.document = {
+    createElement(tagName) {
+      return {
+        tagName,
+        children: [],
+        attributes: {},
+        listeners: {},
+        append(...children) { this.children.push(...children); },
+        setAttribute(name, value) { this.attributes[name] = value; },
+        addEventListener(name, callback) { this.listeners[name] = callback; },
+      };
+    },
+  };
+  t.after(() => {
+    if (originalDocument === undefined) delete global.document;
+    else global.document = originalDocument;
+  });
+
+  const tree = fixture();
+  const rooms = FloorPlanVisibilityControlsV2.find(tree, "rooms-root");
+  const row = FloorPlanVisibilityControlsV2View.renderRoomGroupHeader(
+    rooms,
+    tree,
+    () => {},
+    () => {},
+  );
+  assert.equal(row.className.includes("visibility-v2-room-group-header"), true);
+  assert.equal(row.children[0].textContent, "All floors");
+  assert.equal(row.children[1].children[0].attributes["aria-label"], "All rooms visibility");
+  assert.equal(row.children[2].children[0].attributes["aria-label"], "All dependent items visibility");
+});
+
 test("terrain section omits its duplicate heading while keeping its tree row", (t) => {
   const originalDocument = global.document;
   global.document = {

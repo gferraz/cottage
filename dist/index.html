@@ -29864,6 +29864,36 @@ const FloorPlanVisibilityControlsV2 = {
     };
   },
 
+  roomGroupItemIds(tree, groupId) {
+    const group = this.find(tree, groupId);
+    if (!group) return [];
+    return [...new Set(
+      this.descendants(group)
+        .filter((node) => node.kind === "room")
+        .flatMap((room) => room.itemIds ?? []),
+    )];
+  },
+
+  roomGroupItemsStatus(tree, groupId) {
+    const items = this.roomGroupItemIds(tree, groupId)
+      .map((id) => this.find(tree, id))
+      .filter(Boolean);
+    const visible = items.filter((item) => item.checked).length;
+    return {
+      checked: items.length > 0 && visible === items.length,
+      indeterminate: visible > 0 && visible < items.length,
+      disabled: items.length === 0,
+    };
+  },
+
+  setRoomGroupItemsChecked(tree, groupId, checked) {
+    const itemIds = this.roomGroupItemIds(tree, groupId);
+    if (!itemIds.length) return tree;
+    return this.freezeTree(
+      this.updateTargets(tree, new Set(itemIds), Boolean(checked)),
+    );
+  },
+
   setRoomItemsChecked(tree, roomId, checked) {
     const room = this.find(tree, `room:${roomId}`);
     if (!room?.itemIds?.length) return tree;
@@ -30384,6 +30414,38 @@ const FloorPlanVisibilityControlsV2View = {
     return header;
   },
 
+  renderRoomGroupHeader(node, tree, onChange, onRoomItemsChange) {
+    const row = document.createElement("li");
+    row.className = "visibility-v2-room-header visibility-v2-room-group-header";
+    const name = document.createElement("span");
+    name.textContent = "All floors";
+    const roomsControl = document.createElement("span");
+    roomsControl.className = "visibility-v2-room-control";
+    const roomsInput = this.input(node, tree, onChange);
+    roomsInput.setAttribute("aria-label", "All rooms visibility");
+    roomsControl.append(roomsInput);
+
+    const itemsControl = document.createElement("span");
+    itemsControl.className = "visibility-v2-room-control";
+    const itemsInput = document.createElement("input");
+    const status = FloorPlanVisibilityControlsV2.roomGroupItemsStatus(
+      tree,
+      node.id,
+    );
+    itemsInput.type = "checkbox";
+    itemsInput.checked = status.checked;
+    itemsInput.indeterminate = status.indeterminate;
+    itemsInput.disabled = status.disabled;
+    itemsInput.setAttribute("aria-label", "All dependent items visibility");
+    itemsInput.addEventListener("click", (event) => event.stopPropagation());
+    itemsInput.addEventListener("change", () =>
+      onRoomItemsChange(node.id, itemsInput.checked),
+    );
+    itemsControl.append(itemsInput);
+    row.append(name, roomsControl, itemsControl);
+    return row;
+  },
+
   renderSection(title, nodes, tree, onChange, onRoomItemsChange, collapsed) {
     if (!nodes.length) return null;
     const section = document.createElement("section");
@@ -30478,6 +30540,15 @@ const FloorPlanVisibilityControlsV2View = {
       const summary = document.createElement("summary");
       summary.append(label);
       const children = document.createElement("ul");
+      if (node.kind === "rooms")
+        children.append(
+          this.renderRoomGroupHeader(
+            node,
+            tree,
+            onChange,
+            onRoomItemsChange,
+          ),
+        );
       let roomHeaderAdded = false;
       node.children.forEach((child) => {
         if (
@@ -30540,11 +30611,17 @@ const FloorPlanVisibilityControlsV2View = {
       };
       const onRoomItemsChange = (roomId, checked) => {
         const previous = tree;
-        tree = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
-          tree,
-          roomId,
-          checked,
-        );
+        tree = roomId === "rooms-root"
+          ? FloorPlanVisibilityControlsV2.setRoomGroupItemsChecked(
+              tree,
+              roomId,
+              checked,
+            )
+          : FloorPlanVisibilityControlsV2.setRoomItemsChecked(
+              tree,
+              roomId,
+              checked,
+            );
         plan.visibilityTreeState = this.captureTreeChanges(
           previous, tree, plan.visibilityTreeState,
         );
