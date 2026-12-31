@@ -493,7 +493,7 @@ const FloorPlanVisibilityControlsV2View = {
     return row;
   },
 
-  renderSection(title, nodes, tree, onChange, onRoomItemsChange, collapsed) {
+  renderSection(title, nodes, tree, onChange, onRoomItemsChange, collapsed, plan) {
     if (!nodes.length) return null;
     const section = document.createElement("section");
     section.className = "visibility-v2-tree-section";
@@ -509,6 +509,8 @@ const FloorPlanVisibilityControlsV2View = {
           onChange,
           onRoomItemsChange,
           collapsed,
+          false,
+          plan,
         ),
       ),
     );
@@ -532,17 +534,56 @@ const FloorPlanVisibilityControlsV2View = {
   },
 
   setAllDisclosures(container, plan, collapsed, open) {
+    this.setDisclosureCollection(
+      container.querySelectorAll("details[data-visibility-node-id]"),
+      plan,
+      collapsed,
+      open,
+    );
+  },
+
+  setGroupDisclosures(details, plan, collapsed, open) {
+    this.setDisclosureCollection(
+      details.querySelectorAll("details[data-visibility-node-id]"),
+      plan,
+      collapsed,
+      open,
+    );
+  },
+
+  setDisclosureCollection(detailsList, plan, collapsed, open) {
     plan.visibilityTreeDisclosureState ??= {};
-    container
-      .querySelectorAll("details[data-visibility-node-id]")
-      .forEach((details) => {
-        const id = details.dataset.visibilityNodeId;
-        details.open = open;
-        plan.visibilityTreeDisclosureState[id] = open;
-        if (open) collapsed.delete(id);
-        else collapsed.add(id);
-      });
+    detailsList.forEach((details) => {
+      const id = details.dataset.visibilityNodeId;
+      details.open = open;
+      plan.visibilityTreeDisclosureState[id] = open;
+      if (open) collapsed.delete(id);
+      else collapsed.add(id);
+    });
     window.FloorPlanSession?.saveVisibility(plan);
+  },
+
+  renderDisclosureActions(onSet, expandLabel, collapseLabel) {
+    const actions = document.createElement("span");
+    actions.className = "visibility-v2-disclosure-actions";
+    [
+      { icon: "+", open: true, label: expandLabel },
+      { icon: "−", open: false, label: collapseLabel },
+    ].forEach(({ icon, open, label }) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "visibility-v2-disclosure-action";
+      button.textContent = icon;
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onSet(open);
+      });
+      actions.append(button);
+    });
+    return actions;
   },
 
   singleLeafPath(node) {
@@ -571,6 +612,7 @@ const FloorPlanVisibilityControlsV2View = {
     onRoomItemsChange,
     collapsed,
     includeType = false,
+    plan,
   ) {
     if (node.kind === "room" && node.type === "element")
       return this.renderRoomRow(node, tree, onChange, onRoomItemsChange);
@@ -584,6 +626,7 @@ const FloorPlanVisibilityControlsV2View = {
           onRoomItemsChange,
           collapsed,
           true,
+          plan,
         );
     }
     const item = document.createElement("li");
@@ -600,6 +643,16 @@ const FloorPlanVisibilityControlsV2View = {
       details.open = !collapsed.has(node.id);
       const summary = document.createElement("summary");
       summary.append(label);
+      if (node.kind === "rooms") {
+        summary.className = "visibility-v2-disclosure-summary-with-actions";
+        summary.append(
+          this.renderDisclosureActions(
+            (open) => this.setGroupDisclosures(details, plan, collapsed, open),
+            "Expandir Rooms",
+            "Recolher Rooms",
+          ),
+        );
+      }
       const children = document.createElement("ul");
       if (node.kind === "rooms")
         children.append(
@@ -627,6 +680,8 @@ const FloorPlanVisibilityControlsV2View = {
             onChange,
             onRoomItemsChange,
             collapsed,
+            false,
+            plan,
           ),
         );
       });
@@ -703,23 +758,11 @@ const FloorPlanVisibilityControlsV2View = {
       const masterText = document.createElement("span");
       masterText.textContent = this.nodeLabel(tree);
       master.append(masterText);
-      const disclosureActions = document.createElement("span");
-      disclosureActions.className = "visibility-v2-disclosure-actions";
-      [
-        { icon: "+", open: true, label: "Expandir tudo" },
-        { icon: "−", open: false, label: "Recolher tudo" },
-      ].forEach(({ icon, open, label }) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "visibility-v2-disclosure-action";
-        button.textContent = icon;
-        button.setAttribute("aria-label", label);
-        button.title = label;
-        button.addEventListener("click", () =>
-          this.setAllDisclosures(container, plan, collapsed, open),
-        );
-        disclosureActions.append(button);
-      });
+      const disclosureActions = this.renderDisclosureActions(
+        (open) => this.setAllDisclosures(container, plan, collapsed, open),
+        "Expandir tudo",
+        "Recolher tudo",
+      );
       masterRow.append(master, disclosureActions);
       container.append(masterRow);
 
@@ -732,6 +775,7 @@ const FloorPlanVisibilityControlsV2View = {
           onChange,
           onRoomItemsChange,
           collapsed,
+          plan,
         ),
         this.renderSection(
           "",
@@ -740,6 +784,7 @@ const FloorPlanVisibilityControlsV2View = {
           onChange,
           onRoomItemsChange,
           collapsed,
+          plan,
         ),
         ...sections.itemsRoofsStairs.map((node) =>
           this.renderSection(
@@ -749,6 +794,7 @@ const FloorPlanVisibilityControlsV2View = {
             onChange,
             onRoomItemsChange,
             collapsed,
+            plan,
           ),
         ),
       ]

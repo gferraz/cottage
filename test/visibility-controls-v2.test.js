@@ -152,6 +152,36 @@ test("all tree disclosure controls expand and collapse every group", () => {
   }
 });
 
+test("Rooms disclosure controls expand and collapse only its descendants", () => {
+  const details = [
+    { dataset: { visibilityNodeId: "floor-one" }, open: false },
+    { dataset: { visibilityNodeId: "floor-two" }, open: true },
+  ];
+  let saves = 0;
+  const plan = {};
+  const roomsDetails = { querySelectorAll: () => details };
+  const collapsed = new Set(["floor-one"]);
+  const previousSession = global.window.FloorPlanSession;
+  global.window.FloorPlanSession = { saveVisibility: () => saves++ };
+  try {
+    FloorPlanVisibilityControlsV2View.setGroupDisclosures(
+      roomsDetails,
+      plan,
+      collapsed,
+      false,
+    );
+    assert.deepEqual(details.map((entry) => entry.open), [false, false]);
+    assert.deepEqual([...collapsed].sort(), ["floor-one", "floor-two"]);
+    assert.deepEqual(plan.visibilityTreeDisclosureState, {
+      "floor-one": false,
+      "floor-two": false,
+    });
+    assert.equal(saves, 1);
+  } finally {
+    global.window.FloorPlanSession = previousSession;
+  }
+});
+
 test("Items, Roofs and Stairs are separate trees after Terrain", () => {
   const sections = FloorPlanVisibilityControlsV2View.treeSections(fixture());
 

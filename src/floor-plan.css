@@ -169,9 +169,20 @@ body {
   cursor: pointer;
 }
 
+.visibility-v2-disclosure-summary-with-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
 .visibility-v2-disclosure > summary > label {
   display: inline-flex;
   vertical-align: middle;
+}
+
+.visibility-v2-disclosure-summary-with-actions > label {
+  min-width: 0;
 }
 
 .visibility-v2-disclosure > summary > label > span {
