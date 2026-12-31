@@ -10,6 +10,7 @@ const floor = new FloorPlan({
       "#facade-3d-camera-controls",
     ),
     solarSeasonSelect: document.querySelector("#solar-season"),
+    solarLightEnabledInput: document.querySelector("#solar-light-enabled"),
     solarTimeDisplay: document.querySelector("#solar-time"),
     solarTimePrevious: document.querySelector("#solar-time-previous"),
     solarTimeNext: document.querySelector("#solar-time-next"),

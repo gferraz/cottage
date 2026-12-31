@@ -555,9 +555,6 @@ p {
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 0;
-  margin: 0;
-}
-.solar-controls > .solar-control + .solar-control {
   margin-left: 14px;
   padding-left: 14px;
   border-left: 1px solid var(--theme-border-light);
@@ -624,8 +621,8 @@ p {
   padding-inline: 10px;
 }
 .camera-zoom-subcontrol,
-.facade-3d-controls + .solar-controls {
-  margin-left: 0;
+.solar-controls {
+  margin-left: 14px;
   padding-left: 14px;
   border-left: 1px solid var(--theme-border-light);
 }
@@ -1892,10 +1889,11 @@ p {
   }
   .solar-controls {
     gap: 10px;
+    margin-left: 10px;
+    padding-left: 10px;
   }
   .camera-zoom-subcontrol,
-  .facade-3d-controls + .solar-controls,
-  .solar-controls > .solar-control + .solar-control {
+  .solar-controls {
     padding-left: 10px;
   }
   .facade-3d-section #facade-3d-list,

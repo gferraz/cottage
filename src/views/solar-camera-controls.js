@@ -8,6 +8,11 @@ const FloorPlanSolarCameraControls = {
         FloorPlanSession.save3dPresentation(plan);
       });
     }
+    plan.solarLightEnabledInput?.addEventListener("change", () => {
+      plan.sunlightEnabled = plan.solarLightEnabledInput.checked;
+      this.updateLighting(plan);
+      FloorPlanSession.save3dPresentation(plan);
+    });
     if (plan.facade3dCameraControls) {
       plan.facade3dCameraControls.addEventListener("click", (event) => {
         const button = event.target.closest("button[data-camera-action]");

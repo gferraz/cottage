@@ -274,6 +274,56 @@ test("projection panels keep their collapsed state after a reload", (t) => {
   );
 });
 
+test("solar light visibility is restored from the current session", (t) => {
+  const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+  const originalStorage = Object.getOwnPropertyDescriptor(
+    window,
+    "sessionStorage",
+  );
+  const values = new Map();
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { pathname: "/floor-plan.html" },
+  });
+  Object.defineProperty(window, "sessionStorage", {
+    configurable: true,
+    value: {
+      getItem(key) {
+        return values.get(key) ?? null;
+      },
+      setItem(key, value) {
+        values.set(key, value);
+      },
+    },
+  });
+  t.after(() => {
+    if (originalLocation)
+      Object.defineProperty(window, "location", originalLocation);
+    else delete window.location;
+    if (originalStorage)
+      Object.defineProperty(window, "sessionStorage", originalStorage);
+    else delete window.sessionStorage;
+  });
+
+  const plan = {
+    currentConfig: { id: "cottage" },
+    facade3dCamera: { azimuthStep: 4, elevation: 45, zoom: 1.25 },
+    solarSeason: "summer-solstice",
+    solarTime: "12:30",
+    sunlightEnabled: false,
+  };
+  FloorPlanSession.save3dPresentation(plan);
+  plan.sunlightEnabled = true;
+  assert.equal(FloorPlanSession.read3dPresentation(plan), true);
+  assert.equal(plan.sunlightEnabled, false);
+  assert.deepEqual(
+    JSON.parse(values.get("floor-plan-3d-presentation-v1"))[
+      "/floor-plan.html:cottage"
+    ].sunlightEnabled,
+    false,
+  );
+});
+
 test("initializing a project without saved visibility clears collapsed state", (t) => {
   const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
   const originalStorage = Object.getOwnPropertyDescriptor(

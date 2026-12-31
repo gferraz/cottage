@@ -39,6 +39,8 @@ test("projects without geographic coordinates still receive ambient and directio
   assert.equal(daylight.visible, true);
   assert.equal(daylight.position.x, 42);
   assert.equal(daylight.shadow.needsUpdate, true);
+  update({ elevation: 45, direction: [0.5, 0, Math.SQRT1_2] }, false);
+  assert.equal(daylight.visible, false);
   assert.equal(lights.length, 3);
 });
 

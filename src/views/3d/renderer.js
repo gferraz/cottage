@@ -694,6 +694,7 @@ const FloorPlanFacades3D = {
       THREE,
       scene,
       position: solarPosition(),
+      enabled: plan.sunlightEnabled !== false,
       bounds: {
         x0: roomBounds.x0,
         x1: roomBounds.x1,
@@ -825,7 +826,7 @@ const FloorPlanFacades3D = {
     };
     container._updateFacadeCamera = updateCamera;
     container._updateFacadeSun = () => {
-      updateSun(solarPosition());
+      updateSun(solarPosition(), source.sunlightEnabled !== false);
       renderer.render(scene, camera);
     };
     container._updateFacadeObjects = () => {

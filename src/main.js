@@ -125,6 +125,7 @@ class FloorPlan {
       window.FloorPlanCatalog || { colors: {}, items: {}, openings: {} };
     this.facade3dCamera = { azimuthStep: 0, elevation: 30, zoom: 1 };
     this.solarSeason = this.solarSeasonSelect?.value || "equinox";
+    this.sunlightEnabled = this.solarLightEnabledInput?.checked ?? true;
     this.solarTime =
       this.solarTimeDisplay?.value ||
       this.solarTimeDisplay?.textContent ||

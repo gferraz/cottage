@@ -148,8 +148,8 @@ const FloorPlan3DSun = {
     };
   },
 
-  addToScene({ THREE, scene, position, bounds }) {
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 1.25));
+  addToScene({ THREE, scene, position, enabled = true, bounds }) {
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 3));
     const target = new THREE.Object3D();
     target.position.set(
       (bounds.x0 + bounds.x1) / 2,
@@ -170,10 +170,10 @@ const FloorPlan3DSun = {
     sunlight.shadow.camera.updateProjectionMatrix();
     sunlight.shadow.bias = -0.0002;
     scene.add(sunlight);
-    const update = (position) => {
+    const update = (position, enabled = true) => {
       // Unlocated studies use illustrative daylight.
       position ??= { elevation: 45, direction: [-0.5, -0.5, Math.SQRT1_2] };
-      sunlight.visible = !(position.elevation <= 0);
+      sunlight.visible = enabled && !(position.elevation <= 0);
       if (!sunlight.visible) return;
       sunlight.position.set(
         target.position.x + position.direction[0] * distance,
@@ -182,7 +182,7 @@ const FloorPlan3DSun = {
       );
       sunlight.shadow.needsUpdate = true;
     };
-    update(position);
+    update(position, enabled);
     return update;
   },
 };

@@ -24,6 +24,8 @@ const FloorPlanSession = {
         plan.facade3dCamera = { ...plan.facade3dCamera, ...state.camera };
       if (typeof state.season === "string") plan.solarSeason = state.season;
       if (typeof state.time === "string") plan.solarTime = state.time;
+      if (typeof state.sunlightEnabled === "boolean")
+        plan.sunlightEnabled = state.sunlightEnabled;
       return true;
     } catch {
       return false;
@@ -38,6 +40,7 @@ const FloorPlanSession = {
         camera: plan.facade3dCamera,
         season: plan.solarSeason,
         time: plan.solarTime,
+        sunlightEnabled: plan.sunlightEnabled !== false,
       };
       window.sessionStorage.setItem(
         this.presentationStorageKey,
@@ -503,6 +506,7 @@ const FloorPlanSession = {
       plan.facade3dCamera = { azimuthStep: 0, elevation: 30, zoom: 1 };
       plan.solarSeason = config.solar?.season ?? "equinox";
       plan.solarTime = config.solar?.time ?? "12:00";
+      plan.sunlightEnabled = true;
       this.read3dPresentation(plan);
     }
     this.restoreProjectionDetails(plan);
@@ -515,6 +519,8 @@ const FloorPlanSession = {
         : "equinox";
       plan.solarSeason = plan.solarSeasonSelect.value;
     }
+    if (plan.solarLightEnabledInput)
+      plan.solarLightEnabledInput.checked = plan.sunlightEnabled !== false;
     plan.updateSolarTimeControls();
     plan.theme = {
       ...plan.theme,

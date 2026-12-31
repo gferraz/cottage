@@ -691,9 +691,6 @@ p {
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 0;
-  margin: 0;
-}
-.solar-controls > .solar-control + .solar-control {
   margin-left: 14px;
   padding-left: 14px;
   border-left: 1px solid var(--theme-border-light);
@@ -760,8 +757,8 @@ p {
   padding-inline: 10px;
 }
 .camera-zoom-subcontrol,
-.facade-3d-controls + .solar-controls {
-  margin-left: 0;
+.solar-controls {
+  margin-left: 14px;
   padding-left: 14px;
   border-left: 1px solid var(--theme-border-light);
 }
@@ -2028,10 +2025,11 @@ p {
   }
   .solar-controls {
     gap: 10px;
+    margin-left: 10px;
+    padding-left: 10px;
   }
   .camera-zoom-subcontrol,
-  .facade-3d-controls + .solar-controls,
-  .solar-controls > .solar-control + .solar-control {
+  .solar-controls {
     padding-left: 10px;
   }
   .facade-3d-section #facade-3d-list,
@@ -3367,28 +3365,32 @@ body:has(.hide-headroom) #comfort-legend {
             </div>
           </fieldset>
         </div>
-        <div class="solar-controls">
-        <label class="solar-control" for="solar-season">
-          <span>Estação</span>
-          <select id="solar-season">
-            <option value="summer-solstice">Solstício de verão</option>
-            <option value="equinox" selected>Equinócio</option>
-            <option value="winter-solstice">Solstício de inverno</option>
-          </select>
-        </label>
-        <fieldset class="solar-control">
-          <legend>Hora do sol</legend>
-          <div class="solar-time-control">
-            <button type="button" id="solar-time-previous" aria-label="Hora anterior">←</button>
-            <output id="solar-time" aria-live="polite">12:00</output>
-            <button type="button" id="solar-time-next" aria-label="Próxima hora">→</button>
-          </div>
-        </fieldset>
-        </div>
         <details class="slab-selector">
           <summary><span class="slab-selector-label">Visibilidade</span><span class="slab-selector-button">Lajes</span></summary>
           <div id="slab-list"></div>
         </details>
+        <div class="solar-controls">
+          <label class="solar-control" for="solar-season">
+            <span>Estação</span>
+            <select id="solar-season">
+              <option value="summer-solstice">Solstício de verão</option>
+              <option value="equinox" selected>Equinócio</option>
+              <option value="winter-solstice">Solstício de inverno</option>
+            </select>
+          </label>
+          <fieldset class="solar-control">
+            <legend>Hora do sol</legend>
+            <div class="solar-time-control">
+              <button type="button" id="solar-time-previous" aria-label="Hora anterior">←</button>
+              <output id="solar-time" aria-live="polite">12:00</output>
+              <button type="button" id="solar-time-next" aria-label="Próxima hora">→</button>
+            </div>
+          </fieldset>
+          <label class="solar-control solar-light-toggle" for="solar-light-enabled">
+            <span>Luz solar</span>
+            <input id="solar-light-enabled" type="checkbox" checked>
+          </label>
+        </div>
       </div>
       <div id="facade-3d-list"></div>
     </details>
@@ -14849,8 +14851,8 @@ const FloorPlan3DSun = {
     };
   },
 
-  addToScene({ THREE, scene, position, bounds }) {
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 1.25));
+  addToScene({ THREE, scene, position, enabled = true, bounds }) {
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 3));
     const target = new THREE.Object3D();
     target.position.set(
       (bounds.x0 + bounds.x1) / 2,
@@ -14871,10 +14873,10 @@ const FloorPlan3DSun = {
     sunlight.shadow.camera.updateProjectionMatrix();
     sunlight.shadow.bias = -0.0002;
     scene.add(sunlight);
-    const update = (position) => {
+    const update = (position, enabled = true) => {
       // Unlocated studies use illustrative daylight.
       position ??= { elevation: 45, direction: [-0.5, -0.5, Math.SQRT1_2] };
-      sunlight.visible = !(position.elevation <= 0);
+      sunlight.visible = enabled && !(position.elevation <= 0);
       if (!sunlight.visible) return;
       sunlight.position.set(
         target.position.x + position.direction[0] * distance,
@@ -14883,7 +14885,7 @@ const FloorPlan3DSun = {
       );
       sunlight.shadow.needsUpdate = true;
     };
-    update(position);
+    update(position, enabled);
     return update;
   },
 };
@@ -15587,6 +15589,7 @@ const FloorPlanFacades3D = {
       THREE,
       scene,
       position: solarPosition(),
+      enabled: plan.sunlightEnabled !== false,
       bounds: {
         x0: roomBounds.x0,
         x1: roomBounds.x1,
@@ -15718,7 +15721,7 @@ const FloorPlanFacades3D = {
     };
     container._updateFacadeCamera = updateCamera;
     container._updateFacadeSun = () => {
-      updateSun(solarPosition());
+      updateSun(solarPosition(), source.sunlightEnabled !== false);
       renderer.render(scene, camera);
     };
     container._updateFacadeObjects = () => {
@@ -22551,6 +22554,11 @@ const FloorPlanSolarCameraControls = {
         FloorPlanSession.save3dPresentation(plan);
       });
     }
+    plan.solarLightEnabledInput?.addEventListener("change", () => {
+      plan.sunlightEnabled = plan.solarLightEnabledInput.checked;
+      this.updateLighting(plan);
+      FloorPlanSession.save3dPresentation(plan);
+    });
     if (plan.facade3dCameraControls) {
       plan.facade3dCameraControls.addEventListener("click", (event) => {
         const button = event.target.closest("button[data-camera-action]");
@@ -31111,6 +31119,8 @@ const FloorPlanSession = {
         plan.facade3dCamera = { ...plan.facade3dCamera, ...state.camera };
       if (typeof state.season === "string") plan.solarSeason = state.season;
       if (typeof state.time === "string") plan.solarTime = state.time;
+      if (typeof state.sunlightEnabled === "boolean")
+        plan.sunlightEnabled = state.sunlightEnabled;
       return true;
     } catch {
       return false;
@@ -31125,6 +31135,7 @@ const FloorPlanSession = {
         camera: plan.facade3dCamera,
         season: plan.solarSeason,
         time: plan.solarTime,
+        sunlightEnabled: plan.sunlightEnabled !== false,
       };
       window.sessionStorage.setItem(
         this.presentationStorageKey,
@@ -31590,6 +31601,7 @@ const FloorPlanSession = {
       plan.facade3dCamera = { azimuthStep: 0, elevation: 30, zoom: 1 };
       plan.solarSeason = config.solar?.season ?? "equinox";
       plan.solarTime = config.solar?.time ?? "12:00";
+      plan.sunlightEnabled = true;
       this.read3dPresentation(plan);
     }
     this.restoreProjectionDetails(plan);
@@ -31602,6 +31614,8 @@ const FloorPlanSession = {
         : "equinox";
       plan.solarSeason = plan.solarSeasonSelect.value;
     }
+    if (plan.solarLightEnabledInput)
+      plan.solarLightEnabledInput.checked = plan.sunlightEnabled !== false;
     plan.updateSolarTimeControls();
     plan.theme = {
       ...plan.theme,
@@ -31871,6 +31885,7 @@ class FloorPlan {
       window.FloorPlanCatalog || { colors: {}, items: {}, openings: {} };
     this.facade3dCamera = { azimuthStep: 0, elevation: 30, zoom: 1 };
     this.solarSeason = this.solarSeasonSelect?.value || "equinox";
+    this.sunlightEnabled = this.solarLightEnabledInput?.checked ?? true;
     this.solarTime =
       this.solarTimeDisplay?.value ||
       this.solarTimeDisplay?.textContent ||
@@ -32692,6 +32707,7 @@ const floor = new FloorPlan({
       "#facade-3d-camera-controls",
     ),
     solarSeasonSelect: document.querySelector("#solar-season"),
+    solarLightEnabledInput: document.querySelector("#solar-light-enabled"),
     solarTimeDisplay: document.querySelector("#solar-time"),
     solarTimePrevious: document.querySelector("#solar-time-previous"),
     solarTimeNext: document.querySelector("#solar-time-next"),
