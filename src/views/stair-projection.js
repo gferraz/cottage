@@ -49,7 +49,7 @@ const FloorPlanStairProjectionView = {
     };
   },
 
-  update(plan) {
+  update(plan, { targetFilter = null } = {}) {
     const entries = [];
     const add = (target, part, {
       role = "annotation",
@@ -160,6 +160,7 @@ const FloorPlanStairProjectionView = {
     floorScene.push(...floorSurfaces);
     floorScene.push(...roofSurfaces);
     for (const [index, { target, part, surfaces, local, margin, floorOnly, occlusionMode }] of entries.entries()) {
+      if (targetFilter && !targetFilter(target)) continue;
       if (occlusionMode === "overlay") {
         target.querySelector(":scope > .stair-projection-clip")?.remove();
         target.style.clipPath = "";
@@ -176,6 +177,7 @@ const FloorPlanStairProjectionView = {
       if (target.dataset.kind === "stair")
         target.classList.toggle("stair-occluded", !polygons.length);
     }
+    if (targetFilter) return;
     const annotations = plan.annotationLayer?.querySelectorAll(
       ".room-annotation[data-room-id]",
     ) ?? [];

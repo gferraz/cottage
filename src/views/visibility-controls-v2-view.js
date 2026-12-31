@@ -475,6 +475,10 @@ const FloorPlanVisibilityControlsV2View = {
           previous, tree, plan.visibilityTreeState,
         );
         this.applyItemVisibility(plan, tree);
+        const items = new Set(plan.itemElements ?? []);
+        window.FloorPlanStairProjectionView?.update(plan, {
+          targetFilter: (element) => items.has(element),
+        });
         plan.updateFacadeObjectVisibility?.();
         window.FloorPlanSession?.saveVisibility(plan);
         renderTree();

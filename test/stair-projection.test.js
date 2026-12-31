@@ -500,6 +500,42 @@ test("stair circulation hatching stays above a covering foyer floor", (t) => {
   assert.equal(access.style.clipPath, "");
 });
 
+test("item-only projection updates clip items without recalculating door symbols", (t) => {
+  const room = {
+    dataset: { id: "attic" },
+    classList: { contains: () => false },
+    normalizedParts: [{ x: 0, y: 0, w: 2, l: 2, z0: 3, z1: 3 }],
+    geometryParts: [],
+  };
+  const makeProjected = (kind) => ({
+    dataset: { kind },
+    classList: { contains: () => false, toggle() {} },
+    planProjection: { role: kind, occludes: false },
+    projectionGeometry: { x: 0, y: 0, w: 1, l: 1, z0: 0, z1: 0 },
+  });
+  const item = makeProjected("item");
+  const door = makeProjected("opening");
+  const plan = {
+    roomElements: [room],
+    stairElements: [],
+    itemElements: [item],
+    allRooms: [],
+    allRoofs: [],
+    visibleFloors: () => [],
+    root: { querySelectorAll: () => [item, door] },
+  };
+  const clipped = [];
+  t.mock.method(FloorPlanStairProjectionView, "applyClip", (target) => {
+    clipped.push(target);
+  });
+
+  FloorPlanStairProjectionView.update(plan, {
+    targetFilter: (target) => plan.itemElements.includes(target),
+  });
+
+  assert.deepEqual(clipped, [item]);
+});
+
 test("higher physical walls clip detached room annotations", (t) => {
   const annotation = {
     dataset: { roomId: "lower-room" },

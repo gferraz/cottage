@@ -83,6 +83,19 @@ test("Cottage preserves the exposed hanger sections and the attic wall's left ed
   const wallBox = { x, y, w, l, z1: wall.z1 };
   assert.equal(steps.filter((step) => FloorPlanStairProjection.intersection(step, wallBox)).length, 17);
 
+  const volumeOverlap = (first, second) =>
+    Math.max(0, Math.min(first.x + first.w, second.x + second.w) - Math.max(first.x, second.x)) *
+    Math.max(0, Math.min(first.y + first.l, second.y + second.l) - Math.max(first.y, second.y)) *
+    Math.max(0, Math.min(first.z1, second.z1) - Math.max(first.z0, second.z0));
+  const railings = plan.allItems.filter((item) => item.type === "stair-railing");
+  assert.equal(railings.length, 3);
+  for (const railing of railings) {
+    for (const wall of plan.walls.values())
+      assert.equal(volumeOverlap(railing, wall), 0, `${railing.id} intersects ${wall.id}`);
+    for (const part of plan.getRoomGeometry("main-stairs").normalizedParts)
+      assert.equal(volumeOverlap(railing, part), 0, `${railing.id} intersects ${part.id}`);
+  }
+
   const surface = (box) => ({
     owner: box,
     plane: [0, 0, box.z1],

@@ -644,7 +644,7 @@
               size: [0.08, "stair-well.l", 1.1]
             },
             {
-              type: "stair-railing", pos: ["right-axis.x0", "stair-well.y1 - 1.1"],
+              type: "stair-railing", pos: ["stair-well.x1 - 0.08", "stair-well.y1 - 1.1"],
               size: [0.08, 1.1, 1.1]
             },
             {
