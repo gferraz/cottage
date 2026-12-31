@@ -434,6 +434,7 @@ const FloorPlanVisibilityControls = {
         !this.itemFloorVisible(plan, item.dataset?.floorId),
       );
     });
+    window.FloorPlanVisibilityControlsV2View?.applyItemVisibility(plan);
   },
 
   toggleItems(plan, floorIds, checked) {

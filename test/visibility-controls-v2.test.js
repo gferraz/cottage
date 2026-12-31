@@ -500,6 +500,139 @@ test("room visibility hides exclusive walls and preserves shared walls", () => {
   assert.equal(shared.classList.hidden, false);
 });
 
+test("room item markers apply, restore and persist visibility on rendered items", () => {
+  const makeItem = (id, roomId, floorId, parentId = null) => ({
+    dataset: {
+      id,
+      sourceRoomId: roomId,
+      floorId,
+      ...(parentId ? { visibilityParentId: parentId } : {}),
+    },
+    classList: {
+      toggle(_name, hidden) { this.hidden = hidden; },
+    },
+  });
+  const table = makeItem("table", "living", "ground");
+  const lamp = makeItem("lamp", "living", "ground");
+  const nightstand = makeItem("table-nightstand-left", "living", "ground", "table");
+  const desk = makeItem("desk", "office", "ground");
+  const plan = {
+    model: { floors: [{ id: "ground" }] },
+    allRooms: [
+      { id: "living", floorId: "ground" },
+      { id: "office", floorId: "ground" },
+    ],
+    allItems: [
+      { id: "table", floorId: "ground", sourceRoomId: "living" },
+      { id: "lamp", floorId: "ground", sourceRoomId: "living" },
+      { id: "desk", floorId: "ground", sourceRoomId: "office" },
+    ],
+    itemElements: [table, lamp, nightstand, desk],
+    hiddenItemFloorIds: new Set(),
+  };
+  const view = FloorPlanVisibilityControlsV2View;
+  const controls = FloorPlanVisibilityControlsV2;
+  const initial = view.createTree(plan);
+  const hidden = controls.setRoomItemsChecked(initial, "living", false);
+  view.applyRoomVisibility(plan, hidden);
+  assert.equal(table.classList.hidden, true);
+  assert.equal(lamp.classList.hidden, true);
+  assert.equal(nightstand.classList.hidden, true);
+  assert.equal(desk.classList.hidden, false);
+
+  plan.visibilityTreeState = view.captureTreeChanges(initial, hidden);
+  const restored = view.restoreTreeState(view.createTree(plan), plan);
+  view.applyRoomVisibility(plan, restored);
+  assert.equal(table.classList.hidden, true);
+  assert.equal(lamp.classList.hidden, true);
+  assert.equal(nightstand.classList.hidden, true);
+
+  const shown = controls.setRoomItemsChecked(restored, "living", true);
+  view.applyRoomVisibility(plan, shown);
+  assert.equal(table.classList.hidden, false);
+  assert.equal(lamp.classList.hidden, false);
+  assert.equal(nightstand.classList.hidden, false);
+});
+
+test("derived furniture elements inherit their parent's visibility identity", () => {
+  const previousRegister = FloorPlanStairProjectionView.register;
+  FloorPlanStairProjectionView.register = () => {};
+  try {
+    const parent = {
+      id: "generated-attic-bed-1",
+      sourceRoomId: "attic-room",
+      sourceFloorId: "attic",
+    };
+    const derived = {
+      id: `${parent.id}-nightstand-left`,
+      [FloorPlanItems.nightstandSource]: {
+        bed: parent,
+        side: "left",
+        floor: { id: "attic" },
+      },
+    };
+    const plan = {
+      currentFloorId: "attic",
+      resolveItemType: (item) => item,
+      normalizeOverlapTargets: () => [],
+      references: new Map(),
+      itemElements: [],
+      add: (definition) => ({
+        dataset: { id: definition.id },
+        classList: { add() {} },
+      }),
+    };
+    const element = FloorPlanElements.addItem(plan, derived);
+    assert.equal(element.dataset.visibilityParentId, parent.id);
+    assert.equal(element.dataset.sourceRoomId, "attic-room");
+    assert.equal(element.dataset.sourceFloorId, "attic");
+  } finally {
+    FloorPlanStairProjectionView.register = previousRegister;
+  }
+});
+
+test("attic room items without authored IDs get deterministic model IDs used by the tree", () => {
+  const plan = Object.assign(Object.create(FloorPlan.prototype), {
+    catalog: FloorPlanCatalog,
+  });
+  plan.prepareProject({
+    floors: [{
+      id: "attic",
+      rooms: [{
+        id: "attic-room",
+        pos: [0, 0, 3],
+        size: [5, 5, 2],
+        items: [
+          { type: "water-tank-1000l", pos: [0, 0] },
+          { type: "water-tank-1000l", pos: [2, 2] },
+        ],
+      }],
+    }],
+  });
+  assert.deepEqual(
+    plan.allItems.map((item) => item.id),
+    ["generated-attic-item-1", "generated-attic-item-2"],
+  );
+  const tree = FloorPlanVisibilityControlsV2View.createTree(plan);
+  const itemElements = plan.allItems.map((item) => ({
+    dataset: {
+      id: item.id,
+      sourceRoomId: item.sourceRoomId,
+      floorId: item.floorId,
+      sourceFloorId: item.sourceFloorId,
+    },
+    classList: { toggle(_name, hidden) { this.hidden = hidden; } },
+  }));
+  plan.itemElements = itemElements;
+  const hidden = FloorPlanVisibilityControlsV2.setRoomItemsChecked(
+    tree,
+    "attic-room",
+    false,
+  );
+  FloorPlanVisibilityControlsV2View.applyRoomVisibility(plan, hidden);
+  assert.deepEqual(itemElements.map((item) => item.classList.hidden), [true, true]);
+});
+
 test("stair visibility hides both the stair and its detached room annotation", () => {
   const stair = {
     dataset: { id: "main-stair" },

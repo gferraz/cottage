@@ -43,7 +43,7 @@ const FloorPlanVisibilityControlsV2 = {
         .filter((item) => String(item.floorId) === floorId)
         .map((item, index) => ({
           item,
-          id: `item:${floorId}:${item.id ?? index}`,
+          id: item.visibilityItemId ?? `item:${floorId}:${item.id ?? index}`,
         }));
       const roomNodes = rooms
         .filter((room) => String(room.floorId) === floorId)

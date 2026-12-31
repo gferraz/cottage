@@ -22,6 +22,15 @@ const FloorPlanElements = {
       item[FloorPlanItems.recamierSource]?.bed;
     const roomId = item.sourceRoomId ?? parent?.sourceRoomId;
     if (roomId != null) element.dataset.sourceRoomId = roomId;
+    const sourceFloorId = parent?.sourceFloorId ??
+      parent?.[FloorPlanItems.projectedSourceFloor]?.id ??
+      item.sourceFloorId ??
+      item[FloorPlanItems.projectedSourceFloor]?.id ??
+      plan.currentFloorId;
+    if (sourceFloorId != null)
+      element.dataset.sourceFloorId = String(sourceFloorId);
+    if (parent?.id != null)
+      element.dataset.visibilityParentId = String(parent.id);
     element.allowedOverlaps = plan.normalizeOverlapTargets(
       resolvedItem.overlaps,
     );

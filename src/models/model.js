@@ -875,6 +875,32 @@ const FloorPlanModel = {
     return result;
   },
 
+  assignMissingItemIds(config) {
+    const usedIds = new Set();
+    const collect = (value) => {
+      if (!value || typeof value !== "object") return;
+      if (Array.isArray(value)) {
+        value.forEach(collect);
+        return;
+      }
+      if (value.id != null) usedIds.add(String(value.id));
+      Object.values(value).forEach(collect);
+    };
+    collect(config);
+    for (const floor of config.floors ?? [config]) {
+      (floor.items ?? []).forEach((item, index) => {
+        if (item.id != null && String(item.id).trim()) return;
+        const base = `generated-${floor.id ?? "floor"}-item-${index + 1}`;
+        let id = base;
+        let suffix = 2;
+        while (usedIds.has(id)) id = `${base}-${suffix++}`;
+        item.id = id;
+        usedIds.add(id);
+      });
+    }
+    return config;
+  },
+
   fromConfig(config, coordinateAdapter) {
     const coordinateState = FloorPlanCoordinates.readState(config);
     const selectedAdapter =
@@ -886,6 +912,7 @@ const FloorPlanModel = {
       config[this.deprecationWarningsKey] ?? this.collectDeprecations(config);
     config = this.normalizeWallSides(config);
     config = this.normalizeRoomItems(config);
+    config = this.assignMissingItemIds(config);
     config = FloorPlanCoordinates.normalize(
       config,
       coordinateState,
