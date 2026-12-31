@@ -14736,7 +14736,13 @@ const FloorPlan3DSun = {
         Number.isFinite,
       ) ||
       Math.abs(latitude) > 90 ||
-      Math.abs(longitude) > 180
+      Math.abs(longitude) > 180 ||
+      hours < 0 ||
+      hours > 23 ||
+      minutes < 0 ||
+      minutes > 59 ||
+      utcOffset < -14 ||
+      utcOffset > 14
     ) {
       return null;
     }
@@ -14746,7 +14752,11 @@ const FloorPlan3DSun = {
     const localDate = new Date(
       `${date}T${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00Z`,
     );
-    if (!Number.isFinite(localDate.getTime())) return null;
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(localDate.getTime()) ||
+      localDate.toISOString().slice(0, 10) !== date
+    ) return null;
     const utcDate = new Date(localDate.getTime() - utcOffset * 60 * 60 * 1000);
     const julianDay = utcDate.getTime() / 86400000 + 2440587.5;
     const century = (julianDay - 2451545) / 36525;
@@ -14797,9 +14807,8 @@ const FloorPlan3DSun = {
       utcDate.getUTCMinutes() +
       utcDate.getUTCSeconds() / 60;
     const solarMinutes =
-      (utcMinutes + equationOfTime + 4 * longitude + 1440) % 1440;
-    let hourAngle = solarMinutes / 4 - 180;
-    if (hourAngle < -180) hourAngle += 360;
+      (((utcMinutes + equationOfTime + 4 * longitude) % 1440) + 1440) % 1440;
+    const hourAngle = solarMinutes / 4 - 180;
     const hourAngleRadians = hourAngle * degrees;
     const latitudeRadians = latitude * degrees;
     const elevation = Math.asin(
@@ -14823,12 +14832,15 @@ const FloorPlan3DSun = {
     const localYAxisAzimuth =
       Number(terrainReference?.localYAxisAzimuth ?? 0) * degrees;
     const azimuthRadians = azimuth * degrees;
+    const horizontalProjection = Math.cos(elevation);
     return {
       azimuth,
       elevation: elevation / degrees,
       direction: [
-        Math.cos(azimuthRadians - localXAxisAzimuth),
-        Math.cos(azimuthRadians - localYAxisAzimuth),
+        horizontalProjection *
+          Math.cos(azimuthRadians - localXAxisAzimuth),
+        horizontalProjection *
+          Math.cos(azimuthRadians - localYAxisAzimuth),
         Math.sin(elevation),
       ],
       season,

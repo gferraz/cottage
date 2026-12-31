@@ -69,6 +69,51 @@ test("solar defaults use noon for every season", () => {
   );
 });
 
+test("high summer sun keeps the 3D light direction close across half an hour", () => {
+  const config = {
+    coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
+    solar: { season: "summer-solstice", utc_offset: -3 },
+  };
+  const noon = sun.position({ ...config, solar: { ...config.solar, time: "12:00" } });
+  const halfPast = sun.position({
+    ...config,
+    solar: { ...config.solar, time: "12:30" },
+  });
+  assert.ok(noon.elevation > 85);
+  assert.ok(halfPast.elevation > 85);
+  const dot = noon.direction.reduce(
+    (sum, value, index) => sum + value * halfPast.direction[index],
+    0,
+  );
+  assert.ok(Math.acos(Math.min(1, Math.max(-1, dot))) < (8 * Math.PI) / 180);
+  assert.ok(Math.abs(Math.hypot(...noon.direction) - 1) < 1e-12);
+});
+
+test("invalid civil times, dates, and UTC offsets do not produce a sun position", () => {
+  for (const solar of [
+    { time: "24:00" },
+    { time: "12:60" },
+    { time: "12:00", utc_offset: 15 },
+    { date: "2026-02-30" },
+  ]) {
+    assert.equal(sun.position({ coordinates, solar }), null);
+  }
+});
+
+test("site-axis rotation keeps the sun vector aligned with configured bearings", () => {
+  const position = sun.position(
+    {
+      coordinates,
+      solar: { date: "2026-03-20", time: "08:00", utc_offset: -3 },
+    },
+    { localXAxisAzimuth: 90, localYAxisAzimuth: 0 },
+  );
+  assert.ok(position);
+  const horizontal = Math.cos((position.elevation * Math.PI) / 180);
+  assert.ok(Math.abs(Math.hypot(position.direction[0], position.direction[1]) - horizontal) < 1e-12);
+  assert.ok(Math.abs(position.direction[2] - Math.sin((position.elevation * Math.PI) / 180)) < 1e-12);
+});
+
 test("explicit solar dates still override application defaults", () => {
   assert.equal(
     sun.position({ coordinates, solar: { date: "2027-03-21" } }).date,
