@@ -579,7 +579,7 @@
     {
       id: "upper",
       storey: "upper",
-      label: "2º Piso",
+      label: "Dormitórios",
       x0: "main.x0", y0: "main.y0", z0: "ground-front.z0 + params.floor_height",
       slab: {
         openings: [
@@ -730,6 +730,7 @@
     },
     {
       id: "attic",
+      label: "Ático",
       storey: "attic",
       z0: "upper.z0 + 3.06",
       slab: {},
