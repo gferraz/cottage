@@ -728,7 +728,6 @@
         }
       ]
     },
-    // Attic — attic.
     {
       id: "attic",
       storey: "attic",

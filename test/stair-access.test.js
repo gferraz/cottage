@@ -66,12 +66,14 @@ test("multiple stair owners remain distinct and internal connections do not crea
 test("accesses track rendered stair visibility while clearance tracks hidden stairs", () => {
   const hidden = [];
   const classes = (values) => ({ contains: (name) => values.includes(name) });
+  const styleValues = new Map();
   const zone = {
-    dataset: { stairAccessOwner: "future-stair" },
+    dataset: { stairAccessOwner: "future-stair", floorId: "low" },
+    style: { setProperty: (name, value) => styleValues.set(name, value) },
     classList: { toggle: (_name, value) => hidden.push(value) },
   };
   const room = {
-    dataset: { id: "future-stair" },
+    dataset: { id: "future-stair", floorId: "low", layer: "2" },
     classList: classes([]),
     geometryParts: [{ element: { classList: classes([]) } }],
   };
@@ -83,6 +85,7 @@ test("accesses track rendered stair visibility while clearance tracks hidden sta
     stairElements: [],
   };
   FloorPlanStairAccessView.updateVisibility(plan);
+  assert.equal(styleValues.get("--plan-layer"), 2);
   assert.equal(FloorPlanStairHeadroomView.isVisible(null, [1]), false);
   room.classList = classes(["layer-hidden"]);
   FloorPlanStairAccessView.updateVisibility(plan);

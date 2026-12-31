@@ -457,6 +457,49 @@ test("a higher floor covers the stair label and access marking until hidden", (t
   assert.equal(labelHidden, false);
 });
 
+test("stair circulation hatching stays above a covering foyer floor", (t) => {
+  const foyer = {
+    dataset: { id: "foyer" },
+    classList: { contains: () => false },
+    normalizedParts: [{ x: 0, y: 0, w: 2, l: 2, z0: 3, z1: 3 }],
+    geometryParts: [],
+  };
+  const access = {
+    dataset: {},
+    classList: { contains: () => false },
+    style: { clipPath: "old-clip" },
+    querySelector: () => null,
+    planProjection: {
+      role: "annotation",
+      roomFloor: true,
+      occludes: false,
+      floorOnly: true,
+      occlusionMode: "overlay",
+    },
+    projectionGeometry: { x: 0, y: 0, w: 2, l: 2, z0: 0, z1: 0 },
+  };
+  const plan = {
+    roomElements: [foyer],
+    stairElements: [],
+    allRooms: [],
+    allRoofs: [],
+    visibleFloors: () => [],
+    root: {
+      querySelectorAll: (selector) =>
+        selector === "[data-plan-projection]" ? [access] : [],
+    },
+  };
+  let accessWasClipped = false;
+  t.mock.method(FloorPlanStairProjectionView, "applyClip", (target) => {
+    if (target === access) accessWasClipped = true;
+  });
+
+  FloorPlanStairProjectionView.update(plan);
+
+  assert.equal(accessWasClipped, false);
+  assert.equal(access.style.clipPath, "");
+});
+
 test("higher physical walls clip detached room annotations", (t) => {
   const annotation = {
     dataset: { roomId: "lower-room" },

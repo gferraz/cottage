@@ -58,6 +58,7 @@ const FloorPlanStairProjectionView = {
       occludes = false,
       margin = 0,
       floorOnly = false,
+      occlusionMode = "physical",
     } = {}) => {
       const angle = (part.rotation ?? 0) * Math.PI / 180;
       const cx = part.x + part.w / 2;
@@ -85,7 +86,7 @@ const FloorPlanStairProjectionView = {
         ...surfaces[index],
         polygon: this.footprint(target, piece).map((point) => rotate(point, angle)),
       })) : [];
-      entries.push({ target, owner, part, surfaces, footprints, role, occludes, roomFloor, margin, floorOnly, local: (point) => rotate(point, -angle) });
+      entries.push({ target, owner, part, surfaces, footprints, role, occludes, roomFloor, margin, floorOnly, occlusionMode, local: (point) => rotate(point, -angle) });
     };
     const visible = (element) =>
       !["plan-hidden", "layer-hidden", "item-hidden", "room-visibility-hidden"].some(
@@ -158,7 +159,12 @@ const FloorPlanStairProjectionView = {
       .flatMap(({ footprints }) => footprints);
     floorScene.push(...floorSurfaces);
     floorScene.push(...roofSurfaces);
-    for (const [index, { target, part, surfaces, local, margin, floorOnly }] of entries.entries()) {
+    for (const [index, { target, part, surfaces, local, margin, floorOnly, occlusionMode }] of entries.entries()) {
+      if (occlusionMode === "overlay") {
+        target.querySelector(":scope > .stair-projection-clip")?.remove();
+        target.style.clipPath = "";
+        continue;
+      }
       const polygons = FloorPlanPlanCompositor.exposedSurfaces(
         surfaces,
         floorOnly ? floorScene : scene,

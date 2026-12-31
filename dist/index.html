@@ -138,6 +138,18 @@
   --m: 56px;
   --half: calc(var(--m) / 2);
   --grid: var(--theme-grid);
+  /* Reserve one semantic z-index range for each overlap layer. */
+  --plan-layer-unit: 1000;
+  --plan-z-wall-under-stair: 20;
+  --plan-z-room: 30;
+  --plan-z-wall: 40;
+  --plan-z-access: 45;
+  --plan-z-item: 50;
+  --plan-z-item-detail: 55;
+  --plan-z-stair-headroom: 60;
+  --plan-z-opening: 70;
+  --plan-z-floor-opening: 80;
+  --plan-z-stair-outline: 90;
 }
 
 * {
@@ -1294,7 +1306,9 @@ p {
 }
 
 .plan-item:not(.room) {
-  z-index: calc(7 + var(--layer, 0));
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-item)
+  );
   opacity: 0.45;
 }
 
@@ -1303,7 +1317,9 @@ p {
 }
 
 .plan-item.plan-wall {
-  z-index: calc(4 + var(--layer, 0));
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-wall)
+  );
   opacity: 1;
   background: var(--theme-wall-fill);
   border: 1px solid var(--theme-wall);
@@ -1314,7 +1330,9 @@ p {
   border: 1px dashed var(--theme-wall-virtual);
 }
 .plan-item.plan-wall.wall-under-stair {
-  z-index: calc(2 + var(--layer, 0));
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-wall-under-stair)
+  );
 }
 .wall-tooltip {
   position: fixed;
@@ -1339,7 +1357,9 @@ p {
 }
 [data-item-type="railing"],
 [data-item-type="stair-railing"] {
-  z-index: 18;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-item-detail) + 3
+  );
   opacity: 1;
   border: 2px solid #777;
   background: #fff !important;
@@ -1359,7 +1379,9 @@ p {
   pointer-events: none;
 }
 [data-item-type="post"] {
-  z-index: 19;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-item-detail) + 4
+  );
   opacity: 1;
   border: 1px solid #777;
   background: #fff !important;
@@ -1378,7 +1400,10 @@ p {
 }
 
 .plan-item.stair-access-zone {
-  z-index: 6;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--plan-layer, var(--layer, 0)) +
+    var(--plan-z-access)
+  );
   opacity: 1;
   background: repeating-linear-gradient(
     135deg,
@@ -1388,14 +1413,18 @@ p {
   border: 1px dashed rgba(65, 95, 135, 0.9);
 }
 .plan-item.stair-headroom-zone {
-  z-index: 6;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-stair-headroom)
+  );
   opacity: 1;
   pointer-events: none;
   border: none;
   background: transparent;
 }
 .plan-item.stair-step-outline-overlay {
-  z-index: 12;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-stair-outline)
+  );
   opacity: 1;
   border: 0;
   background: transparent;
@@ -1415,7 +1444,9 @@ p {
 }
 
 .plan-item.plan-opening {
-  z-index: 15;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-opening)
+  );
   opacity: 1;
   border: 2px solid var(--theme-opening-line);
   background: var(--theme-opening);
@@ -1456,7 +1487,9 @@ p {
 }
 
 .plan-item.plan-window {
-  z-index: 15;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-opening)
+  );
   opacity: 1;
   border: 2px solid var(--theme-window-line);
   background: var(--theme-window);
@@ -1481,7 +1514,9 @@ p {
 }
 
 .plan-item.plan-opening.floor-opening {
-  z-index: 20;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-floor-opening)
+  );
   border: 1px dotted var(--theme-label);
   border-radius: 0;
   background: rgba(54, 70, 88, 0.05);
@@ -1504,7 +1539,9 @@ p {
   font-weight: 650;
   font-size: 13px;
   line-height: 1.15;
-  z-index: calc(3 + var(--layer, 0));
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-room)
+  );
 }
 .plan-item.floor-projection {
   opacity: 0.72;
@@ -1612,7 +1649,9 @@ p {
 :is([data-item-type="table"], [data-item-type="round-table"]) {
   border: 2px solid #7a5b3a;
   background: #a67c52;
-  z-index: 5;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-item)
+  );
 }
 [data-item-type="round-table"] {
   border-radius: 50%;
@@ -1626,7 +1665,9 @@ p {
   border: 2px solid #666;
   border-radius: 14px;
   background: #bbb;
-  z-index: 5;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-item)
+  );
 }
 [data-item-type="nightstand"] {
   border: 1px solid #6e5241;
@@ -1683,7 +1724,9 @@ p {
   [data-item-type="fridge"],
   [data-item-type="sink"]
 ) {
-  z-index: 6;
+  z-index: calc(
+    var(--plan-layer-unit) * var(--layer, 0) + var(--plan-z-item-detail)
+  );
   border: 2px solid #53616b;
   border-radius: 3px;
   background: #d9e1e5;
@@ -27664,6 +27707,7 @@ const FloorPlanStairProjectionView = {
       occludes = false,
       margin = 0,
       floorOnly = false,
+      occlusionMode = "physical",
     } = {}) => {
       const angle = (part.rotation ?? 0) * Math.PI / 180;
       const cx = part.x + part.w / 2;
@@ -27691,7 +27735,7 @@ const FloorPlanStairProjectionView = {
         ...surfaces[index],
         polygon: this.footprint(target, piece).map((point) => rotate(point, angle)),
       })) : [];
-      entries.push({ target, owner, part, surfaces, footprints, role, occludes, roomFloor, margin, floorOnly, local: (point) => rotate(point, -angle) });
+      entries.push({ target, owner, part, surfaces, footprints, role, occludes, roomFloor, margin, floorOnly, occlusionMode, local: (point) => rotate(point, -angle) });
     };
     const visible = (element) =>
       !["plan-hidden", "layer-hidden", "item-hidden", "room-visibility-hidden"].some(
@@ -27764,7 +27808,12 @@ const FloorPlanStairProjectionView = {
       .flatMap(({ footprints }) => footprints);
     floorScene.push(...floorSurfaces);
     floorScene.push(...roofSurfaces);
-    for (const [index, { target, part, surfaces, local, margin, floorOnly }] of entries.entries()) {
+    for (const [index, { target, part, surfaces, local, margin, floorOnly, occlusionMode }] of entries.entries()) {
+      if (occlusionMode === "overlay") {
+        target.querySelector(":scope > .stair-projection-clip")?.remove();
+        target.style.clipPath = "";
+        continue;
+      }
       const polygons = FloorPlanPlanCompositor.exposedSurfaces(
         surfaces,
         floorOnly ? floorScene : scene,
@@ -28445,9 +28494,8 @@ const FloorPlanStairAccessView = {
       element.dataset.stairAccessOwner = zone.ownerId;
       FloorPlanStairProjectionView.register(element, {
         role: "annotation",
-        roomFloor: true,
         occludes: false,
-        floorOnly: true,
+        occlusionMode: "overlay",
         updateWhenHidden: true,
       });
       element.dataset.floorId = zone.floorId ?? "";
@@ -28476,6 +28524,16 @@ const FloorPlanStairAccessView = {
               !source.classList.contains("plan-hidden")
             );
           }),
+      );
+      const floorRooms = (plan.roomElements ?? []).filter(
+        (room) => String(room.dataset.floorId ?? "") === element.dataset.floorId,
+      );
+      const paintLayers = [...rooms, ...floorRooms]
+        .map((room) => Number(room.dataset.layer ?? 0))
+        .filter(Number.isFinite);
+      element.style?.setProperty(
+        "--plan-layer",
+        Math.max(0, ...paintLayers),
       );
       element.classList.toggle("layer-hidden", !visible);
     });

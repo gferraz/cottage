@@ -22,9 +22,8 @@ const FloorPlanStairAccessView = {
       element.dataset.stairAccessOwner = zone.ownerId;
       FloorPlanStairProjectionView.register(element, {
         role: "annotation",
-        roomFloor: true,
         occludes: false,
-        floorOnly: true,
+        occlusionMode: "overlay",
         updateWhenHidden: true,
       });
       element.dataset.floorId = zone.floorId ?? "";
@@ -53,6 +52,16 @@ const FloorPlanStairAccessView = {
               !source.classList.contains("plan-hidden")
             );
           }),
+      );
+      const floorRooms = (plan.roomElements ?? []).filter(
+        (room) => String(room.dataset.floorId ?? "") === element.dataset.floorId,
+      );
+      const paintLayers = [...rooms, ...floorRooms]
+        .map((room) => Number(room.dataset.layer ?? 0))
+        .filter(Number.isFinite);
+      element.style?.setProperty(
+        "--plan-layer",
+        Math.max(0, ...paintLayers),
       );
       element.classList.toggle("layer-hidden", !visible);
     });
