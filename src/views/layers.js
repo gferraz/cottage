@@ -105,76 +105,15 @@ const FloorPlanLayerView = {
     return plan.maxLayer;
   },
 
-  cycleLayer(plan) {
-    // Recompute the graph on demand so the control remains usable after a
-    // floor change or after objects are added programmatically.
-    if (!(plan.maxLayer > 0)) plan.updateOverlaps();
-    if (!(plan.maxLayer > 0)) {
-      return;
-    }
-    plan.layerCutoff =
-      plan.layerCutoff === null || plan.layerCutoff === "above-zero"
-        ? plan.maxLayer - 1
-        : plan.layerCutoff - 1;
-    if (plan.layerCutoff < 0) plan.layerCutoff = null;
-    plan.updateLayerVisibility();
-  },
-
   updateLayerVisibility(plan) {
-    const cutoff = plan.layerCutoff;
     plan.root
       .querySelectorAll(".plan-generated, [data-layer]")
       .forEach((element) => {
-        const sourceRoom = element.dataset.openingRoomId
-          ? plan.roomElements.find(
-              (room) => room.dataset.id === element.dataset.openingRoomId,
-            )
-          : null;
-        const layer = Number(
-          sourceRoom?.dataset.layer ?? element.dataset.layer ?? 0,
-        );
-        element.classList.toggle(
-          "layer-hidden",
-          !FloorPlanLayers.isLayerVisible(layer, cutoff),
-        );
+        element.classList.remove("layer-hidden");
       });
     window.FloorPlanStairProjectionView?.update(plan);
     window.FloorPlanStairHeadroomView?.updateVisibility(plan);
     window.FloorPlanStairAccessView?.updateVisibility(plan);
-    if (plan.layerOptions) {
-      const visible = Boolean(plan.currentConfig && plan.maxLayer > 0);
-      const container = plan.layerOptions.closest(".layer-selector");
-      container?.toggleAttribute("hidden", !visible);
-      if (
-        visible &&
-        plan.layerOptions.childElementCount !== plan.maxLayer + 2
-      ) {
-        plan.layerOptions.replaceChildren();
-        const options = [
-          { value: "all", label: "Todas" },
-          { value: "above-zero", label: "Acima da camada 0" },
-        ];
-        for (let layer = 0; layer < plan.maxLayer; layer += 1) {
-          options.push({ value: String(layer), label: `Camada ${layer}` });
-        }
-        options.forEach(({ value, label: text }) => {
-          const label = document.createElement("label");
-          label.className = "floor-option";
-          const input = document.createElement("input");
-          input.type = "radio";
-          input.name = "layer-selection";
-          input.value = value;
-          input.checked = value === String(cutoff ?? "all");
-          const caption = document.createElement("span");
-          caption.textContent = text;
-          label.append(input, caption);
-          plan.layerOptions.append(label);
-        });
-      }
-      plan.layerOptions.querySelectorAll("input").forEach((input) => {
-        input.checked = input.value === String(cutoff ?? "all");
-      });
-    }
   },
 
   renderMultiFloorUnderlay(plan, floorConfig = null) {

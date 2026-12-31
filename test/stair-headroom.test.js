@@ -245,7 +245,7 @@ test("invalid flat flights and rotations are not rendered as invented clearance"
     [],
   );
 });
-test("visibility requires Camada 0 and every source part hidden; analysis identity is preserved", () => {
+test("headroom visibility follows stair visibility; analysis identity is preserved", () => {
   for (const cutoff of [null, "above-zero", 1, 2])
     assert.equal(FloorPlanStairHeadroomView.isVisible(cutoff, [1, 2]), false);
   assert.equal(FloorPlanStairHeadroomView.isVisible(0, [1, 2]), true);
@@ -254,7 +254,7 @@ test("visibility requires Camada 0 and every source part hidden; analysis identi
   const results = analyze([flight()]);
   const hidden = [];
   const plan = {
-    layerCutoff: 0,
+    hiddenStairs: new Set(),
     stairHeadroomResults: results,
     stairConnectivity: FloorPlanStairConnectivity.analyze([flight()], floors),
     stairSourceLayers: new Map([["future-stair.run", 1]]),
@@ -270,7 +270,7 @@ test("visibility requires Camada 0 and every source part hidden; analysis identi
     },
   };
   FloorPlanStairHeadroomView.updateVisibility(plan);
-  plan.layerCutoff = null;
+  plan.hiddenStairs.add("future-stair");
   FloorPlanStairHeadroomView.updateVisibility(plan);
   assert.deepEqual(hidden, [false, true]);
   assert.equal(plan.stairHeadroomResults, results);

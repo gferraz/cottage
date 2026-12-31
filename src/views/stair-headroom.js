@@ -99,10 +99,7 @@ const FloorPlanStairHeadroomView = {
         const layer = Number(stairElement.dataset.layer ?? 0);
         overlay.dataset.layer = String(layer);
         overlay.style.setProperty("--layer", layer);
-        overlay.classList.toggle(
-          "layer-hidden",
-          !FloorPlanLayers.isLayerVisible(layer, plan.layerCutoff),
-        );
+        overlay.classList.remove("layer-hidden");
         overlay.style.clipPath = overlay.stairProjectionTarget.style.clipPath;
         overlay.dataset.stairOutlineOwner = stairElement.dataset.id;
         overlay.dataset.floorId = stairElement.dataset.floorId ?? "";
@@ -258,7 +255,8 @@ const FloorPlanStairHeadroomView = {
       });
       const visible =
         !plan.hiddenStairs?.has(ownerId) &&
-        this.isVisible(plan.layerCutoff, layers);
+        layers.length > 0 &&
+        layers.every((layer) => layer > 0);
       const result =
         plan.stairHeadroomRegions?.[Number(element.dataset.stairHeadroomIndex)];
       if (visible && result) activeRegions.push(result);

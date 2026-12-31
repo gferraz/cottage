@@ -51,6 +51,8 @@ test("legacy visibility controls stay functional but hidden while the new tree r
   assert.match(css, /\.legacy-visibility-tree\s*\{\s*display:\s*none;/);
   assert.match(html, /class="[^"]*legacy-visibility-tree[^"]*" id="floor-selector"/);
   assert.match(html, /id="visibility-v2-tree"/);
+  assert.doesNotMatch(html, /layer-selector|layer-options/);
+  assert.doesNotMatch(css, /\.layer-selector/);
 });
 
 test("room annotations cap their text width to the represented room geometry", () => {
@@ -67,35 +69,16 @@ test("room annotations cap their text width to the represented room geometry", (
   assert.match(css, /\.room-annotation \.part-dimensions\s*\{[\s\S]*?overflow-wrap:\s*anywhere;/);
 });
 
-test("above-zero hides the base while keeping all upper layers", () => {
-  const layers = [0, 1, 2, 3];
-  assert.deepEqual(
-    layers.filter((layer) =>
-      FloorPlanLayers.isLayerVisible(layer, "above-zero"),
-    ),
-    [1, 2, 3],
-  );
-  assert.deepEqual(
-    layers.filter((layer) => FloorPlanLayers.isLayerVisible(layer, null)),
-    layers,
-  );
-  assert.deepEqual(
-    layers.filter((layer) => FloorPlanLayers.isLayerVisible(layer, 0)),
-    [0],
-  );
-  assert.deepEqual(
-    layers.filter((layer) => FloorPlanLayers.isLayerVisible(layer, 1)),
-    [0, 1],
-  );
-});
-
-test("layer visibility applies the owning room layer to openings", () => {
+test("layer refresh keeps every element visible regardless of overlap layer", () => {
   const states = new Map();
   const element = (id, dataset) => ({
     dataset,
     classList: {
       toggle(name, value) {
         states.set(`${id}:${name}`, value);
+      },
+      remove(name) {
+        states.set(`${id}:${name}`, false);
       },
     },
   });
@@ -114,7 +97,7 @@ test("layer visibility applies the owning room layer to openings", () => {
     },
   };
   FloorPlanLayerView.updateLayerVisibility(plan);
-  assert.equal(states.get("base:layer-hidden"), true);
+  assert.equal(states.get("base:layer-hidden"), false);
   assert.equal(states.get("upper:layer-hidden"), false);
   assert.equal(states.get("opening:layer-hidden"), false);
 });

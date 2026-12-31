@@ -64,18 +64,6 @@ const FloorPlanVisibilityControls = {
         }, 0);
       });
     }
-    if (plan.layerOptions) {
-      this.hideControl(plan.layerOptions, ".layer-selector");
-      plan.layerOptions.addEventListener("change", (event) => {
-        plan.layerCutoff =
-          event.target.value === "all"
-            ? null
-            : event.target.value === "above-zero"
-              ? "above-zero"
-              : Number(event.target.value);
-        this.updateLayerVisibility(plan);
-      });
-    }
     if (plan.floorOptions) {
       plan.floorOptions.addEventListener("change", (event) => {
         const input = event.target;

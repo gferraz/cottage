@@ -560,13 +560,11 @@ function capturePlan() {
     currentFloorId: "upper",
     showAllFloors: true,
     multiFloorMode: true,
-    layerCutoff: "above-zero",
     load: () => assert.fail("export must reuse the prepared project"),
     renderView(options) {
       calls.push(options);
       this.currentFloorId = this.currentConfig.floors[options.activeFloor].id;
       this.showAllFloors = options.showAllFloors;
-      this.layerCutoff = null;
     },
     updateLayerVisibility() {
       calls.push("layers");
@@ -578,19 +576,17 @@ function capturePlan() {
   return { plan, calls };
 }
 
-test("export captures individual floors and restores the original all-floors view and filters", () => {
+test("export captures individual floors and restores the original all-floors view", () => {
   const { plan, calls } = capturePlan();
   const snapshots = FloorPlanHtmlExport.captureFloorViews(plan, (floor) => {
     assert.equal(plan.showAllFloors, false);
     assert.equal(plan.multiFloorMode, false);
-    assert.equal(plan.layerCutoff, "above-zero");
     return floor.id;
   });
   assert.deepEqual(snapshots, ["ground", "upper"]);
   assert.equal(plan.currentFloorId, "upper");
   assert.equal(plan.showAllFloors, true);
   assert.equal(plan.multiFloorMode, true);
-  assert.equal(plan.layerCutoff, "above-zero");
   assert.deepEqual(calls.slice(-3), [
     { activeFloor: 1, showAllFloors: true },
     "layers",
@@ -610,7 +606,6 @@ test("export restores view state even when snapshot capture fails", () => {
   assert.equal(plan.currentFloorId, "upper");
   assert.equal(plan.showAllFloors, true);
   assert.equal(plan.multiFloorMode, true);
-  assert.equal(plan.layerCutoff, "above-zero");
 });
 
 test("floor checkboxes preserve arbitrary selections and allow clearing all floors", () => {

@@ -11,13 +11,11 @@ const FloorPlanHtmlExport = {
         ? { selectedFloorIds: new Set(plan.selectedFloorIds) }
         : {}),
       multiFloorMode: plan.multiFloorMode,
-      layerCutoff: plan.layerCutoff,
     };
     try {
       plan.multiFloorMode = false;
       return floors.map((floor, activeFloor) => {
         plan.renderView({ activeFloor, showAllFloors: false });
-        plan.layerCutoff = original.layerCutoff;
         plan.updateLayerVisibility();
         return capture(floor, activeFloor);
       });
@@ -33,7 +31,6 @@ const FloorPlanHtmlExport = {
         });
       } finally {
         plan.multiFloorMode = original.multiFloorMode;
-        plan.layerCutoff = original.layerCutoff;
         plan.updateLayerVisibility();
         plan.renderMultiFloorUnderlay();
       }

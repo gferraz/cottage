@@ -23,7 +23,6 @@ const floor = new FloorPlan({
     dxfButton: document.querySelector("#download-dxf"),
     headroomSwitch: document.querySelector("#show-headroom"),
     jsonInput: document.querySelector("#json-file"),
-    layerOptions: document.querySelector("#layer-options"),
   },
   catalog: window.FloorPlanCatalog,
   scale: 56,

@@ -185,7 +185,6 @@ class FloorPlan {
     this.viewport = { size: [20, 20], origin: [-4.25, -4.25] };
     this.viewportScale = scale;
     this.pointerPan = null;
-    this.layerCutoff = null;
   }
 
   initLayers() {
@@ -725,10 +724,6 @@ class FloorPlan {
     return FloorPlanLayerView.syncOverlayLayers(this);
   }
 
-  cycleLayer() {
-    return FloorPlanLayerView.cycleLayer(this);
-  }
-
   updateLayerVisibility() {
     return FloorPlanVisibilityControls.updateLayerVisibility(this);
   }
@@ -758,7 +753,6 @@ class FloorPlan {
     this.windows = [];
     this.roomArea = 0;
     this.roomCount = 0;
-    this.layerCutoff = null;
     this.maxLayer = 0;
   }
 

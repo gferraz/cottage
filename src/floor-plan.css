@@ -267,19 +267,6 @@ body {
   accent-color: var(--theme-accent);
 }
 
-.layer-selector {
-  margin: 0 0 16px;
-  padding: 0;
-  border: 0;
-  font-size: 12px;
-}
-
-.layer-selector legend {
-  padding: 0;
-  margin-bottom: 4px;
-  font-weight: 650;
-}
-
 h1 {
   width: min(100%, 1240px);
   margin: 0 auto 6px;

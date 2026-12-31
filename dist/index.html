@@ -403,19 +403,6 @@ body {
   accent-color: var(--theme-accent);
 }
 
-.layer-selector {
-  margin: 0 0 16px;
-  padding: 0;
-  border: 0;
-  font-size: 12px;
-}
-
-.layer-selector legend {
-  padding: 0;
-  margin-bottom: 4px;
-  font-weight: 650;
-}
-
 h1 {
   width: min(100%, 1240px);
   margin: 0 auto 6px;
@@ -3356,10 +3343,6 @@ body:has(.hide-headroom) #comfort-legend {
       <fieldset class="floor-selector legacy-visibility-tree" id="floor-selector" hidden>
         <legend>Visibilidade:</legend>
         <div id="floor-options"></div>
-      </fieldset>
-      <fieldset class="layer-selector" id="layer-selector" hidden>
-        <legend>Camadas:</legend>
-        <div id="layer-options"></div>
       </fieldset>
       <section class="visibility-v2-panel" id="visibility-v2-panel" aria-labelledby="visibility-v2-title" hidden>
         <h2 id="visibility-v2-title">Element visibility</h2>
@@ -21474,12 +21457,6 @@ window.FloorPlanOverlapAnalysis = FloorPlanOverlapAnalysis;
 
 
 const FloorPlanLayers = {
-  isLayerVisible(layer, cutoff) {
-    return cutoff === "above-zero"
-      ? layer > 0
-      : cutoff === null || layer <= cutoff;
-  },
-
   calculateRoomArea(plan) {
     return FloorPlanMetrics.calculateRoomArea(plan);
   },
@@ -21611,76 +21588,15 @@ const FloorPlanLayerView = {
     return plan.maxLayer;
   },
 
-  cycleLayer(plan) {
-    // Recompute the graph on demand so the control remains usable after a
-    // floor change or after objects are added programmatically.
-    if (!(plan.maxLayer > 0)) plan.updateOverlaps();
-    if (!(plan.maxLayer > 0)) {
-      return;
-    }
-    plan.layerCutoff =
-      plan.layerCutoff === null || plan.layerCutoff === "above-zero"
-        ? plan.maxLayer - 1
-        : plan.layerCutoff - 1;
-    if (plan.layerCutoff < 0) plan.layerCutoff = null;
-    plan.updateLayerVisibility();
-  },
-
   updateLayerVisibility(plan) {
-    const cutoff = plan.layerCutoff;
     plan.root
       .querySelectorAll(".plan-generated, [data-layer]")
       .forEach((element) => {
-        const sourceRoom = element.dataset.openingRoomId
-          ? plan.roomElements.find(
-              (room) => room.dataset.id === element.dataset.openingRoomId,
-            )
-          : null;
-        const layer = Number(
-          sourceRoom?.dataset.layer ?? element.dataset.layer ?? 0,
-        );
-        element.classList.toggle(
-          "layer-hidden",
-          !FloorPlanLayers.isLayerVisible(layer, cutoff),
-        );
+        element.classList.remove("layer-hidden");
       });
     window.FloorPlanStairProjectionView?.update(plan);
     window.FloorPlanStairHeadroomView?.updateVisibility(plan);
     window.FloorPlanStairAccessView?.updateVisibility(plan);
-    if (plan.layerOptions) {
-      const visible = Boolean(plan.currentConfig && plan.maxLayer > 0);
-      const container = plan.layerOptions.closest(".layer-selector");
-      container?.toggleAttribute("hidden", !visible);
-      if (
-        visible &&
-        plan.layerOptions.childElementCount !== plan.maxLayer + 2
-      ) {
-        plan.layerOptions.replaceChildren();
-        const options = [
-          { value: "all", label: "Todas" },
-          { value: "above-zero", label: "Acima da camada 0" },
-        ];
-        for (let layer = 0; layer < plan.maxLayer; layer += 1) {
-          options.push({ value: String(layer), label: `Camada ${layer}` });
-        }
-        options.forEach(({ value, label: text }) => {
-          const label = document.createElement("label");
-          label.className = "floor-option";
-          const input = document.createElement("input");
-          input.type = "radio";
-          input.name = "layer-selection";
-          input.value = value;
-          input.checked = value === String(cutoff ?? "all");
-          const caption = document.createElement("span");
-          caption.textContent = text;
-          label.append(input, caption);
-          plan.layerOptions.append(label);
-        });
-      }
-      plan.layerOptions.querySelectorAll("input").forEach((input) => {
-        input.checked = input.value === String(cutoff ?? "all");
-      });
-    }
   },
 
   renderMultiFloorUnderlay(plan, floorConfig = null) {
@@ -21923,18 +21839,6 @@ const FloorPlanVisibilityControls = {
               status.textContent = "";
           }
         }, 0);
-      });
-    }
-    if (plan.layerOptions) {
-      this.hideControl(plan.layerOptions, ".layer-selector");
-      plan.layerOptions.addEventListener("change", (event) => {
-        plan.layerCutoff =
-          event.target.value === "all"
-            ? null
-            : event.target.value === "above-zero"
-              ? "above-zero"
-              : Number(event.target.value);
-        this.updateLayerVisibility(plan);
       });
     }
     if (plan.floorOptions) {
@@ -23894,7 +23798,6 @@ const FloorPlanTextExport = {
         ? new Set(plan.selectedFloorIds)
         : null,
       multiFloorMode: plan.multiFloorMode,
-      layerCutoff: plan.layerCutoff,
     };
     const panels = [];
     const namespace = "http://www.w3.org/1999/xhtml";
@@ -23947,7 +23850,6 @@ const FloorPlanTextExport = {
         selectedFloorIds: original.selectedFloorIds,
       });
       plan.multiFloorMode = original.multiFloorMode;
-      plan.layerCutoff = original.layerCutoff;
       plan.updateLayerVisibility();
       plan.renderMultiFloorUnderlay();
     }
@@ -27311,13 +27213,11 @@ const FloorPlanHtmlExport = {
         ? { selectedFloorIds: new Set(plan.selectedFloorIds) }
         : {}),
       multiFloorMode: plan.multiFloorMode,
-      layerCutoff: plan.layerCutoff,
     };
     try {
       plan.multiFloorMode = false;
       return floors.map((floor, activeFloor) => {
         plan.renderView({ activeFloor, showAllFloors: false });
-        plan.layerCutoff = original.layerCutoff;
         plan.updateLayerVisibility();
         return capture(floor, activeFloor);
       });
@@ -27333,7 +27233,6 @@ const FloorPlanHtmlExport = {
         });
       } finally {
         plan.multiFloorMode = original.multiFloorMode;
-        plan.layerCutoff = original.layerCutoff;
         plan.updateLayerVisibility();
         plan.renderMultiFloorUnderlay();
       }
@@ -28459,10 +28358,7 @@ const FloorPlanStairHeadroomView = {
         const layer = Number(stairElement.dataset.layer ?? 0);
         overlay.dataset.layer = String(layer);
         overlay.style.setProperty("--layer", layer);
-        overlay.classList.toggle(
-          "layer-hidden",
-          !FloorPlanLayers.isLayerVisible(layer, plan.layerCutoff),
-        );
+        overlay.classList.remove("layer-hidden");
         overlay.style.clipPath = overlay.stairProjectionTarget.style.clipPath;
         overlay.dataset.stairOutlineOwner = stairElement.dataset.id;
         overlay.dataset.floorId = stairElement.dataset.floorId ?? "";
@@ -28618,7 +28514,8 @@ const FloorPlanStairHeadroomView = {
       });
       const visible =
         !plan.hiddenStairs?.has(ownerId) &&
-        this.isVisible(plan.layerCutoff, layers);
+        layers.length > 0 &&
+        layers.every((layer) => layer > 0);
       const result =
         plan.stairHeadroomRegions?.[Number(element.dataset.stairHeadroomIndex)];
       if (visible && result) activeRegions.push(result);
@@ -32215,7 +32112,6 @@ class FloorPlan {
     this.viewport = { size: [20, 20], origin: [-4.25, -4.25] };
     this.viewportScale = scale;
     this.pointerPan = null;
-    this.layerCutoff = null;
   }
 
   initLayers() {
@@ -32755,10 +32651,6 @@ class FloorPlan {
     return FloorPlanLayerView.syncOverlayLayers(this);
   }
 
-  cycleLayer() {
-    return FloorPlanLayerView.cycleLayer(this);
-  }
-
   updateLayerVisibility() {
     return FloorPlanVisibilityControls.updateLayerVisibility(this);
   }
@@ -32788,7 +32680,6 @@ class FloorPlan {
     this.windows = [];
     this.roomArea = 0;
     this.roomCount = 0;
-    this.layerCutoff = null;
     this.maxLayer = 0;
   }
 
@@ -33002,7 +32893,6 @@ const floor = new FloorPlan({
     dxfButton: document.querySelector("#download-dxf"),
     headroomSwitch: document.querySelector("#show-headroom"),
     jsonInput: document.querySelector("#json-file"),
-    layerOptions: document.querySelector("#layer-options"),
   },
   catalog: window.FloorPlanCatalog,
   scale: 56,

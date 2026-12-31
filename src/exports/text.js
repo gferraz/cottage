@@ -103,7 +103,6 @@ const FloorPlanTextExport = {
         ? new Set(plan.selectedFloorIds)
         : null,
       multiFloorMode: plan.multiFloorMode,
-      layerCutoff: plan.layerCutoff,
     };
     const panels = [];
     const namespace = "http://www.w3.org/1999/xhtml";
@@ -156,7 +155,6 @@ const FloorPlanTextExport = {
         selectedFloorIds: original.selectedFloorIds,
       });
       plan.multiFloorMode = original.multiFloorMode;
-      plan.layerCutoff = original.layerCutoff;
       plan.updateLayerVisibility();
       plan.renderMultiFloorUnderlay();
     }
