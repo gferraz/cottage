@@ -96,7 +96,7 @@ test("terrain padding shifts Cartesian viewport once and preserves panning", () 
   assert.equal(styles.get("--viewport-origin-x"), -16);
 });
 
-test("responsive scale changes redraw existing elevations once at the new scale", () => {
+test("responsive scale stays at least 40 px per metre and redraws elevations on changes", () => {
   const styles = new Map();
   const definitions = [{ direction: "front" }];
   const calls = [];
@@ -118,5 +118,10 @@ test("responsive scale changes redraw existing elevations once at the new scale"
   assert.equal(calls.length, 1);
   plan.root.parentElement.clientWidth = 720;
   FloorPlanViewport.resize(plan);
-  assert.equal(calls[1][1], 30);
+  assert.equal(plan.viewportScale, 40);
+  assert.equal(calls.length, 1);
+  plan.root.parentElement.clientWidth = 1200;
+  FloorPlanViewport.resize(plan);
+  assert.equal(plan.viewportScale, 50);
+  assert.equal(calls[1][1], 50);
 });

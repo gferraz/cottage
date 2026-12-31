@@ -8948,6 +8948,7 @@ const FloorPlanSvg = {
 window.FloorPlanSvg = FloorPlanSvg;
 
 
+const FLOOR_PLAN_MIN_SCALE = 40;
 const FloorPlanViewport = {
   observeWidth(plan, Observer, scheduleFrame = requestAnimationFrame) {
     const target = plan.root?.parentElement || plan.root;
@@ -9041,7 +9042,10 @@ const FloorPlanViewport = {
       plan.root.parentElement?.getBoundingClientRect?.().width ||
       plan.root.parentElement?.clientWidth ||
       width * plan.viewportScale;
-    plan.viewportScale = Math.max(1, availableWidth / width);
+    plan.viewportScale = Math.max(
+      FLOOR_PLAN_MIN_SCALE,
+      availableWidth / width,
+    );
     plan.root.style.setProperty("--m", `${plan.viewportScale}px`);
     this.updateSummary(plan);
     if (
