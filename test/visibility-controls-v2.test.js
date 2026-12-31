@@ -70,7 +70,7 @@ test("Rooms sort by each storey's maximum floor elevation, then floor name", () 
     ],
   });
   const names = FloorPlanVisibilityControlsV2View.treeSections(tree)
-    .rooms.map((floor) => floor.label);
+    .rooms[0].children.map((floor) => floor.label);
 
   assert.deepEqual(names, ["Beta", "Delta", "Alpha", "Zeta", "Gamma"]);
 });
@@ -115,6 +115,10 @@ test("Items, Roofs and Stairs are separated from the room tree", () => {
 
   assert.deepEqual(
     sections.rooms.map(({ kind }) => kind),
+    ["rooms"],
+  );
+  assert.deepEqual(
+    sections.rooms[0].children.map(({ kind }) => kind),
     ["floor", "floor", "floor"],
   );
   assert.deepEqual(
@@ -122,6 +126,53 @@ test("Items, Roofs and Stairs are separated from the room tree", () => {
     ["items", "roofs", "stairs"],
   );
   assert.deepEqual(sections.terrain.map(({ kind }) => kind), ["terrain"]);
+});
+
+test("Rooms group controls every floor and room beneath it", () => {
+  const tree = fixture();
+  const hidden = FloorPlanVisibilityControlsV2.setChecked(
+    tree,
+    "rooms-root",
+    false,
+  );
+
+  assert.equal(FloorPlanVisibilityControlsV2.status(
+    FloorPlanVisibilityControlsV2.find(hidden, "rooms-root"),
+  ).checked, false);
+  for (const id of ["room:living", "room:bedroom", "room:upper-room"])
+    assert.equal(FloorPlanVisibilityControlsV2.find(hidden, id).checked, false);
+});
+
+test("terrain section omits its duplicate heading while keeping its tree row", (t) => {
+  const originalDocument = global.document;
+  global.document = {
+    createElement(tagName) {
+      return {
+        tagName,
+        children: [],
+        append(...children) { this.children.push(...children); },
+      };
+    },
+  };
+  t.after(() => {
+    if (originalDocument === undefined) delete global.document;
+    else global.document = originalDocument;
+  });
+  t.mock.method(FloorPlanVisibilityControlsV2View, "renderNode", () => ({
+    tagName: "li",
+  }));
+
+  const section = FloorPlanVisibilityControlsV2View.renderSection(
+    "",
+    [{ kind: "terrain" }],
+    {},
+    () => {},
+    () => {},
+    new Set(),
+  );
+
+  assert.deepEqual(section.children.map(({ tagName }) => tagName), ["ul"]);
+  assert.equal(section.children[0].children[0].tagName, "li");
 });
 
 test("terrain tree controls treat fences as walls and apply terrain visibility", () => {

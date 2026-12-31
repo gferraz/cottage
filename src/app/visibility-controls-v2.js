@@ -138,6 +138,9 @@ const FloorPlanVisibilityControlsV2 = {
     const itemsNode = floorItemGroups.length
       ? this.group("items-root", "items", floorItemGroups)
       : null;
+    const roomsNode = floorNodes.length
+      ? this.group("rooms-root", "rooms", floorNodes)
+      : null;
 
     const terrainNode = this.group("terrain", "terrain", [
       this.leaf("terrain:surface", "surface", Boolean(terrain)),
@@ -175,7 +178,7 @@ const FloorPlanVisibilityControlsV2 = {
     );
 
     return this.freezeTree(this.group("all", "all", [
-      ...floorNodes,
+      ...(roomsNode ? [roomsNode] : []),
       ...(itemsNode ? [itemsNode] : []),
       terrainNode,
       stairsNode,

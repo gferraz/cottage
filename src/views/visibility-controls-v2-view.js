@@ -1,6 +1,7 @@
 const FloorPlanVisibilityControlsV2View = {
   labels: {
     all: "All",
+    rooms: "Rooms",
     storeys: "Storeys",
     storey: "Storey",
     floors: "Floors",
@@ -289,7 +290,7 @@ const FloorPlanVisibilityControlsV2View = {
     for (const wall of plan.root?.querySelectorAll(".plan-wall[data-id]") ?? [])
       applyOwners(wall, wall.sourceRoomIds ?? []);
     const roomsByFloor = new Map(
-      tree.children.filter((node) => node.kind === "floor")
+      (tree.children.find((node) => node.kind === "rooms")?.children ?? [])
         .map((node) => [String(node.floorId), node.children.map((room) => room.roomId)]),
     );
     for (const opening of plan.root?.querySelectorAll(".vertical-opening[data-from]") ?? [])
@@ -343,8 +344,9 @@ const FloorPlanVisibilityControlsV2View = {
   },
 
   treeSections(tree) {
-    const rooms = tree.children.filter((node) => node.kind === "floor");
-    rooms.sort((left, right) => {
+    const roomGroup = tree.children.find((node) => node.kind === "rooms");
+    const floors = [...(roomGroup?.children ?? [])];
+    floors.sort((left, right) => {
       const elevationDifference =
         (left.storeyMaxElevation ?? 0) - (right.storeyMaxElevation ?? 0);
       if (elevationDifference !== 0) return elevationDifference;
@@ -355,7 +357,7 @@ const FloorPlanVisibilityControlsV2View = {
       );
     });
     return {
-      rooms,
+      rooms: roomGroup ? [{ ...roomGroup, children: floors }] : [],
       itemsRoofsStairs: tree.children.filter((node) =>
         ["items", "roofs", "stairs"].includes(node.kind),
       ),
@@ -464,8 +466,8 @@ const FloorPlanVisibilityControlsV2View = {
     if (!nodes.length) return null;
     const section = document.createElement("section");
     section.className = "visibility-v2-tree-section";
-    const heading = document.createElement("h3");
-    heading.textContent = title;
+    const heading = title ? document.createElement("h3") : null;
+    if (heading) heading.textContent = title;
     const list = document.createElement("ul");
     list.className = "visibility-v2-list";
     nodes.forEach((node) =>
@@ -479,7 +481,7 @@ const FloorPlanVisibilityControlsV2View = {
         ),
       ),
     );
-    section.append(heading, list);
+    section.append(...(heading ? [heading] : []), list);
     return section;
   },
 
@@ -644,7 +646,7 @@ const FloorPlanVisibilityControlsV2View = {
       const sections = this.treeSections(tree);
       [
         this.renderSection(
-          "Rooms",
+          "",
           sections.rooms,
           tree,
           onChange,
@@ -652,7 +654,7 @@ const FloorPlanVisibilityControlsV2View = {
           collapsed,
         ),
         this.renderSection(
-          "Terrain",
+          "",
           sections.terrain,
           tree,
           onChange,
