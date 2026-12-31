@@ -59,6 +59,22 @@ test("room tree keeps room rows under combined storey and floor nodes", () => {
   assert.equal(FloorPlanVisibilityControlsV2.find(tree, "items:ground-front").kind, "floor-items");
 });
 
+test("Rooms sort by each storey's maximum floor elevation, then floor name", () => {
+  const tree = FloorPlanVisibilityControlsV2.create({
+    floors: [
+      { id: "ground-zeta", storey: "ground", label: "Zeta", z0: 8 },
+      { id: "upper-beta", storey: "upper", label: "Beta", z0: 5 },
+      { id: "ground-alpha", storey: "ground", label: "Alpha", z0: 0 },
+      { id: "attic-gamma", storey: "attic", label: "Gamma", z0: 10 },
+      { id: "independent-delta", label: "Delta", z0: 7 },
+    ],
+  });
+  const names = FloorPlanVisibilityControlsV2View.treeSections(tree)
+    .rooms.map((floor) => floor.label);
+
+  assert.deepEqual(names, ["Beta", "Delta", "Alpha", "Zeta", "Gamma"]);
+});
+
 test("groups sort labels while preserving combined storey and floor order", () => {
   const tree = fixture();
   const groups = allNodes(tree).filter((node) => node.type === "group");

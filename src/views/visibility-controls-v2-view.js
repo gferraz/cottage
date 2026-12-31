@@ -304,8 +304,19 @@ const FloorPlanVisibilityControlsV2View = {
   },
 
   treeSections(tree) {
+    const rooms = tree.children.filter((node) => node.kind === "floor");
+    rooms.sort((left, right) => {
+      const elevationDifference =
+        (left.storeyMaxElevation ?? 0) - (right.storeyMaxElevation ?? 0);
+      if (elevationDifference !== 0) return elevationDifference;
+      return (left.label ?? left.floorId ?? "").localeCompare(
+        right.label ?? right.floorId ?? "",
+        "pt-BR",
+        { sensitivity: "base" },
+      );
+    });
     return {
-      rooms: tree.children.filter((node) => node.kind === "floor"),
+      rooms,
       itemsRoofsStairs: tree.children.filter((node) =>
         ["items", "roofs", "stairs"].includes(node.kind),
       ),

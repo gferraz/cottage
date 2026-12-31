@@ -36,8 +36,23 @@ const FloorPlanVisibilityControlsV2 = {
     stairs = [],
     roofs = [],
   } = {}) {
+    const storeyMaxElevations = new Map();
+    floors.forEach((floor) => {
+      const key = floor.storey
+        ? `storey:${floor.storey}`
+        : `floor:${floor.id}`;
+      const elevation = Number(floor.z0 ?? 0);
+      if (!Number.isFinite(elevation)) return;
+      storeyMaxElevations.set(
+        key,
+        Math.max(storeyMaxElevations.get(key) ?? -Infinity, elevation),
+      );
+    });
     const floorEntries = floors.map((floor) => {
       const floorId = String(floor.id);
+      const storeyKey = floor.storey
+        ? `storey:${floor.storey}`
+        : `floor:${floor.id}`;
       const floorVisible = floor.visible !== false;
       const floorItemDefinitions = items
         .filter((item) => String(item.floorId) === floorId)
@@ -109,6 +124,7 @@ const FloorPlanVisibilityControlsV2 = {
         floorId,
         label: floorLabel,
         sortLabel: floorSortLabel,
+        storeyMaxElevation: storeyMaxElevations.get(storeyKey) ?? 0,
       };
       return { floorNode, floorItems };
     });

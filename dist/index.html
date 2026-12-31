@@ -29539,8 +29539,23 @@ const FloorPlanVisibilityControlsV2 = {
     stairs = [],
     roofs = [],
   } = {}) {
+    const storeyMaxElevations = new Map();
+    floors.forEach((floor) => {
+      const key = floor.storey
+        ? `storey:${floor.storey}`
+        : `floor:${floor.id}`;
+      const elevation = Number(floor.z0 ?? 0);
+      if (!Number.isFinite(elevation)) return;
+      storeyMaxElevations.set(
+        key,
+        Math.max(storeyMaxElevations.get(key) ?? -Infinity, elevation),
+      );
+    });
     const floorEntries = floors.map((floor) => {
       const floorId = String(floor.id);
+      const storeyKey = floor.storey
+        ? `storey:${floor.storey}`
+        : `floor:${floor.id}`;
       const floorVisible = floor.visible !== false;
       const floorItemDefinitions = items
         .filter((item) => String(item.floorId) === floorId)
@@ -29612,6 +29627,7 @@ const FloorPlanVisibilityControlsV2 = {
         floorId,
         label: floorLabel,
         sortLabel: floorSortLabel,
+        storeyMaxElevation: storeyMaxElevations.get(storeyKey) ?? 0,
       };
       return { floorNode, floorItems };
     });
@@ -30067,8 +30083,19 @@ const FloorPlanVisibilityControlsV2View = {
   },
 
   treeSections(tree) {
+    const rooms = tree.children.filter((node) => node.kind === "floor");
+    rooms.sort((left, right) => {
+      const elevationDifference =
+        (left.storeyMaxElevation ?? 0) - (right.storeyMaxElevation ?? 0);
+      if (elevationDifference !== 0) return elevationDifference;
+      return (left.label ?? left.floorId ?? "").localeCompare(
+        right.label ?? right.floorId ?? "",
+        "pt-BR",
+        { sensitivity: "base" },
+      );
+    });
     return {
-      rooms: tree.children.filter((node) => node.kind === "floor"),
+      rooms,
       itemsRoofsStairs: tree.children.filter((node) =>
         ["items", "roofs", "stairs"].includes(node.kind),
       ),
