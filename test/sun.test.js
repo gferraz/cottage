@@ -5,6 +5,18 @@ globalThis.window = globalThis;
 const sun = globalThis.FloorPlan3DSun;
 const coordinates = [-25.75, -49.25];
 
+test("solar direction uses explicit east/north axes when terrain orientation is absent", () => {
+  assert.deepEqual(sun.localAxes(null), { x: 90, y: 0 });
+  assert.deepEqual(sun.localAxes({ frontStart: { x: 0, y: 0 } }), {
+    x: 90,
+    y: 0,
+  });
+  assert.deepEqual(
+    sun.localAxes({ localXAxisAzimuth: 112, localYAxisAzimuth: 22 }),
+    { x: 112, y: 22 },
+  );
+});
+
 test("uniform ambient light avoids directional shading while sunlight keeps shadows", () => {
   const lights = [];
   class Object3D {
@@ -35,11 +47,11 @@ test("uniform ambient light avoids directional shading while sunlight keeps shad
   const ambient = lights.find((light) => light instanceof AmbientLight);
   assert.ok(ambient);
   assert.equal(ambient.color, 0xffffff);
-  assert.equal(ambient.intensity, 2);
+  assert.equal(ambient.intensity, 1.2);
   update({ elevation: 45, direction: [0.5, 0, Math.SQRT1_2] }, false);
-  assert.equal(ambient.intensity, 3.2);
+  assert.equal(ambient.intensity, 1.7);
   update({ elevation: 45, direction: [0.5, 0, Math.SQRT1_2] });
-  assert.equal(ambient.intensity, 2);
+  assert.equal(ambient.intensity, 1.2);
   const daylight = lights.find((light) => light instanceof DirectionalLight);
   assert.ok(daylight);
   assert.equal(daylight.castShadow, true);

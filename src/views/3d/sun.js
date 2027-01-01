@@ -1,4 +1,7 @@
 const FloorPlan3DSun = {
+  // Without terrain bearings, floor-plan X/Y use the canonical east/north frame.
+  defaultLocalAxes: Object.freeze({ x: 90, y: 0 }),
+
   seasonDates: {
     "summer-solstice": "2026-12-21",
     equinox: "2026-03-20",
@@ -12,6 +15,13 @@ const FloorPlan3DSun = {
     const magnitude =
       components[0] + (components[1] ?? 0) / 60 + (components[2] ?? 0) / 3600;
     return /[SW]/i.test(text) || text.startsWith("-") ? -magnitude : magnitude;
+  },
+
+  localAxes(terrainReference) {
+    const x = terrainReference?.localXAxisAzimuth;
+    const y = terrainReference?.localYAxisAzimuth;
+    if (Number.isFinite(x) && Number.isFinite(y)) return { x, y };
+    return this.defaultLocalAxes;
   },
 
   position(config, terrainReference) {
@@ -126,10 +136,9 @@ const FloorPlan3DSun = {
         180 +
         360) %
       360;
-    const localXAxisAzimuth =
-      Number(terrainReference?.localXAxisAzimuth ?? 90) * degrees;
-    const localYAxisAzimuth =
-      Number(terrainReference?.localYAxisAzimuth ?? 0) * degrees;
+    const localAxes = this.localAxes(terrainReference);
+    const localXAxisAzimuth = localAxes.x * degrees;
+    const localYAxisAzimuth = localAxes.y * degrees;
     const azimuthRadians = azimuth * degrees;
     const horizontalProjection = Math.cos(elevation);
     return {

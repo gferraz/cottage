@@ -542,6 +542,53 @@ test("terrain rendering projects the cadastral front into the selected model fra
   assert.equal(historicalCompass.attrs.width, 2);
 });
 
+test("terrain reference axis azimuths preserve a configured rotation", (t) => {
+  const previous = globalThis.document;
+  t.after(() => {
+    globalThis.document = previous;
+  });
+  globalThis.document = {
+    createElementNS: () => ({ setAttribute() {} }),
+    querySelector: () => null,
+  };
+  const layer = () => ({
+    children: [],
+    replaceChildren() {
+      this.children = [];
+    },
+    append(element) {
+      this.children.push(element);
+    },
+    setAttribute() {},
+  });
+  const plan = {
+    terrainLayer: layer(),
+    guidesLayer: layer(),
+    root: { style: { setProperty() {}, removeProperty() {} } },
+    model: {
+      coordinateFrame: "legacy",
+      config: { coordinate_system: "cartesian" },
+    },
+    updateTerrainViewport() {},
+  };
+  FloorPlanTerrain.render(
+    plan,
+    {
+      rotation: 30,
+      boundary_order: ["a", "b", "c", "d"],
+      corners: {
+        a: { easting: 0, northing: 0 },
+        b: { easting: 10, northing: 0 },
+        c: { easting: 10, northing: -8 },
+        d: { easting: 0, northing: -8 },
+      },
+    },
+  );
+
+  assert.ok(Math.abs(plan.terrainReference.localXAxisAzimuth - 120) < 1e-9);
+  assert.ok(Math.abs(plan.terrainReference.localYAxisAzimuth - 210) < 1e-9);
+});
+
 test("compass position follows the active coordinate frame", () => {
   const site = { x0: 0, y0: 0, x1: 20, y1: 30 };
   const viewport = { origin: [2, 2], size: [16, 20] };
