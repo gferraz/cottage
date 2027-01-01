@@ -173,7 +173,7 @@ const FloorPlan3DSun = {
     scene.add(sunlight);
     const update = (position, enabled = true) => {
       // Without direct sunlight the uniform ambient mode carries the scene.
-      ambient.intensity = enabled ? 2 : 3.2;
+      ambient.intensity = enabled ? 1.2 : 1.7;
       // Unlocated studies use illustrative daylight.
       position ??= { elevation: 45, direction: [-0.5, -0.5, Math.SQRT1_2] };
       sunlight.visible = enabled && !(position.elevation <= 0);
