@@ -105,9 +105,9 @@ const FloorPlanFacadeElevation = {
           face.setAttribute("y", `${(floorHeight - slab.z + padding) * scale}`);
           face.setAttribute("width", `${(end - start) * scale}`);
           face.setAttribute("height", `${slab.thickness * scale}`);
-          const slabColor = slab.color
-            ? plan.themeFillColor(slab.color)
-            : "var(--theme-wall-fill)";
+          const slabColor = slab.side_color
+            ? plan.themeFillColor(slab.side_color)
+            : "var(--theme-slab-side-fill, #a6a297)";
           face.style.stroke = `color-mix(in srgb, ${slabColor} 90%, #000 10%)`;
           face.style.strokeWidth = "0.8";
           const title = document.createElementNS(svgNamespace, "title");

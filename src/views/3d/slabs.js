@@ -39,11 +39,6 @@ const FloorPlanSlabs = {
 
   render({ plan, THREE, scene, colorTools = null }) {
     colorTools ??= FloorPlanColors.create(plan);
-    const material = colorTools.createMaterial(
-      THREE.MeshLambertMaterial,
-      "#c9c5ba",
-      {},
-    );
     for (const slab of plan.allSlabs ?? []) {
       if (
         plan.selectedFloorIds &&
@@ -61,6 +56,16 @@ const FloorPlanSlabs = {
       group.userData.domainId = slab.key;
       group.userData.slabKey = slab.key;
       group.visible = !plan.hiddenSlabs?.has(slab.key);
+      const topMaterial = colorTools.createMaterial(
+        THREE.MeshLambertMaterial,
+        slab.color ?? "#c9c5ba",
+        {},
+      );
+      const sideMaterial = colorTools.createMaterial(
+        THREE.MeshLambertMaterial,
+        slab.side_color ?? "var(--theme-slab-side-fill, #a6a297)",
+        {},
+      );
       for (const part of slab.parts) {
         let geometry;
         if (part.polygon) {
@@ -75,7 +80,17 @@ const FloorPlanSlabs = {
             bevelEnabled: false,
           });
         } else geometry = new THREE.BoxGeometry(part.w, part.l, slab.thickness);
-        const mesh = new THREE.Mesh(geometry, material);
+        const materials = part.polygon
+          ? [topMaterial, sideMaterial]
+          : [
+              sideMaterial,
+              sideMaterial,
+              sideMaterial,
+              sideMaterial,
+              topMaterial,
+              topMaterial,
+            ];
+        const mesh = new THREE.Mesh(geometry, materials);
         if (part.polygon) mesh.position.set(0, 0, slab.z - slab.thickness);
         else
           mesh.position.set(

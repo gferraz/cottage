@@ -26,10 +26,16 @@ test("3D slabs follow independent floor selections", () => {
       parts: [],
     })),
   };
+  const colorTools = {
+    createMaterial(_Material, color) {
+      return { color };
+    },
+  };
   FloorPlanSlabs.render({
     plan,
     THREE,
     scene: { add: (group) => groups.push(group) },
+    colorTools,
   });
   assert.deepEqual(
     groups.map((group) => group.userData.domainId),
@@ -47,6 +53,46 @@ test("3D slabs follow independent floor selections", () => {
     scene: { add: (group) => groups.push(group) },
   });
   assert.equal(groups.length, 0);
+});
+
+test("3D slab side_color applies to lateral faces while color stays on caps", () => {
+  const meshes = [];
+  const THREE = {
+    MeshLambertMaterial: class {},
+    Group: class {
+      constructor() {
+        this.userData = {};
+        this.add = (mesh) => meshes.push(mesh);
+      }
+    },
+    BoxGeometry: class {},
+    Mesh: class {
+      constructor(geometry, material) {
+        this.geometry = geometry;
+        this.material = material;
+        this.position = { set() {} };
+      }
+    },
+  };
+  const plan = {
+    allSlabs: [{
+      key: "upper:slab",
+      floorId: "upper",
+      parts: [{ x: 0, y: 0, w: 4, l: 3 }],
+      color: "#dddddd",
+      side_color: "#887766",
+    }],
+  };
+  const colorTools = {
+    createMaterial(_Material, color) {
+      return { color };
+    },
+  };
+  FloorPlanSlabs.render({ plan, THREE, scene: { add() {} }, colorTools });
+  assert.deepEqual(
+    meshes[0].material.map((material) => material.color),
+    ["#887766", "#887766", "#887766", "#887766", "#dddddd", "#dddddd"],
+  );
 });
 
 test("slabs preserve concave footprints, union overlaps and exclude stairs at each floor elevation", () => {

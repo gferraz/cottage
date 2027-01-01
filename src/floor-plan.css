@@ -813,7 +813,7 @@ p {
   stroke-width: 1;
 }
 .facade-slab {
-  fill: var(--theme-slab-fill, #b8b8b0);
+  fill: var(--theme-slab-side-fill, #a6a297);
   stroke-width: 0.8;
 }
 .facade-roof {

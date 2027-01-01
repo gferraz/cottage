@@ -949,7 +949,7 @@ p {
   stroke-width: 1;
 }
 .facade-slab {
-  fill: var(--theme-slab-fill, #b8b8b0);
+  fill: var(--theme-slab-side-fill, #a6a297);
   stroke-width: 0.8;
 }
 .facade-roof {
@@ -11501,9 +11501,9 @@ const FloorPlanFacadeElevation = {
           face.setAttribute("y", `${(floorHeight - slab.z + padding) * scale}`);
           face.setAttribute("width", `${(end - start) * scale}`);
           face.setAttribute("height", `${slab.thickness * scale}`);
-          const slabColor = slab.color
-            ? plan.themeFillColor(slab.color)
-            : "var(--theme-wall-fill)";
+          const slabColor = slab.side_color
+            ? plan.themeFillColor(slab.side_color)
+            : "var(--theme-slab-side-fill, #a6a297)";
           face.style.stroke = `color-mix(in srgb, ${slabColor} 90%, #000 10%)`;
           face.style.strokeWidth = "0.8";
           const title = document.createElementNS(svgNamespace, "title");
@@ -13454,11 +13454,6 @@ const FloorPlanSlabs = {
 
   render({ plan, THREE, scene, colorTools = null }) {
     colorTools ??= FloorPlanColors.create(plan);
-    const material = colorTools.createMaterial(
-      THREE.MeshLambertMaterial,
-      "#c9c5ba",
-      {},
-    );
     for (const slab of plan.allSlabs ?? []) {
       if (
         plan.selectedFloorIds &&
@@ -13476,6 +13471,16 @@ const FloorPlanSlabs = {
       group.userData.domainId = slab.key;
       group.userData.slabKey = slab.key;
       group.visible = !plan.hiddenSlabs?.has(slab.key);
+      const topMaterial = colorTools.createMaterial(
+        THREE.MeshLambertMaterial,
+        slab.color ?? "#c9c5ba",
+        {},
+      );
+      const sideMaterial = colorTools.createMaterial(
+        THREE.MeshLambertMaterial,
+        slab.side_color ?? "var(--theme-slab-side-fill, #a6a297)",
+        {},
+      );
       for (const part of slab.parts) {
         let geometry;
         if (part.polygon) {
@@ -13490,7 +13495,17 @@ const FloorPlanSlabs = {
             bevelEnabled: false,
           });
         } else geometry = new THREE.BoxGeometry(part.w, part.l, slab.thickness);
-        const mesh = new THREE.Mesh(geometry, material);
+        const materials = part.polygon
+          ? [topMaterial, sideMaterial]
+          : [
+              sideMaterial,
+              sideMaterial,
+              sideMaterial,
+              sideMaterial,
+              topMaterial,
+              topMaterial,
+            ];
+        const mesh = new THREE.Mesh(geometry, materials);
         if (part.polygon) mesh.position.set(0, 0, slab.z - slab.thickness);
         else
           mesh.position.set(

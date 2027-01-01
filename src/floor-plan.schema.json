@@ -5807,6 +5807,14 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "color": {
+          "type": "string",
+          "description": "Cor das faces superior e inferior da laje."
+        },
+        "side_color": {
+          "type": "string",
+          "description": "Cor das faces laterais da laje e de sua representação nas elevações."
+        },
         "visible": {
           "type": "boolean",
           "default": true,
