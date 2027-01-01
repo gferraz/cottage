@@ -1,6 +1,7 @@
 const FloorPlanHtmlExport = {
   captureFloorViews(plan, capture) {
     const floors = plan.currentConfig.floors ?? [plan.currentConfig];
+    const storeys = FloorPlanModel.presentationStoreys(plan);
     const original = {
       activeFloor: Math.max(
         0,
@@ -14,10 +15,23 @@ const FloorPlanHtmlExport = {
     };
     try {
       plan.multiFloorMode = false;
-      return floors.map((floor, activeFloor) => {
-        plan.renderView({ activeFloor, showAllFloors: false });
+      return storeys.map((storey) => {
+        const selectedFloorIds = new Set(
+          storey.floorIds
+            .filter((id) => id !== null && id !== undefined)
+            .map(String),
+        );
+        const activeFloor = Math.max(
+          0,
+          floors.findIndex((floor) => selectedFloorIds.has(String(floor.id))),
+        );
+        plan.renderView({
+          activeFloor,
+          selectedFloorIds,
+          showAllFloors: selectedFloorIds.size !== 1,
+        });
         plan.updateLayerVisibility();
-        return capture(floor, activeFloor);
+        return capture(storey, activeFloor);
       });
     } finally {
       plan.multiFloorMode = original.multiFloorMode;
@@ -34,6 +48,24 @@ const FloorPlanHtmlExport = {
         plan.updateLayerVisibility();
         plan.renderMultiFloorUnderlay();
       }
+    }
+  },
+
+  captureRoofView(plan, capture) {
+    const previousShowRoofs = plan.showRoofs;
+    const previousHiddenRoofs = plan.hiddenRoofs
+      ? new Set(plan.hiddenRoofs)
+      : undefined;
+    try {
+      plan.showRoofs = true;
+      plan.hiddenRoofs = new Set();
+      plan.updateRoofVisibility?.();
+      return capture();
+    } finally {
+      plan.showRoofs = previousShowRoofs;
+      if (previousHiddenRoofs) plan.hiddenRoofs = previousHiddenRoofs;
+      else delete plan.hiddenRoofs;
+      plan.updateRoofVisibility?.();
     }
   },
 
@@ -113,10 +145,24 @@ const FloorPlanHtmlExport = {
     const floorSnapshots = this.captureFloorViews(plan, (floor, floorIndex) => {
       const livePlan = document.querySelector("#floor-plan");
       if (!livePlan) throw new Error("A área da planta não foi encontrada.");
+      const element = livePlan.cloneNode(true);
+      element.querySelectorAll(".roof-overlay-layer").forEach((layer) => {
+        layer.replaceChildren();
+      });
       return {
-        label: floor.label || floor.id || `Piso ${floorIndex + 1}`,
-        element: livePlan.cloneNode(true),
+        label:
+          floor.label || floor.storey || floor.id || `Pavimento ${floorIndex + 1}`,
+        element,
       };
+    });
+    const roofSnapshot = this.captureRoofView(plan, () => {
+      const livePlan = document.querySelector("#floor-plan");
+      if (!livePlan) throw new Error("A área da planta não foi encontrada.");
+      const element = livePlan.cloneNode(true);
+      [...element.children].forEach((child) => {
+        if (!child.matches(".roof-overlay-layer")) child.remove();
+      });
+      return { label: "Telhados", element };
     });
 
     const exportedDocument = document.cloneNode(true);
@@ -141,7 +187,7 @@ const FloorPlanHtmlExport = {
     if (exportedPlan) {
       const stack = exportedDocument.createElement("div");
       stack.className = "floor-export-stack";
-      floorSnapshots.forEach(({ label, element }, index) => {
+      [...floorSnapshots, roofSnapshot].forEach(({ label, element }, index) => {
         const section = exportedDocument.createElement("section");
         section.className = "floor-export-section";
         const heading = exportedDocument.createElement("h2");
@@ -161,7 +207,7 @@ const FloorPlanHtmlExport = {
 
     exportedDocument
       .querySelectorAll(
-        ".plan-controls, .solar-controls, .facade-3d-controls, #json-file, #load-json, #layer-button, #download-html, #download-markdown, #download-svg, #download-dxf, #floor-select, .floor-selector, .visibility-switch, #terrain-compass-rose-data",
+        ".plan-controls, .solar-controls, .facade-3d-controls, .slab-selector, #plan-editor, [data-load-example], #json-file, #load-json, #layer-button, #download-html, #download-markdown, #download-svg, #download-dxf, #floor-select, .floor-selector, .visibility-switch, #terrain-compass-rose-data",
       )
       .forEach((element) => {
         element.remove();
