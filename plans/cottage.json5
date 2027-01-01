@@ -13,6 +13,7 @@
   config: {
     floors: { h: "params.floor_height" },
     roofs: { pitch: "15:12", rake: 0.5, eaves: { left: 0.5, right: 0.5 } },
+    slab: { side_color: "reboco-marfim"},
     walls: { color: "reboco-marfim" },
     windows: {
       sashes: ["casement"],

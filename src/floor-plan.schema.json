@@ -177,6 +177,23 @@
           },
           "additionalProperties": false
         },
+        "slab": {
+          "type": "object",
+          "description": "Padrões de aparência para todas as lajes. Valores explícitos na definição da laje prevalecem.",
+          "properties": {
+            "color": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Cor padrão das faces superior e inferior."
+            },
+            "side_color": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Cor padrão das faces laterais e das lajes nas elevações."
+            }
+          },
+          "additionalProperties": false
+        },
         "roofs": {
           "type": "object",
           "properties": {

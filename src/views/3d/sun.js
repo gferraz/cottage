@@ -120,6 +120,28 @@ const FloorPlan3DSun = {
     };
   },
 
+  interpolatePosition(from, to, amount) {
+    if (!from || !to) return to ?? from;
+    const t = Math.min(1, Math.max(0, Number(amount) || 0));
+    const mix = (start, end) => start + (end - start) * t;
+    const direction = from.direction.map((value, index) =>
+      mix(value, to.direction[index]),
+    );
+    const length = Math.hypot(...direction);
+    if (length > 1e-9) {
+      for (let index = 0; index < direction.length; index += 1) {
+        direction[index] /= length;
+      }
+    } else {
+      direction.splice(0, direction.length, ...to.direction);
+    }
+    return {
+      ...to,
+      elevation: mix(from.elevation, to.elevation),
+      direction,
+    };
+  },
+
   localAxes(terrainReference, latitude, longitude) {
     const x = terrainReference?.localXAxisAzimuth;
     const y = terrainReference?.localYAxisAzimuth;

@@ -95,6 +95,78 @@ test("3D slab side_color applies to lateral faces while color stays on caps", ()
   );
 });
 
+test("slab appearance defaults apply globally and local colors override them", () => {
+  const slabs = FloorPlanSlabGeometry.collect({
+    currentConfig: {
+      config: { slab: { side_color: "reboco-marfim", color: "#eeeeee" } },
+      floors: [{
+        id: "ground",
+        z0: 0,
+        rooms: [{ id: "room" }],
+        slabs: [
+          { id: "default" },
+          { id: "custom", side_color: "#887766", color: "#dddddd" },
+        ],
+      }],
+    },
+    getRoomGeometry: () => ({ geometryParts: [{ x: 0, y: 0, w: 4, l: 3 }] }),
+  });
+  assert.equal(slabs[0].side_color, "reboco-marfim");
+  assert.equal(slabs[0].color, "#eeeeee");
+  assert.equal(slabs[1].side_color, "#887766");
+  assert.equal(slabs[1].color, "#dddddd");
+});
+
+test("elevation slab fill uses side_color", () => {
+  const previousDocument = globalThis.document;
+  const faces = [];
+  globalThis.document = {
+    createElementNS() {
+      return {
+        style: {},
+        dataset: {},
+        classList: { add() {} },
+        setAttribute() {},
+        append() {},
+      };
+    },
+  };
+  try {
+    const facadeFaces = [];
+    FloorPlanFacadeElevation.renderSlabs({
+      plan: {
+        allSlabs: [{
+          key: "ground:slab",
+          label: "Laje",
+          parts: [{ x: 0, y: 0, w: 4, l: 3 }],
+          z: 0,
+          thickness: 0.15,
+          side_color: "reboco-marfim",
+        }],
+        themeFillColor: (color) => (color === "reboco-marfim" ? "#e8dfd1" : color),
+        formatMeters: () => "0,15",
+      },
+      svgNamespace: "svg",
+      side: false,
+      facadeEdge: "min",
+      min: 0,
+      padding: 0,
+      scale: 10,
+      floorHeight: 3,
+      addFace(_depth, elements) {
+        faces.push(...elements);
+        facadeFaces.push({});
+      },
+      facadeFaces,
+    });
+    assert.ok(faces.length > 0);
+    assert.ok(faces.every((face) => face.style.fill === "#e8dfd1"));
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
+});
+
 test("slabs preserve concave footprints, union overlaps and exclude stairs at each floor elevation", () => {
   const geometries = {
     a: [{ x: 0, y: 0, w: 4, l: 2 }],

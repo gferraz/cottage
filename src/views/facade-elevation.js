@@ -108,6 +108,7 @@ const FloorPlanFacadeElevation = {
           const slabColor = slab.side_color
             ? plan.themeFillColor(slab.side_color)
             : "var(--theme-slab-side-fill, #a6a297)";
+          face.style.fill = slabColor;
           face.style.stroke = `color-mix(in srgb, ${slabColor} 90%, #000 10%)`;
           face.style.strokeWidth = "0.8";
           const title = document.createElementNS(svgNamespace, "title");

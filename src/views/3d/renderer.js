@@ -602,7 +602,14 @@ const FloorPlanFacades3D = {
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     container._threeRenderer = renderer;
+    let solarAnimationFrame = null;
+    const cancelSolarAnimation = () => {
+      if (solarAnimationFrame === null) return;
+      window.cancelAnimationFrame?.(solarAnimationFrame);
+      solarAnimationFrame = null;
+    };
     container._disposeFacadeScene = () => {
+      cancelSolarAnimation();
       const resources = new Set();
       scene.traverse(({ geometry, material, shadow }) => {
         if (geometry) resources.add(geometry);
@@ -690,10 +697,11 @@ const FloorPlanFacades3D = {
         },
         plan.terrainReference,
       );
+    const initialSolarPosition = solarPosition();
     const updateSun = FloorPlan3DSun.addToScene({
       THREE,
       scene,
-      position: solarPosition(),
+      position: initialSolarPosition,
       enabled: plan.sunlightEnabled !== false,
       bounds: {
         x0: roomBounds.x0,
@@ -704,6 +712,10 @@ const FloorPlanFacades3D = {
         z1: drawingBounds.z1,
       },
     });
+    let displayedSolar = initialSolarPosition;
+    let solarAnimationEnabled = plan.sunlightEnabled !== false;
+    const reducedSolarMotion =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
     const outdoorIds = new Set(
       [...(plan.roomDefinitions?.entries() ?? [])]
         .filter(([, room]) => room.type === "outdoor")
@@ -826,8 +838,48 @@ const FloorPlanFacades3D = {
     };
     container._updateFacadeCamera = updateCamera;
     container._updateFacadeSun = () => {
-      updateSun(solarPosition(), source.sunlightEnabled !== false);
-      renderer.render(scene, camera);
+      const target = solarPosition();
+      const enabled = source.sunlightEnabled !== false;
+      const previous = displayedSolar;
+      const changed =
+        previous &&
+        target &&
+        (Math.abs(previous.elevation - target.elevation) > 1e-4 ||
+          previous.direction.some(
+            (value, index) =>
+              Math.abs(value - target.direction[index]) > 1e-4,
+          ));
+      cancelSolarAnimation();
+      const shouldAnimate =
+        enabled &&
+        solarAnimationEnabled &&
+        changed &&
+        !reducedSolarMotion &&
+        typeof window.requestAnimationFrame === "function";
+      solarAnimationEnabled = enabled;
+      const renderSun = (position) => {
+        displayedSolar = position;
+        updateSun(position, enabled);
+        renderer.render(scene, camera);
+      };
+      if (!shouldAnimate) {
+        renderSun(target);
+        return;
+      }
+      let startedAt = null;
+      const step = (now) => {
+        startedAt ??= now;
+        const amount = Math.min(1, (now - startedAt) / 450);
+        const eased = amount * amount * (3 - 2 * amount);
+        renderSun(
+          amount >= 1
+            ? target
+            : FloorPlan3DSun.interpolatePosition(previous, target, eased),
+        );
+        solarAnimationFrame =
+          amount < 1 ? window.requestAnimationFrame(step) : null;
+      };
+      solarAnimationFrame = window.requestAnimationFrame(step);
     };
     container._updateFacadeObjects = () => {
       const diagnosticsChanged = applyObjectVisibility();

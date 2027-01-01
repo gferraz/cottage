@@ -109,11 +109,13 @@ const FloorPlanSlabGeometry = {
         parts,
         openings.filter((opening) => !opening.slabOpening),
       );
+      const slabDefaults = plan.currentConfig?.config?.slab ?? {};
       return (
         FloorPlanOpenings.slabDefinitions(floor) ?? [
           { id: `slab-${floor.id ?? index}`, thickness: 0.15 },
         ]
       ).map((definition, slabIndex) => {
+        definition = { ...slabDefaults, ...definition };
         const thickness = Number(definition.thickness ?? 0.15);
         if (!Number.isFinite(thickness) || thickness <= 0)
           throw new Error("A espessura da laje deve ser positiva.");

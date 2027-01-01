@@ -233,6 +233,33 @@ test("site-axis rotation keeps the sun vector aligned with configured bearings",
   assert.ok(Math.abs(position.direction[2] - Math.sin((position.elevation * Math.PI) / 180)) < 1e-12);
 });
 
+test("solar transitions interpolate elevation and keep direction normalized", () => {
+  const config = {
+    coordinates,
+    solar: { date: "2026-03-20", utc_offset: -3 },
+  };
+  const from = sun.position({
+    ...config,
+    solar: { ...config.solar, time: "06:00" },
+  });
+  const to = sun.position({
+    ...config,
+    solar: { ...config.solar, time: "06:30" },
+  });
+  const middle = sun.interpolatePosition(from, to, 0.5);
+  assert.ok(
+    Math.abs(middle.elevation - (from.elevation + to.elevation) / 2) < 1e-12,
+  );
+  assert.ok(Math.abs(Math.hypot(...middle.direction) - 1) < 1e-12);
+  assert.equal(middle.time, to.time);
+  const before = sun.interpolatePosition(from, to, -1);
+  assert.ok(Math.abs(before.elevation - from.elevation) < 1e-12);
+  assert.ok(Math.abs(Math.hypot(...before.direction) - 1) < 1e-12);
+  const after = sun.interpolatePosition(from, to, 2);
+  assert.ok(Math.abs(after.elevation - to.elevation) < 1e-12);
+  assert.equal(sun.interpolatePosition(null, to, 0.5), to);
+});
+
 test("explicit solar dates still override application defaults", () => {
   assert.equal(
     sun.position({ coordinates, solar: { date: "2027-03-21" } }).date,
