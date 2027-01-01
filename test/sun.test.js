@@ -55,13 +55,20 @@ test("uniform ambient light avoids directional shading while sunlight keeps shad
   class DirectionalLight extends Object3D {
     shadow = { mapSize: { set() {} }, camera: { updateProjectionMatrix() {} } };
   }
-  const update = sun.addToScene({
-    THREE: { Object3D, AmbientLight, DirectionalLight },
-    scene: {
-      add(object) {
-        lights.push(object);
+  const scene = {
+    background: {
+      value: null,
+      set(value) {
+        this.value = value;
       },
     },
+    add(object) {
+      lights.push(object);
+    },
+  };
+  const update = sun.addToScene({
+    THREE: { Object3D, AmbientLight, DirectionalLight },
+    scene,
     position: sun.position({}),
     bounds: { x0: 0, x1: 12, y0: 0, y1: 24, z0: 0, z1: 5 },
   });
@@ -69,8 +76,10 @@ test("uniform ambient light avoids directional shading while sunlight keeps shad
   assert.ok(ambient);
   assert.equal(ambient.color, 0xffffff);
   assert.equal(ambient.intensity, 1.2);
+  assert.equal(scene.background.value, 0xfaf9f4);
   update({ elevation: 45, direction: [0.5, 0, Math.SQRT1_2] }, false);
-  assert.equal(ambient.intensity, 1.7);
+  assert.equal(ambient.intensity, 1.8);
+  assert.equal(scene.background.value, 0xfaf9f4);
   update({ elevation: 45, direction: [0.5, 0, Math.SQRT1_2] });
   assert.equal(ambient.intensity, 1.2);
   const daylight = lights.find((light) => light instanceof DirectionalLight);
@@ -79,14 +88,77 @@ test("uniform ambient light avoids directional shading while sunlight keeps shad
   assert.ok(daylight.position.z > daylight.target.position.z);
   update({ elevation: -1 });
   assert.equal(daylight.visible, false);
+  assert.equal(daylight.castShadow, false);
+  assert.ok(ambient.intensity < 1.2);
+  assert.notEqual(scene.background.value, 0xfaf9f4);
   daylight.shadow.needsUpdate = false;
   update({ elevation: 45, direction: [0.5, 0, Math.SQRT1_2] });
   assert.equal(daylight.visible, true);
+  assert.equal(daylight.castShadow, true);
   assert.equal(daylight.position.x, 42);
   assert.equal(daylight.shadow.needsUpdate, true);
+  assert.equal(scene.background.value, 0xfaf9f4);
   update({ elevation: 45, direction: [0.5, 0, Math.SQRT1_2] }, false);
   assert.equal(daylight.visible, false);
   assert.equal(lights.length, 3);
+});
+
+test("solar lighting moves smoothly from daylight to civil twilight", () => {
+  const daylight = sun.lighting(60);
+  assert.deepEqual(daylight, {
+    sunlight: { color: 0xfff1d2, intensity: 2.2 },
+    ambient: { color: 0xffffff, intensity: 1.2 },
+    background: 0xfaf9f4,
+  });
+  const civilTwilight = sun.lighting(-6);
+  assert.deepEqual(sun.lighting(-12), civilTwilight);
+  assert.equal(civilTwilight.sunlight.intensity, 0);
+  assert.ok(civilTwilight.ambient.intensity < daylight.ambient.intensity);
+  assert.notEqual(civilTwilight.background, daylight.background);
+  const horizon = sun.lighting(0);
+  const goldenHour = sun.lighting(4);
+  assert.ok(horizon.sunlight.intensity > 0);
+  assert.ok(horizon.sunlight.intensity < goldenHour.sunlight.intensity);
+  assert.ok(goldenHour.sunlight.intensity < daylight.sunlight.intensity);
+  assert.equal(sun.lighting(90).sunlight.intensity, 2.2);
+  assert.deepEqual(sun.lighting(NaN), sun.lighting(45));
+  const before = sun.lighting(3.999);
+  const after = sun.lighting(4.001);
+  assert.ok(
+    Math.abs(before.sunlight.intensity - after.sunlight.intensity) < 0.01,
+  );
+});
+
+test("solar controls include civil twilight and keep the three seasons", () => {
+  assert.deepEqual(Object.keys(sun.seasonDates), [
+    "summer-solstice",
+    "equinox",
+    "winter-solstice",
+  ]);
+  const plan = {
+    currentConfig: {
+      coordinates: ["25°45'06.7\"S", "49°15'29.1\"W"],
+      solar: { season: "equinox", utc_offset: -3 },
+    },
+    solarSeason: "equinox",
+    formatSolarTime(hour) {
+      const minutes = Math.round(hour * 60);
+      return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+    },
+  };
+  const hours = FloorPlanSolarCameraControls.availableSolarHours(plan);
+  const positions = hours.map((hour) =>
+    sun.position({
+      ...plan.currentConfig,
+      solar: {
+        ...plan.currentConfig.solar,
+        season: plan.solarSeason,
+        time: plan.formatSolarTime(hour),
+      },
+    }),
+  );
+  assert.ok(positions.some((position) => position.elevation < 0));
+  assert.ok(positions.every((position) => position.elevation >= -6));
 });
 
 test("solar defaults use noon for every season", () => {

@@ -43,6 +43,7 @@ const FloorPlanSolarCameraControls = {
       return fallbackHours;
     const hours = [];
     let hasSolarPosition = false;
+    const twilightElevation = window.FloorPlan3DSun.twilightElevation ?? -6;
     for (let hour = 0; hour < 24; hour += 0.5) {
       const time = plan.formatSolarTime(hour);
       const position = window.FloorPlan3DSun.position(
@@ -57,7 +58,7 @@ const FloorPlanSolarCameraControls = {
         plan.terrainReference,
       );
       if (position) hasSolarPosition = true;
-      if (position?.elevation > 0) hours.push(hour);
+      if (position && position.elevation >= twilightElevation) hours.push(hour);
     }
     return hasSolarPosition ? hours : fallbackHours;
   },
