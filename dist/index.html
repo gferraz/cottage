@@ -11504,6 +11504,7 @@ const FloorPlanFacadeElevation = {
           const slabColor = slab.side_color
             ? plan.themeFillColor(slab.side_color)
             : "var(--theme-slab-side-fill, #a6a297)";
+          face.style.fill = slabColor;
           face.style.stroke = `color-mix(in srgb, ${slabColor} 90%, #000 10%)`;
           face.style.strokeWidth = "0.8";
           const title = document.createElementNS(svgNamespace, "title");
@@ -15994,8 +15995,48 @@ const FloorPlanFacades3D = {
     };
     container._updateFacadeCamera = updateCamera;
     container._updateFacadeSun = () => {
-      updateSun(solarPosition(), source.sunlightEnabled !== false);
-      renderer.render(scene, camera);
+      const target = solarPosition();
+      const enabled = source.sunlightEnabled !== false;
+      const previous = displayedSolar;
+      const changed =
+        previous &&
+        target &&
+        (Math.abs(previous.elevation - target.elevation) > 1e-4 ||
+          previous.direction.some(
+            (value, index) =>
+              Math.abs(value - target.direction[index]) > 1e-4,
+          ));
+      cancelSolarAnimation();
+      const shouldAnimate =
+        enabled &&
+        solarAnimationEnabled &&
+        changed &&
+        !reducedSolarMotion &&
+        typeof window.requestAnimationFrame === "function";
+      solarAnimationEnabled = enabled;
+      const renderSun = (position) => {
+        displayedSolar = position;
+        updateSun(position, enabled);
+        renderer.render(scene, camera);
+      };
+      if (!shouldAnimate) {
+        renderSun(target);
+        return;
+      }
+      let startedAt = null;
+      const step = (now) => {
+        startedAt ??= now;
+        const amount = Math.min(1, (now - startedAt) / 450);
+        const eased = amount * amount * (3 - 2 * amount);
+        renderSun(
+          amount >= 1
+            ? target
+            : FloorPlan3DSun.interpolatePosition(previous, target, eased),
+        );
+        solarAnimationFrame =
+          amount < 1 ? window.requestAnimationFrame(step) : null;
+      };
+      solarAnimationFrame = window.requestAnimationFrame(step);
     };
     container._updateFacadeObjects = () => {
       const diagnosticsChanged = applyObjectVisibility();
@@ -28990,11 +29031,13 @@ const FloorPlanSlabGeometry = {
         parts,
         openings.filter((opening) => !opening.slabOpening),
       );
+      const slabDefaults = plan.currentConfig?.config?.slab ?? {};
       return (
         FloorPlanOpenings.slabDefinitions(floor) ?? [
           { id: `slab-${floor.id ?? index}`, thickness: 0.15 },
         ]
       ).map((definition, slabIndex) => {
+        definition = { ...slabDefaults, ...definition };
         const thickness = Number(definition.thickness ?? 0.15);
         if (!Number.isFinite(thickness) || thickness <= 0)
           throw new Error("A espessura da laje deve ser positiva.");
