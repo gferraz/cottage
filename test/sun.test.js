@@ -5,7 +5,7 @@ globalThis.window = globalThis;
 const sun = globalThis.FloorPlan3DSun;
 const coordinates = [-25.75, -49.25];
 
-test("projects without geographic coordinates still receive ambient and directional light", () => {
+test("uniform ambient light avoids directional shading while sunlight keeps shadows", () => {
   const lights = [];
   class Object3D {
     position = {
@@ -14,16 +14,16 @@ test("projects without geographic coordinates still receive ambient and directio
       },
     };
   }
-  class HemisphereLight {
-    constructor(skyColor, groundColor, intensity) {
-      Object.assign(this, { skyColor, groundColor, intensity });
+  class AmbientLight {
+    constructor(color, intensity) {
+      Object.assign(this, { color, intensity });
     }
   }
   class DirectionalLight extends Object3D {
     shadow = { mapSize: { set() {} }, camera: { updateProjectionMatrix() {} } };
   }
   const update = sun.addToScene({
-    THREE: { Object3D, HemisphereLight, DirectionalLight },
+    THREE: { Object3D, AmbientLight, DirectionalLight },
     scene: {
       add(object) {
         lights.push(object);
@@ -32,11 +32,17 @@ test("projects without geographic coordinates still receive ambient and directio
     position: sun.position({}),
     bounds: { x0: 0, x1: 12, y0: 0, y1: 24, z0: 0, z1: 5 },
   });
-  const hemisphere = lights.find((light) => light instanceof HemisphereLight);
-  assert.ok(hemisphere);
-  assert.equal(hemisphere.intensity, 5);
+  const ambient = lights.find((light) => light instanceof AmbientLight);
+  assert.ok(ambient);
+  assert.equal(ambient.color, 0xffffff);
+  assert.equal(ambient.intensity, 2);
+  update({ elevation: 45, direction: [0.5, 0, Math.SQRT1_2] }, false);
+  assert.equal(ambient.intensity, 3.2);
+  update({ elevation: 45, direction: [0.5, 0, Math.SQRT1_2] });
+  assert.equal(ambient.intensity, 2);
   const daylight = lights.find((light) => light instanceof DirectionalLight);
   assert.ok(daylight);
+  assert.equal(daylight.castShadow, true);
   assert.ok(daylight.position.z > daylight.target.position.z);
   update({ elevation: -1 });
   assert.equal(daylight.visible, false);

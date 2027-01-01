@@ -14940,7 +14940,8 @@ const FloorPlan3DSun = {
   },
 
   addToScene({ THREE, scene, position, enabled = true, bounds }) {
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x7d776b, 5));
+    const ambient = new THREE.AmbientLight(0xffffff, 2);
+    scene.add(ambient);
     const target = new THREE.Object3D();
     target.position.set(
       (bounds.x0 + bounds.x1) / 2,
@@ -14962,6 +14963,8 @@ const FloorPlan3DSun = {
     sunlight.shadow.bias = -0.0002;
     scene.add(sunlight);
     const update = (position, enabled = true) => {
+      // Without direct sunlight the uniform ambient mode carries the scene.
+      ambient.intensity = enabled ? 2 : 3.2;
       // Unlocated studies use illustrative daylight.
       position ??= { elevation: 45, direction: [-0.5, -0.5, Math.SQRT1_2] };
       sunlight.visible = enabled && !(position.elevation <= 0);
