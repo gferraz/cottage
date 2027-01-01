@@ -575,6 +575,8 @@ test("terrain reference axis azimuths preserve a configured rotation", (t) => {
     plan,
     {
       rotation: 30,
+      azimuth_reference: "grid",
+      utm_zone: 22,
       boundary_order: ["a", "b", "c", "d"],
       corners: {
         a: { easting: 0, northing: 0 },
@@ -587,6 +589,8 @@ test("terrain reference axis azimuths preserve a configured rotation", (t) => {
 
   assert.ok(Math.abs(plan.terrainReference.localXAxisAzimuth - 120) < 1e-9);
   assert.ok(Math.abs(plan.terrainReference.localYAxisAzimuth - 210) < 1e-9);
+  assert.equal(plan.terrainReference.azimuthReference, "grid");
+  assert.equal(plan.terrainReference.utmZone, 22);
 });
 
 test("compass position follows the active coordinate frame", () => {

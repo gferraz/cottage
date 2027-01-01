@@ -39,6 +39,9 @@
   },
   // Terreno: relevo, orientação e coordenadas topográficas.
   terrain: {
+    // Azimutes e coordenadas da implantação estão referidos à quadrícula UTM.
+    azimuth_reference: "grid",
+    utm_zone: 22,
     front: { edge: ["P1", "P2"], position: "frente", label: "RUA" },
     rear: { edge: ["P18", "P19"], position: "rear", label: "JARDIM" },
     grading: {

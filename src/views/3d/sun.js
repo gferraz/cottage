@@ -17,11 +17,39 @@ const FloorPlan3DSun = {
     return /[SW]/i.test(text) || text.startsWith("-") ? -magnitude : magnitude;
   },
 
-  localAxes(terrainReference) {
+  localAxes(terrainReference, latitude, longitude) {
     const x = terrainReference?.localXAxisAzimuth;
     const y = terrainReference?.localYAxisAzimuth;
-    if (Number.isFinite(x) && Number.isFinite(y)) return { x, y };
-    return this.defaultLocalAxes;
+    const axes =
+      Number.isFinite(x) && Number.isFinite(y)
+        ? { x, y }
+        : { ...this.defaultLocalAxes };
+    if (terrainReference?.azimuthReference !== "grid") return axes;
+    const zone =
+      Number(terrainReference.utmZone) ||
+      this.standardUtmZoneForLongitude(longitude);
+    const convergence = this.utmMeridianConvergence(latitude, longitude, zone);
+    if (convergence === null) return null;
+    return { x: axes.x + convergence, y: axes.y + convergence };
+  },
+
+  standardUtmZoneForLongitude(longitude) {
+    if (!Number.isFinite(longitude) || Math.abs(longitude) > 180) return null;
+    return Math.min(60, Math.floor((longitude + 180) / 6) + 1);
+  },
+
+  utmMeridianConvergence(latitude, longitude, zone) {
+    if (!Number.isFinite(latitude) || Math.abs(latitude) > 90) return null;
+    const utmZone = Number(zone);
+    if (!Number.isInteger(utmZone) || utmZone < 1 || utmZone > 60) return null;
+    const degrees = Math.PI / 180;
+    const centralMeridian = utmZone * 6 - 183;
+    return (
+      Math.atan(
+        Math.tan((longitude - centralMeridian) * degrees) *
+          Math.sin(latitude * degrees),
+      ) / degrees
+    );
   },
 
   position(config, terrainReference) {
@@ -136,7 +164,8 @@ const FloorPlan3DSun = {
         180 +
         360) %
       360;
-    const localAxes = this.localAxes(terrainReference);
+    const localAxes = this.localAxes(terrainReference, latitude, longitude);
+    if (!localAxes) return null;
     const localXAxisAzimuth = localAxes.x * degrees;
     const localYAxisAzimuth = localAxes.y * degrees;
     const azimuthRadians = azimuth * degrees;

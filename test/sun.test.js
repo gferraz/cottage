@@ -17,6 +17,27 @@ test("solar direction uses explicit east/north axes when terrain orientation is 
   );
 });
 
+test("grid-referenced terrain axes are corrected to true north with UTM convergence", () => {
+  const latitude = -25.751861;
+  const longitude = -49.258083;
+  const convergence = sun.utmMeridianConvergence(latitude, longitude, 22);
+  const axes = sun.localAxes(
+    {
+      azimuthReference: "grid",
+      utmZone: 22,
+      localXAxisAzimuth: 90,
+      localYAxisAzimuth: 0,
+    },
+    latitude,
+    longitude,
+  );
+
+  assert.ok(Math.abs(convergence - -0.757) < 0.001);
+  assert.ok(Math.abs(axes.x - (90 + convergence)) < 1e-9);
+  assert.ok(Math.abs(axes.y - convergence) < 1e-9);
+  assert.equal(sun.standardUtmZoneForLongitude(longitude), 22);
+});
+
 test("uniform ambient light avoids directional shading while sunlight keeps shadows", () => {
   const lights = [];
   class Object3D {

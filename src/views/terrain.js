@@ -146,7 +146,11 @@ const FloorPlanTerrain = {
             (frontSegment.from === first.id ? 0 : 180),
         )
       : frontGridAzimuth;
-    const convergence = frontTrueAzimuth - frontGridAzimuth;
+    const azimuthReference = terrain.azimuth_reference ?? "true";
+    const convergence =
+      azimuthReference === "grid"
+        ? 0
+        : frontTrueAzimuth - frontGridAzimuth;
 
     const localCorners = corners.map((point) =>
       FloorPlanTerrainGeometry.cadastralPoint(frame, point),
@@ -217,6 +221,8 @@ const FloorPlanTerrain = {
       rearY: edgeMean(rearEdge, "y"),
       frontZ: edgeMean(frontEdge, "z"),
       rearZ: edgeMean(rearEdge, "z"),
+      azimuthReference,
+      utmZone: terrain.utm_zone,
       localXAxisAzimuth: normalizeAzimuth(gridBearing(ux, uy) + convergence),
       localYAxisAzimuth: normalizeAzimuth(gridBearing(vx, vy) + convergence),
     };
