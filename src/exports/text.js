@@ -129,6 +129,9 @@ const FloorPlanTextExport = {
         });
         const liveSite = document.querySelector("#floor-plan");
         const snapshot = liveSite.cloneNode(true);
+        snapshot.querySelectorAll(".roof-overlay-layer").forEach((layer) => {
+          layer.replaceChildren();
+        });
         window.FloorPlanHtmlExport?.namespaceSvgReferences(
           snapshot,
           `markdown-storey-${index + 1}`,
@@ -148,6 +151,37 @@ const FloorPlanTextExport = {
           content: serializer.serializeToString(wrapper),
         });
       });
+      const roofSnapshot = window.FloorPlanHtmlExport?.captureRoofView(
+        plan,
+        () => {
+          const liveSite = document.querySelector("#floor-plan");
+          const snapshot = liveSite.cloneNode(true);
+          [...snapshot.children].forEach((child) => {
+            if (!child.matches(".roof-overlay-layer")) child.remove();
+          });
+          return snapshot;
+        },
+      );
+      if (roofSnapshot) {
+        window.FloorPlanHtmlExport.namespaceSvgReferences(
+          roofSnapshot,
+          "svg-roofs",
+        );
+        roofSnapshot.style.width = `${width}px`;
+        roofSnapshot.style.height = `${height}px`;
+        roofSnapshot.style.margin = "0";
+        const wrapper = document.createElementNS(namespace, "div");
+        wrapper.setAttribute("xmlns", namespace);
+        wrapper.setAttribute(
+          "style",
+          `display:block;width:${width}px;height:${height}px`,
+        );
+        wrapper.append(roofSnapshot);
+        panels.push({
+          label: "Telhados",
+          content: serializer.serializeToString(wrapper),
+        });
+      }
     } finally {
       plan.renderView({
         activeFloor: original.activeFloor,
